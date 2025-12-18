@@ -14,7 +14,7 @@ export const getRankHtml = (data) => {
 };
 
 export const getTopRankHtml = (data) => {
-  const html = (data.length === 0) ? `<tr><td colspan="3">暫無富豪</td></tr>` : getInfoHtml(data, true)
+  const html = (data.length === 0) ? `<tr><td colspan="2">暫無富豪</td></tr>` : getInfoHtml(data, true)
   return `<table class="table">
             <thead>
               <tr>
@@ -28,22 +28,22 @@ export const getTopRankHtml = (data) => {
 
 const getInfoHtml = (data, isTopRank = false) => {
   let info = "";
-  if (data.length > 0) {
-    for (const i of data) {
-      let moneyfield = "";
-      if (!isTopRank) {
-        moneyfield = `<td>$${moneyFormat(i.money)}</td>`;
-      }
-      info += `<tr class="${getClass(i.rank)}">
-                <td>${getRank(i.rank)}</td>
-                <td style="position:relative;">
-                  <span>${i.players[0]}</span>
-                  ${getMorePlayers(i.players.slice(1))}
-                </td>
-                ${moneyfield}
-              </tr>`;
+
+  for (const i of data) {
+    let moneyfield = "";
+    if (!isTopRank) {
+      moneyfield = `<td>$${moneyFormat(i.money)}</td>`;
     }
+    info += `<tr class="${getClass(i.rank)}">
+              <td>${getRank(i.rank)}</td>
+              <td style="position:relative;">
+                <span>${i.players[0]}</span>
+                ${getMorePlayers(i.players.slice(1))}
+              </td>
+              ${moneyfield}
+            </tr>`;
   }
+
   return info;
 };
 const getMorePlayers = (players) => {

@@ -49,7 +49,7 @@ export const accordionEffect = (element) => {
   $(angleElement).attr("class", `fa-solid fa-angle-${state}`);
 };
 
-export const redirectToHome  = (isRedirect = true) => {
+export const redirectToHome = (isRedirect = true) => {
   removeStorage();
   if (isRedirect) {
     window.location.href = pathName;
@@ -60,12 +60,11 @@ export const serverError = async (isRedirect) => {
   await Swal.fire({
     icon: "error",
     title: "伺服器錯誤",
-    html: `<h3 style="margin:0;">請稍後再試</h3>`,
+    html: `<h3>請稍後再試</h3>`,
     timer: 3000,
     showConfirmButton: false,
     allowOutsideClick: false,
     willClose: () => {
-      removeStorage();
       redirectToHome(isRedirect)
     }
   });
