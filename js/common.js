@@ -2,8 +2,8 @@ import { removeStorage } from "../js/store.js";
 
 const getPathName = () => {
   let path = "/";
-  if (window.location.pathname.includes("hit_monsters")) {
-    path = "/hit_monsters/";
+  if (window.location.pathname.includes("hit-monsters")) {
+    path = "/hit-monsters/";
   }
   return path;
 }
