@@ -1,14 +1,24 @@
 import { removeStorage } from "./store.js";
 
 const getPathName = () => {
-  let path = "/";
-  if (window.location.pathname.includes("rescue-money")) {
-    path = "/rescue-money/";
+  const path = window.location.pathname;
+  const htmlIndex = path.indexOf("/html/");
+  if (htmlIndex !== -1) {
+    return path.slice(0, htmlIndex + 1);
   }
-  return path;
+  return path.slice(0, path.lastIndexOf("/") + 1);
 };
 
 export const pathName = getPathName()
+
+export const escapeHtml = (value) => {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+};
 
 export const audioEffect = (src) => {
   const audio = new Audio();

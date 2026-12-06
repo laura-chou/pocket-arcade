@@ -1,4 +1,4 @@
-import { moneyFormat } from "./common.js";
+import { moneyFormat, escapeHtml } from "./common.js";
 
 export const getRankHtml = (data) => {
   return `<table class="table is-striped">
@@ -37,7 +37,7 @@ const getInfoHtml = (data, isTopRank = false) => {
     info += `<tr class="${getClass(i.rank)}">
               <td>${getRank(i.rank)}</td>
               <td style="position:relative;">
-                <span>${i.players[0]}</span>
+                <span>${escapeHtml(i.players[0])}</span>
                 ${getMorePlayers(i.players.slice(1))}
               </td>
               ${moneyfield}
@@ -51,7 +51,7 @@ const getMorePlayers = (players) => {
     return `<button class="accordion">
               <i class="fa-solid fa-angle-up"></i>
             </button>
-            <div class="more">${players.join("<br/>")}</div>`;
+            <div class="more">${players.map(escapeHtml).join("<br/>")}</div>`;
   }
   return "";
 };

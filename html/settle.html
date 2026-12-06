@@ -41,10 +41,16 @@
     }
   });
 
-  $("#send").click(async () => { 
-    const name = $("#name").val();
-    if (name.trim() != "") {
-      $("#send").addClass("disabled");
+  let isSending = false;
+
+  $("#send").click(async () => {
+    if (isSending) {
+      return;
+    }
+    const name = $("#name").val().trim();
+    if (name != "") {
+      isSending = true;
+      $("#send").prop("disabled", true);
       const result = await insertPlayer(name, getStoreItem("wallet"));
       if (result) {
         if (result?.data?.topFive) {

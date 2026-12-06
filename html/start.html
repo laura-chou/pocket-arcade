@@ -33,16 +33,23 @@
 <script src="../js/bignumber.min.js"></script>
 <script type="module">
   import { getTimer, getWalletMoney, getClockInfo, getLottoInfo, getProcess, 
-    setStoreItem, getJackpot, updateJackpot, removeStorage } from "../js/store.js";
+    setStoreItem, getStoreItem, getJackpot, updateJackpot, removeStorage } from "../js/store.js";
   import { pathName, audioEffect, randNumber, randNumberWithMin, setParticles,
     moneyFormat, redirectToHome, serverError } from "../js/common.js";
   import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece, 
-    numberFormat, isBigIntType } from "../js/start.js";
+    numberFormat } from "../js/start.js";
 
   let timer = getTimer();
+  let deadline = getStoreItem("deadline");
+  if (deadline != null) {
+    deadline = parseInt(deadline);
+    timer = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  } else {
+    deadline = Date.now() + timer * 1000;
+  }
   const process = getProcess();
   let moneyId = 0;
-  let walletMoney = getWalletMoney();
+  let walletMoney = BigInt(getWalletMoney());
   const moneyData = [
     { image: "one-hundred", score: 100 },
     { image: "five-hundred", score: 500 },
@@ -53,6 +60,7 @@
 
   const initSetUp = () => {
     setStoreItem("time", timer);
+    setStoreItem("deadline", deadline);
     setParticles("cloud");
     setLottoPiece(getLottoPiece(lottoInfo));
     setWalletMoney(walletMoney);
@@ -130,7 +138,7 @@
             cancelButtonText: "不買"
           });
           if (result.value) {
-            walletMoney -= isBigIntType(walletMoney) ? BigInt(1000) : 1000;
+            walletMoney -= 1000n;
             lottoInfo[lotto.id-1].isChoose = true;
             setStoreItem("lotto", JSON.stringify(lottoInfo));
             setLottoPiece(getLottoPiece(lottoInfo));
@@ -170,7 +178,7 @@
               setTimeout(() => {
                 setParticles("cloud");
               }, 5000);
-              walletMoney = BigInt(walletMoney) + numberFormat(bonus);
+              walletMoney += numberFormat(bonus);
               setWalletMoney(walletMoney);
               await Swal.fire({
                 html: getJockpotHtml(bonus),
@@ -205,41 +213,59 @@
     }
   };
 
+  let gameInterval;
+  let isEnded = false;
+
+  const endGame = async () => {
+    if (isEnded) {
+      return;
+    }
+    isEnded = true;
+    clearInterval(gameInterval);
+    if (walletMoney <= 0) {
+      redirectToHome();
+      return;
+    }
+    pause();
+    setStoreItem("process", 2);
+    await lottoAlert();
+  };
+
   if (process === 2) {
     setTimer(0, false);
     $("#timer").text("00").addClass("time-stop");
     await lottoAlert();
-  }
-
-  const gameInterval = setInterval(async () => {
-    if (timer > 0) {
-      timer--;
-      setStoreItem("time", timer);
-
-      for (let n = 0; n < randNumber(3); n++) {
-        const index = randNumberWithMin(0, moneyData.length-1);
-        const image = moneyData[index].image;
-        $("#playground").append(`<img src="${pathName}images/${image}.gif" id="money${moneyId}" class="money" name="${image}">`);
-        $(`#money${moneyId}`).css({
-          bottom: "0%",
-          right: `${randNumber(80)}%`,
-        });
-        move(moneyId);
-        moneyId++;
-      }
-      
-      fallClock();
-      fallLotto();
-    } else {
-      if (walletMoney === 0) {
-        redirectToHome();
+  } else {
+    let lastTimer = timer > 0 ? timer : -1;
+    gameInterval = setInterval(async () => {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      if (remaining === lastTimer) {
         return;
       }
-      pause();
-      setStoreItem("process", 2);
-      await lottoAlert();
-    }
-  }, 1000);
+      lastTimer = remaining;
+      timer = remaining;
+      setStoreItem("time", timer);
+
+      if (timer > 0) {
+        for (let n = 0; n < randNumber(3); n++) {
+          const index = randNumberWithMin(0, moneyData.length-1);
+          const image = moneyData[index].image;
+          $("#playground").append(`<img src="${pathName}images/${image}.gif" id="money${moneyId}" class="money" name="${image}">`);
+          $(`#money${moneyId}`).css({
+            bottom: "0%",
+            right: `${randNumber(80)}%`,
+          });
+          move(moneyId);
+          moneyId++;
+        }
+
+        fallClock();
+        fallLotto();
+      } else {
+        await endGame();
+      }
+    }, 1000);
+  }
 
   $("#pause").click(() => { 
     pause();
@@ -254,13 +280,16 @@
     setTimeout(() => {
       $(target).remove();
     },500);
-    walletMoney += moneyData.find(data => data.image === target.name).score;
+    walletMoney += BigInt(moneyData.find(data => data.image === target.name).score);
     setWalletMoney(walletMoney);
   });
 
   const pause = () => {
     clearInterval(gameInterval);
     $("#playground").find(".money").remove();
+    timer = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    setStoreItem("time", timer);
+    sessionStorage.removeItem("deadline");
   };
 
   const getLottoFallTime = () => {
@@ -291,8 +320,10 @@
     clockInfo.isCatch = true;
     getLottoFallTime();
     audioEffect("lotto");
-    timer += 10;
+    deadline += 10000;
+    timer = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     setStoreItem("time", timer);
+    setStoreItem("deadline", deadline);
     setStoreItem("clock", JSON.stringify(clockInfo));
     $("#timer").timeTo("reset");
     setTimer(timer)
@@ -302,7 +333,7 @@
   });
 
   const fallClock = () => {
-    if (timer === clockInfo.fallTime && !clockInfo.isFall) {
+    if (timer <= clockInfo.fallTime && !clockInfo.isFall) {
       clockInfo.isFall = true;
       setStoreItem("clock", JSON.stringify(clockInfo));
       $("#playground").append(`<img class="clock" src="${pathName}images/clock.png" />`);
@@ -335,7 +366,7 @@
 
   const fallLotto = () => {
     for (const item of lottoInfo) {
-      if (timer === item.fallTime && !item.isFall) {
+      if (timer <= item.fallTime && !item.isFall) {
         item.isFall = true;
         const id = `lotto${item.id}`;
         $("#playground").append(`<img id="${id}" class="lotto" src="${pathName}images/lottery.png" />`);

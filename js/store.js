@@ -62,12 +62,14 @@ export const removeStorage = (process) => {
   switch (process) {
     case 2:
       sessionStorage.removeItem("time");
+      sessionStorage.removeItem("deadline");
       sessionStorage.removeItem("lotto");
       sessionStorage.removeItem("clock");
       break;
     default:
       sessionStorage.removeItem("process");
       sessionStorage.removeItem("time");
+      sessionStorage.removeItem("deadline");
       sessionStorage.removeItem("lotto");
       sessionStorage.removeItem("clock");
       sessionStorage.removeItem("wallet");
