@@ -1,5 +1,6 @@
 import { randNumberWithMin } from "./common.js";
 import { API_DOMAIN, GAME_STATE } from "./config.js";
+import { toAmount } from "./utils.js";
 
 const domain = API_DOMAIN;
 const rescueMoneyUrl = `${domain}/rescue-money`;
@@ -9,6 +10,7 @@ const request = (settings) => {
   return new Promise((resolve) => {
     $.ajax({
       dataType: "json",
+      timeout: 8000,
       ...settings,
       success: (response) => resolve(response),
       error: (xhr) => {
@@ -94,8 +96,8 @@ export const removeStorage = (process) => {
 };
 
 export const getJackpot = async () => {
-  const response = await request({ url: jackpotUrl, method: "GET" });
-  return response ?? 0;
+  const response = await request({ url: jackpotUrl, method: "GET", timeout: 4000 });
+  return toAmount(response);
 };
 
 export const updateJackpot = async (isWin) => {
@@ -103,9 +105,42 @@ export const updateJackpot = async (isWin) => {
     url: `${jackpotUrl}/update`,
     method: "PATCH",
     contentType: "application/json",
-    data: JSON.stringify({ win: isWin })
+    data: JSON.stringify({ win: isWin }),
+    timeout: 4000
   });
-  return response ?? 0;
+  return toAmount(response);
+};
+
+export const createLotteryTicket = async () => {
+  const response = await request({
+    url: `${jackpotUrl}/ticket`,
+    method: "POST",
+    contentType: "application/json",
+    data: JSON.stringify({}),
+    timeout: 4000
+  });
+  return response?.data ?? null;
+};
+
+export const drawLottery = async (ticketId, number, player) => {
+  const response = await request({
+    url: `${jackpotUrl}/draw`,
+    method: "POST",
+    contentType: "application/json",
+    data: JSON.stringify({ ticketId, number: Number(number), player }),
+    timeout: 6000
+  });
+  return response?.data ?? null;
+};
+
+export const getJackpotHistory = async (limit = 10) => {
+  const response = await request({
+    url: `${jackpotUrl}/history`,
+    method: "GET",
+    data: { limit, win: true },
+    timeout: 4000
+  });
+  return response?.data ?? null;
 };
 
 export const insertPlayer = async (player, money) => {

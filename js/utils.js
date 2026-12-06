@@ -20,3 +20,19 @@ export const randInt = (min, max) => {
 export const randNumber = (max) => randInt(1, max);
 
 export const randNumberWithMin = (min, max) => randInt(min, max);
+
+export const toAmount = (value) => {
+  if (value == null) {
+    return null;
+  }
+  if (typeof value === "object") {
+    for (const key of ["data", "amount", "jackpot", "value"]) {
+      if (key in value) {
+        return toAmount(value[key]);
+      }
+    }
+    return null;
+  }
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : null;
+};

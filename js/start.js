@@ -1,14 +1,10 @@
 import { moneyFormat, pathName } from "./common.js";
+import { getTicketCount, getTickets } from "./lotto.js";
 import { setStoreItem } from "./store.js";
 
-export const getLottoPiece = (lottoInfo) => {
-  const data = lottoInfo.filter(lotto => lotto.isCatch && !lotto.isChoose);
-  return data.length;
-};
+export const getLottoPiece = (lottoInfo) => getTicketCount(lottoInfo);
 
-export const getLottoChance = (lottoInfo) => {
-  return lottoInfo.filter(lotto => lotto.isCatch && !lotto.isChoose);
-};
+export const getLottoChance = (lottoInfo) => getTickets(lottoInfo);
 
 export const getJockpotHtml = (bonus) => {
   return `<img style="width:90px" src="${pathName}images/win-money.png" alt="獎金"/>
@@ -22,7 +18,14 @@ export const setWalletMoney = (money) => {
 };
 
 export const setLottoPiece = (lotto) => {
-  $(".lotto-piece").text(`x${lotto}`);
+  $(".lotto-piece").text(lotto > 0 ? `免費券 x${lotto}` : "");
+};
+
+export const setJackpotMoney = (amount) => {
+  const value = Number(amount);
+  $(".jackpot-money").text(
+    Number.isFinite(value) && value > 0 ? `獎金池 $${moneyFormat(value)}` : ""
+  );
 };
 
 export const numberFormat = (number) => {

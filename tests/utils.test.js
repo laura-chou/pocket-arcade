@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { escapeHtml, moneyFormat, randInt, randNumber, randNumberWithMin } from "../js/utils.js";
+import { escapeHtml, moneyFormat, randInt, randNumber, randNumberWithMin, toAmount } from "../js/utils.js";
 
 test("escapeHtml escapes markup and quotes", () => {
   assert.equal(
@@ -62,4 +62,15 @@ test("randNumberWithMin covers every value in range", () => {
     [...seen].sort((a, b) => a - b),
     [10, 11, 12]
   );
+});
+
+test("toAmount normalizes API responses", () => {
+  assert.equal(toAmount(null), null);
+  assert.equal(toAmount(undefined), null);
+  assert.equal(toAmount(123), 123);
+  assert.equal(toAmount("456"), 456);
+  assert.equal(toAmount({ data: "789" }), 789);
+  assert.equal(toAmount({ data: { jackpot: 1000 } }), 1000);
+  assert.equal(toAmount("not-a-number"), null);
+  assert.equal(toAmount({}), null);
 });

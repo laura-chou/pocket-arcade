@@ -130,3 +130,47 @@ input[type=text] {
     font-size: 12px;
   }
 }
+/* ---- jackpot history ---- */
+.jackpot-history {
+  max-width: 640px;
+  margin: 24px auto 40px;
+  padding: 0 10px 20px;
+  text-align: center;
+}
+
+.jackpot-history-title {
+  font-size: 20px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.jackpot-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 1px 1px 10px #d0d0d0;
+}
+
+.jackpot-history-table th,
+.jackpot-history-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #eee;
+  font-size: 14px;
+}
+
+.jackpot-history-table th {
+  background: #fafafa;
+}
+
+.jackpot-history-empty {
+  color: #888;
+  font-size: 14px;
+}
+
+@media (max-width: 450px) {
+  .jackpot-history-table th,
+  .jackpot-history-table td {
+    padding: 6px;
+    font-size: 12px;
+  }
+}

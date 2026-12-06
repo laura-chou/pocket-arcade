@@ -18,7 +18,7 @@
     <div class="wallet">
       <span class="wallet-money"></span>
     </div>
-    <input type="text" id="name" placeholder="請輸入姓名" aria-label="請輸入姓名" maxlength="10">
+    <input type="text" id="name" placeholder="請輸入姓名" aria-label="請輸入姓名" maxlength="10" autocomplete="nickname">
     <div class="button">
       <button id="send" class="btn">確定</button>
     </div>
@@ -36,6 +36,10 @@
     if (wallet != null && wallet != "0") {
       history.pushState(null, "", pathName);
       setWalletMoney(wallet);
+      const savedName = localStorage.getItem("rescueMoneyPlayer");
+      if (savedName) {
+        $("#name").val(savedName);
+      }
     } else {
       serverError();
     }
@@ -53,6 +57,7 @@
       $("#send").prop("disabled", true);
       const result = await insertPlayer(name, getStoreItem("wallet"));
       if (result) {
+        localStorage.setItem("rescueMoneyPlayer", name);
         if (result?.data?.topFive) {
           audioEffect("rich");
           Swal.fire({

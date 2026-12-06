@@ -23,6 +23,9 @@
         <img src="../images/lottery.png" alt="彩券">
         <span class="lotto-piece"></span>
       </div>
+      <div class="jackpot">
+        <span class="jackpot-money"></span>
+      </div>
     </section>
   </div>
 </body>
@@ -32,13 +35,15 @@
 <script src="../js/particles.min.js"></script>
 <script src="../js/bignumber.min.js"></script>
 <script type="module">
-  import { getTimer, getWalletMoney, getClockInfo, getLottoInfo, getProcess, 
-    setStoreItem, getStoreItem, getJackpot, updateJackpot, removeStorage } from "../js/store.js";
+  import { getTimer, getWalletMoney, getClockInfo, getLottoInfo, getProcess,
+    setStoreItem, getStoreItem, getJackpot, updateJackpot, removeStorage,
+    createLotteryTicket, drawLottery } from "../js/store.js";
   import { GAME_STATE } from "../js/config.js";
   import { pathName, audioEffect, randNumber, randNumberWithMin, setParticles,
     moneyFormat, redirectToHome, serverError } from "../js/common.js";
-  import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece, 
-    numberFormat } from "../js/start.js";
+  import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece,
+    setJackpotMoney, numberFormat } from "../js/start.js";
+  import { getJackpotGrowth, isJackpotAvailable } from "../js/lotto.js";
 
   let timer = getTimer();
   let deadline = getStoreItem("deadline");
@@ -65,6 +70,7 @@
     setParticles("cloud");
     setLottoPiece(getLottoPiece(lottoInfo));
     setWalletMoney(walletMoney);
+    getJackpot().then((amount) => setJackpotMoney(amount));
   };
 
   $(window).on("pageshow", () => {
@@ -116,104 +122,177 @@
     });
   };
 
-  const lottoAlert = async () => {
-    let bonus = await getJackpot();
-    if (bonus != 0) {
-      for (const lotto of getLottoChance(lottoInfo)) {
-        if (walletMoney != 0 && walletMoney >= 1000) {
-          const result = await Swal.fire({
-            imageUrl: `${pathName}images/lottery.png`,
-            imageWidth: 80,
-            imageHeight: 80,
-            allowOutsideClick: false,
-            title: "一合彩",
-            html: `<div>
-                    獎金上看
-                    <br/>
-                    <b style="color:red;">$${moneyFormat(bonus)}</b>
-                    <br/>
-                    你有 ${getLottoPiece(lottoInfo)} 張要花 1000 元購買 1 張嗎?
-                  </div>`,
-            showCancelButton: true,
-            confirmButtonText: "買",
-            cancelButtonText: "不買"
+  const getPlayerName = () => localStorage.getItem("rescueMoneyPlayer") || "匿名";
+
+  const askLottoNumber = async (jackpot, ticketCount) => {
+    return await Swal.fire({
+      title: "免費開獎",
+      html: `<div class="lotto-jackpot">目前獎金池 <b>$${moneyFormat(jackpot)}</b></div>
+             <div class="lotto-ticket">免費開獎券 x${ticketCount}</div>
+             <div class="lotto-grid">
+               ${[1, 2, 3, 4, 5, 6].map((number) => `<button type="button" class="lotto-number" data-number="${number}" aria-label="選 ${number} 號">${number}</button>`).join("")}
+             </div>
+             <input type="hidden" id="lotto-number" value="">`,
+      showCancelButton: true,
+      confirmButtonText: "開獎",
+      cancelButtonText: "跳過",
+      allowOutsideClick: false,
+      didOpen: () => {
+        const hidden = document.getElementById("lotto-number");
+        document.querySelectorAll(".lotto-number").forEach((button) => {
+          button.addEventListener("click", () => {
+            document.querySelectorAll(".lotto-number").forEach((item) => item.classList.remove("selected"));
+            button.classList.add("selected");
+            hidden.value = button.dataset.number;
+            Swal.clickConfirm();
           });
-          if (result.value) {
-            walletMoney -= 1000n;
-            lottoInfo[lotto.id-1].isChoose = true;
-            setStoreItem("lotto", JSON.stringify(lottoInfo));
-            setLottoPiece(getLottoPiece(lottoInfo));
-            setWalletMoney(walletMoney);
-            const { value: selectNumber } = await Swal.fire({
-              title: "選一個號碼",
-              input: "radio",
-              confirmButtonText: "確定",
-              allowOutsideClick: false,
-              inputOptions: {
-                "1": "1",
-                "2": "2",
-                "3": "3",
-                "4": "4",
-                "5": "5",
-                "6": "6"
-              },
-              inputValidator: (value) => {
-                if (!value) {
-                  return "你還沒選號碼!";
-                }
-              }
-            });
-            const winNumber = randNumber(6);
-            audioEffect("bonus");
-            await Swal.fire({
-              showConfirmButton: false,
-              allowOutsideClick: false,
-              title: "開獎號碼",
-              timer: 2000,
-              html: `<img class="win-number" src="${pathName}images/number-${winNumber}.png"/>`
-            });
-            if (selectNumber == winNumber) {
-              audioEffect("applause");
-              setParticles("money");
-              $("#particles-js").css({ animation: "fadeOut2 5s linear" });
-              setTimeout(() => {
-                setParticles("cloud");
-              }, 5000);
-              walletMoney += numberFormat(bonus);
-              setWalletMoney(walletMoney);
-              await Swal.fire({
-                html: getJockpotHtml(bonus),
-                confirmButtonText: "確定",
-                showConfirmButton: true,
-                allowOutsideClick: false
-              });
-              bonus = await updateJackpot(true);
-            } else {
-              audioEffect("disappoint");
-              bonus = await updateJackpot(false);
-              await Swal.fire({
-                html: `<img style="width:90px" src="${pathName}images/lose-money.png"/>
-                        <h1 style="margin-bottom:0">銘謝惠顧</h1>`,
-                timer: 2000,
-                showConfirmButton: false,
-                allowOutsideClick: false
-              });
-            }
-          } else {
-            lottoInfo[lotto.id-1].isChoose = true;
-            setStoreItem("lotto", JSON.stringify(lottoInfo));
-            setLottoPiece(getLottoPiece(lottoInfo));
-          }
+        });
+      },
+      preConfirm: () => {
+        const value = document.getElementById("lotto-number").value;
+        if (!value) {
+          Swal.showValidationMessage("選一個號碼");
+          return false;
         }
+        return Number(value);
       }
-      setStoreItem("process", GAME_STATE.SETTLED);
-      removeStorage(GAME_STATE.ROUND_ENDED);
-      window.location.href = `${pathName}html/settle.html`;
-    } else {
-      serverError();
-    }
+    });
   };
 
+  const drawOnServer = async (number) => {
+    const ticket = await createLotteryTicket();
+    if (!ticket?.ticketId) {
+      return { unavailable: true };
+    }
+
+    const result = await drawLottery(ticket.ticketId, number, getPlayerName());
+    if (!result) {
+      return { failed: true };
+    }
+
+    return {
+      win: Boolean(result.win),
+      winNumber: Number(result.winNumber),
+      payout: Number(result.payout) || 0,
+      jackpot: Number(result.jackpot) || 0,
+      fromServer: true
+    };
+  };
+
+  const drawLocally = async (number, currentJackpot) => {
+    const winNumber = randNumber(6);
+    const win = Number(number) === winNumber;
+
+    if (win) {
+      const updated = await updateJackpot(true);
+      return {
+        win,
+        winNumber,
+        payout: currentJackpot,
+        jackpot: updated ?? 0,
+        fromServer: false
+      };
+    }
+
+    const updated = await updateJackpot(false);
+    const next = updated ?? currentJackpot;
+    return {
+      win,
+      winNumber,
+      payout: 0,
+      jackpot: next,
+      growth: getJackpotGrowth(currentJackpot, next),
+      fromServer: false
+    };
+  };
+
+  const lottoAlert = async () => {
+    const tickets = getLottoChance(lottoInfo);
+    let jackpot = await getJackpot();
+
+    if (tickets.length > 0 && isJackpotAvailable(jackpot)) {
+      for (const ticket of tickets) {
+        const remaining = getLottoPiece(lottoInfo);
+        ticket.isChoose = true;
+        setStoreItem("lotto", JSON.stringify(lottoInfo));
+
+        const { value: selectNumber, isDismissed } = await askLottoNumber(jackpot, remaining);
+        setLottoPiece(getLottoPiece(lottoInfo));
+
+        if (isDismissed) {
+          for (const other of tickets) {
+            other.isChoose = true;
+          }
+          setStoreItem("lotto", JSON.stringify(lottoInfo));
+          break;
+        }
+
+        const before = jackpot;
+        const serverResult = await drawOnServer(selectNumber);
+        let result;
+
+        if (serverResult.unavailable) {
+          result = await drawLocally(selectNumber, jackpot);
+        } else if (serverResult.failed) {
+          await Swal.fire({
+            icon: "error",
+            title: "開獎失敗",
+            text: "獎金池暫時無法更新，請稍後再試。",
+            confirmButtonText: "確定",
+            allowOutsideClick: false
+          });
+          continue;
+        } else {
+          result = serverResult;
+        }
+
+        jackpot = result.jackpot;
+        setJackpotMoney(jackpot);
+
+        audioEffect("bonus");
+        await Swal.fire({
+          showConfirmButton: false,
+          allowOutsideClick: false,
+          title: "開獎號碼",
+          timer: 1500,
+          html: `<img class="win-number" src="${pathName}images/number-${result.winNumber}.png" alt="開獎號碼 ${result.winNumber}"/>`
+        });
+
+        if (result.win) {
+          walletMoney += numberFormat(result.payout);
+          setWalletMoney(walletMoney);
+          audioEffect("applause");
+          setParticles("money");
+          $("#particles-js").css({ animation: "fadeOut2 5s linear" });
+          setTimeout(() => {
+            setParticles("cloud");
+          }, 5000);
+          await Swal.fire({
+            html: getJockpotHtml(result.payout),
+            confirmButtonText: "確定",
+            showConfirmButton: true,
+            allowOutsideClick: false
+          });
+        } else {
+          audioEffect("disappoint");
+          const growth = result.growth ?? getJackpotGrowth(before, jackpot);
+          await Swal.fire({
+            html: `<img style="width:90px" src="${pathName}images/lose-money.png" alt="沒中獎"/>
+                    <h1 style="margin-bottom:0">獎金池累積中</h1>
+                    <h3 style="margin-bottom:0">+$${moneyFormat(growth)} → $${moneyFormat(jackpot)}</h3>
+                    <p>下一局再來挑戰</p>`,
+            timer: 2200,
+            showConfirmButton: false,
+            allowOutsideClick: false
+          });
+        }
+      }
+    }
+
+    setStoreItem("process", GAME_STATE.SETTLED);
+    removeStorage(GAME_STATE.ROUND_ENDED);
+    window.location.href = `${pathName}html/settle.html`;
+  };
   let gameInterval;
   let isEnded = false;
 

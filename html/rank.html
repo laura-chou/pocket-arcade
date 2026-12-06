@@ -28,6 +28,10 @@
       <div id="rank">
         <img class="load" src="../images/loading.svg" alt="載入中">
       </div>
+      <div class="jackpot-history">
+        <h2 class="jackpot-history-title">近期得主</h2>
+        <div id="jackpot-history"></div>
+      </div>
     </div>
   </div>
 </body>
@@ -39,8 +43,8 @@
 <script src="../js/dataTables.bulma.js"></script>
 <script type="module">
   import { setParticles, accordionEffect, serverError } from "../js/common.js"
-  import { getRankHtml } from "../js/rank.js"
-  import { getAllPlayers } from "../js/store.js"
+  import { getRankHtml, getJackpotHistoryHtml } from "../js/rank.js"
+  import { getAllPlayers, getJackpotHistory } from "../js/store.js"
 
   $(() => {
     setParticles("coin")
@@ -78,6 +82,13 @@
     initialDataTable()
   } else {
     serverError(false);
+  }
+
+  const history = await getJackpotHistory()
+  if (history && history.length > 0) {
+    $("#jackpot-history").html(getJackpotHistoryHtml(history))
+  } else {
+    $(".jackpot-history").hide()
   }
 
 

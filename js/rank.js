@@ -63,3 +63,35 @@ const getRank = (rank) => {
 const getClass = (rank) => {
   return rank == 1 ? "top1" : "";
 };
+
+const formatDate = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return new Intl.DateTimeFormat("zh-TW", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(date);
+};
+
+export const getJackpotHistoryHtml = (data) => {
+  if (!data || data.length === 0) {
+    return `<p class="jackpot-history-empty">暫無得主</p>`;
+  }
+
+  const rows = data.map((item) => `<tr>
+    <td>${escapeHtml(item.player)}</td>
+    <td>$${moneyFormat(item.payout)}</td>
+    <td>${formatDate(item.date)}</td>
+  </tr>`).join("");
+
+  return `<table class="jackpot-history-table">
+    <thead>
+      <tr><th>玩家</th><th>獎金</th><th>時間</th></tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+};
