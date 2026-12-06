@@ -24,6 +24,8 @@ export const RESPONSE_MESSAGE = {
   INVALID_JSON_FORMAT: "Invalid JSON format.",
   INVALID_NUMBER: "Invalid lottery number.",
   INVALID_TICKET: "Invalid or already used lottery ticket.",
+  INVALID_PLAYER: "Invalid player name.",
+  INVALID_SCORE: "Invalid score.",
   TOO_MANY_REQUESTS: "Too many requests.",
   ENV_ERROR: "Environment variable is not setting.",
   FORBIDDEN_CORS: "Forbidden: CORS policy does not allow access from this origin.",
@@ -37,6 +39,17 @@ export const JACKPOT = {
   TICKET_TTL_MS: 2 * 60 * 1000,
   RATE_LIMIT: {
     MAX: 10,
+    WINDOW_MS: 60 * 1000
+  }
+} as const;
+
+export const SCORE = {
+  MIN: 1,
+  MAX: 1_000_000_000,
+  PLAYER_MIN_LENGTH: 1,
+  PLAYER_MAX_LENGTH: 20,
+  RATE_LIMIT: {
+    MAX: 5,
     WINDOW_MS: 60 * 1000
   }
 } as const;

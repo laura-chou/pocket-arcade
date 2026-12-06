@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 
+import { RESPONSE_MESSAGE } from "../common/constants";
 import { responseHandler } from "../common/response";
+import { isValidPlayerName, isValidScore, normalizePlayerName } from "../common/score";
 import { getNowDate, setFunctionName } from "../common/utils";
 import { LogLevel, LogMessage, setLog } from "../core/logger";
 import RescueMoney, { IRescueMoney } from "../models/rescueMoney.model";
@@ -106,8 +108,24 @@ export const createPlayer = setFunctionName(
         return;
       }
 
+      const player = normalizePlayerName(request.body.player as string);
+      const money = (request.body.money as string).trim();
+
+      if (!isValidPlayerName(player)) {
+        setLog(LogLevel.ERROR, RESPONSE_MESSAGE.INVALID_PLAYER, createPlayer.name);
+        responseHandler.badRequest(response, "PLAYER");
+        return;
+      }
+
+      if (!isValidScore(money)) {
+        setLog(LogLevel.ERROR, RESPONSE_MESSAGE.INVALID_SCORE, createPlayer.name);
+        responseHandler.badRequest(response, "SCORE");
+        return;
+      }
+
       const data = {
-        ...request.body,
+        player,
+        money,
         date: getNowDate()
       };
 

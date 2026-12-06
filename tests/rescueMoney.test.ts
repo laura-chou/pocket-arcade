@@ -1,4 +1,4 @@
-import { HTTP_STATUS } from "../src/common/constants";
+import { HTTP_STATUS, RESPONSE_MESSAGE, SCORE } from "../src/common/constants";
 import * as rescueMoneyController from "../src/controllers/rescueMoney.controller";
 import RescueMoney from "../src/models/rescueMoney.model";
 
@@ -100,6 +100,38 @@ describe("Rescue Money API", () => {
       },
       expectResponse
     );
+
+    describe("Score Validation Cases", () => {
+      test.each([
+        ["invalid player characters", { player: "<script>", money: "1000" }, RESPONSE_MESSAGE.INVALID_PLAYER],
+        ["player too long", { player: "a".repeat(SCORE.PLAYER_MAX_LENGTH + 1), money: "1000" }, RESPONSE_MESSAGE.INVALID_PLAYER],
+        ["score is zero", { player: "Alice", money: "0" }, RESPONSE_MESSAGE.INVALID_SCORE],
+        ["score is negative", { player: "Alice", money: "-1" }, RESPONSE_MESSAGE.INVALID_SCORE],
+        ["score is decimal", { player: "Alice", money: "1.5" }, RESPONSE_MESSAGE.INVALID_SCORE],
+        ["score has leading zeros", { player: "Alice", money: "00100" }, RESPONSE_MESSAGE.INVALID_SCORE],
+        ["score is too large", { player: "Alice", money: String(SCORE.MAX + 1) }, RESPONSE_MESSAGE.INVALID_SCORE]
+      ])("rejects %s", async(_, body, message) => {
+        const response = await createRequest.post(ROUTE.CREATE, body, HTTP_STATUS.BAD_REQUEST);
+        expectResponse.badRequest(response, message);
+      });
+
+      test("trims player name and score before saving", async() => {
+        mockRescueMoneyCreate();
+        mockRescueMoneyFindSuccess();
+
+        const response = await createRequest.post(
+          ROUTE.CREATE,
+          { player: "  newPlayer  ", money: " 3500 " },
+          HTTP_STATUS.OK
+        );
+
+        expect(RescueMoney.create).toHaveBeenCalledWith(expect.objectContaining({
+          player: "newPlayer",
+          money: "3500"
+        }));
+        expectResponse.success(response, { topFive: true });
+      });
+    });
 
     describe("Success Cases", () => {
       test("creates a new player and returns success with topFive = true", async() => {
