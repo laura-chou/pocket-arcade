@@ -38,6 +38,7 @@
 <script src="./js/fontawesome.min.js"></script>
 <script type="module">
   import { connectServer, getStoreItem, getProcess, getTopFivePlayers } from "./js/store.js";
+  import { GAME_STATE } from "./js/config.js";
   import { getTopRankHtml } from "./js/rank.js";
   import { setParticles, accordionEffect, serverError } from "./js/common.js";
   
@@ -73,7 +74,7 @@
 
   $("#start img").click(() => {
     let page = "start";
-    if (getProcess() > 2) {
+    if (getProcess() > GAME_STATE.ROUND_ENDED) {
       page = "settle";
     }
     window.location.href = `html/${page}.html`;

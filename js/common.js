@@ -30,16 +30,15 @@ export const moneyFormat = (money) => {
   return new Intl.NumberFormat("zh-TW").format(money);
 };
 
-export const randNumber = (max) => {
-  const min = 1;
-  const random = Math.random() * (max - min) + min;
-  return Math.round(random);
+const randInt = (min, max) => {
+  const low = Math.min(min, max);
+  const high = Math.max(min, max);
+  return Math.floor(Math.random() * (high - low + 1)) + low;
 };
 
-export const randNumberWithMin = (min, max) => {
-  const random = Math.random() * (max - min) + min;
-  return Math.round(random);
-};
+export const randNumber = (max) => randInt(1, max);
+
+export const randNumberWithMin = (min, max) => randInt(min, max);
 
 export const setParticles = (effect) => {
   particlesJS.load("particles-js", `${getPathName()}assets/${effect}-particles.json`);

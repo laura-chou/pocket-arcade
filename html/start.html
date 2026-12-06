@@ -34,6 +34,7 @@
 <script type="module">
   import { getTimer, getWalletMoney, getClockInfo, getLottoInfo, getProcess, 
     setStoreItem, getStoreItem, getJackpot, updateJackpot, removeStorage } from "../js/store.js";
+  import { GAME_STATE } from "../js/config.js";
   import { pathName, audioEffect, randNumber, randNumberWithMin, setParticles,
     moneyFormat, redirectToHome, serverError } from "../js/common.js";
   import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece, 
@@ -67,8 +68,8 @@
   };
 
   $(window).on("pageshow", () => {
-    if (getProcess() > 2) {
-      removeStorage(2);
+    if (getProcess() > GAME_STATE.ROUND_ENDED) {
+      removeStorage(GAME_STATE.ROUND_ENDED);
       window.location.href = pathName;
       return;
     }
@@ -205,8 +206,8 @@
           }
         }
       }
-      setStoreItem("process", 3);
-      removeStorage(2);
+      setStoreItem("process", GAME_STATE.SETTLED);
+      removeStorage(GAME_STATE.ROUND_ENDED);
       window.location.href = `${pathName}html/settle.html`;
     } else {
       serverError();
@@ -227,11 +228,11 @@
       return;
     }
     pause();
-    setStoreItem("process", 2);
+    setStoreItem("process", GAME_STATE.ROUND_ENDED);
     await lottoAlert();
   };
 
-  if (process === 2) {
+  if (process === GAME_STATE.ROUND_ENDED) {
     setTimer(0, false);
     $("#timer").text("00").addClass("time-stop");
     await lottoAlert();

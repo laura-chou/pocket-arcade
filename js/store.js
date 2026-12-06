@@ -1,8 +1,23 @@
 import { randNumberWithMin } from "./common.js";
+import { API_DOMAIN, GAME_STATE } from "./config.js";
 
-const domain = "https://game-api.up.railway.app";
+const domain = API_DOMAIN;
 const rescueMoneyUrl = `${domain}/rescue-money`;
 const jackpotUrl = `${domain}/jackpot`;
+
+const request = (settings) => {
+  return new Promise((resolve) => {
+    $.ajax({
+      dataType: "json",
+      ...settings,
+      success: (response) => resolve(response),
+      error: (xhr) => {
+        console.error(`[api] ${settings.method || "GET"} ${settings.url} failed`, xhr?.status);
+        resolve(null);
+      }
+    });
+  });
+};
 
 export const getTimer = () => {
   let time = getStoreItem("time");
@@ -45,7 +60,7 @@ export const getProcess = () => {
   if (process != undefined) {
     return parseInt(process);
   }
-  process = 1;
+  process = GAME_STATE.PLAYING;
   setStoreItem("process", process);
   return process;
 };
@@ -60,7 +75,7 @@ export const getStoreItem = (key) => {
 
 export const removeStorage = (process) => {
   switch (process) {
-    case 2:
+    case GAME_STATE.ROUND_ENDED:
       sessionStorage.removeItem("time");
       sessionStorage.removeItem("deadline");
       sessionStorage.removeItem("lotto");
@@ -78,88 +93,38 @@ export const removeStorage = (process) => {
   }
 };
 
-export const getJackpot = () => {
-  return new Promise((resolve, reject) => {
-    $.ajax({
-      url: jackpotUrl,
-      method: "GET",
-      dataType: "json",
-      success: function (response) {
-        resolve(response);
-      },
-      error: function (xhr, ajaxOptions, thrownError) {
-        resolve(0);
-      }
-    });
+export const getJackpot = async () => {
+  const response = await request({ url: jackpotUrl, method: "GET" });
+  return response ?? 0;
+};
+
+export const updateJackpot = async (isWin) => {
+  const response = await request({
+    url: `${jackpotUrl}/update`,
+    method: "PATCH",
+    contentType: "application/json",
+    data: JSON.stringify({ win: isWin })
+  });
+  return response ?? 0;
+};
+
+export const insertPlayer = async (player, money) => {
+  return await request({
+    url: `${rescueMoneyUrl}/create`,
+    method: "POST",
+    contentType: "application/json",
+    data: JSON.stringify({ player: player, money: money })
   });
 };
 
-export const updateJackpot = (isWin) => {
-  return new Promise((resolve, reject) => {
-    $.ajax({
-      url: `${jackpotUrl}/update`,
-      method: "PATCH",
-      dataType: "json",
-      contentType: "application/json",
-      data: JSON.stringify({ win: isWin }),
-      success: function (response) {
-        resolve(response);
-      },
-      error: function (xhr, ajaxOptions, thrownError) {
-        resolve(0);
-      }
-    });
-  });
+export const getAllPlayers = async () => {
+  const response = await request({ url: rescueMoneyUrl, method: "GET" });
+  return response?.data ?? null;
 };
 
-export const insertPlayer = (player, money) => {
-  return new Promise((resolve, reject) => {
-    $.ajax({
-      url: `${rescueMoneyUrl}/create`,
-      method: "POST",
-      dataType: "json",
-      contentType: "application/json",
-      data: JSON.stringify({ player: player, money: money }),
-      success: function (response) {
-        resolve(response);
-      },
-      error: function (xhr, ajaxOptions, thrownError) {
-        resolve(null);
-      }
-    });
-  });
-};
-
-export const getAllPlayers = () => {
-  return new Promise((resolve, reject) => {
-    $.ajax({
-      url: rescueMoneyUrl,
-      method: "GET",
-      dataType: "json",
-      success: function (response) {
-        resolve(response.data);
-      },
-      error: function (xhr, ajaxOptions, thrownError) {
-        resolve(null)
-      }
-    });
-  });
-};
-
-export const getTopFivePlayers = () => {
-  return new Promise((resolve, reject) => {
-    $.ajax({
-      url: `${rescueMoneyUrl}/top5`,
-      method: "GET",
-      dataType: "json",
-      success: function (response) {
-        resolve(response.data);
-      },
-      error: function (xhr, ajaxOptions, thrownError) {
-        resolve(null);
-      }
-    });
-  });
+export const getTopFivePlayers = async () => {
+  const response = await request({ url: `${rescueMoneyUrl}/top5`, method: "GET" });
+  return response?.data ?? null;
 };
 
 export const connectServer = () => {
