@@ -70,6 +70,13 @@ section span {
   position: absolute;
   width: 100px;
 }
+.money-fly {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  object-fit: contain;
+  will-change: transform, opacity;
+}
 .lotto {
   position: absolute;
   width: 80px;

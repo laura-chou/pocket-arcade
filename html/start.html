@@ -359,15 +359,64 @@
     }
   })
   
+  const prefersReducedMotion = () =>
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const flyToWallet = (target) => {
+    const wallet = document.querySelector(".wallet");
+    if (!wallet || prefersReducedMotion() || typeof target.animate !== "function") {
+      $(target).remove();
+      return;
+    }
+
+    const billRect = target.getBoundingClientRect();
+    const walletRect = wallet.getBoundingClientRect();
+    const clone = target.cloneNode();
+    clone.removeAttribute("id");
+    clone.removeAttribute("name");
+    clone.removeAttribute("style");
+    clone.className = "money-fly";
+    clone.alt = "";
+    clone.style.left = `${billRect.left}px`;
+    clone.style.top = `${billRect.top}px`;
+    clone.style.width = `${billRect.width}px`;
+    clone.style.height = `${billRect.height}px`;
+    document.body.appendChild(clone);
+
+    const dx = walletRect.left + walletRect.width / 2 - (billRect.left + billRect.width / 2);
+    const dy = walletRect.top + walletRect.height / 2 - (billRect.top + billRect.height / 2);
+
+    const flight = clone.animate(
+      [
+        { transform: "translate(0, 0) scale(1) rotate(0deg)", opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.25) rotate(18deg)`, opacity: 0.85 }
+      ],
+      { duration: 450, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }
+    );
+
+    flight.onfinish = () => {
+      clone.remove();
+      wallet.animate(
+        [
+          { transform: "scale(1)" },
+          { transform: "scale(1.12)", offset: 0.45 },
+          { transform: "scale(1)" }
+        ],
+        { duration: 220, easing: "ease-out" }
+      );
+    };
+    flight.oncancel = () => clone.remove();
+
+    $(target).remove();
+  };
+
   $("#playground").on("click", ".money", event => {
     const target = event.currentTarget;
     $(target).css("pointer-events", "none");
     audioEffect("money");
-    $(target).css({ animation: "fadeOut .5s linear" });
-    setTimeout(() => {
-      $(target).remove();
-    },500);
-    walletMoney += BigInt(moneyData.find(data => data.image === target.name).score);
+    const score = BigInt(moneyData.find(data => data.image === target.name).score);
+    flyToWallet(target);
+    walletMoney += score;
     setWalletMoney(walletMoney);
   });
 
