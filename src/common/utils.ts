@@ -1,3 +1,5 @@
+import { randomInt as cryptoRandomInt } from "node:crypto";
+
 import { NextFunction, Request, Response } from "express";
 import moment from "moment-timezone";
 
@@ -34,6 +36,12 @@ export const convertToBool = (value: string | undefined): boolean => {
     return false;
   }
   return value.toLowerCase() === "true" || value === "1";
+};
+
+export const randomInt = (min: number, max: number): number => {
+  const low = Math.min(min, max);
+  const high = Math.max(min, max);
+  return cryptoRandomInt(low, high + 1);
 };
 
 export const setFunctionName = <T extends (

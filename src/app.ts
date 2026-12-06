@@ -29,20 +29,20 @@ app.use(urlencoded({ extended: true }));
 
 const corsOptions: CorsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-    if (isJestTest) {
+    if (isJestTest || isNullOrEmpty(origin)) {
       callback(null, true);
+      return;
     }
-    if (!isNullOrEmpty(origin)) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      const hostName: string = new URL(origin!).hostname;
 
-      if (!loggedOrigins.has(hostName)) {
-        setLog(LogLevel.INFO, `origin: ${origin}`);
-        loggedOrigins.add(hostName);
-      }
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    const hostName: string = new URL(origin!).hostname;
 
-      callback(null, whiteList.includes(hostName));
+    if (!loggedOrigins.has(hostName)) {
+      setLog(LogLevel.INFO, `origin: ${origin}`);
+      loggedOrigins.add(hostName);
     }
+
+    callback(null, whiteList.includes(hostName));
   },
   credentials: true
 };
@@ -63,11 +63,13 @@ protectedRoutes.forEach(route => {
   app.use(route.prefix, route.router);
 });
 
-if (!isJestTest) connectDB();
+if (!isJestTest) {
+  connectDB();
 
-app.listen(process.env.PORT, () => {
-  // eslint-disable-next-line no-console
-  console.log(`http://localhost:${process.env.PORT}`);
-});
+  app.listen(process.env.PORT, () => {
+    // eslint-disable-next-line no-console
+    console.log(`http://localhost:${process.env.PORT}`);
+  });
+}
 
 export default app;

@@ -1,4 +1,4 @@
-import { HTTP_STATUS } from "../src/common/constants";
+import { HTTP_STATUS, JACKPOT } from "../src/common/constants";
 import * as rescueMoneyController from "../src/controllers/rescueMoney.controller";
 import Jackpot from "../src/models/jackpot.model";
 
@@ -111,6 +111,18 @@ describe("Jackpot API", () => {
           true, 
           false);
         expectResponse.success(response, expectedBonus.toString());
+      });
+
+      test("should cap bonus when 'win' is false", async() => {
+        mockJackpotFindOneSuccess({ bonus: JACKPOT.CAP, date: new Date() });
+
+        const response = await createRequest.patch(
+          ROUTE.UPDATE,
+          MOCK_UPDATE_WIN_FALSE,
+          HTTP_STATUS.OK,
+          true,
+          false);
+        expectResponse.success(response, JACKPOT.CAP.toString());
       });
     });
 

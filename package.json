@@ -5,9 +5,10 @@
   "scripts": {
     "start": "nodemon src/app.ts",
     "build": "tsc --project ./",
-    "test": "jest --coverage --watchAll --verbose",
+    "test": "jest --coverage --runInBand",
     "lint": "eslint . --ext .ts",
-    "lint:fix": "eslint . --ext .ts --fix"
+    "lint:fix": "eslint . --ext .ts --fix",
+    "test:watch": "jest --coverage --watchAll --verbose"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

@@ -46,17 +46,34 @@ export const responseHandler = {
     );
   },
 
-  badRequest(res: Response, type: "CONTENT_TYPE" | "JSON_KEY" | "JSON_FORMAT"): void {
+  badRequest(res: Response, type: "CONTENT_TYPE" | "JSON_KEY" | "JSON_FORMAT" | "NUMBER_RANGE"): void {
     const messageMap = {
       CONTENT_TYPE: RESPONSE_MESSAGE.INVALID_CONTENT_TYPE,
       JSON_KEY: RESPONSE_MESSAGE.INVALID_JSON_KEY,
-      JSON_FORMAT: RESPONSE_MESSAGE.INVALID_JSON_FORMAT
+      JSON_FORMAT: RESPONSE_MESSAGE.INVALID_JSON_FORMAT,
+      NUMBER_RANGE: RESPONSE_MESSAGE.INVALID_NUMBER
     };
 
     sendResponse(
       res, 
       HTTP_STATUS.BAD_REQUEST, 
       messageMap[type]
+    );
+  },
+
+  conflict(res: Response): void {
+    sendResponse(
+      res,
+      HTTP_STATUS.CONFLICT,
+      RESPONSE_MESSAGE.INVALID_TICKET
+    );
+  },
+
+  tooManyRequests(res: Response): void {
+    sendResponse(
+      res,
+      HTTP_STATUS.TOO_MANY_REQUESTS,
+      RESPONSE_MESSAGE.TOO_MANY_REQUESTS
     );
   },
 

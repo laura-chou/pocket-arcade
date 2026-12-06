@@ -2,6 +2,8 @@ export const HTTP_STATUS = {
   OK: 200,
   BAD_REQUEST: 400,
   FORBIDDEN: 403,
+  CONFLICT: 409,
+  TOO_MANY_REQUESTS: 429,
   SERVER_ERROR: 500,
   SERVER_UNAVAILABLE: 503
 } as const;
@@ -20,7 +22,21 @@ export const RESPONSE_MESSAGE = {
   INVALID_CONTENT_TYPE: "Invalid content type.",
   INVALID_JSON_KEY: "Invalid JSON key.",
   INVALID_JSON_FORMAT: "Invalid JSON format.",
+  INVALID_NUMBER: "Invalid lottery number.",
+  INVALID_TICKET: "Invalid or already used lottery ticket.",
+  TOO_MANY_REQUESTS: "Too many requests.",
   ENV_ERROR: "Environment variable is not setting.",
   FORBIDDEN_CORS: "Forbidden: CORS policy does not allow access from this origin.",
   SERVER_UNAVAILABLE: "Service unavailable"
+} as const;
+
+export const JACKPOT = {
+  BASE: 888888,
+  CAP: 888888888,
+  ODDS: 6,
+  TICKET_TTL_MS: 2 * 60 * 1000,
+  RATE_LIMIT: {
+    MAX: 10,
+    WINDOW_MS: 60 * 1000
+  }
 } as const;
