@@ -129,7 +129,7 @@ export const getTopFivePlayers = async () => {
 
 export const connectServer = () => {
   setStoreItem("connect", false);
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     $.ajax({
       url: domain,
       method: "GET",

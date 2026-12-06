@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,16 +11,16 @@
 <body onselectstart="return false">
   <div id="particles-js">
     <section id="playground">
-      <img id="pause" src="../images/pause.png">
-      <div id="timer"></div>
+      <img id="pause" src="../images/pause.png" alt="暫停" role="button" tabindex="0" aria-label="暫停">
+      <div id="timer" aria-label="剩餘時間"></div>
     </section>
     <section class="bottom">
       <div class="wallet">
-        <img src="../images/wallet.png">
+        <img src="../images/wallet.png" alt="錢包">
         <span class="wallet-money"></span>
       </div>
       <div class="lottery">
-        <img src="../images/lottery.png">
+        <img src="../images/lottery.png" alt="彩券">
         <span class="lotto-piece"></span>
       </div>
     </section>
@@ -251,7 +251,7 @@
         for (let n = 0; n < randNumber(3); n++) {
           const index = randNumberWithMin(0, moneyData.length-1);
           const image = moneyData[index].image;
-          $("#playground").append(`<img src="${pathName}images/${image}.gif" id="money${moneyId}" class="money" name="${image}">`);
+          $("#playground").append(`<img src="${pathName}images/${image}.gif" id="money${moneyId}" class="money" name="${image}" alt="鈔票">`);
           $(`#money${moneyId}`).css({
             bottom: "0%",
             right: `${randNumber(80)}%`,
@@ -271,6 +271,13 @@
   $("#pause").click(() => { 
     pause();
     window.location.href = pathName;
+  })
+
+  $("#pause").on("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      event.currentTarget.click();
+    }
   })
   
   $("#playground").on("click", ".money", event => {
@@ -337,7 +344,7 @@
     if (timer <= clockInfo.fallTime && !clockInfo.isFall) {
       clockInfo.isFall = true;
       setStoreItem("clock", JSON.stringify(clockInfo));
-      $("#playground").append(`<img class="clock" src="${pathName}images/clock.png" />`);
+      $("#playground").append(`<img class="clock" src="${pathName}images/clock.png" alt="時間加成" />`);
       $(".clock").css({
         animation: "spin 3s linear infinite",
         top: "-15%",
@@ -370,7 +377,7 @@
       if (timer <= item.fallTime && !item.isFall) {
         item.isFall = true;
         const id = `lotto${item.id}`;
-        $("#playground").append(`<img id="${id}" class="lotto" src="${pathName}images/lottery.png" />`);
+        $("#playground").append(`<img id="${id}" class="lotto" src="${pathName}images/lottery.png" alt="彩券" />`);
         $(`#${id}`).css({
           animation: "spin 3s linear infinite",
           top: "-15%",

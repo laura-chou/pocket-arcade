@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,15 +10,15 @@
 <body onselectstart="return false">
   <div class="background">
     <div class="title">
-      <img src="../images/settle.png">
+      <img src="../images/settle.png" alt="結算">
     </div>
     <div class="worth">
-      <img src="../images/worth.png">
+      <img src="../images/worth.png" alt="你的身價">
     </div>
     <div class="wallet">
       <span class="wallet-money"></span>
     </div>
-    <input type="text" id="name" placeholder="請輸入姓名" maxlength="10">
+    <input type="text" id="name" placeholder="請輸入姓名" aria-label="請輸入姓名" maxlength="10">
     <div class="button">
       <button id="send" class="btn">確定</button>
     </div>
@@ -56,7 +56,7 @@
         if (result?.data?.topFive) {
           audioEffect("rich");
           Swal.fire({
-            html: `<img style="width:90px" src="${pathName}images/value.png"/>
+            html: `<img style="width:90px" src="${pathName}images/value.png" alt="獎金"/>
                     <h2 style="margin-bottom:0">恭喜成為 5 大富豪之一</h2>`,
             allowOutsideClick: false,
             confirmButtonText: "確定"

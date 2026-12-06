@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,26 +15,24 @@
   <div id="particles-js"></div>
   <div class="title-section">
     <div class="moon"></div>
-    <img src="./images/title1.png">
-    <img src="./images/title2.png">
+    <img src="./images/title1.png" alt="搶救荷包">
+    <img src="./images/title2.png" alt="大作戰">
   </div>
   <div class="select-section">
-    <div id="start" >
-      <img src="./images/start.png">
+    <div id="start" role="button" tabindex="0" aria-label="開始遊戲">
+      <img src="./images/start.png" alt="開始遊戲">
     </div>
-    <div id="ranking" >
-      <img src="./images/ranking-list.png">
+    <div id="ranking" role="button" tabindex="0" aria-label="排行榜">
+      <img src="./images/ranking-list.png" alt="排行榜">
     </div>
-    <div id="instructions">
-      <img src="./images/instructions.png">
+    <div id="instructions" role="button" tabindex="0" aria-label="遊戲說明">
+      <img src="./images/instructions.png" alt="遊戲說明">
     </div>
   </div>
 </body>
 <script src="./js/jquery-3.7.1.min.js"></script>
 <script src="./js/sweetalert2@11.js"></script>
-<script src="./js/accounting.min.js"></script>
 <script src="./js/particles.min.js"></script>
-<script src="./js/bootstrap.bundle.min.js"></script>
 <script src="./js/fontawesome.min.js"></script>
 <script type="module">
   import { connectServer, getStoreItem, getProcess, getTopFivePlayers } from "./js/store.js";
@@ -53,7 +51,7 @@
 
     if (getStoreItem("connect") !== "true") {
       Swal.fire({
-        html: `<div><img src="./images/loading.svg"><h2>請稍後</h2></div>`,
+        html: `<div><img src="./images/loading.svg" alt="載入中"><h2>請稍後</h2></div>`,
         allowOutsideClick: false,
         showConfirmButton:false
       });
@@ -72,7 +70,7 @@
     }
   });
 
-  $("#start img").click(() => {
+  $("#start").click(() => {
     let page = "start";
     if (getProcess() > GAME_STATE.ROUND_ENDED) {
       page = "settle";
@@ -80,14 +78,15 @@
     window.location.href = `html/${page}.html`;
   });
 
-  $("#ranking img").click(async () => { 
+  $("#ranking").click(async () => { 
     Swal.fire({
       imageUrl: "./images/top-three.png",
+      imageAlt: "前三名",
       imageWidth: 80,
       imageHeight: 80,
       allowOutsideClick: false,
       showCloseButton: true,
-      html: `<div id="data"><img src="./images/loading.svg"></div>`,
+      html: `<div id="data"><img src="./images/loading.svg" alt="載入中"></div>`,
       confirmButtonText: "更多"
     }).then((result) => {
       if (result.value) {
@@ -106,27 +105,35 @@
     });
   });
 
-  $("#instructions img").click(() => { 
+  $("#instructions").click(() => { 
     Swal.fire({
       imageUrl: "./images/info.png",
+      imageAlt: "遊戲說明",
       imageWidth: 80,
       imageHeight: 80,
       allowOutsideClick: false,
       html: `<div class="alert-instructions">
-              <img src="./images/new-taiwan-dollar.png">&nbsp;
+              <img src="./images/new-taiwan-dollar.png" alt="">&nbsp;
               <span>抓取移動的鈔票&ensp;&ensp;</span>
             </div>
             <div class="alert-instructions">
-              <img src="./images/lottery.png">&nbsp;
+              <img src="./images/lottery.png" alt="">&nbsp;
               <span>彩券會不定時落下</span>
             </div>
             <div class="alert-instructions">
-              <img src="./images/clock.png">&nbsp;
+              <img src="./images/clock.png" alt="">&nbsp;
               <span>時間會不定時落下</span>
             </div>`
       ,
       confirmButtonText: "確定"
     })
+  });
+
+  $(".select-section [role='button']").on("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      event.currentTarget.click();
+    }
   });
 </script>
 </html>
