@@ -146,12 +146,7 @@ export const drawLottery = setFunctionName(
           [
             {
               $set: {
-                bonus: {
-                  $min: [
-                    JACKPOT.CAP,
-                    { $multiply: ["$bonus", totalPlayers] }
-                  ]
-                },
+                bonus: { $multiply: ["$bonus", totalPlayers] },
                 date: now
               }
             }
