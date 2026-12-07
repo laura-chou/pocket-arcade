@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            services/game-api/package-lock.json
+            apps/rescue-money/package-lock.json
+
+      - name: Install game-api dependencies
+        run: npm ci --prefix services/game-api
+      - name: Lint game-api
+        run: npm run lint --prefix services/game-api
+      - name: Test game-api
+        run: npm test --prefix services/game-api
+
+      - name: Install rescue-money dependencies
+        run: npm ci --prefix apps/rescue-money
+      - name: Lint rescue-money
+        run: npm run lint --prefix apps/rescue-money
+      - name: Test rescue-money
+        run: npm test --prefix apps/rescue-money

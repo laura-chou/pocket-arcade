@@ -1,12 +1,14 @@
 import { removeStorage } from "../js/store.js";
 
 const getPathName = () => {
-  let path = "/";
-  if (window.location.pathname.includes("hit-monsters")) {
-    path = "/hit-monsters/";
+  const path = String(window.location.pathname || "/");
+  const htmlIndex = path.lastIndexOf("/html/");
+  if (htmlIndex !== -1) {
+    return path.slice(0, htmlIndex + 1);
   }
-  return path;
-}
+  const lastSlash = path.lastIndexOf("/");
+  return lastSlash >= 0 ? path.slice(0, lastSlash + 1) : "/";
+};
 
 export const pathName = getPathName();
 
