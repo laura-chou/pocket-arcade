@@ -15,21 +15,21 @@ const rows = [
   { rank: 3, money: "1000", players: ["<script>"] }
 ];
 
-test("rank summary counts players and shows the highest score", () => {
+test("rank summary shows the highest score", () => {
   const html = getRankSummaryHtml(rows);
-  assert.match(html, /<strong>4<\/strong> 位玩家/);
+  assert.doesNotMatch(html, /位玩家/);
   assert.match(html, /\$3,500/);
 });
 
 test("rank summary handles empty data", () => {
   const html = getRankSummaryHtml([]);
-  assert.match(html, /<strong>0<\/strong> 位玩家/);
+  assert.doesNotMatch(html, /位玩家/);
   assert.match(html, /\$0/);
 });
 
 test("rank summary prefers server metadata", () => {
   const html = getRankSummaryHtml([], { totalPlayers: 42, highestMoney: "9000" });
-  assert.match(html, /<strong>42<\/strong> 位玩家/);
+  assert.doesNotMatch(html, /位玩家/);
   assert.match(html, /\$9,000/);
 });
 

@@ -211,12 +211,6 @@ input[type=text] {
   color: #b26a00;
 }
 
-.rank-heading p {
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: #666;
-}
-
 .search {
   max-width: 720px;
   margin: 12px auto 0;
@@ -467,10 +461,6 @@ input[type=text] {
 
   .rank-heading h1 {
     font-size: 1.55rem;
-  }
-
-  .rank-heading p {
-    font-size: 12px;
   }
 
   .rank-podium {

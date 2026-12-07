@@ -5,13 +5,8 @@ const getPlayers = (item) => (Array.isArray(item?.players) ? item.players : []);
 
 export const getRankSummaryHtml = (data = [], meta = {}) => {
   const rows = asRows(data);
-  const computedPlayers = rows.reduce((total, item) => total + getPlayers(item).length, 0);
-  const totalPlayers = Number.isFinite(Number(meta.totalPlayers))
-    ? Number(meta.totalPlayers)
-    : computedPlayers;
   const topMoney = meta.highestMoney ?? rows[0]?.money ?? 0;
   return `<div class="rank-summary">
-            <span><strong>${totalPlayers}</strong> 位玩家</span>
             <span>最高身價 <strong>$${moneyFormat(topMoney)}</strong></span>
           </div>`;
 };
