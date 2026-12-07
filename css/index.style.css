@@ -131,12 +131,113 @@ html,body {
   margin-bottom: 0;
 }
 
+/* ---- home modals: match the leaderboard palette ---- */
+.home-rank-popup,
+.home-instructions-popup {
+  border: 1px solid #e2c477;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fffdf8 0%, #fff5dd 100%);
+  box-shadow: 0 12px 36px rgba(178, 106, 0, .22);
+  color: #5b4415;
+}
+
+.home-rank-popup .swal2-title,
+.home-instructions-popup .swal2-title {
+  color: #b26a00;
+}
+
+.home-rank-popup .swal2-html-container,
+.home-instructions-popup .swal2-html-container {
+  color: #5b4415;
+}
+
+.home-rank-popup .swal2-confirm,
+.home-instructions-popup .swal2-confirm {
+  border-radius: 999px;
+  background-color: #b26a00;
+  box-shadow: none;
+}
+
+.home-rank-popup .swal2-confirm:hover,
+.home-instructions-popup .swal2-confirm:hover {
+  background-color: #9a6500;
+}
+
+.home-rank-popup .swal2-close,
+.home-instructions-popup .swal2-close {
+  color: #6b5a3e;
+}
+
+.home-rank-popup .swal2-close:hover,
+.home-instructions-popup .swal2-close:hover {
+  color: #3f3a33;
+}
+
+.home-rank-popup #data .table {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(255, 253, 248, .96);
+  box-shadow: 0 4px 18px rgba(178, 106, 0, .08);
+}
+
+.home-rank-popup #data .table thead th {
+  border: 0;
+  border-bottom: 2px solid #e2c477;
+  background: #f3dfae;
+  color: #5b4415;
+}
+
+.home-rank-popup #data .table tbody td {
+  border-color: #f0e8da;
+}
+
+.home-rank-popup #data .table tbody {
+  color: #5b4415;
+}
+
+.home-rank-popup #data .rank-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #f4ead7;
+  color: #6b5a3e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.home-rank-popup #data .rank-medal {
+  font-size: 25px;
+}
+
+.home-rank-popup #data .accordion {
+  border-radius: 999px;
+  padding: 2px 6px;
+  background: #f4ead7;
+  color: #7a5a1f;
+}
+
+.home-instructions-popup .alert-instructions {
+  border-bottom: 1px solid #f0e8da;
+  color: #5b4415;
+}
+
+.home-instructions-popup .alert-instructions:last-child {
+  border-bottom: 0;
+}
+
+.home-instructions-popup .alert-instructions span {
+  color: #5b4415;
+}
+
 #data .rank-row-1 {
   background: #fff7d6;
 }
 
 #data .rank-row-2 {
-  background: #f3f5f7;
+  background: #f7f1e7;
 }
 
 #data .rank-row-3 {
@@ -149,7 +250,7 @@ html,body {
 }
 
 #data .rank-row-2 .rank-player {
-  color: #55606c;
+  color: #6b5a3e;
   font-weight: 700;
 }
 

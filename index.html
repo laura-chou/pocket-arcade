@@ -85,7 +85,8 @@
       allowOutsideClick: false,
       showCloseButton: true,
       html: `<div id="data"><img src="./images/loading.svg" alt="載入中"></div>`,
-      confirmButtonText: "更多"
+      confirmButtonText: "更多",
+      customClass: { popup: "home-rank-popup" }
     }).then((result) => {
       if (result.value) {
         window.open("html/rank.html", "_blank");
@@ -123,7 +124,8 @@
               <span>時間會不定時落下</span>
             </div>`
       ,
-      confirmButtonText: "確定"
+      confirmButtonText: "確定",
+      customClass: { popup: "home-instructions-popup" }
     })
   });
 

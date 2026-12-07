@@ -115,7 +115,18 @@
     if (!result.ok) {
       isSending = false;
       $("#send, #replay").prop("disabled", false);
-      serverError(false);
+      if (result.status === 429) {
+        await Swal.fire({
+          icon: "warning",
+          title: "操作太頻繁",
+          html: "<h3>請稍後再試</h3>",
+          timer: 3000,
+          showConfirmButton: false,
+          allowOutsideClick: false
+        });
+      } else {
+        serverError(false);
+      }
       return null;
     }
 
@@ -134,7 +145,7 @@
       await Swal.fire({
         html: `<img style="width:90px" src="${pathName}images/value.png" alt="獎金"/>
                 <h2 style="margin-bottom:0">恭喜成為 5 大富豪之一</h2>`,
-        timer: 3500,
+        timer: 3000,
         timerProgressBar: true,
         showConfirmButton: false,
         allowOutsideClick: false,
