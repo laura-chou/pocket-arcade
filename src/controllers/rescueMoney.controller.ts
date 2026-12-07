@@ -46,7 +46,7 @@ const escapeRegex = (value: string): string => {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
 
-const leaderboardBasePipeline = (query?: string): PipelineStage[] => {
+const leaderboardBasePipeline = (): PipelineStage[] => {
   const pipeline: PipelineStage[] = [
     {
       $match: {
@@ -55,14 +55,6 @@ const leaderboardBasePipeline = (query?: string): PipelineStage[] => {
       }
     }
   ];
-
-  if (query) {
-    pipeline.push({
-      $match: {
-        player: { $regex: escapeRegex(query), $options: "i" }
-      }
-    });
-  }
 
   pipeline.push(
     {
@@ -127,29 +119,40 @@ const leaderboardPipeline = (limit?: number): PipelineStage[] => {
 };
 
 const paginatedLeaderboardPipeline = (query: LeaderboardQuery): PipelineStage[] => {
-  return [
-    ...leaderboardBasePipeline(query.q),
-    ...leaderboardRankPipeline(),
-    {
-      $facet: {
-        items: [
-          { $skip: query.skip + (query.page - 1) * query.limit },
-          { $limit: query.limit }
-        ],
-        top: [{ $limit: 3 }],
-        total: [{ $count: "count" }],
-        totalPlayers: [
-          { $unwind: "$players" },
-          { $group: { _id: "$players" } },
-          { $count: "count" }
-        ],
-        highest: [
-          { $limit: 1 },
-          { $project: { _id: 0, money: 1 } }
-        ]
-      }
-    } as PipelineStage
+  const pipeline: PipelineStage[] = [
+    ...leaderboardBasePipeline(),
+    ...leaderboardRankPipeline()
   ];
+
+  if (query.q) {
+    pipeline.push({
+      $match: {
+        players: { $regex: escapeRegex(query.q), $options: "i" }
+      }
+    });
+  }
+
+  pipeline.push({
+    $facet: {
+      items: [
+        { $skip: query.skip + (query.page - 1) * query.limit },
+        { $limit: query.limit }
+      ],
+      top: [{ $limit: 3 }],
+      total: [{ $count: "count" }],
+      totalPlayers: [
+        { $unwind: "$players" },
+        { $group: { _id: "$players" } },
+        { $count: "count" }
+      ],
+      highest: [
+        { $limit: 1 },
+        { $project: { _id: 0, money: 1 } }
+      ]
+    }
+  } as PipelineStage);
+
+  return pipeline;
 };
 
 const getLeaderboardData = async(limit?: number): Promise<IPlayerFormattedData[]> => {

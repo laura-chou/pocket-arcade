@@ -84,9 +84,18 @@ describe("Rescue Money API", () => {
         const pipeline = (RescueMoney.aggregate as jest.Mock).mock.calls[0][0];
         expect(pipeline).toContainEqual({
           $match: {
-            player: { $regex: "test", $options: "i" }
+            players: { $regex: "test", $options: "i" }
           }
         });
+
+        const rankIndex = pipeline.findIndex(
+          (stage: { $setWindowFields?: unknown }) => stage.$setWindowFields
+        );
+        const searchIndex = pipeline.findIndex(
+          (stage: { $match?: { players?: unknown } }) => stage.$match?.players
+        );
+        expect(rankIndex).toBeGreaterThanOrEqual(0);
+        expect(searchIndex).toBeGreaterThan(rankIndex);
 
         const facet = pipeline.find((stage: { $facet?: unknown }) => stage.$facet);
         expect(facet.$facet.items).toEqual([
@@ -124,7 +133,7 @@ describe("Rescue Money API", () => {
         const pipeline = (RescueMoney.aggregate as jest.Mock).mock.calls[0][0];
         expect(pipeline).toContainEqual({
           $match: {
-            player: { $regex: "a\\+b", $options: "i" }
+            players: { $regex: "a\\+b", $options: "i" }
           }
         });
       });
