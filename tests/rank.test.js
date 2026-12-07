@@ -48,6 +48,7 @@ test("latest winner escapes names and formats payouts", () => {
   });
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /fa-crown/);
   assert.match(html, /\$888,888/);
   assert.doesNotMatch(html, /undefined/);
   assert.doesNotMatch(html, /時間|2026|05:11/);

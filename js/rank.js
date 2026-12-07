@@ -103,7 +103,7 @@ export const getLatestWinnerHtml = (record) => {
 
   return `<div class="latest-winner">
             <div class="latest-winner-main">
-              <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+              <i class="fa-solid fa-crown" aria-hidden="true"></i>
               <span class="latest-winner-label">最新得主：</span>
               <strong class="latest-winner-player">${escapeHtml(record?.player || "匿名")}</strong>
             </div>

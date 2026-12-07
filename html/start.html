@@ -437,11 +437,7 @@
   const prefersReducedMotion = () =>
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const COMBO_WINDOW_MS = 1200;
-  let comboCount = 0;
-  let lastCatchAt = 0;
-
-  const showCatchFeedback = (rect, score, combo) => {
+  const showCatchFeedback = (rect, score) => {
     if (prefersReducedMotion()) {
       return;
     }
@@ -456,16 +452,6 @@
     amount.style.top = `${centerY}px`;
     document.body.appendChild(amount);
     setTimeout(() => amount.remove(), 800);
-
-    if (combo > 1) {
-      const badge = document.createElement("span");
-      badge.className = "combo-badge";
-      badge.textContent = `x${combo}`;
-      badge.style.left = `${centerX}px`;
-      badge.style.top = `${centerY - 34}px`;
-      document.body.appendChild(badge);
-      setTimeout(() => badge.remove(), 700);
-    }
   };
 
   const pulseElement = (element) => {
@@ -577,13 +563,9 @@
     const rect = target.getBoundingClientRect();
     const money = moneyData.find(data => data.image === target.name) ?? moneyData[0];
     const score = BigInt(money.score);
-    const now = Date.now();
-    comboCount = now - lastCatchAt <= COMBO_WINDOW_MS ? comboCount + 1 : 1;
-    lastCatchAt = now;
-
     $(target).css("pointer-events", "none");
-    audioEffect("money", Math.min(1 + (comboCount - 1) * 0.08, 1.6));
-    showCatchFeedback(rect, score, comboCount);
+    audioEffect("money");
+    showCatchFeedback(rect, score);
     flyToWallet(target);
     walletMoney += score;
     setWalletMoney(walletMoney);
