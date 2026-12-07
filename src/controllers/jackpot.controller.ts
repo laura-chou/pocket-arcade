@@ -138,7 +138,7 @@ export const drawLottery = setFunctionName(
         if (!previous) {
           throw new Error("No jackpot data found");
         }
-        payout = previous.bonus;
+        payout = Math.min(previous.bonus, JACKPOT.CAP);
         jackpotAfter = JACKPOT.BASE;
       } else {
         const updated = await Jackpot.findOneAndUpdate(
@@ -146,7 +146,12 @@ export const drawLottery = setFunctionName(
           [
             {
               $set: {
-                bonus: { $multiply: ["$bonus", totalPlayers] },
+                bonus: {
+                  $min: [
+                    JACKPOT.CAP,
+                    { $multiply: ["$bonus", totalPlayers] }
+                  ]
+                },
                 date: now
               }
             }

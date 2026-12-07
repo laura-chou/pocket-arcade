@@ -121,6 +121,49 @@ describe("Jackpot Lottery API", () => {
       });
     });
 
+    test("caps the payout at the jackpot cap", async() => {
+      mockTicket();
+      mockCurrentBonus(JACKPOT.CAP * 2);
+      mockJackpotUpdate({ bonus: JACKPOT.CAP });
+
+      const response = await createRequest.post(
+        ROUTE.DRAW,
+        { ticketId: "ticket-1", number: 1, player: "Alice" },
+        HTTP_STATUS.OK
+      );
+
+      expectResponse.success(response, {
+        win: true,
+        number: 1,
+        winNumber: 1,
+        payout: JACKPOT.CAP,
+        jackpot: JACKPOT.BASE
+      });
+    });
+
+    test("caps jackpot growth at the jackpot cap", async() => {
+      mockTicket();
+      mockCurrentBonus(JACKPOT.CAP);
+      mockJackpotUpdate({ bonus: JACKPOT.CAP });
+
+      const response = await createRequest.post(
+        ROUTE.DRAW,
+        { ticketId: "ticket-1", number: 2, player: "Alice" },
+        HTTP_STATUS.OK
+      );
+
+      expectResponse.success(response, {
+        win: false,
+        number: 2,
+        winNumber: 1,
+        payout: 0,
+        jackpot: JACKPOT.CAP
+      });
+
+      const update = (Jackpot.findOneAndUpdate as jest.Mock).mock.calls[0][1];
+      expect(JSON.stringify(update)).toContain("\"$min\"");
+    });
+
     test("returns a loss and grows the jackpot", async() => {
       const nextBonus = TEST_BONUS * TOTAL_PLAYERS;
       mockTicket();
