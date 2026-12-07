@@ -136,91 +136,6 @@ input[type=text] {
     font-size: 12px;
   }
 }
-/* ---- jackpot history ---- */
-.jackpot-history {
-  max-width: 640px;
-  margin: 24px auto 40px;
-  padding: 0 10px 20px;
-  text-align: center;
-}
-
-.jackpot-history-title {
-  font-size: 20px;
-  font-weight: bold;
-  margin-bottom: 8px;
-}
-
-.jackpot-history-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 1px 1px 10px #d0d0d0;
-}
-
-.jackpot-history-table th,
-.jackpot-history-table td {
-  padding: 8px 10px;
-  border-bottom: 1px solid #eee;
-  font-size: 14px;
-}
-
-.jackpot-history-table th {
-  background: #fafafa;
-}
-
-.jackpot-history-empty {
-  color: #888;
-  font-size: 14px;
-}
-
-@media (max-width: 450px) {
-  .jackpot-history-table th,
-  .jackpot-history-table td {
-    padding: 6px;
-    font-size: 12px;
-  }
-}
-
-/* ---- leaderboard refresh ---- */
-.rank-header {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  max-width: 900px;
-  margin: 18px auto 6px;
-  padding: 0 10px;
-}
-
-.rank-header img {
-  width: 64px;
-  height: 64px;
-  object-fit: contain;
-}
-
-.rank-heading {
-  text-align: left;
-}
-
-.rank-heading h1 {
-  margin: 0;
-  font-family: "Noto Sans TC Display", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-  font-size: clamp(1.6rem, 4vw, 2.35rem);
-  font-weight: 900;
-  line-height: 1.1;
-  color: #b26a00;
-}
-
-.search {
-  max-width: 720px;
-  margin: 12px auto 0;
-  padding: 0 10px;
-}
-
-#rank {
-  text-align: center;
-}
-
 .load {
   margin-top: 10%;
 }
@@ -260,51 +175,6 @@ input[type=text] {
     font-size: 12px;
   }
 }
-/* ---- jackpot history ---- */
-.jackpot-history {
-  max-width: 640px;
-  margin: 24px auto 40px;
-  padding: 0 10px 20px;
-  text-align: center;
-}
-
-.jackpot-history-title {
-  font-size: 20px;
-  font-weight: bold;
-  margin-bottom: 8px;
-}
-
-.jackpot-history-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 1px 1px 10px #d0d0d0;
-}
-
-.jackpot-history-table th,
-.jackpot-history-table td {
-  padding: 8px 10px;
-  border-bottom: 1px solid #eee;
-  font-size: 14px;
-}
-
-.jackpot-history-table th {
-  background: #fafafa;
-}
-
-.jackpot-history-empty {
-  color: #888;
-  font-size: 14px;
-}
-
-@media (max-width: 450px) {
-  .jackpot-history-table th,
-  .jackpot-history-table td {
-    padding: 6px;
-    font-size: 12px;
-  }
-}
-
 /* ---- leaderboard refresh ---- */
 .rank-header {
   display: flex;
@@ -333,6 +203,43 @@ input[type=text] {
   font-weight: 900;
   line-height: 1.1;
   color: #b26a00;
+}
+
+.latest-winner {
+  max-width: 720px;
+  margin: 10px auto 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .95);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .08);
+  text-align: center;
+}
+
+.latest-winner-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #6b5200;
+  font-size: 14px;
+}
+
+.latest-winner-main i {
+  color: #d69a00;
+}
+
+.latest-winner-player {
+  color: #222;
+  font-size: 18px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.latest-winner-money {
+  margin-top: 2px;
+  color: #b26a00;
+  font-size: 18px;
+  font-weight: 800;
 }
 
 .search {
@@ -519,15 +426,16 @@ input[type=text] {
 }
 
 .page-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   width: 30px;
   height: 30px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: #0f5132;
   color: #fff;
+  font-family: inherit;
   font-size: 20px;
   line-height: 1;
   cursor: pointer;

@@ -24,6 +24,8 @@
         </div>
       </header>
 
+      <div id="latest-winner" aria-live="polite"></div>
+
       <div class="search">
         <input id="search" type="text" autocomplete="off" maxlength="20" placeholder="搜尋玩家姓名" aria-label="搜尋玩家">
         <button id="clear" type="button" aria-label="清除搜尋">
@@ -36,10 +38,6 @@
       </div>
       <div id="rank-pagination" aria-live="polite"></div>
 
-      <section class="jackpot-history">
-        <h2 class="jackpot-history-title">近期得主</h2>
-        <div id="jackpot-history"></div>
-      </section>
     </div>
   </div>
 </body>
@@ -54,7 +52,7 @@
   import {
     getRankHtml,
     getPaginationHtml,
-    getJackpotHistoryHtml
+    getLatestWinnerHtml
   } from "../js/rank.js"
   import { getLeaderboardPage, getJackpotHistory } from "../js/store.js"
 
@@ -126,13 +124,12 @@
     renderRank(result.data, q)
   }
 
-  const loadHistory = async () => {
-    const historyResult = await getJackpotHistory()
-    if (historyResult.ok && historyResult.data?.length > 0) {
-      $("#jackpot-history").html(getJackpotHistoryHtml(historyResult.data))
-    } else {
-      $(".jackpot-history").hide()
-    }
+  const loadLatestWinner = async () => {
+    const historyResult = await getJackpotHistory(1)
+    const latest = historyResult.ok && Array.isArray(historyResult.data)
+      ? historyResult.data[0]
+      : null
+    $("#latest-winner").html(getLatestWinnerHtml(latest))
   }
 
   $("#search").on("input", () => {
@@ -165,7 +162,7 @@
   $(() => {
     setParticles("coin")
     loadRank({ page: 1, q: "" })
-    loadHistory()
+    loadLatestWinner()
   })
 </script>
 </html>

@@ -121,7 +121,6 @@ textarea {
 #name,
 .podium-name,
 #rank .rank-player,
-#rank .more,
-.jackpot-history-table td:first-child {
+#rank .more {
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Arial Unicode MS", "Noto Sans TC Text", sans-serif;
 }

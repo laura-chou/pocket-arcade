@@ -96,21 +96,17 @@ const getClass = (rank) => {
   return value >= 1 && value <= 3 ? `rank-row rank-row-${value}` : "rank-row";
 };
 
-export const getJackpotHistoryHtml = (data) => {
-  const records = asRows(data);
-  if (records.length === 0) {
-    return `<p class="jackpot-history-empty">暫無得主</p>`;
+export const getLatestWinnerHtml = (record) => {
+  if (!record) {
+    return "";
   }
 
-  const rows = records.map((item) => `<tr>
-    <td>${escapeHtml(item?.player)}</td>
-    <td>$${moneyFormat(item?.payout ?? 0)}</td>
-  </tr>`).join("");
-
-  return `<table class="jackpot-history-table">
-    <thead>
-      <tr><th>玩家</th><th>獎金</th></tr>
-    </thead>
-    <tbody>${rows}</tbody>
-  </table>`;
+  return `<div class="latest-winner">
+            <div class="latest-winner-main">
+              <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+              <span class="latest-winner-label">最新得主：</span>
+              <strong class="latest-winner-player">${escapeHtml(record?.player || "匿名")}</strong>
+            </div>
+            <div class="latest-winner-money">$${moneyFormat(record?.payout ?? 0)}</div>
+          </div>`;
 };

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  getJackpotHistoryHtml,
+  getLatestWinnerHtml,
   getPaginationHtml,
   getRankHtml
 } from "../js/rank.js";
@@ -40,12 +40,19 @@ test("rank table renders an empty table body without rows", () => {
   assert.match(html, /<tbody><\/tbody>/);
 });
 
-test("jackpot history escapes names and formats payouts", () => {
-  const html = getJackpotHistoryHtml([
-    { player: "Alice", payout: 888888, date: "2026-12-07T05:11:51.000Z" }
-  ]);
-  assert.match(html, /Alice/);
+test("latest winner escapes names and formats payouts", () => {
+  const html = getLatestWinnerHtml({
+    player: "<script>",
+    payout: 888888,
+    date: "2026-12-07T05:11:51.000Z"
+  });
+  assert.match(html, /&lt;script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
   assert.match(html, /\$888,888/);
   assert.doesNotMatch(html, /undefined/);
   assert.doesNotMatch(html, /時間|2026|05:11/);
+});
+
+test("latest winner renders nothing without a record", () => {
+  assert.equal(getLatestWinnerHtml(null), "");
 });
