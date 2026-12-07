@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Request, Response } from "express";
 
 import { JACKPOT } from "../common/constants";
+import { getNextJackpot } from "../common/jackpot";
 import { responseHandler } from "../common/response";
 import { isValidPlayerName, normalizePlayerName } from "../common/score";
 import { getNowDate, randomInt, setFunctionName } from "../common/utils";
@@ -12,7 +13,6 @@ import JackpotHistory from "../models/jackpotHistory.model";
 import JackpotTicket from "../models/jackpotTicket.model";
 
 import * as baseController from "./base.controller";
-import * as rescueMoneyController from "./rescueMoney.controller";
 
 const getBonus = setFunctionName(
   async(): Promise<string> => {
@@ -39,14 +39,14 @@ const getBonus = setFunctionName(
   "getBonus"
 );
 
-const growJackpot = async(totalPlayers: number, now: Date): Promise<string> => {
+const growJackpot = async(now: Date): Promise<string> => {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const current = await Jackpot.findOne({}).lean();
     if (!current) {
       throw new Error("No jackpot data found");
     }
 
-    const next = (BigInt(String(current.bonus)) * BigInt(totalPlayers)).toString();
+    const next = getNextJackpot(BigInt(String(current.bonus))).toString();
     const updated = await Jackpot.findOneAndUpdate(
       { _id: current._id, bonus: current.bonus },
       { $set: { bonus: next, date: now } },
@@ -148,7 +148,6 @@ export const drawLottery = setFunctionName(
 
       const winNumber = randomInt(1, JACKPOT.ODDS);
       const win = number === winNumber;
-      const totalPlayers = Math.max(1, await rescueMoneyController.getTotalPlayers());
       const jackpotBefore = await getBonus();
 
       let payout = "0";
@@ -166,7 +165,7 @@ export const drawLottery = setFunctionName(
         payout = String(previous.bonus);
         jackpotAfter = String(JACKPOT.BASE);
       } else {
-        jackpotAfter = await growJackpot(totalPlayers, now);
+        jackpotAfter = await growJackpot(now);
       }
 
       try {

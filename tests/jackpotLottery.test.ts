@@ -1,6 +1,6 @@
 import { HTTP_STATUS, JACKPOT, RESPONSE_MESSAGE } from "../src/common/constants";
+import { getNextJackpot } from "../src/common/jackpot";
 import { randomInt } from "../src/common/utils";
-import * as rescueMoneyController from "../src/controllers/rescueMoney.controller";
 import Jackpot from "../src/models/jackpot.model";
 import JackpotHistory from "../src/models/jackpotHistory.model";
 import JackpotTicket from "../src/models/jackpotTicket.model";
@@ -23,13 +23,6 @@ jest.mock("../src/models/jackpotHistory.model", () => ({
   find: jest.fn()
 }));
 
-jest.mock("../src/controllers/rescueMoney.controller", () => ({
-  getTotalPlayers: jest.fn(),
-  getPlayers: jest.fn(),
-  getTopFive: jest.fn(),
-  createPlayer: jest.fn()
-}));
-
 jest.mock("../src/common/utils", () => ({
   ...jest.requireActual("../src/common/utils"),
   randomInt: jest.fn()
@@ -42,7 +35,6 @@ const ROUTE = {
 } as const;
 
 const TEST_BONUS = "8888880";
-const TOTAL_PLAYERS = 10;
 
 const mockTicket = (ticket: object | null = { ticketId: "ticket-1" }): void => {
   (JackpotTicket.findOneAndUpdate as jest.Mock).mockReturnValue({
@@ -75,7 +67,6 @@ const mockHistory = (data: object[]): void => {
 describe("Jackpot Lottery API", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (rescueMoneyController.getTotalPlayers as jest.Mock).mockResolvedValue(TOTAL_PLAYERS);
     (JackpotHistory.create as jest.Mock).mockResolvedValue({});
     (randomInt as jest.Mock).mockReturnValue(1);
   });
@@ -121,12 +112,11 @@ describe("Jackpot Lottery API", () => {
       });
     });
 
-    test("grows the jackpot beyond the old numeric limit", async() => {
+    test("does not grow a jackpot that is above the soft limit", async() => {
       const hugeBonus = "999999999999999999999";
-      const nextBonus = (BigInt(hugeBonus) * BigInt(TOTAL_PLAYERS)).toString();
       mockTicket();
       mockCurrentBonus(hugeBonus);
-      mockJackpotUpdate({ bonus: nextBonus });
+      mockJackpotUpdate({ bonus: hugeBonus });
 
       const response = await createRequest.post(
         ROUTE.DRAW,
@@ -139,12 +129,12 @@ describe("Jackpot Lottery API", () => {
         number: 2,
         winNumber: 1,
         payout: "0",
-        jackpot: nextBonus
+        jackpot: hugeBonus
       });
     });
 
-    test("returns a loss and grows the jackpot", async() => {
-      const nextBonus = (BigInt(TEST_BONUS) * BigInt(TOTAL_PLAYERS)).toString();
+    test("returns a loss and grows the jackpot by 1.5x below the soft limit", async() => {
+      const nextBonus = getNextJackpot(BigInt(TEST_BONUS)).toString();
       mockTicket();
       mockCurrentBonus(TEST_BONUS);
       mockJackpotUpdate({ bonus: nextBonus });
