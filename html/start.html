@@ -52,7 +52,7 @@
   import { GAME_STATE, JACKPOT_BASE } from "../js/config.js";
   import { pathName, audioEffect, isSoundEnabled, randNumber, randNumberWithMin, restartGame,
     setParticles, setSoundEnabled, moneyFormat, redirectToHome, serverError } from "../js/common.js";
-  import { getLocalItem, isValidPlayerName } from "../js/utils.js";
+  import { getLocalItem, isValidPlayerName, SCORE_MAX } from "../js/utils.js";
   import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece,
     numberFormat } from "../js/start.js";
   import { getJackpotGrowth, isJackpotAvailable } from "../js/lotto.js";
@@ -70,6 +70,7 @@
   const process = getProcess();
   let moneyId = 0;
   let walletMoney = BigInt(getWalletMoney());
+  const MAX_WALLET = BigInt(SCORE_MAX);
   const moneyData = [
     { image: "one-hundred", score: 100 },
     { image: "five-hundred", score: 500 },
@@ -263,6 +264,9 @@
 
         if (result.win) {
           walletMoney += numberFormat(result.payout);
+          if (walletMoney > MAX_WALLET) {
+            walletMoney = MAX_WALLET;
+          }
           setWalletMoney(walletMoney);
           audioEffect("applause");
           showWinEffect();
@@ -434,8 +438,9 @@
     }
   });
   
-  const prefersReducedMotion = () =>
-    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
 
   const showCatchFeedback = (rect, score) => {
     if (prefersReducedMotion()) {
@@ -534,7 +539,7 @@
 
   const flyToWallet = (target) => flyToElement(target, ".wallet");
 
-  const showWinEffect = () => {
+  function showWinEffect() {
     if (prefersReducedMotion()) {
       return;
     }
@@ -556,7 +561,7 @@
 
     document.body.appendChild(layer);
     setTimeout(() => layer.remove(), 3400);
-  };
+  }
 
   $("#playground").on("click", ".money", event => {
     const target = event.currentTarget;
