@@ -744,7 +744,10 @@ components:
             number: { type: integer, minimum: 1, maximum: 6, example: 3 }
             winNumber: { type: integer, minimum: 1, maximum: 6, example: 5 }
             payout: { type: string, example: "0" }
-            jackpot: { type: string, example: "7999992" }
+            jackpot:
+              type: string
+              description: Current jackpot after the draw. It grows by 1.5x after a loss and slows down as it approaches the soft limit.
+              example: "1333332"
 
     JackpotHistoryItem:
       type: object
@@ -756,7 +759,7 @@ components:
         win: { type: boolean, example: false }
         payout: { type: string, example: "0" }
         jackpotBefore: { type: string, example: "888888" }
-        jackpotAfter: { type: string, example: "7999992" }
+        jackpotAfter: { type: string, example: "1333332" }
         date: { type: string, format: date-time, example: "2026-12-06T13:48:00.000Z" }
 
     JackpotHistoryResponse:
