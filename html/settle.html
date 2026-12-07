@@ -10,20 +10,22 @@
 </head>
 <body onselectstart="return false">
   <div class="background">
-    <div class="title">
-      <h1 class="page-title">結算</h1>
-    </div>
-    <div class="worth">
-      <h2 class="worth-title">你的身價</h2>
-    </div>
-    <div class="wallet">
-      <span class="wallet-money"></span>
-    </div>
-    <input type="text" id="name" placeholder="請輸入姓名" aria-label="請輸入姓名" maxlength="20" autocomplete="nickname">
-    <div class="button">
-      <button id="send" class="btn">確定</button>
-      <button id="replay" class="btn secondary">再玩一次</button>
-    </div>
+    <main class="settle-panel" aria-labelledby="settle-title">
+      <div class="title">
+        <h1 id="settle-title" class="page-title">結算</h1>
+      </div>
+      <div class="worth">
+        <h2 class="worth-title">你的身價</h2>
+      </div>
+      <div class="wallet">
+        <span class="wallet-money"></span>
+      </div>
+      <input type="text" id="name" placeholder="請輸入姓名" aria-label="請輸入姓名" maxlength="20" autocomplete="nickname">
+      <div class="button">
+        <button id="send" type="button" class="btn">確定</button>
+        <button id="replay" type="button" class="btn secondary">再玩一次</button>
+      </div>
+    </main>
   </div>
 </body>
 <script src="../js/jquery-3.7.1.min.js"></script>
@@ -145,7 +147,7 @@
       await Swal.fire({
         html: `<img style="width:90px" src="${pathName}images/value.png" alt="獎金"/>
                 <h2 style="margin-bottom:0">恭喜成為 5 大富豪之一</h2>`,
-        timer: 2500,
+        timer: 2000,
         timerProgressBar: true,
         showConfirmButton: false,
         allowOutsideClick: false,
