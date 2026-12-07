@@ -1,14 +1,26 @@
+import request from "supertest";
+
+import app from "../src/app";
 import { HTTP_STATUS, RESPONSE_MESSAGE, SCORE } from "../src/common/constants";
 import * as rescueMoneyController from "../src/controllers/rescueMoney.controller";
 import RescueMoney from "../src/models/rescueMoney.model";
 
-import { MOCK_FORMATTED_DATA, MOCK_FORMATTED_TOP5, MOCK_NEW_EXTRA_PLAYER, MOCK_NEW_TOP_PLAYER, ROUTE } from "./fixtures/rescueMoneyTestConfig";
+import {
+  MOCK_FORMATTED_DATA,
+  MOCK_FORMATTED_TOP5,
+  MOCK_NEW_EXTRA_PLAYER,
+  MOCK_NEW_TOP_PLAYER,
+  MOCK_PAGINATED_BUCKET,
+  MOCK_PAGINATED_DATA,
+  ROUTE
+} from "./fixtures/rescueMoneyTestConfig";
 import { describeServerErrorTests, describeValidationErrorTests } from "./fixtures/testStructures";
-import { createRequest, expectResponse, RouteTestCase } from "./fixtures/testUtils";
+import { createRequest, expectResponse } from "./fixtures/testUtils";
 
 jest.mock("../src/models/rescueMoney.model", () => ({
   aggregate: jest.fn(),
-  create: jest.fn()
+  create: jest.fn(),
+  findOne: jest.fn()
 }));
 
 const mockRescueMoneyCreate = (data: object = MOCK_NEW_TOP_PLAYER): void => {
@@ -19,84 +31,191 @@ const mockRescueMoneyAggregateSuccess = (data: object[] = MOCK_FORMATTED_DATA): 
   (RescueMoney.aggregate as jest.Mock).mockResolvedValue(data);
 };
 
+const mockPaginatedAggregate = (data: object[] = MOCK_PAGINATED_BUCKET): void => {
+  (RescueMoney.aggregate as jest.Mock).mockResolvedValue(data);
+};
+
 const mockRescueMoneyAggregateError = (): void => {
   (RescueMoney.aggregate as jest.Mock).mockRejectedValue(new Error("DB error"));
 };
 
-const getRouteTestCases: RouteTestCase[] = [
-  {
-    route: ROUTE.BASE,
-    formattedData: MOCK_FORMATTED_DATA,
-  },
-  {
-    route: ROUTE.TOP5,
-    formattedData: MOCK_FORMATTED_TOP5,
-  },
-];
+const expectedPaginated = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+  ...MOCK_PAGINATED_DATA,
+  ...overrides
+});
+
+const getJson = (path: string): request.Test => {
+  return request(app)
+    .get(path)
+    .expect("Content-Type", /json/)
+    .expect(HTTP_STATUS.OK);
+};
 
 describe("Rescue Money API", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (RescueMoney.findOne as jest.Mock).mockResolvedValue(null);
   });
 
-  getRouteTestCases.forEach(({ route, formattedData }) => {
-    describe(`GET ${route}`, () => {
-      describe("Success Cases", () => {
-        test("should return formatted data when records exist", async() => {
-          mockRescueMoneyAggregateSuccess(formattedData);
+  describe(`GET ${ROUTE.BASE}`, () => {
+    describe("Success Cases", () => {
+      test("should return a paginated leaderboard", async() => {
+        mockPaginatedAggregate();
 
-          const response = await createRequest.get(route, HTTP_STATUS.OK);
-          expectResponse.success(response, formattedData);
+        const response = await getJson(`${ROUTE.BASE}?page=1&limit=5`);
+        expectResponse.success(response, expectedPaginated());
+      });
+
+      test("should use default page and limit", async() => {
+        mockPaginatedAggregate();
+
+        const response = await getJson(ROUTE.BASE);
+        expectResponse.success(response, expectedPaginated({
+          limit: SCORE.DEFAULT_PAGE_SIZE,
+          totalPages: Math.ceil(MOCK_PAGINATED_DATA.total / SCORE.DEFAULT_PAGE_SIZE)
+        }));
+      });
+
+      test("should apply search and page/limit to the aggregation", async() => {
+        mockPaginatedAggregate();
+
+        await getJson(`${ROUTE.BASE}?page=2&limit=5&q=test`);
+
+        const pipeline = (RescueMoney.aggregate as jest.Mock).mock.calls[0][0];
+        expect(pipeline).toContainEqual({
+          $match: {
+            player: { $regex: "test", $options: "i" }
+          }
         });
 
-        test("should return empty array when no records found", async() => {
-          mockRescueMoneyAggregateSuccess([]);
+        const facet = pipeline.find((stage: { $facet?: unknown }) => stage.$facet);
+        expect(facet.$facet.items).toEqual([
+          { $skip: 5 },
+          { $limit: 5 }
+        ]);
+        expect(facet.$facet.top).toEqual([{ $limit: 3 }]);
+      });
 
-          const response = await createRequest.get(route, HTTP_STATUS.OK);
-          expectResponse.success(response, []);
-        });
+      test("should escape regex characters in search", async() => {
+        mockPaginatedAggregate();
 
-        test("should ignore overflowed and out-of-range scores in the pipeline", async() => {
-          mockRescueMoneyAggregateSuccess([]);
+        await getJson(`${ROUTE.BASE}?q=a%2Bb`);
 
-          await createRequest.get(route, HTTP_STATUS.OK);
-
-          const pipeline = (RescueMoney.aggregate as jest.Mock).mock.calls[0][0];
-          expect(pipeline).toContainEqual({
-            $set: {
-              moneyValue: {
-                $convert: {
-                  input: "$_id",
-                  to: "long",
-                  onError: null,
-                  onNull: null
-                }
-              }
-            }
-          });
-          expect(pipeline).toContainEqual({
-            $match: {
-              moneyValue: { $gte: SCORE.MIN, $lte: SCORE.MAX }
-            }
-          });
+        const pipeline = (RescueMoney.aggregate as jest.Mock).mock.calls[0][0];
+        expect(pipeline).toContainEqual({
+          $match: {
+            player: { $regex: "a\\+b", $options: "i" }
+          }
         });
       });
 
-      describeServerErrorTests(
-        {
-          route,
-          requestFn: createRequest.get,
-          dbErrorCases: [
-            {
-              name: "RescueMoney.aggregate",
-              mockFn: RescueMoney.aggregate as jest.Mock,
-              setupMocks: mockRescueMoneyAggregateError,
-            },
-          ],
-        },
-        expectResponse
-      );
+      test("should return empty pagination metadata when no records exist", async() => {
+        mockPaginatedAggregate([]);
+
+        const response = await getJson(ROUTE.BASE);
+        expectResponse.success(response, expectedPaginated({
+          items: [],
+          top: [],
+          total: 0,
+          totalPages: 1,
+          totalPlayers: 0,
+          highestMoney: "0",
+          limit: SCORE.DEFAULT_PAGE_SIZE
+        }));
+      });
+
+      test("should ignore overflowed and out-of-range scores in the pipeline", async() => {
+        mockPaginatedAggregate();
+
+        await getJson(ROUTE.BASE);
+
+        const pipeline = (RescueMoney.aggregate as jest.Mock).mock.calls[0][0];
+        expect(pipeline).toContainEqual({
+          $set: {
+            moneyValue: {
+              $convert: {
+                input: "$_id",
+                to: "long",
+                onError: null,
+                onNull: null
+              }
+            }
+          }
+        });
+        expect(pipeline).toContainEqual({
+          $match: {
+            moneyValue: { $gte: SCORE.MIN, $lte: SCORE.MAX }
+          }
+        });
+      });
     });
+
+    describe("Query Validation Cases", () => {
+      test.each([
+        ["page=0"],
+        ["page=abc"],
+        ["limit=0"],
+        [`limit=${SCORE.MAX_PAGE_SIZE + 1}`],
+        [`q=${"a".repeat(SCORE.PLAYER_MAX_LENGTH + 1)}`]
+      ])("rejects %s", async(query) => {
+        const response = await request(app)
+          .get(`${ROUTE.BASE}?${query}`)
+          .expect(HTTP_STATUS.BAD_REQUEST);
+
+        expect(response.body).toEqual({
+          status: HTTP_STATUS.BAD_REQUEST,
+          message: RESPONSE_MESSAGE.INVALID_QUERY
+        });
+      });
+    });
+
+    describeServerErrorTests(
+      {
+        route: ROUTE.BASE,
+        requestFn: createRequest.get,
+        dbErrorCases: [
+          {
+            name: "RescueMoney.aggregate",
+            mockFn: RescueMoney.aggregate as jest.Mock,
+            setupMocks: mockRescueMoneyAggregateError,
+          },
+        ],
+      },
+      expectResponse
+    );
+  });
+
+  describe(`GET ${ROUTE.TOP5}`, () => {
+    describe("Success Cases", () => {
+      test("should return formatted data when records exist", async() => {
+        mockRescueMoneyAggregateSuccess(MOCK_FORMATTED_TOP5);
+
+        const response = await createRequest.get(ROUTE.TOP5, HTTP_STATUS.OK);
+        expectResponse.success(response, MOCK_FORMATTED_TOP5);
+      });
+
+      test("should return empty array when no records found", async() => {
+        mockRescueMoneyAggregateSuccess([]);
+
+        const response = await createRequest.get(ROUTE.TOP5, HTTP_STATUS.OK);
+        expectResponse.success(response, []);
+      });
+    });
+
+    describeServerErrorTests(
+      {
+        route: ROUTE.TOP5,
+        requestFn: createRequest.get,
+        dbErrorCases: [
+          {
+            name: "RescueMoney.aggregate",
+            mockFn: RescueMoney.aggregate as jest.Mock,
+            setupMocks: mockRescueMoneyAggregateError,
+          },
+        ],
+      },
+      expectResponse
+    );
   });
 
   describe(`POST ${ROUTE.CREATE}`, () => {
@@ -156,6 +275,114 @@ describe("Rescue Money API", () => {
 
         const response = await createRequest.post(ROUTE.CREATE, MOCK_NEW_EXTRA_PLAYER, HTTP_STATUS.OK);
         expectResponse.success(response, { topFive: false });
+      });
+
+      test("stores a valid submissionId from the request body", async() => {
+        mockRescueMoneyCreate();
+        mockRescueMoneyAggregateSuccess(MOCK_FORMATTED_TOP5);
+
+        const response = await createRequest.post(
+          ROUTE.CREATE,
+          { ...MOCK_NEW_TOP_PLAYER, submissionId: "submission-123" },
+          HTTP_STATUS.OK
+        );
+
+        expect(RescueMoney.create).toHaveBeenCalledWith(expect.objectContaining({
+          submissionId: "submission-123"
+        }));
+        expectResponse.success(response, { topFive: true });
+      });
+
+      test("accepts the Idempotency-Key header", async() => {
+        mockRescueMoneyCreate();
+        mockRescueMoneyAggregateSuccess(MOCK_FORMATTED_TOP5);
+
+        const response = await request(app)
+          .post(ROUTE.CREATE)
+          .set("Content-Type", "application/json")
+          .set("Idempotency-Key", "header-key-123")
+          .send(MOCK_NEW_TOP_PLAYER)
+          .expect(HTTP_STATUS.OK);
+
+        expect(RescueMoney.create).toHaveBeenCalledWith(expect.objectContaining({
+          submissionId: "header-key-123"
+        }));
+        expectResponse.success(response, { topFive: true });
+      });
+    });
+
+    describe("Idempotency Cases", () => {
+      test("returns the existing result without creating a duplicate", async() => {
+        (RescueMoney.findOne as jest.Mock).mockResolvedValue({
+          player: MOCK_NEW_TOP_PLAYER.player,
+          money: MOCK_NEW_TOP_PLAYER.money
+        });
+        mockRescueMoneyAggregateSuccess(MOCK_FORMATTED_TOP5);
+
+        const response = await request(app)
+          .post(ROUTE.CREATE)
+          .set("Content-Type", "application/json")
+          .set("Idempotency-Key", "duplicate-key-123")
+          .send(MOCK_NEW_TOP_PLAYER)
+          .expect(HTTP_STATUS.OK);
+
+        expect(RescueMoney.create).not.toHaveBeenCalled();
+        expectResponse.success(response, { topFive: true });
+      });
+
+      test("returns 409 when a key is reused with different data", async() => {
+        (RescueMoney.findOne as jest.Mock).mockResolvedValue({
+          player: "someoneElse",
+          money: MOCK_NEW_TOP_PLAYER.money
+        });
+
+        const response = await request(app)
+          .post(ROUTE.CREATE)
+          .set("Content-Type", "application/json")
+          .set("Idempotency-Key", "conflict-key-123")
+          .send(MOCK_NEW_TOP_PLAYER)
+          .expect(HTTP_STATUS.CONFLICT);
+
+        expect(RescueMoney.create).not.toHaveBeenCalled();
+        expect(response.body).toEqual({
+          status: HTTP_STATUS.CONFLICT,
+          message: RESPONSE_MESSAGE.IDEMPOTENCY_CONFLICT
+        });
+      });
+
+      test("handles a duplicate-key race by returning the existing result", async() => {
+        (RescueMoney.findOne as jest.Mock)
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({
+            player: MOCK_NEW_TOP_PLAYER.player,
+            money: MOCK_NEW_TOP_PLAYER.money
+          });
+        (RescueMoney.create as jest.Mock).mockRejectedValue(Object.assign(new Error("duplicate"), { code: 11000 }));
+        mockRescueMoneyAggregateSuccess(MOCK_FORMATTED_TOP5);
+
+        const response = await request(app)
+          .post(ROUTE.CREATE)
+          .set("Content-Type", "application/json")
+          .set("Idempotency-Key", "race-key-123")
+          .send(MOCK_NEW_TOP_PLAYER)
+          .expect(HTTP_STATUS.OK);
+
+        expect(RescueMoney.create).toHaveBeenCalledTimes(1);
+        expectResponse.success(response, { topFive: true });
+      });
+
+      test("rejects an invalid submission id", async() => {
+        const response = await request(app)
+          .post(ROUTE.CREATE)
+          .set("Content-Type", "application/json")
+          .set("Idempotency-Key", "short")
+          .send(MOCK_NEW_TOP_PLAYER)
+          .expect(HTTP_STATUS.BAD_REQUEST);
+
+        expect(response.body).toEqual({
+          status: HTTP_STATUS.BAD_REQUEST,
+          message: RESPONSE_MESSAGE.INVALID_SUBMISSION_ID
+        });
       });
     });
 

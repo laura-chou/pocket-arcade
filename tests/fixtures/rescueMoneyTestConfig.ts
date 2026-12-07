@@ -46,4 +46,23 @@ export const MOCK_FORMATTED_DATA: IPlayerFormattedData[] = [
 
 export const MOCK_FORMATTED_TOP5: IPlayerFormattedData[] = MOCK_FORMATTED_DATA.slice(0, 5);
 
+export const MOCK_PAGINATED_DATA = {
+  items: MOCK_FORMATTED_DATA.slice(0, 5),
+  top: MOCK_FORMATTED_DATA.slice(0, 3),
+  page: 1,
+  limit: 5,
+  total: MOCK_FORMATTED_DATA.length,
+  totalPages: 2,
+  totalPlayers: 12,
+  highestMoney: "3500"
+};
+
+export const MOCK_PAGINATED_BUCKET = [{
+  items: MOCK_PAGINATED_DATA.items,
+  top: MOCK_PAGINATED_DATA.top,
+  total: [{ count: MOCK_PAGINATED_DATA.total }],
+  totalPlayers: [{ count: MOCK_PAGINATED_DATA.totalPlayers }],
+  highest: [{ money: MOCK_PAGINATED_DATA.highestMoney }]
+}];
+
 export const MOCK_DISTINCT_PLAYERS: string[] = ["player1", "player2", "player3"];

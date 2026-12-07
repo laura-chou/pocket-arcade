@@ -1,5 +1,5 @@
 import { SCORE } from "../src/common/constants";
-import { isValidPlayerName, isValidScore, normalizePlayerName } from "../src/common/score";
+import { isValidPlayerName, isValidScore, isValidSubmissionId, normalizePlayerName } from "../src/common/score";
 
 describe("Score validation", () => {
   test.each([
@@ -26,6 +26,24 @@ describe("Score validation", () => {
 
   test("trims surrounding whitespace", () => {
     expect(normalizePlayerName("  Alice  ")).toBe("Alice");
+  });
+
+  test.each([
+    "submission-123",
+    "7e3f4a2c-7d1e-4e43-a6e4-2c3f1a2b3c4d",
+    "A".repeat(64)
+  ])("accepts submission id %s", (id) => {
+    expect(isValidSubmissionId(id)).toBe(true);
+  });
+
+  test.each([
+    "",
+    "short",
+    "has spaces in it",
+    "A".repeat(65),
+    "<script>"
+  ])("rejects submission id %s", (id) => {
+    expect(isValidSubmissionId(id)).toBe(false);
   });
 
   test.each([

@@ -46,14 +46,16 @@ export const responseHandler = {
     );
   },
 
-  badRequest(res: Response, type: "CONTENT_TYPE" | "JSON_KEY" | "JSON_FORMAT" | "NUMBER_RANGE" | "PLAYER" | "SCORE"): void {
+  badRequest(res: Response, type: "CONTENT_TYPE" | "JSON_KEY" | "JSON_FORMAT" | "NUMBER_RANGE" | "PLAYER" | "SCORE" | "QUERY" | "SUBMISSION_ID"): void {
     const messageMap = {
       CONTENT_TYPE: RESPONSE_MESSAGE.INVALID_CONTENT_TYPE,
       JSON_KEY: RESPONSE_MESSAGE.INVALID_JSON_KEY,
       JSON_FORMAT: RESPONSE_MESSAGE.INVALID_JSON_FORMAT,
       NUMBER_RANGE: RESPONSE_MESSAGE.INVALID_NUMBER,
       PLAYER: RESPONSE_MESSAGE.INVALID_PLAYER,
-      SCORE: RESPONSE_MESSAGE.INVALID_SCORE
+      SCORE: RESPONSE_MESSAGE.INVALID_SCORE,
+      QUERY: RESPONSE_MESSAGE.INVALID_QUERY,
+      SUBMISSION_ID: RESPONSE_MESSAGE.INVALID_SUBMISSION_ID
     };
 
     sendResponse(
@@ -71,11 +73,11 @@ export const responseHandler = {
     );
   },
 
-  conflict(res: Response): void {
+  conflict(res: Response, message: string = RESPONSE_MESSAGE.INVALID_TICKET): void {
     sendResponse(
       res,
       HTTP_STATUS.CONFLICT,
-      RESPONSE_MESSAGE.INVALID_TICKET
+      message
     );
   },
 

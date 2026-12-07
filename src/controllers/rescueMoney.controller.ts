@@ -3,7 +3,7 @@ import { PipelineStage } from "mongoose";
 
 import { RESPONSE_MESSAGE, SCORE } from "../common/constants";
 import { responseHandler } from "../common/response";
-import { isValidPlayerName, isValidScore, normalizePlayerName } from "../common/score";
+import { isValidPlayerName, isValidScore, isValidSubmissionId, normalizePlayerName } from "../common/score";
 import { getNowDate, setFunctionName } from "../common/utils";
 import { LogLevel, LogMessage, setLog } from "../core/logger";
 import RescueMoney from "../models/rescueMoney.model";
@@ -16,14 +16,54 @@ export interface IPlayerFormattedData {
   players: string[];
 }
 
-const leaderboardPipeline = (limit?: number): PipelineStage[] => {
+export interface IPaginatedPlayers {
+  items: IPlayerFormattedData[];
+  top: IPlayerFormattedData[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  totalPlayers: number;
+  highestMoney: string;
+}
+
+interface LeaderboardQuery {
+  page: number;
+  limit: number;
+  q: string;
+}
+
+interface LeaderboardBucket {
+  items?: IPlayerFormattedData[];
+  top?: IPlayerFormattedData[];
+  total?: { count: number }[];
+  totalPlayers?: { count: number }[];
+  highest?: { money: string }[];
+}
+
+const escapeRegex = (value: string): string => {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+};
+
+const leaderboardBasePipeline = (query?: string): PipelineStage[] => {
   const pipeline: PipelineStage[] = [
     {
       $match: {
         player: { $type: "string", $ne: "" },
         money: { $regex: /^(0|[1-9]\d*)$/ }
       }
-    },
+    }
+  ];
+
+  if (query) {
+    pipeline.push({
+      $match: {
+        player: { $regex: escapeRegex(query), $options: "i" }
+      }
+    });
+  }
+
+  pipeline.push(
     {
       $group: {
         _id: "$money",
@@ -48,13 +88,13 @@ const leaderboardPipeline = (limit?: number): PipelineStage[] => {
       }
     },
     { $sort: { moneyValue: -1 } }
-  ];
+  );
 
-  if (limit) {
-    pipeline.push({ $limit: limit });
-  }
+  return pipeline;
+};
 
-  pipeline.push(
+const leaderboardRankPipeline = (): PipelineStage[] => {
+  return [
     {
       $setWindowFields: {
         sortBy: { moneyValue: -1 },
@@ -69,9 +109,46 @@ const leaderboardPipeline = (limit?: number): PipelineStage[] => {
         players: 1
       }
     }
-  );
+  ];
+};
+
+const leaderboardPipeline = (limit?: number): PipelineStage[] => {
+  const pipeline = [
+    ...leaderboardBasePipeline(),
+    ...leaderboardRankPipeline()
+  ];
+
+  if (limit) {
+    pipeline.push({ $limit: limit });
+  }
 
   return pipeline;
+};
+
+const paginatedLeaderboardPipeline = (query: LeaderboardQuery): PipelineStage[] => {
+  return [
+    ...leaderboardBasePipeline(query.q),
+    ...leaderboardRankPipeline(),
+    {
+      $facet: {
+        items: [
+          { $skip: (query.page - 1) * query.limit },
+          { $limit: query.limit }
+        ],
+        top: [{ $limit: 3 }],
+        total: [{ $count: "count" }],
+        totalPlayers: [
+          { $unwind: "$players" },
+          { $group: { _id: "$players" } },
+          { $count: "count" }
+        ],
+        highest: [
+          { $limit: 1 },
+          { $project: { _id: 0, money: 1 } }
+        ]
+      }
+    } as PipelineStage
+  ];
 };
 
 const getLeaderboardData = async(limit?: number): Promise<IPlayerFormattedData[]> => {
@@ -89,15 +166,117 @@ const getLeaderboardData = async(limit?: number): Promise<IPlayerFormattedData[]
   }
 };
 
+const getPaginatedLeaderboardData = async(query: LeaderboardQuery): Promise<IPaginatedPlayers> => {
+  try {
+    const result = await RescueMoney.aggregate<LeaderboardBucket>(
+      paginatedLeaderboardPipeline(query)
+    );
+    const bucket = result[0] ?? {};
+    const total = bucket.total?.[0]?.count ?? 0;
+
+    setLog(LogLevel.INFO, LogMessage.SUCCESS, getPaginatedLeaderboardData.name);
+
+    return {
+      items: bucket.items ?? [],
+      top: bucket.top ?? [],
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / query.limit)),
+      totalPlayers: bucket.totalPlayers?.[0]?.count ?? 0,
+      highestMoney: bucket.highest?.[0]?.money ?? "0"
+    };
+  } catch (error) {
+    setLog(
+      LogLevel.ERROR,
+      error instanceof Error ? error.message : "Unknown error",
+      getPaginatedLeaderboardData.name
+    );
+    throw error;
+  }
+};
+
 const isPlayerInList = (data: IPlayerFormattedData[], player: string): boolean => {
   return data.some(item => item.players.includes(player));
 };
 
-export const getPlayers = baseController.createGetPlayersHandler({
-  name: "getPlayers",
-  getPlayersData: () => getLeaderboardData(),
-  getFormattedData: data => data
-});
+const parsePositiveInteger = (value: unknown, fallback: number): number | null => {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+};
+
+const parseLeaderboardQuery = (request: Request, response: Response): LeaderboardQuery | null => {
+  const page = parsePositiveInteger(request.query.page, 1);
+  const limit = parsePositiveInteger(request.query.limit, SCORE.DEFAULT_PAGE_SIZE);
+  const rawQuery = request.query.q;
+
+  if (
+    page === null
+    || limit === null
+    || limit > SCORE.MAX_PAGE_SIZE
+    || (rawQuery !== undefined && typeof rawQuery !== "string")
+  ) {
+    responseHandler.badRequest(response, "QUERY");
+    return null;
+  }
+
+  const q = (rawQuery ?? "").trim();
+  if (q.length > SCORE.PLAYER_MAX_LENGTH) {
+    responseHandler.badRequest(response, "QUERY");
+    return null;
+  }
+
+  return { page, limit, q };
+};
+
+const readSubmissionId = (request: Request): string | undefined | null => {
+  const raw = request.get("Idempotency-Key") ?? request.body.submissionId;
+  if (raw === undefined) {
+    return undefined;
+  }
+  if (typeof raw !== "string") {
+    return null;
+  }
+
+  const value = raw.trim();
+  return isValidSubmissionId(value) ? value : null;
+};
+
+const isDuplicateKeyError = (error: unknown): boolean => {
+  return typeof error === "object"
+    && error !== null
+    && "code" in error
+    && (error as { code?: unknown }).code === 11000;
+};
+
+const respondWithTopFive = async(response: Response, player: string): Promise<void> => {
+  const resultData = await getLeaderboardData(5);
+  responseHandler.success(response, { topFive: isPlayerInList(resultData, player) });
+};
+
+export const getPlayers = setFunctionName(
+  async(request: Request, response: Response): Promise<void> => {
+    try {
+      const query = parseLeaderboardQuery(request, response);
+      if (!query) {
+        return;
+      }
+
+      const data = await getPaginatedLeaderboardData(query);
+      setLog(LogLevel.INFO, LogMessage.SUCCESS, getPlayers.name);
+      responseHandler.success(response, data);
+    } catch (error) {
+      baseController.errorHandler(response, error, getPlayers.name);
+    }
+  },
+  "getPlayers"
+);
 
 export const getTopFive = baseController.createGetPlayersHandler({
   name: "getTopFive",
@@ -128,6 +307,8 @@ export const getTotalPlayers = setFunctionName(
 
 export const createPlayer = setFunctionName(
   async(request: Request, response: Response): Promise<void> => {
+    let submissionId: string | undefined;
+
     try {
       if (!baseController.validateContentType(request, response, createPlayer.name)) {
         return;
@@ -142,6 +323,13 @@ export const createPlayer = setFunctionName(
 
       const player = normalizePlayerName(request.body.player as string);
       const money = (request.body.money as string).trim();
+      const parsedSubmissionId = readSubmissionId(request);
+      if (parsedSubmissionId === null) {
+        setLog(LogLevel.ERROR, RESPONSE_MESSAGE.INVALID_SUBMISSION_ID, createPlayer.name);
+        responseHandler.badRequest(response, "SUBMISSION_ID");
+        return;
+      }
+      submissionId = parsedSubmissionId;
 
       if (!isValidPlayerName(player)) {
         setLog(LogLevel.ERROR, RESPONSE_MESSAGE.INVALID_PLAYER, createPlayer.name);
@@ -155,18 +343,44 @@ export const createPlayer = setFunctionName(
         return;
       }
 
+      if (submissionId) {
+        const existing = await RescueMoney.findOne({ submissionId });
+        if (existing) {
+          if (existing.player !== player || existing.money !== money) {
+            responseHandler.conflict(response, RESPONSE_MESSAGE.IDEMPOTENCY_CONFLICT);
+            return;
+          }
+          await respondWithTopFive(response, player);
+          return;
+        }
+      }
+
       const data = {
         player,
         money,
-        date: getNowDate()
+        date: getNowDate(),
+        ...(submissionId ? { submissionId } : {})
       };
 
-      await RescueMoney.create(data);
+      try {
+        await RescueMoney.create(data);
+      } catch (error) {
+        if (!submissionId || !isDuplicateKeyError(error)) {
+          throw error;
+        }
+
+        const existing = await RescueMoney.findOne({ submissionId });
+        if (existing && (existing.player !== player || existing.money !== money)) {
+          responseHandler.conflict(response, RESPONSE_MESSAGE.IDEMPOTENCY_CONFLICT);
+          return;
+        }
+        if (!existing) {
+          throw error;
+        }
+      }
 
       setLog(LogLevel.INFO, LogMessage.SUCCESS, createPlayer.name);
-
-      const resultData = await getLeaderboardData(5);
-      responseHandler.success(response, { topFive: isPlayerInList(resultData, data.player) });
+      await respondWithTopFive(response, player);
     } catch (error) {
       baseController.errorHandler(response, error, createPlayer.name);
     }

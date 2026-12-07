@@ -50,7 +50,8 @@ const corsOptions: CorsOptions = {
 
     callback(null, whiteList.includes(hostName));
   },
-  credentials: true
+  credentials: true,
+  allowedHeaders: ["Content-Type", "Idempotency-Key"]
 };
 
 app.use(cors(corsOptions));

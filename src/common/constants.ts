@@ -27,6 +27,9 @@ export const RESPONSE_MESSAGE = {
   INVALID_TICKET: "Invalid or already used lottery ticket.",
   INVALID_PLAYER: "Invalid player name.",
   INVALID_SCORE: "Invalid score.",
+  INVALID_QUERY: "Invalid query parameters.",
+  INVALID_SUBMISSION_ID: "Invalid submission id.",
+  IDEMPOTENCY_CONFLICT: "Idempotency key was already used with different data.",
   TOO_MANY_REQUESTS: "Too many requests.",
   ENV_ERROR: "Environment variable is not setting.",
   FORBIDDEN_CORS: "Forbidden: CORS policy does not allow access from this origin.",
@@ -50,6 +53,8 @@ export const SCORE = {
   MAX: 1_000_000_000,
   PLAYER_MIN_LENGTH: 1,
   PLAYER_MAX_LENGTH: 20,
+  DEFAULT_PAGE_SIZE: 10,
+  MAX_PAGE_SIZE: 100,
   RATE_LIMIT: {
     MAX: 5,
     WINDOW_MS: 60 * 1000

@@ -13,6 +13,7 @@ export interface IRescueMoney {
   player: string;
   money: string;
   date: Date;
+  submissionId?: string;
 }
 
 const rescueMoneySchema = new Schema<IRescueMoney>({
@@ -27,6 +28,15 @@ const rescueMoneySchema = new Schema<IRescueMoney>({
   date: {
     type: Date,
     required: true
+  },
+  submissionId: {
+    type: String,
+    required: false,
+    trim: true,
+    index: {
+      unique: true,
+      sparse: true
+    }
   }
 }, {
   versionKey: false,
