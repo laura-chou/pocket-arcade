@@ -1,0 +1,10 @@
+{
+  "name": "pocket-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "npm --prefix services/game-api test && npm --prefix apps/rescue-money test",
+    "lint": "npm --prefix services/game-api run lint && npm --prefix apps/rescue-money run lint",
+    "build": "npm --prefix services/game-api run build"
+  }
+}
