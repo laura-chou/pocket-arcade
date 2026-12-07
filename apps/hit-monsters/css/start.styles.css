@@ -1,0 +1,252 @@
+body {
+  background-image: url("../images/start-bg.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  display: flex;
+  justify-content: center;
+}
+
+#start {
+  width: 390px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+}
+
+#settle {
+  width: 390px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.default-font {
+  color: var(--white);
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.info-block {
+  display: flex;
+  align-items: center;
+  margin: 6px 10px 0 10px;
+}
+
+.player-info {
+  height: 20%;
+  width: 100%;
+}
+
+.hp-container {
+  position: relative;
+  width: 200px;
+  height: 18px;
+  background: var(--hp-gray);
+  border-radius: 8px;
+}
+
+.hp-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: var(--hp-red);
+  border-radius: 8px;
+}
+
+.hp-value {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 16px;
+}
+
+.monster-info {
+  height: 25%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+
+.monster-wrap {
+  transition: filter 0.3s ease;
+  will-change: filter;
+}
+
+.monster-wrap.monster-active {
+  filter: drop-shadow(0 0 10px rgba(0, 200, 255, 0.8));
+}
+
+.monster-icon {
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.monster-wrap.monster-active .monster-icon {
+  transform: scale(1.05);
+}
+
+.monster-icon {
+  width: 90px;
+  margin-bottom: 10px;
+}
+
+.monster-active {
+  filter: drop-shadow(0 0 10px rgba(0,200,255,0.8));
+  transform: scale(1.05);
+  transition: filter 0.3s ease, transform 0.3s ease;
+}
+
+.select-number {
+  width: 125px;
+  height: 40px;
+  border: 2px solid var(--golden);
+  border-radius: 8px;
+  padding: 3px 5px;
+  color: var(--white);
+  font-size: 22px;
+  font-weight: bold;
+  text-align: center;
+  margin-left: 47%;
+}
+
+.playground {
+  width: 100%;
+  height: 55%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+table {
+  border: 5px outset var(--white);
+}
+
+table td {
+  width: 110px !important;
+  height: 110px !important;
+  vertical-align: middle;
+  text-align: -webkit-center;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid var(--white);
+}
+
+table td:active {
+  background-color: var(--white);
+}
+
+.appear {
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  width: 100px;
+  height: 100px;
+  animation: appearEffect 1s ease;
+  -webkit-animation: appearEffect 1s ease;
+  animation-iteration-count: 1;
+}
+
+.hit {
+  filter: saturate(7);
+  animation: hitImpact 0.4s ease;
+}
+
+.monster-attack {
+  animation: monsterAttackForward 0.5s ease-out;
+}
+
+.entity {
+  background: rgba(255, 255, 255, 0.2);
+  padding: 1rem;
+  border-radius: 10px;
+}
+
+.vs {
+  width: 80px;
+  height: 120px;
+}
+
+.reward {
+  width: 60px;
+}
+
+.swal2-modal {
+  z-index: 2;
+}
+
+@keyframes monsterAttackForward {
+  0%   { transform: translateY(0) scale(1); }
+  40%  { transform: translateY(-10px) scale(1.1); }
+  70%  { transform: translateY(20px) scale(1.2); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes hitImpact {
+  0%   { transform: scale(1) rotate(0deg); }
+  50%  { transform: scale(1.1) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes appearEffect {
+  0%   { transform: translateY(110%); }
+  50%  { transform: translateY(0%); }
+  100% { transform: translateY(110%); }
+}
+
+.reward-toggle {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.reward-toggle input[type="radio"] {
+  display: none;
+}
+
+.reward-toggle label {
+  background: var(--dark-gray);
+  color: var(--white);
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.reward-toggle input[type="radio"]:checked + label {
+  background: var(--golden);
+  color: var(--dark-gray);
+  font-weight: bold;
+}
+
+.reward {
+  width: 115px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reward img {
+  width: 30px;
+  margin-right: 2px;
+}
+
+.swal2-image {
+  margin-bottom: 0;
+}
+
+.nav-link.active {
+  background-color: var(--bs-indigo) !important;
+}
+
+@media (orientation: portrait) {
+  body {
+    background-image: url("../images/mobile-start-bg.png");
+  }
+}
