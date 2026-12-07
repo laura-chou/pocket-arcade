@@ -515,14 +515,26 @@
       { duration: 450, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }
     );
 
-    flight.onfinish = () => {
+    let arrived = false;
+    const arrive = () => {
+      if (arrived) {
+        return;
+      }
+      arrived = true;
+      clearTimeout(fallback);
       clone.remove();
       pulseElement(destination);
       if (onArrive) {
         onArrive();
       }
     };
-    flight.oncancel = () => clone.remove();
+    const fallback = onArrive ? setTimeout(arrive, 700) : null;
+
+    flight.onfinish = arrive;
+    flight.oncancel = () => {
+      clearTimeout(fallback);
+      clone.remove();
+    };
 
     $(target).remove();
   };
