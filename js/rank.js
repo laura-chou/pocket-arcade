@@ -52,7 +52,8 @@ export const getPodiumHtml = (data = []) => {
   }).join("")}</div>`;
 };
 
-export const getRankHtml = (data = []) => {
+export const getRankHtml = (data = [], minRank = 1) => {
+  const rows = asRows(data).filter((item) => Number(item?.rank) >= minRank);
   return `<table class="table is-striped">
             <thead>
               <tr>
@@ -61,7 +62,7 @@ export const getRankHtml = (data = []) => {
                 <th>身價</th>
               </tr>
             </thead>
-            <tbody>${getInfoHtml(data)}</tbody>
+            <tbody>${getInfoHtml(rows)}</tbody>
           </table>`;
 };
 

@@ -131,37 +131,18 @@
 
     if (submitted.result.data?.topFive) {
       audioEffect("rich");
-      Swal.fire({
+      await Swal.fire({
         html: `<img style="width:90px" src="${pathName}images/value.png" alt="獎金"/>
                 <h2 style="margin-bottom:0">恭喜成為 5 大富豪之一</h2>`,
+        timer: 3500,
+        timerProgressBar: true,
+        showConfirmButton: false,
         allowOutsideClick: false,
-        showCancelButton: true,
-        confirmButtonText: "再玩一次",
-        cancelButtonText: "回首頁"
-      }).then(({ isConfirmed }) => {
-        if (isConfirmed) {
-          restartGame();
-        } else {
-          redirectToHome();
-        }
-      });
-    } else {
-      Swal.fire({
-        icon: "success",
-        title: "分數已送出",
-        text: `$${moneyFormat(submitted.wallet)}`,
-        allowOutsideClick: false,
-        showCancelButton: true,
-        confirmButtonText: "再玩一次",
-        cancelButtonText: "回首頁"
-      }).then(({ isConfirmed }) => {
-        if (isConfirmed) {
-          restartGame();
-        } else {
-          redirectToHome();
-        }
+        customClass: { popup: "top-five-popup" }
       });
     }
+
+    redirectToHome();
   });
 
   $("#replay").click(async () => {

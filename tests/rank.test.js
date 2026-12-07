@@ -65,6 +65,16 @@ test("rank table highlights top rows and shows tied players", () => {
   assert.match(html, /\$3,500/);
 });
 
+test("rank table can start after the podium", () => {
+  const html = getRankHtml([
+    ...rows,
+    { rank: 4, money: "900", players: ["Dave"] }
+  ], 4);
+  assert.doesNotMatch(html, /rank-row-1/);
+  assert.match(html, /Dave/);
+  assert.match(html, /\$900/);
+});
+
 test("rank table renders an empty table body without rows", () => {
   const html = getRankHtml([]);
   assert.match(html, /<tbody><\/tbody>/);

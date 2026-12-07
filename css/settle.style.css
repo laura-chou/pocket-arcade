@@ -117,3 +117,28 @@ input[type=text]:focus {
   opacity: 0.6;
   pointer-events: none;
 }
+@keyframes top-five-pop {
+  0% { opacity: 0; transform: translateY(18px) scale(.72) rotate(-2deg); }
+  60% { opacity: 1; transform: translateY(-4px) scale(1.04) rotate(1deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+@keyframes top-five-bob {
+  from { transform: translateY(0) rotate(-2deg); }
+  to { transform: translateY(-6px) rotate(2deg); }
+}
+
+.top-five-popup {
+  animation: top-five-pop .55s cubic-bezier(.2, .9, .3, 1.2);
+}
+
+.top-five-popup img {
+  animation: top-five-bob 1.2s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-five-popup,
+  .top-five-popup img {
+    animation: none;
+  }
+}

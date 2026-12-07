@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>搶救荷包大作戰 V3</title>
   <link rel="icon" type="image/png" href="./images/wallet.png">
+  <link rel="stylesheet" href="../css/fontawesome.min.css">
+  <link rel="stylesheet" href="../css/solid.min.css">
   <link rel="stylesheet" href="../css/start.style.css">
   <link rel="stylesheet" href="../css/timeTo.css"/>
   <link rel="stylesheet" href="../css/fonts.css">
@@ -13,7 +15,9 @@
   <div id="particles-js">
     <section id="playground">
       <img id="pause" src="../images/pause.png" alt="暫停" role="button" tabindex="0" aria-label="暫停">
-      <button id="sound" type="button" class="sound-toggle" aria-label="關閉音效" aria-pressed="true">🔊</button>
+      <button id="sound" type="button" class="sound-toggle" aria-label="關閉音效" aria-pressed="true">
+        <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+      </button>
       <div id="timer" aria-label="剩餘時間"></div>
     </section>
     <section class="bottom">
@@ -23,7 +27,7 @@
       </div>
       <div class="lottery">
         <img src="../images/lottery.png" alt="彩券">
-        <span class="lotto-piece"></span>
+        <span class="lotto-piece">彩券 x0</span>
       </div>
     </section>
   </div>
@@ -143,9 +147,9 @@
 
   const askLottoNumber = async (jackpot, ticketCount) => {
     return await Swal.fire({
-      title: "免費開獎",
+      title: "彩券開獎",
       html: `<div class="lotto-jackpot">目前獎金池 <b>$${moneyFormat(jackpot)}</b></div>
-             <div class="lotto-ticket">免費開獎券 x${ticketCount}</div>
+             <div class="lotto-ticket">彩券 x${ticketCount}</div>
              <div class="lotto-grid">
                ${[1, 2, 3, 4, 5, 6].map((number) => `<button type="button" class="lotto-number" data-number="${number}" aria-label="選 ${number} 號">${number}</button>`).join("")}
              </div>
@@ -281,7 +285,7 @@
                     <h1 style="margin-bottom:0">獎金池累積中</h1>
                     <h3 style="margin-bottom:0">+$${moneyFormat(growth)} → $${moneyFormat(jackpot)}</h3>
                     <p>下一局再來挑戰</p>`,
-            timer: 2200,
+            timer: 4200,
             showConfirmButton: false,
             allowOutsideClick: false
           });
@@ -415,7 +419,9 @@
   const soundButton = $("#sound");
   const updateSoundButton = () => {
     const enabled = isSoundEnabled();
-    soundButton.text(enabled ? "音效" : "靜音")
+    soundButton.html(enabled
+      ? '<i class="fa-solid fa-volume-high" aria-hidden="true"></i>'
+      : '<i class="fa-solid fa-volume-xmark" aria-hidden="true"></i>')
       .attr("aria-pressed", String(enabled))
       .attr("aria-label", enabled ? "關閉音效" : "開啟音效");
   };

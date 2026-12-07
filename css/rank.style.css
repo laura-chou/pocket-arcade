@@ -301,6 +301,15 @@ input[type=text] {
 .podium-3 .podium-name {
   color: #95552b;
 }
+.podium-1 .podium-money {
+  color: #9a6500;
+}
+.podium-2 .podium-money {
+  color: #55606c;
+}
+.podium-3 .podium-money {
+  color: #95552b;
+}
 
 .podium-money {
   margin-top: 4px;

@@ -19,7 +19,7 @@ export const setWalletMoney = (money) => {
 };
 
 export const setLottoPiece = (lotto) => {
-  $(".lotto-piece").text(lotto > 0 ? `免費券 x${lotto}` : "");
+  $(".lotto-piece").text(`彩券 x${lotto ?? 0}`);
 };
 
 export const numberFormat = (number) => {

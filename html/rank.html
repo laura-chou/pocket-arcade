@@ -64,7 +64,7 @@
   } from "../js/rank.js"
   import { getLeaderboardPage, getJackpotHistory } from "../js/store.js"
 
-  const PAGE_SIZE = 10
+  const PAGE_SIZE = 5
   let currentPage = 1
   let currentQuery = ""
   let searchTimer
@@ -96,16 +96,18 @@
     })
   }
 
-  const renderRank = (payload, emptyMsg = "暫無富豪") => {
+  const renderRank = (payload, q = "") => {
     const items = Array.isArray(payload?.items) ? payload.items : []
     const top = Array.isArray(payload?.top) ? payload.top : items
+    const tableRows = items.filter((item) => Number(item?.rank) >= 4)
+    const emptyMsg = q ? "查無更多玩家" : "目前沒有更多玩家"
 
     destroyDataTable()
     $("#rank-summary").show().html(getRankSummaryHtml(top, payload))
     $("#rank-podium").show().html(getPodiumHtml(top))
     $("#rank-pagination").show().html(getPaginationHtml(payload))
-    $("#rank").html(getRankHtml(items))
-    initialDataTable(emptyMsg)
+    $("#rank").html(getRankHtml(items, 4))
+    initialDataTable(tableRows.length === 0 ? emptyMsg : "暫無富豪")
   }
 
   const renderError = () => {
@@ -131,7 +133,7 @@
 
     currentPage = Number(result.data.page) || page
     currentQuery = q
-    renderRank(result.data, q ? "查無富豪" : "暫無富豪")
+    renderRank(result.data, q)
   }
 
   const loadHistory = async () => {
