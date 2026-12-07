@@ -21,11 +21,3 @@ export const setWalletMoney = (money) => {
 export const setLottoPiece = (lotto) => {
   $(".lotto-piece").text(`彩券 x${lotto ?? 0}`);
 };
-
-export const numberFormat = (number) => {
-  const value = new BigNumber(number ?? 0);
-  if (!value.isFinite()) {
-    return 0n;
-  }
-  return BigInt(value.toFixed(0));
-};

@@ -14,7 +14,6 @@ export default [
         $: "readonly",
         Swal: "readonly",
         particlesJS: "readonly",
-        BigNumber: "readonly"
       }
     },
     rules: {

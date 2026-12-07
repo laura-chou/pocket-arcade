@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { getLeaderboardPage, getSubmissionId, insertPlayer, request } from "../js/store.js";
+import { getJackpot, getLeaderboardPage, getSubmissionId, insertPlayer, request } from "../js/store.js";
 
 const withFakeAjax = async (handler, callback) => {
   const original = globalThis.$;
@@ -35,6 +35,20 @@ test("request keeps plain numeric responses used by jackpot endpoints", async() 
 
   assert.equal(result.ok, true);
   assert.equal(result.data, 888888);
+});
+
+test("getJackpot reads plain text without losing large values", async() => {
+  let captured;
+  const result = await withFakeAjax(
+    (settings) => {
+      captured = settings;
+      settings.success("999999999999999999999");
+    },
+    () => getJackpot()
+  );
+
+  assert.equal(captured.dataType, "text");
+  assert.equal(result.data, "999999999999999999999");
 });
 
 test("getSubmissionId reuses the same key within a round", () => {

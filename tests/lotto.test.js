@@ -29,8 +29,12 @@ test("isJackpotAvailable requires a positive finite amount", () => {
 });
 
 test("getJackpotGrowth reports only positive growth", () => {
-  assert.equal(getJackpotGrowth(100, 250), 150);
-  assert.equal(getJackpotGrowth(250, 100), 0);
-  assert.equal(getJackpotGrowth(null, 100), 0);
-  assert.equal(getJackpotGrowth(100, "250"), 150);
+  assert.equal(getJackpotGrowth(100, 250), 150n);
+  assert.equal(getJackpotGrowth(250, 100), 0n);
+  assert.equal(getJackpotGrowth(null, 100), 0n);
+  assert.equal(getJackpotGrowth(100, "250"), 150n);
+  assert.equal(
+    getJackpotGrowth("999999999999999999999", "1999999999999999999998"),
+    999999999999999999999n
+  );
 });

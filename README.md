@@ -66,7 +66,6 @@ CI（GitHub Actions）會在 push / PR 時執行 lint 與測試。
 - jQuery 3.7
 - SweetAlert2
 - particles.js
-- BigNumber.js
 - Bulma / DataTables（排行榜）
 
 ## 已知限制

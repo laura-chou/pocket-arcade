@@ -9,7 +9,6 @@ export const escapeHtml = (value) => {
 
 export const PLAYER_MAX_LENGTH = 20;
 export const SCORE_MIN = 1;
-export const SCORE_MAX = 1_000_000_000;
 export const SUBMISSION_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 
 export const getBasePath = (pathname) => {
@@ -36,8 +35,7 @@ export const isValidScore = (value) => {
   if (!/^(0|[1-9]\d*)$/.test(score)) {
     return false;
   }
-  const amount = BigInt(score);
-  return amount >= BigInt(SCORE_MIN) && amount <= BigInt(SCORE_MAX);
+  return BigInt(score) >= BigInt(SCORE_MIN);
 };
 
 export const isValidSubmissionId = (value) => {
@@ -71,12 +69,22 @@ export const setLocalItem = (key, value) => {
   }
 };
 
-export const moneyFormat = (money) => {
-  if (typeof money === "bigint") {
-    return new Intl.NumberFormat("zh-TW").format(money);
+export const parseMoney = (value) => {
+  if (typeof value === "bigint") {
+    return value >= 0n ? value : null;
   }
-  const value = Number(money);
-  return new Intl.NumberFormat("zh-TW").format(Number.isFinite(value) ? value : 0);
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) && value >= 0 ? BigInt(value) : null;
+  }
+  const text = String(value ?? "").trim();
+  if (!/^\d+$/.test(text)) {
+    return null;
+  }
+  return BigInt(text);
+};
+
+export const moneyFormat = (money) => {
+  return new Intl.NumberFormat("zh-TW").format(parseMoney(money) ?? 0n);
 };
 
 export const randInt = (min, max) => {

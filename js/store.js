@@ -174,7 +174,12 @@ export const removeStorage = (process) => {
 };
 
 export const getJackpot = async () => {
-  return await request({ url: jackpotUrl, method: "GET", timeout: 4000 });
+  return await request({
+    url: jackpotUrl,
+    method: "GET",
+    timeout: 4000,
+    dataType: "text"
+  });
 };
 
 export const createLotteryTicket = async () => {

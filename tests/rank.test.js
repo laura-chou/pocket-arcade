@@ -66,6 +66,11 @@ test("jackpot pool formats the current amount", () => {
   assert.match(html, /fa-sack-dollar/);
 });
 
+test("jackpot pool keeps precision for large string amounts", () => {
+  const html = getJackpotPoolHtml("999999999999999999999");
+  assert.match(html, /\$999,999,999,999,999,999,999/);
+});
+
 test("jackpot pool renders nothing for invalid amounts", () => {
   assert.equal(getJackpotPoolHtml(null), "");
   assert.equal(getJackpotPoolHtml("abc"), "");

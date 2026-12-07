@@ -29,6 +29,7 @@ test("getBasePath resolves game pages to the site root", () => {
 test("moneyFormat adds thousands separators", () => {
   assert.equal(moneyFormat(0), "0");
   assert.equal(moneyFormat(1234567), "1,234,567");
+  assert.equal(moneyFormat("12345678901234567890"), "12,345,678,901,234,567,890");
   assert.equal(moneyFormat(12345678901234567890n), "12,345,678,901,234,567,890");
 });
 
@@ -110,14 +111,14 @@ test("isValidPlayerName rejects unsupported names", () => {
   }
 });
 
-test("isValidScore accepts positive integer scores within range", () => {
-  for (const score of ["1", "1000", "1000000000"]) {
+test("isValidScore accepts positive integer scores without a numeric cap", () => {
+  for (const score of ["1", "1000", "1000000001", "9".repeat(1000)]) {
     assert.equal(isValidScore(score), true, score);
   }
 });
 
-test("isValidScore rejects malformed or out-of-range scores", () => {
-  for (const score of ["0", "-1", "1.5", "01", "1e3", "abc", "1000000001"]) {
+test("isValidScore rejects malformed scores", () => {
+  for (const score of ["0", "-1", "1.5", "01", "1e3", "abc"]) {
     assert.equal(isValidScore(score), false, score);
   }
 });

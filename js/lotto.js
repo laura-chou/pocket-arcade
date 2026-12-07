@@ -1,3 +1,5 @@
+import { parseMoney } from "./utils.js";
+
 export const getTickets = (lottoInfo = []) => {
   const tickets = Array.isArray(lottoInfo) ? lottoInfo : [];
   return tickets.filter((lotto) => lotto && lotto.isCatch && !lotto.isChoose);
@@ -6,18 +8,15 @@ export const getTickets = (lottoInfo = []) => {
 export const getTicketCount = (lottoInfo = []) => getTickets(lottoInfo).length;
 
 export const isJackpotAvailable = (jackpot, min = 1) => {
-  const amount = Number(jackpot);
-  return Number.isFinite(amount) && amount >= min;
+  const amount = parseMoney(jackpot);
+  return amount !== null && amount >= BigInt(min);
 };
 
 export const getJackpotGrowth = (before, after) => {
-  if (before == null || after == null) {
-    return 0;
+  const previous = parseMoney(before);
+  const next = parseMoney(after);
+  if (previous === null || next === null || next <= previous) {
+    return 0n;
   }
-  const previous = Number(before);
-  const next = Number(after);
-  if (!Number.isFinite(previous) || !Number.isFinite(next)) {
-    return 0;
-  }
-  return Math.max(0, next - previous);
+  return next - previous;
 };

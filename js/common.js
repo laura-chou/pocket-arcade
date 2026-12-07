@@ -1,7 +1,7 @@
 import { removeStorage } from "./store.js";
 import { getBasePath, getLocalItem, setLocalItem } from "./utils.js";
 
-export { escapeHtml, moneyFormat, randNumber, randNumberWithMin } from "./utils.js";
+export { escapeHtml, moneyFormat, parseMoney, randNumber, randNumberWithMin } from "./utils.js";
 
 export const pathName = typeof window !== "undefined"
   ? getBasePath(window.location.pathname)

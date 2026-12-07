@@ -44,7 +44,6 @@
 <script src="../js/jquery.time-to.js"></script>
 <script src="../js/sweetalert2@11.js"></script>
 <script src="../js/particles.min.js"></script>
-<script src="../js/bignumber.min.js"></script>
 <script type="module">
   import { getTimer, getWalletMoney, getClockInfo, getLottoInfo, getProcess,
     setStoreItem, getStoreItem, getJackpot, removeStorage,
@@ -52,9 +51,9 @@
   import { GAME_STATE, JACKPOT_BASE } from "../js/config.js";
   import { pathName, audioEffect, isSoundEnabled, randNumber, randNumberWithMin, restartGame,
     setParticles, setSoundEnabled, moneyFormat, redirectToHome, serverError } from "../js/common.js";
-  import { getLocalItem, isValidPlayerName, SCORE_MAX } from "../js/utils.js";
-  import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece,
-    numberFormat } from "../js/start.js";
+  import { getLocalItem, isValidPlayerName, parseMoney } from "../js/utils.js";
+  import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece
+  } from "../js/start.js";
   import { getJackpotGrowth, isJackpotAvailable } from "../js/lotto.js";
   import { addTime, getDeadline, getFallDurationRange, getNextGameState, getSpawnRange,
     getTimerRemaining, GAME_EVENTS } from "../js/game.js";
@@ -70,7 +69,6 @@
   const process = getProcess();
   let moneyId = 0;
   let walletMoney = BigInt(getWalletMoney());
-  const MAX_WALLET = BigInt(SCORE_MAX);
   const moneyData = [
     { image: "one-hundred", score: 100 },
     { image: "five-hundred", score: 500 },
@@ -197,13 +195,16 @@
     if (!Number.isInteger(winNumber) || winNumber < 1 || winNumber > 6) {
       return { failed: true };
     }
-    const payout = Number(result.payout);
-    const jackpot = Number(result.jackpot);
+    const payout = parseMoney(result.payout);
+    const jackpot = parseMoney(result.jackpot);
+    if (payout === null || jackpot === null) {
+      return { failed: true };
+    }
     return {
       win: Boolean(result.win),
       winNumber,
-      payout: Number.isFinite(payout) && payout >= 0 ? payout : 0,
-      jackpot: Number.isFinite(jackpot) && jackpot >= 0 ? jackpot : 0,
+      payout,
+      jackpot,
       fromServer: true
     };
   };
@@ -212,13 +213,14 @@
     const tickets = getLottoChance(lottoInfo);
     if (tickets.length > 0) {
       const jackpotResult = await getJackpot();
-      const serverJackpot = Number(jackpotResult.ok ? jackpotResult.data : JACKPOT_BASE);
-      let jackpot = Number.isFinite(serverJackpot) && serverJackpot > 0
+      const serverJackpot = parseMoney(jackpotResult.ok ? jackpotResult.data : JACKPOT_BASE);
+      const fallbackJackpot = parseMoney(JACKPOT_BASE) ?? 0n;
+      let jackpot = serverJackpot !== null && serverJackpot > 0n
         ? serverJackpot
-        : JACKPOT_BASE;
+        : fallbackJackpot;
 
       if (!isJackpotAvailable(jackpot)) {
-        jackpot = JACKPOT_BASE;
+        jackpot = fallbackJackpot;
       }
 
       for (const ticket of tickets) {
@@ -263,10 +265,7 @@
         });
 
         if (result.win) {
-          walletMoney += numberFormat(result.payout);
-          if (walletMoney > MAX_WALLET) {
-            walletMoney = MAX_WALLET;
-          }
+          walletMoney += result.payout;
           setWalletMoney(walletMoney);
           audioEffect("applause");
           showWinEffect();

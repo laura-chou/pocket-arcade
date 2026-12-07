@@ -1,4 +1,4 @@
-import { moneyFormat, escapeHtml } from "./common.js";
+import { moneyFormat, escapeHtml, parseMoney } from "./common.js";
 
 const asRows = (data) => (Array.isArray(data) ? data : []);
 const getPlayers = (item) => (Array.isArray(item?.players) ? item.players : []);
@@ -112,12 +112,8 @@ export const getLatestWinnerHtml = (record) => {
 };
 
 export const getJackpotPoolHtml = (value) => {
-  if (value === null || value === undefined || value === "") {
-    return "";
-  }
-
-  const amount = Number(value);
-  if (!Number.isFinite(amount) || amount < 0) {
+  const amount = parseMoney(value);
+  if (amount === null) {
     return "";
   }
 
