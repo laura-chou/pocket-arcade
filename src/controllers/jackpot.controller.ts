@@ -4,6 +4,7 @@ import { Request, Response } from "express";
 
 import { JACKPOT } from "../common/constants";
 import { responseHandler } from "../common/response";
+import { isValidPlayerName, normalizePlayerName } from "../common/score";
 import { getNowDate, randomInt, setFunctionName } from "../common/utils";
 import { LogLevel, LogMessage, setLog } from "../core/logger";
 import Jackpot from "../models/jackpot.model";
@@ -15,13 +16,15 @@ import * as rescueMoneyController from "./rescueMoney.controller";
 
 const getBonus = setFunctionName(
   async(): Promise<number> => {
-      try {
-        const result = await Jackpot.findOne({}, "-_id -date").lean();
-        if (!result) {
-          throw new Error("No jackpot data found");
-        }
+    try {
+      const result = await Jackpot.findOne({}, "-_id -date").lean();
+      if (!result) {
+        const created = await Jackpot.create({ bonus: JACKPOT.BASE, date: getNowDate() });
         setLog(LogLevel.INFO, LogMessage.SUCCESS, getBonus.name);
-        return result?.bonus;
+        return created.bonus;
+      }
+      setLog(LogLevel.INFO, LogMessage.SUCCESS, getBonus.name);
+      return result.bonus;
     } catch (error) {
       setLog(
         LogLevel.ERROR,
@@ -32,14 +35,6 @@ const getBonus = setFunctionName(
   },
   "getBonus"
 );
-
-const normalizePlayer = (player: unknown): string => {
-  if (typeof player !== "string") {
-    return "匿名";
-  }
-  const trimmed = player.trim().slice(0, 20);
-  return trimmed.length > 0 ? trimmed : "匿名";
-};
 
 export const getJackPot = setFunctionName(
   async(_: Request, response: Response): Promise<void> => {
@@ -52,39 +47,6 @@ export const getJackPot = setFunctionName(
     }
   },
   "getJackPot"
-);
-
-export const updateJackPot = setFunctionName(
-  async(request: Request, response: Response): Promise<void> => {
-    try {
-      if (!baseController.validateContentType(request, response, updateJackPot.name)) {
-        return;
-      }
-      const fields = [
-        { key: "win", type: "boolean" }
-      ];
-      if (!baseController.validateBodyFields(request, response, updateJackPot.name, fields)) {
-        return;
-      }
-
-      const bonus = await getBonus();
-      const totalPlayers = Math.max(1, await rescueMoneyController.getTotalPlayers());
-      let updateBonus: number = JACKPOT.BASE;
-      if (!request.body.win) {
-        updateBonus = Math.min(JACKPOT.CAP, bonus * totalPlayers);
-      }
-      const data = {
-        bonus: updateBonus,
-        date: getNowDate()
-      };
-      await Jackpot.updateOne({}, data);
-      setLog(LogLevel.INFO, LogMessage.SUCCESS, updateJackPot.name);
-      responseHandler.success(response, updateBonus.toString(), false);
-    } catch (error) {
-      baseController.errorHandler(response, error, updateJackPot.name);
-    }
-  },
-  "updateJackPot"
 );
 
 export const createTicket = setFunctionName(
@@ -122,7 +84,8 @@ export const drawLottery = setFunctionName(
       }
       const fields = [
         { key: "ticketId", type: "string" },
-        { key: "number", type: "integer" }
+        { key: "number", type: "integer" },
+        { key: "player", type: "string" }
       ];
       if (!baseController.validateBodyFields(request, response, drawLottery.name, fields)) {
         return;
@@ -131,6 +94,12 @@ export const drawLottery = setFunctionName(
       const number = Number(request.body.number);
       if (number < 1 || number > JACKPOT.ODDS) {
         responseHandler.badRequest(response, "NUMBER_RANGE");
+        return;
+      }
+
+      const player = normalizePlayerName(request.body.player as string);
+      if (!isValidPlayerName(player)) {
+        responseHandler.badRequest(response, "PLAYER");
         return;
       }
 
@@ -154,7 +123,6 @@ export const drawLottery = setFunctionName(
 
       const winNumber = randomInt(1, JACKPOT.ODDS);
       const win = number === winNumber;
-      const player = normalizePlayer(request.body.player);
       const totalPlayers = Math.max(1, await rescueMoneyController.getTotalPlayers());
       const jackpotBefore = await getBonus();
 

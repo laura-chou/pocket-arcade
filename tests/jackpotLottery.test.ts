@@ -147,7 +147,7 @@ describe("Jackpot Lottery API", () => {
 
       const response = await createRequest.post(
         ROUTE.DRAW,
-        { ticketId: "used-ticket", number: 1 },
+        { ticketId: "used-ticket", number: 1, player: "Alice" },
         HTTP_STATUS.CONFLICT
       );
 
@@ -160,11 +160,21 @@ describe("Jackpot Lottery API", () => {
     test("rejects an out-of-range number", async() => {
       const response = await createRequest.post(
         ROUTE.DRAW,
-        { ticketId: "ticket-1", number: 7 },
+        { ticketId: "ticket-1", number: 7, player: "Alice" },
         HTTP_STATUS.BAD_REQUEST
       );
 
       expectResponse.badRequest(response, RESPONSE_MESSAGE.INVALID_NUMBER);
+    });
+
+    test("rejects an invalid player name", async() => {
+      const response = await createRequest.post(
+        ROUTE.DRAW,
+        { ticketId: "ticket-1", number: 1, player: "<script>" },
+        HTTP_STATUS.BAD_REQUEST
+      );
+
+      expectResponse.badRequest(response, RESPONSE_MESSAGE.INVALID_PLAYER);
     });
   });
 

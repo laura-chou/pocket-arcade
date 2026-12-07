@@ -11,6 +11,7 @@ import protectedRoutes from "../src/routes/protected.routes";
 import { responseHandler } from "./common/response";
 
 const app: Express = express();
+app.disable("x-powered-by");
 const whiteList: string[] = process.env.WHITELIST?.split(",") || [];
 const loggedOrigins = new Set<string>();
 
@@ -29,13 +30,18 @@ app.use(urlencoded({ extended: true }));
 
 const corsOptions: CorsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-    if (isJestTest || isNullOrEmpty(origin)) {
+    if (isJestTest || !origin || isNullOrEmpty(origin)) {
       callback(null, true);
       return;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    const hostName: string = new URL(origin!).hostname;
+    let hostName: string;
+    try {
+      hostName = new URL(origin).hostname;
+    } catch {
+      callback(null, false);
+      return;
+    }
 
     if (!loggedOrigins.has(hostName)) {
       setLog(LogLevel.INFO, `origin: ${origin}`);
@@ -49,8 +55,21 @@ const corsOptions: CorsOptions = {
 
 app.use(cors(corsOptions));
 
+protectedRoutes.forEach(route => {
+  app.use(route.prefix, route.router);
+});
+
+app.use((_request: Request, response: Response) => {
+  responseHandler.notFound(response);
+});
+
 app.use((error: Error, _request: Request, response: Response, _next: NextFunction) => {
-  if (!isNullOrEmpty(error.message)) {
+  if (error instanceof SyntaxError && "body" in error) {
+    setLog(LogLevel.ERROR, error.message);
+    responseHandler.badRequest(response, "JSON_FORMAT");
+    return;
+  }
+  if (!isNullOrEmpty(error?.message)) {
     setLog(LogLevel.ERROR, error.message);
     responseHandler.forbidden(response);
   } else {
@@ -59,16 +78,13 @@ app.use((error: Error, _request: Request, response: Response, _next: NextFunctio
   }
 });
 
-protectedRoutes.forEach(route => {
-  app.use(route.prefix, route.router);
-});
-
 if (!isJestTest) {
   connectDB();
 
-  app.listen(process.env.PORT, () => {
+  const port = Number(process.env.PORT) || 3000;
+  app.listen(port, () => {
     // eslint-disable-next-line no-console
-    console.log(`http://localhost:${process.env.PORT}`);
+    console.log(`http://localhost:${port}`);
   });
 }
 

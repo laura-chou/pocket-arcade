@@ -1,6 +1,6 @@
 import { Request, RequestHandler, Response } from "express";
 
-import { RESPONSE_MESSAGE } from "../common/constants";
+import { CONTENT_TYPE, RESPONSE_MESSAGE } from "../common/constants";
 import { responseHandler } from "../common/response";
 import {
     isNullOrEmpty, isTypeBoolean, isTypeInteger, isTypeString,
@@ -42,7 +42,7 @@ const validateFieldType = (value: unknown, type: string): boolean => {
 
 export const validateContentType = (request: Request, response: Response, functionName: string): boolean => {
   const contentType: string | undefined = request.headers["content-type"];
-  if (contentType !== "application/json") {
+  if (!contentType || !CONTENT_TYPE.JSON_WITH_CHARSET.test(contentType)) {
     setLog(LogLevel.ERROR, RESPONSE_MESSAGE.INVALID_CONTENT_TYPE, functionName);
     responseHandler.badRequest(response, "CONTENT_TYPE");
     return false;

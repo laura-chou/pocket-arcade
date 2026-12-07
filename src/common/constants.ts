@@ -2,6 +2,7 @@ export const HTTP_STATUS = {
   OK: 200,
   BAD_REQUEST: 400,
   FORBIDDEN: 403,
+  NOT_FOUND: 404,
   CONFLICT: 409,
   TOO_MANY_REQUESTS: 429,
   SERVER_ERROR: 500,
@@ -10,7 +11,7 @@ export const HTTP_STATUS = {
 
 export const CONTENT_TYPE = {
   JSON: "application/json",
-  JSON_WITH_CHARSET: /application\/json/,
+  JSON_WITH_CHARSET: /^application\/json(?:\s*;|$)/i,
   TEXT: "text/plain",
   TEXT_WITH_CHARSET: /text\/plain/,
   FORM_URLENCODED: "application/x-www-form-urlencoded"
@@ -29,6 +30,7 @@ export const RESPONSE_MESSAGE = {
   TOO_MANY_REQUESTS: "Too many requests.",
   ENV_ERROR: "Environment variable is not setting.",
   FORBIDDEN_CORS: "Forbidden: CORS policy does not allow access from this origin.",
+  NOT_FOUND: "Not found.",
   SERVER_UNAVAILABLE: "Service unavailable"
 } as const;
 

@@ -2,42 +2,25 @@ import { HTTP_STATUS, RESPONSE_MESSAGE, SCORE } from "../src/common/constants";
 import * as rescueMoneyController from "../src/controllers/rescueMoney.controller";
 import RescueMoney from "../src/models/rescueMoney.model";
 
-import { MOCK_DISTINCT_PLAYERS, MOCK_FORMATTED_DATA, MOCK_FORMATTED_TOP5, MOCK_NEW_EXTRA_PLAYER, MOCK_NEW_TOP_PLAYER, MOCK_RAW_DATA, ROUTE } from "./fixtures/rescueMoneyTestConfig";
+import { MOCK_FORMATTED_DATA, MOCK_FORMATTED_TOP5, MOCK_NEW_EXTRA_PLAYER, MOCK_NEW_TOP_PLAYER, ROUTE } from "./fixtures/rescueMoneyTestConfig";
 import { describeServerErrorTests, describeValidationErrorTests } from "./fixtures/testStructures";
 import { createRequest, expectResponse, RouteTestCase } from "./fixtures/testUtils";
 
 jest.mock("../src/models/rescueMoney.model", () => ({
-  find: jest.fn(),
-  create: jest.fn(),
-  distinct: jest.fn()
+  aggregate: jest.fn(),
+  create: jest.fn()
 }));
 
 const mockRescueMoneyCreate = (data: object = MOCK_NEW_TOP_PLAYER): void => {
   (RescueMoney.create as jest.Mock).mockResolvedValue(data);
 };
 
-const mockRescueMoneyFindSuccess = (data: object = MOCK_RAW_DATA): void => {
-  (RescueMoney.find as jest.Mock).mockReturnValue({
-    sort: jest.fn().mockReturnValue({
-      lean: jest.fn().mockResolvedValue(data),
-    }),
-  });
+const mockRescueMoneyAggregateSuccess = (data: object[] = MOCK_FORMATTED_DATA): void => {
+  (RescueMoney.aggregate as jest.Mock).mockResolvedValue(data);
 };
 
-const mockRescueMoneyFindError = (): void => {
-  RescueMoney.find = jest.fn().mockReturnValue({
-    sort: jest.fn().mockReturnValue({
-      lean: jest.fn().mockRejectedValue(new Error("DB error")),
-    }),
-  });
-};
-
-const mockRescueMoneyDistinct = (isError: boolean = false): void => {
-  if (isError) {
-    (RescueMoney.distinct as jest.Mock).mockRejectedValueOnce(new Error("DB error"));
-  } else {
-    (RescueMoney.distinct as jest.Mock).mockResolvedValueOnce(MOCK_DISTINCT_PLAYERS);
-  }
+const mockRescueMoneyAggregateError = (): void => {
+  (RescueMoney.aggregate as jest.Mock).mockRejectedValue(new Error("DB error"));
 };
 
 const getRouteTestCases: RouteTestCase[] = [
@@ -60,14 +43,14 @@ describe("Rescue Money API", () => {
     describe(`GET ${route}`, () => {
       describe("Success Cases", () => {
         test("should return formatted data when records exist", async() => {
-          mockRescueMoneyFindSuccess();
+          mockRescueMoneyAggregateSuccess(formattedData);
 
           const response = await createRequest.get(route, HTTP_STATUS.OK);
           expectResponse.success(response, formattedData);
         });
 
         test("should return empty array when no records found", async() => {
-          mockRescueMoneyFindSuccess([]);
+          mockRescueMoneyAggregateSuccess([]);
 
           const response = await createRequest.get(route, HTTP_STATUS.OK);
           expectResponse.success(response, []);
@@ -80,9 +63,9 @@ describe("Rescue Money API", () => {
           requestFn: createRequest.get,
           dbErrorCases: [
             {
-              name: "RescueMoney.find",
-              mockFn: RescueMoney.find as jest.Mock,
-              setupMocks: mockRescueMoneyFindError,
+              name: "RescueMoney.aggregate",
+              mockFn: RescueMoney.aggregate as jest.Mock,
+              setupMocks: mockRescueMoneyAggregateError,
             },
           ],
         },
@@ -117,7 +100,7 @@ describe("Rescue Money API", () => {
 
       test("trims player name and score before saving", async() => {
         mockRescueMoneyCreate();
-        mockRescueMoneyFindSuccess();
+        mockRescueMoneyAggregateSuccess(MOCK_FORMATTED_TOP5);
 
         const response = await createRequest.post(
           ROUTE.CREATE,
@@ -136,7 +119,7 @@ describe("Rescue Money API", () => {
     describe("Success Cases", () => {
       test("creates a new player and returns success with topFive = true", async() => {
         mockRescueMoneyCreate();
-        mockRescueMoneyFindSuccess();
+        mockRescueMoneyAggregateSuccess(MOCK_FORMATTED_TOP5);
 
         const response = await createRequest.post(ROUTE.CREATE, MOCK_NEW_TOP_PLAYER, HTTP_STATUS.OK);
         expectResponse.success(response, { topFive: true });
@@ -144,7 +127,7 @@ describe("Rescue Money API", () => {
 
       test("creates a new player and returns success with topFive = false", async() => {
         mockRescueMoneyCreate(MOCK_NEW_EXTRA_PLAYER);
-        mockRescueMoneyFindSuccess();
+        mockRescueMoneyAggregateSuccess(MOCK_FORMATTED_TOP5);
 
         const response = await createRequest.post(ROUTE.CREATE, MOCK_NEW_EXTRA_PLAYER, HTTP_STATUS.OK);
         expectResponse.success(response, { topFive: false });
@@ -162,11 +145,11 @@ describe("Rescue Money API", () => {
             mockFn: RescueMoney.create as jest.Mock
           },
           {
-            name: "RescueMoney.find",
-            mockFn: RescueMoney.find as jest.Mock,
+            name: "RescueMoney.aggregate",
+            mockFn: RescueMoney.aggregate as jest.Mock,
             setupMocks: (): void => {
               mockRescueMoneyCreate([]);
-              mockRescueMoneyFindError();
+              mockRescueMoneyAggregateError();
             }
           }
         ]
@@ -179,15 +162,15 @@ describe("Rescue Money API", () => {
 describe("Function Cases", () => {
   describe("getTotalPlayers", () => {
     test("should return the total player count", async() => {
-      mockRescueMoneyDistinct();
+      (RescueMoney.aggregate as jest.Mock).mockResolvedValue([{ total: 3 }]);
 
       const result = await rescueMoneyController.getTotalPlayers();
       expect(result).toBe(3);
     });
 
-    test("should return 500 if RescueMoney.distinct throws error", async() => {
-      mockRescueMoneyDistinct(true);
-      
+    test("should return 500 if RescueMoney.aggregate throws error", async() => {
+      (RescueMoney.aggregate as jest.Mock).mockRejectedValue(new Error("DB error"));
+
       await expect(rescueMoneyController.getTotalPlayers()).rejects.toThrow("DB error");
     });
   });

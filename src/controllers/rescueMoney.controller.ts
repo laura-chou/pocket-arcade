@@ -1,11 +1,12 @@
 import { Request, Response } from "express";
+import { PipelineStage } from "mongoose";
 
 import { RESPONSE_MESSAGE } from "../common/constants";
 import { responseHandler } from "../common/response";
 import { isValidPlayerName, isValidScore, normalizePlayerName } from "../common/score";
 import { getNowDate, setFunctionName } from "../common/utils";
 import { LogLevel, LogMessage, setLog } from "../core/logger";
-import RescueMoney, { IRescueMoney } from "../models/rescueMoney.model";
+import RescueMoney from "../models/rescueMoney.model";
 
 import * as baseController from "./base.controller";
 
@@ -15,49 +16,65 @@ export interface IPlayerFormattedData {
   players: string[];
 }
 
-const getFormattedData = (data: IRescueMoney[]): IPlayerFormattedData[] => {
-  const groupData = new Map<string, Set<string>>();
+const leaderboardPipeline = (limit?: number): PipelineStage[] => {
+  const pipeline: PipelineStage[] = [
+    {
+      $match: {
+        player: { $type: "string", $ne: "" },
+        money: { $regex: /^(0|[1-9]\d*)$/ }
+      }
+    },
+    {
+      $group: {
+        _id: "$money",
+        players: { $addToSet: "$player" }
+      }
+    },
+    {
+      $set: {
+        moneyValue: { $toLong: "$_id" }
+      }
+    },
+    { $sort: { moneyValue: -1 } }
+  ];
 
-  for (const { money, player } of data) {
-    if (!money || !player) continue;
-    if (!groupData.has(money)) groupData.set(money, new Set());
-    const playerSet = groupData.get(money);
-    if (playerSet) {
-      playerSet.add(player);
-    }
+  if (limit) {
+    pipeline.push({ $limit: limit });
   }
-  
-  return Array.from(groupData.entries())
-    .map(([money, players]) => ({
-      money,
-      players: Array.from(players)
-    }))
-    .sort((a, b) => parseFloat(b.money) - parseFloat(a.money))
-    .map((item, index) => ({
-      ...item,
-      rank: index + 1
-    }));
+
+  pipeline.push(
+    {
+      $setWindowFields: {
+        sortBy: { moneyValue: -1 },
+        output: { rank: { $documentNumber: {} } }
+      }
+    },
+    {
+      $project: {
+        _id: 0,
+        rank: 1,
+        money: "$_id",
+        players: 1
+      }
+    }
+  );
+
+  return pipeline;
 };
 
-const getPlayersData = (): Promise<IRescueMoney[]> => {
-  return new Promise((resolve, reject) => {
-    RescueMoney
-      .find({}, "-_id -date")
-      .sort({ money: "desc" })
-      .lean()
-      .then((result) => {
-        setLog(LogLevel.INFO, LogMessage.SUCCESS, getPlayersData.name);
-        resolve(result);
-      })
-      .catch((error) => {
-        setLog(
-          LogLevel.ERROR,
-          error instanceof Error ? error.message : "Unknown error",
-          getPlayersData.name
-        );
-        reject(error);
-      });
-  });
+const getLeaderboardData = async(limit?: number): Promise<IPlayerFormattedData[]> => {
+  try {
+    const result = await RescueMoney.aggregate<IPlayerFormattedData>(leaderboardPipeline(limit));
+    setLog(LogLevel.INFO, LogMessage.SUCCESS, getLeaderboardData.name);
+    return result;
+  } catch (error) {
+    setLog(
+      LogLevel.ERROR,
+      error instanceof Error ? error.message : "Unknown error",
+      getLeaderboardData.name
+    );
+    throw error;
+  }
 };
 
 const isPlayerInList = (data: IPlayerFormattedData[], player: string): boolean => {
@@ -66,23 +83,26 @@ const isPlayerInList = (data: IPlayerFormattedData[], player: string): boolean =
 
 export const getPlayers = baseController.createGetPlayersHandler({
   name: "getPlayers",
-  getPlayersData,
-  getFormattedData
+  getPlayersData: () => getLeaderboardData(),
+  getFormattedData: data => data
 });
 
 export const getTopFive = baseController.createGetPlayersHandler({
   name: "getTopFive",
-  getPlayersData,
-  getFormattedData,
-  sliceFn: data => data.slice(0, 5),
+  getPlayersData: () => getLeaderboardData(5),
+  getFormattedData: data => data
 });
 
 export const getTotalPlayers = setFunctionName(
   async(): Promise<number> => {
     try {
-      const result = await RescueMoney.distinct("player");
+      const result = await RescueMoney.aggregate<{ total: number }>([
+        { $match: { player: { $type: "string", $ne: "" } } },
+        { $group: { _id: "$player" } },
+        { $count: "total" }
+      ]);
       setLog(LogLevel.INFO, LogMessage.SUCCESS, getTotalPlayers.name);
-      return result.length;
+      return result[0]?.total ?? 0;
     } catch (error) {
       setLog(
         LogLevel.ERROR,
@@ -133,8 +153,7 @@ export const createPlayer = setFunctionName(
 
       setLog(LogLevel.INFO, LogMessage.SUCCESS, createPlayer.name);
 
-      const playersData = await getPlayersData();
-      const resultData = getFormattedData(playersData).slice(0, 5);
+      const resultData = await getLeaderboardData(5);
       responseHandler.success(response, { topFive: isPlayerInList(resultData, data.player) });
     } catch (error) {
       baseController.errorHandler(response, error, createPlayer.name);
