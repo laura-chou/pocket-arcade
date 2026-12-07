@@ -242,6 +242,36 @@ input[type=text] {
   font-weight: 800;
 }
 
+.jackpot-pool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 720px;
+  margin: 8px auto 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0f5132, #146c43);
+  box-shadow: 0 3px 12px rgba(15, 81, 50, .18);
+  color: #fff;
+  text-align: center;
+}
+
+.jackpot-pool i {
+  color: #f2b705;
+}
+
+.jackpot-pool-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.jackpot-pool-money {
+  color: #ffe08a;
+  font-size: 20px;
+  font-weight: 800;
+}
+
 .search {
   max-width: 720px;
   margin: 12px auto 0;

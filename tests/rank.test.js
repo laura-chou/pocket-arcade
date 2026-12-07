@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  getJackpotPoolHtml,
   getLatestWinnerHtml,
   getPaginationHtml,
   getRankHtml
@@ -56,4 +57,17 @@ test("latest winner escapes names and formats payouts", () => {
 
 test("latest winner renders nothing without a record", () => {
   assert.equal(getLatestWinnerHtml(null), "");
+});
+
+test("jackpot pool formats the current amount", () => {
+  const html = getJackpotPoolHtml("8888880");
+  assert.match(html, /目前獎金池/);
+  assert.match(html, /\$8,888,880/);
+  assert.match(html, /fa-sack-dollar/);
+});
+
+test("jackpot pool renders nothing for invalid amounts", () => {
+  assert.equal(getJackpotPoolHtml(null), "");
+  assert.equal(getJackpotPoolHtml("abc"), "");
+  assert.equal(getJackpotPoolHtml(-1), "");
 });

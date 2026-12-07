@@ -25,6 +25,7 @@
       </header>
 
       <div id="latest-winner" aria-live="polite"></div>
+      <div id="current-jackpot" aria-live="polite"></div>
 
       <div class="search">
         <input id="search" type="text" autocomplete="off" maxlength="20" placeholder="搜尋玩家姓名" aria-label="搜尋玩家">
@@ -52,9 +53,10 @@
   import {
     getRankHtml,
     getPaginationHtml,
-    getLatestWinnerHtml
+    getLatestWinnerHtml,
+    getJackpotPoolHtml
   } from "../js/rank.js"
-  import { getLeaderboardPage, getJackpotHistory } from "../js/store.js"
+  import { getLeaderboardPage, getJackpot, getJackpotHistory } from "../js/store.js"
 
   const PAGE_SIZE = 10
   let currentPage = 1
@@ -132,6 +134,13 @@
     $("#latest-winner").html(getLatestWinnerHtml(latest))
   }
 
+  const loadCurrentJackpot = async () => {
+    const jackpotResult = await getJackpot()
+    $("#current-jackpot").html(
+      jackpotResult.ok ? getJackpotPoolHtml(jackpotResult.data) : ""
+    )
+  }
+
   $("#search").on("input", () => {
     clearTimeout(searchTimer)
     searchTimer = setTimeout(() => {
@@ -163,6 +172,7 @@
     setParticles("coin")
     loadRank({ page: 1, q: "" })
     loadLatestWinner()
+    loadCurrentJackpot()
   })
 </script>
 </html>

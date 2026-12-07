@@ -110,3 +110,20 @@ export const getLatestWinnerHtml = (record) => {
             <div class="latest-winner-money">$${moneyFormat(record?.payout ?? 0)}</div>
           </div>`;
 };
+
+export const getJackpotPoolHtml = (value) => {
+  if (value === null || value === undefined || value === "") {
+    return "";
+  }
+
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) {
+    return "";
+  }
+
+  return `<div class="jackpot-pool">
+            <i class="fa-solid fa-sack-dollar" aria-hidden="true"></i>
+            <span class="jackpot-pool-label">目前獎金池</span>
+            <strong class="jackpot-pool-money">$${moneyFormat(amount)}</strong>
+          </div>`;
+};
