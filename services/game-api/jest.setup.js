@@ -1,0 +1,9 @@
+process.env.DBURL = process.env.DBURL || "mongodb://127.0.0.1:27017/game_api_test";
+process.env.PORT = process.env.PORT || "3000";
+process.env.COLLECTION_JACKPOT = process.env.COLLECTION_JACKPOT || "jackpot";
+process.env.COLLECTION_JOCKPOT = process.env.COLLECTION_JOCKPOT || "jackpot";
+process.env.COLLECTION_RESCUE_MONEY = process.env.COLLECTION_RESCUE_MONEY || "rescue_money";
+process.env.COLLECTION_TURN_CHESS = process.env.COLLECTION_TURN_CHESS || "turn_chess";
+process.env.COLLECTION_HIT_MONSTERS = process.env.COLLECTION_HIT_MONSTERS || "hit_monsters";
+process.env.COLLECTION_JACKPOT_TICKET = process.env.COLLECTION_JACKPOT_TICKET || "jackpot_ticket";
+process.env.COLLECTION_JACKPOT_HISTORY = process.env.COLLECTION_JACKPOT_HISTORY || "jackpot_history";
