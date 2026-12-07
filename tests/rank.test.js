@@ -4,9 +4,7 @@ import assert from "node:assert/strict";
 import {
   getJackpotHistoryHtml,
   getPaginationHtml,
-  getPodiumHtml,
-  getRankHtml,
-  getRankSummaryHtml
+  getRankHtml
 } from "../js/rank.js";
 
 const rows = [
@@ -14,24 +12,6 @@ const rows = [
   { rank: 2, money: "2000", players: ["Bob", "Carol"] },
   { rank: 3, money: "1000", players: ["<script>"] }
 ];
-
-test("rank summary shows the highest score", () => {
-  const html = getRankSummaryHtml(rows);
-  assert.doesNotMatch(html, /位玩家/);
-  assert.match(html, /\$3,500/);
-});
-
-test("rank summary handles empty data", () => {
-  const html = getRankSummaryHtml([]);
-  assert.doesNotMatch(html, /位玩家/);
-  assert.match(html, /\$0/);
-});
-
-test("rank summary prefers server metadata", () => {
-  const html = getRankSummaryHtml([], { totalPlayers: 42, highestMoney: "9000" });
-  assert.doesNotMatch(html, /位玩家/);
-  assert.match(html, /\$9,000/);
-});
 
 test("pagination renders disabled boundary buttons", () => {
   const html = getPaginationHtml({ page: 1, totalPages: 3 });
@@ -45,16 +25,6 @@ test("pagination hides when there is only one page", () => {
   assert.equal(getPaginationHtml({ page: 1, totalPages: 1 }), "");
 });
 
-test("podium renders medals and escapes player names", () => {
-  const html = getPodiumHtml(rows);
-  assert.match(html, /rank-medal-1/);
-  assert.match(html, /rank-medal-2/);
-  assert.match(html, /Alice/);
-  assert.match(html, /\+1/);
-  assert.match(html, /&lt;script&gt;/);
-  assert.doesNotMatch(html, /<script>/);
-});
-
 test("rank table highlights top rows and shows tied players", () => {
   const html = getRankHtml(rows);
   assert.match(html, /rank-row-1/);
@@ -63,16 +33,6 @@ test("rank table highlights top rows and shows tied players", () => {
   assert.match(html, /aria-label="第 1 名"/);
   assert.match(html, /accordion-count">\+1/);
   assert.match(html, /\$3,500/);
-});
-
-test("rank table can start after the podium", () => {
-  const html = getRankHtml([
-    ...rows,
-    { rank: 4, money: "900", players: ["Dave"] }
-  ], 4);
-  assert.doesNotMatch(html, /rank-row-1/);
-  assert.match(html, /Dave/);
-  assert.match(html, /\$900/);
 });
 
 test("rank table renders an empty table body without rows", () => {

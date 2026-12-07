@@ -3,14 +3,6 @@ import { moneyFormat, escapeHtml } from "./common.js";
 const asRows = (data) => (Array.isArray(data) ? data : []);
 const getPlayers = (item) => (Array.isArray(item?.players) ? item.players : []);
 
-export const getRankSummaryHtml = (data = [], meta = {}) => {
-  const rows = asRows(data);
-  const topMoney = meta.highestMoney ?? rows[0]?.money ?? 0;
-  return `<div class="rank-summary">
-            <span>最高身價 <strong>$${moneyFormat(topMoney)}</strong></span>
-          </div>`;
-};
-
 export const getPaginationHtml = (meta = {}) => {
   const page = Math.max(1, Number(meta.page) || 1);
   const totalPages = Math.max(1, Number(meta.totalPages) || 1);
@@ -27,28 +19,7 @@ export const getPaginationHtml = (meta = {}) => {
           </nav>`;
 };
 
-export const getPodiumHtml = (data = []) => {
-  const rows = asRows(data).slice(0, 3);
-  if (rows.length === 0) {
-    return "";
-  }
-
-  return `<div class="rank-podium" aria-label="前三名">${rows.map((item, index) => {
-    const players = getPlayers(item);
-    const extra = players.length - 1;
-    return `<article class="podium-card podium-${index + 1}">
-              <div class="podium-rank">${getRank(item?.rank ?? index + 1)}</div>
-              <div class="podium-name">
-                ${escapeHtml(players[0] || "匿名")}
-                ${extra > 0 ? `<span class="podium-extra">+${extra}</span>` : ""}
-              </div>
-              <div class="podium-money">$${moneyFormat(item?.money ?? 0)}</div>
-            </article>`;
-  }).join("")}</div>`;
-};
-
-export const getRankHtml = (data = [], minRank = 1) => {
-  const rows = asRows(data).filter((item) => Number(item?.rank) >= minRank);
+export const getRankHtml = (data = []) => {
   return `<table class="table is-striped">
             <thead>
               <tr>
@@ -57,7 +28,7 @@ export const getRankHtml = (data = [], minRank = 1) => {
                 <th>身價</th>
               </tr>
             </thead>
-            <tbody>${getInfoHtml(rows)}</tbody>
+            <tbody>${getInfoHtml(data)}</tbody>
           </table>`;
 };
 

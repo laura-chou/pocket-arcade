@@ -31,9 +31,6 @@
         </button>
       </div>
 
-      <div id="rank-summary" aria-live="polite"></div>
-      <div id="rank-podium"></div>
-
       <div id="rank">
         <img class="load" src="../images/loading.svg" alt="載入中">
       </div>
@@ -56,8 +53,6 @@
   import { setParticles, accordionEffect } from "../js/common.js"
   import {
     getRankHtml,
-    getPodiumHtml,
-    getRankSummaryHtml,
     getPaginationHtml,
     getJackpotHistoryHtml
   } from "../js/rank.js"
@@ -97,21 +92,17 @@
 
   const renderRank = (payload, q = "") => {
     const items = Array.isArray(payload?.items) ? payload.items : []
-    const top = Array.isArray(payload?.top) ? payload.top : items
-    const tableRows = items.filter((item) => Number(item?.rank) >= 4)
-    const emptyMsg = q ? "查無更多玩家" : "目前沒有更多玩家"
+    const emptyMsg = q ? "查無富豪" : "暫無富豪"
 
     destroyDataTable()
-    $("#rank-summary").show().html(getRankSummaryHtml(top, payload))
-    $("#rank-podium").show().html(getPodiumHtml(top))
     $("#rank-pagination").show().html(getPaginationHtml(payload))
-    $("#rank").html(getRankHtml(items, 4))
-    initialDataTable(tableRows.length === 0 ? emptyMsg : "暫無富豪")
+    $("#rank").html(getRankHtml(items))
+    initialDataTable(items.length === 0 ? emptyMsg : "暫無富豪")
   }
 
   const renderError = () => {
     destroyDataTable()
-    $("#rank-summary, #rank-podium, #rank-pagination").hide().empty()
+    $("#rank-pagination").hide().empty()
     $("#rank").html('<p class="load-error">排行榜載入失敗，請稍後再試</p>')
   }
 
@@ -119,7 +110,7 @@
     const id = ++requestId
     $("#rank").attr("aria-busy", "true")
 
-    const result = await getLeaderboardPage({ page, limit: PAGE_SIZE, q, skip: 3 })
+    const result = await getLeaderboardPage({ page, limit: PAGE_SIZE, q })
     if (id !== requestId) {
       return
     }

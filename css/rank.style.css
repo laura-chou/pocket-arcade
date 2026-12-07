@@ -217,110 +217,128 @@ input[type=text] {
   padding: 0 10px;
 }
 
-.rank-summary {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px 22px;
-  max-width: 900px;
-  margin: 14px auto 0;
-  padding: 0 10px;
-  color: #444;
-  font-size: 14px;
-}
-
-.rank-summary strong {
-  color: #b26a00;
-  font-size: 18px;
-}
-
-.rank-podium {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  max-width: 900px;
-  margin: 12px auto 18px;
-  padding: 0 10px;
-}
-
-.podium-card {
-  width: 100%;
-  min-width: 0;
-  padding: 14px 10px;
-  border: 2px solid #e7e7e7;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .95);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, .08);
+#rank {
   text-align: center;
 }
 
-.podium-1 {
-  border-color: #f2b705;
-  background: linear-gradient(180deg, #fff8d9, #fff);
+.load {
+  margin-top: 10%;
 }
 
-.podium-2 {
-  border-color: #aeb7c2;
-  background: linear-gradient(180deg, #f3f5f7, #fff);
+.load-error {
+  margin-top: 10%;
+  color: #555;
+  font-size: 16px;
 }
 
-.podium-3 {
-  border-color: #c98a5b;
-  background: linear-gradient(180deg, #fdf0e6, #fff);
+.accordion {
+  background-color: white;
+  color: black;
+  border: none;
+  padding: 5px 10px;
+  font-size: 14px;
+  cursor: pointer;
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translate(0, -50%);
 }
 
-.podium-rank {
-  min-height: 34px;
-  line-height: 1;
-}
-
-.podium-name {
-  margin-top: 4px;
+.more {
+  padding: 0 18px;
+  max-height: 0;
   overflow: hidden;
-  color: #222;
-  font-size: 15px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  transition: max-height 0.2s ease-out;
 }
 
-.podium-1 .podium-name {
-  color: #9a6500;
+@media (max-width: 450px) {
+  .logo img {
+    width: 60px;
+  }
+
+  #clear {
+    font-size: 12px;
+  }
+}
+/* ---- jackpot history ---- */
+.jackpot-history {
+  max-width: 640px;
+  margin: 24px auto 40px;
+  padding: 0 10px 20px;
+  text-align: center;
 }
 
-.podium-2 .podium-name {
-  color: #55606c;
+.jackpot-history-title {
+  font-size: 20px;
+  font-weight: bold;
+  margin-bottom: 8px;
 }
 
-.podium-3 .podium-name {
-  color: #95552b;
-}
-.podium-1 .podium-money {
-  color: #9a6500;
-}
-.podium-2 .podium-money {
-  color: #55606c;
-}
-.podium-3 .podium-money {
-  color: #95552b;
+.jackpot-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 1px 1px 10px #d0d0d0;
 }
 
-.podium-money {
-  margin-top: 4px;
+.jackpot-history-table th,
+.jackpot-history-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #eee;
+  font-size: 14px;
+}
+
+.jackpot-history-table th {
+  background: #fafafa;
+}
+
+.jackpot-history-empty {
+  color: #888;
+  font-size: 14px;
+}
+
+@media (max-width: 450px) {
+  .jackpot-history-table th,
+  .jackpot-history-table td {
+    padding: 6px;
+    font-size: 12px;
+  }
+}
+
+/* ---- leaderboard refresh ---- */
+.rank-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  max-width: 900px;
+  margin: 18px auto 6px;
+  padding: 0 10px;
+}
+
+.rank-header img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.rank-heading {
+  text-align: left;
+}
+
+.rank-heading h1 {
+  margin: 0;
+  font-family: "Noto Sans TC Display", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.1;
   color: #b26a00;
-  font-size: 15px;
-  font-weight: 700;
 }
 
-.podium-extra {
-  display: inline-block;
-  margin-left: 4px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #eef2f5;
-  color: #667;
-  font-size: 11px;
-  vertical-align: middle;
+.search {
+  max-width: 720px;
+  margin: 12px auto 0;
+  padding: 0 10px;
 }
 
 #rank {
@@ -461,10 +479,6 @@ input[type=text] {
 
   .rank-heading h1 {
     font-size: 1.55rem;
-  }
-
-  .rank-podium {
-    grid-template-columns: 1fr;
   }
 
   #rank .table {
