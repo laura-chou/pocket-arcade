@@ -606,7 +606,7 @@ components:
         money:
           type: string
           pattern: '^[1-9]\d*$'
-          description: Positive integer score between 1 and 1000000000, represented as a string.
+          description: Positive integer score represented as a string. There is no numeric upper bound.
           example: "10000"
         submissionId:
           type: string
@@ -743,8 +743,8 @@ components:
             win: { type: boolean, example: false }
             number: { type: integer, minimum: 1, maximum: 6, example: 3 }
             winNumber: { type: integer, minimum: 1, maximum: 6, example: 5 }
-            payout: { type: number, example: 0 }
-            jackpot: { type: number, example: 7999992 }
+            payout: { type: string, example: "0" }
+            jackpot: { type: string, example: "7999992" }
 
     JackpotHistoryItem:
       type: object
@@ -754,9 +754,9 @@ components:
         number: { type: integer, minimum: 1, maximum: 6, example: 3 }
         winNumber: { type: integer, minimum: 1, maximum: 6, example: 5 }
         win: { type: boolean, example: false }
-        payout: { type: number, example: 0 }
-        jackpotBefore: { type: number, example: 888888 }
-        jackpotAfter: { type: number, example: 7999992 }
+        payout: { type: string, example: "0" }
+        jackpotBefore: { type: string, example: "888888" }
+        jackpotAfter: { type: string, example: "7999992" }
         date: { type: string, format: date-time, example: "2026-12-06T13:48:00.000Z" }
 
     JackpotHistoryResponse:
