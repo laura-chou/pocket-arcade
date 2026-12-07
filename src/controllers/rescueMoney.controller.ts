@@ -124,6 +124,7 @@ const paginatedLeaderboardPipeline = (query: LeaderboardQuery): PipelineStage[] 
     ...leaderboardRankPipeline()
   ];
 
+  // Rank before filtering so search results keep their global position.
   if (query.q) {
     pipeline.push({
       $match: {
