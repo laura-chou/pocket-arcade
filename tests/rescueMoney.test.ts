@@ -54,6 +54,7 @@ const getJson = (path: string): request.Test => {
 describe("Rescue Money API", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    rescueMoneyController.clearLeaderboardCache();
     (RescueMoney.findOne as jest.Mock).mockResolvedValue(null);
   });
 
@@ -74,6 +75,15 @@ describe("Rescue Money API", () => {
           limit: SCORE.DEFAULT_PAGE_SIZE,
           totalPages: Math.ceil(MOCK_PAGINATED_DATA.total / SCORE.DEFAULT_PAGE_SIZE)
         }));
+      });
+
+      test("reuses cached paginated leaderboard data", async() => {
+        mockPaginatedAggregate();
+
+        await getJson(ROUTE.BASE);
+        await getJson(ROUTE.BASE);
+
+        expect(RescueMoney.aggregate).toHaveBeenCalledTimes(1);
       });
 
       test("should apply search and page/limit to the aggregation", async() => {
@@ -225,6 +235,15 @@ describe("Rescue Money API", () => {
         const response = await createRequest.get(ROUTE.TOP5, HTTP_STATUS.OK);
         expectResponse.success(response, []);
       });
+
+      test("reuses cached top5 data", async() => {
+        mockRescueMoneyAggregateSuccess(MOCK_FORMATTED_TOP5);
+
+        await createRequest.get(ROUTE.TOP5, HTTP_STATUS.OK);
+        await createRequest.get(ROUTE.TOP5, HTTP_STATUS.OK);
+
+        expect(RescueMoney.aggregate).toHaveBeenCalledTimes(1);
+      });
     });
 
     describeServerErrorTests(
@@ -300,6 +319,25 @@ describe("Rescue Money API", () => {
 
         const response = await createRequest.post(ROUTE.CREATE, MOCK_NEW_EXTRA_PLAYER, HTTP_STATUS.OK);
         expectResponse.success(response, { topFive: false });
+      });
+
+      test("returns success with topFive false when the leaderboard lookup fails", async() => {
+        mockRescueMoneyCreate();
+        mockRescueMoneyAggregateError();
+
+        const response = await createRequest.post(ROUTE.CREATE, MOCK_NEW_TOP_PLAYER, HTTP_STATUS.OK);
+        expectResponse.success(response, { topFive: false });
+      });
+
+      test("clears cached leaderboard data after creating a score", async() => {
+        mockRescueMoneyAggregateSuccess(MOCK_FORMATTED_TOP5);
+        await createRequest.get(ROUTE.TOP5, HTTP_STATUS.OK);
+
+        mockRescueMoneyCreate();
+        mockRescueMoneyAggregateSuccess(MOCK_FORMATTED_TOP5);
+        await createRequest.post(ROUTE.CREATE, MOCK_NEW_TOP_PLAYER, HTTP_STATUS.OK);
+
+        expect(RescueMoney.aggregate).toHaveBeenCalledTimes(2);
       });
 
       test("stores a valid submissionId from the request body", async() => {
@@ -420,14 +458,6 @@ describe("Rescue Money API", () => {
           {
             name: "RescueMoney.create",
             mockFn: RescueMoney.create as jest.Mock
-          },
-          {
-            name: "RescueMoney.aggregate",
-            mockFn: RescueMoney.aggregate as jest.Mock,
-            setupMocks: (): void => {
-              mockRescueMoneyCreate([]);
-              mockRescueMoneyAggregateError();
-            }
           }
         ]
       },

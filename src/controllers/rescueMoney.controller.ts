@@ -42,6 +42,41 @@ interface LeaderboardBucket {
   highest?: { money: string }[];
 }
 
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
+const LEADERBOARD_CACHE_TTL_MS = 15_000;
+const LEADERBOARD_CACHE_MAX_ENTRIES = 100;
+const leaderboardCache = new Map<string, CacheEntry<unknown>>();
+
+const getCached = <T>(key: string): T | undefined => {
+  const entry = leaderboardCache.get(key);
+  if (!entry) {
+    return undefined;
+  }
+  if (entry.expiresAt <= Date.now()) {
+    leaderboardCache.delete(key);
+    return undefined;
+  }
+  return entry.value as T;
+};
+
+const setCached = <T>(key: string, value: T): void => {
+  if (leaderboardCache.size >= LEADERBOARD_CACHE_MAX_ENTRIES) {
+    const oldestKey = leaderboardCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      leaderboardCache.delete(oldestKey);
+    }
+  }
+  leaderboardCache.set(key, { value, expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS });
+};
+
+export const clearLeaderboardCache = (): void => {
+  leaderboardCache.clear();
+};
+
 const escapeRegex = (value: string): string => {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
@@ -166,8 +201,15 @@ const paginatedLeaderboardPipeline = (query: LeaderboardQuery): PipelineStage[] 
 };
 
 const getLeaderboardData = async(limit?: number): Promise<IPlayerFormattedData[]> => {
+  const cacheKey = `top:${limit ?? "all"}`;
+  const cached = getCached<IPlayerFormattedData[]>(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   try {
     const result = await RescueMoney.aggregate<IPlayerFormattedData>(leaderboardPipeline(limit));
+    setCached(cacheKey, result);
     setLog(LogLevel.INFO, LogMessage.SUCCESS, getLeaderboardData.name);
     return result;
   } catch (error) {
@@ -181,6 +223,12 @@ const getLeaderboardData = async(limit?: number): Promise<IPlayerFormattedData[]
 };
 
 const getPaginatedLeaderboardData = async(query: LeaderboardQuery): Promise<IPaginatedPlayers> => {
+  const cacheKey = `page:${query.page}:${query.limit}:${query.skip}:${query.q}`;
+  const cached = getCached<IPaginatedPlayers>(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   try {
     const result = await RescueMoney.aggregate<LeaderboardBucket>(
       paginatedLeaderboardPipeline(query)
@@ -190,7 +238,7 @@ const getPaginatedLeaderboardData = async(query: LeaderboardQuery): Promise<IPag
 
     setLog(LogLevel.INFO, LogMessage.SUCCESS, getPaginatedLeaderboardData.name);
 
-    return {
+    const data = {
       items: bucket.items ?? [],
       top: bucket.top ?? [],
       page: query.page,
@@ -200,6 +248,8 @@ const getPaginatedLeaderboardData = async(query: LeaderboardQuery): Promise<IPag
       totalPlayers: bucket.totalPlayers?.[0]?.count ?? 0,
       highestMoney: bucket.highest?.[0]?.money ?? "0"
     };
+    setCached(cacheKey, data);
+    return data;
   } catch (error) {
     setLog(
       LogLevel.ERROR,
@@ -283,8 +333,18 @@ const isDuplicateKeyError = (error: unknown): boolean => {
 };
 
 const respondWithTopFive = async(response: Response, player: string): Promise<void> => {
-  const resultData = await getLeaderboardData(5);
-  responseHandler.success(response, { topFive: isPlayerInList(resultData, player) });
+  try {
+    const resultData = await getLeaderboardData(5);
+    responseHandler.success(response, { topFive: isPlayerInList(resultData, player) });
+  } catch (error) {
+    // The score is already saved; a leaderboard lookup failure must not turn it into a failed submit.
+    setLog(
+      LogLevel.ERROR,
+      error instanceof Error ? error.message : LogMessage.ERROR.UNKNOWN,
+      "respondWithTopFive"
+    );
+    responseHandler.success(response, { topFive: false });
+  }
 };
 
 export const getPlayers = setFunctionName(
@@ -406,6 +466,7 @@ export const createPlayer = setFunctionName(
         }
       }
 
+      clearLeaderboardCache();
       setLog(LogLevel.INFO, LogMessage.SUCCESS, createPlayer.name);
       await respondWithTopFive(response, player);
     } catch (error) {

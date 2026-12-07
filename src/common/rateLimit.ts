@@ -10,6 +10,26 @@ interface Bucket {
 }
 
 const buckets = new Map<string, Bucket>();
+const CLEANUP_INTERVAL_MS = 60_000;
+
+// Railway's public edge overwrites X-Real-IP; private-network callers can spoof it.
+export const getRateLimitKey = (request: Request): string => {
+  const header = request.headers["x-real-ip"];
+  const realIp = Array.isArray(header) ? header[0] : header;
+  return realIp?.trim() || request.ip || "unknown";
+};
+
+export const cleanupExpiredBuckets = (now: number = Date.now()): void => {
+  for (const [key, bucket] of buckets) {
+    if (bucket.resetAt <= now) {
+      buckets.delete(key);
+    }
+  }
+};
+
+if (!isJestTest) {
+  setInterval(cleanupExpiredBuckets, CLEANUP_INTERVAL_MS).unref();
+}
 
 export const rateLimit = (
   max: number = JACKPOT.RATE_LIMIT.MAX,
@@ -21,7 +41,7 @@ export const rateLimit = (
       return;
     }
 
-    const key = request.ip ?? "unknown";
+    const key = getRateLimitKey(request);
     const now = Date.now();
     const bucket = buckets.get(key);
 
