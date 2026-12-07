@@ -45,6 +45,14 @@ paths:
             minimum: 1
             maximum: 100
             default: 10
+        - name: skip
+          in: query
+          required: false
+          description: Number of rank groups to skip before applying page offset. Defaults to 0.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
         - name: q
           in: query
           required: false
@@ -573,7 +581,10 @@ components:
               type: integer
               description: Total rank groups matching the search.
               example: 2
-            totalPages: { type: integer, example: 1 }
+            totalPages:
+              type: integer
+              description: Total pages after applying skip.
+              example: 1
             totalPlayers:
               type: integer
               description: Distinct players matching the search.
