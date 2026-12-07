@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { PipelineStage } from "mongoose";
 
-import { RESPONSE_MESSAGE } from "../common/constants";
+import { RESPONSE_MESSAGE, SCORE } from "../common/constants";
 import { responseHandler } from "../common/response";
 import { isValidPlayerName, isValidScore, normalizePlayerName } from "../common/score";
 import { getNowDate, setFunctionName } from "../common/utils";
@@ -32,7 +32,19 @@ const leaderboardPipeline = (limit?: number): PipelineStage[] => {
     },
     {
       $set: {
-        moneyValue: { $toLong: "$_id" }
+        moneyValue: {
+          $convert: {
+            input: "$_id",
+            to: "long",
+            onError: null,
+            onNull: null
+          }
+        }
+      }
+    },
+    {
+      $match: {
+        moneyValue: { $gte: SCORE.MIN, $lte: SCORE.MAX }
       }
     },
     { $sort: { moneyValue: -1 } }

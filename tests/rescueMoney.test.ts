@@ -55,6 +55,31 @@ describe("Rescue Money API", () => {
           const response = await createRequest.get(route, HTTP_STATUS.OK);
           expectResponse.success(response, []);
         });
+
+        test("should ignore overflowed and out-of-range scores in the pipeline", async() => {
+          mockRescueMoneyAggregateSuccess([]);
+
+          await createRequest.get(route, HTTP_STATUS.OK);
+
+          const pipeline = (RescueMoney.aggregate as jest.Mock).mock.calls[0][0];
+          expect(pipeline).toContainEqual({
+            $set: {
+              moneyValue: {
+                $convert: {
+                  input: "$_id",
+                  to: "long",
+                  onError: null,
+                  onNull: null
+                }
+              }
+            }
+          });
+          expect(pipeline).toContainEqual({
+            $match: {
+              moneyValue: { $gte: SCORE.MIN, $lte: SCORE.MAX }
+            }
+          });
+        });
       });
 
       describeServerErrorTests(

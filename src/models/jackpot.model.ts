@@ -1,8 +1,8 @@
 import "dotenv/config";
 import mongoose, { Schema, Model } from "mongoose";
 
-import { isNullOrEmpty } from "../common/utils";
 import { RESPONSE_MESSAGE } from "../common/constants";
+import { isNullOrEmpty } from "../common/utils";
 
 const collectionName = process.env.COLLECTION_JACKPOT;
 
