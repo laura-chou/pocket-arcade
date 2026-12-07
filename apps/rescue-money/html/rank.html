@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>富豪排行榜</title>
+  <link rel="icon" type="image/png" href="../images/top-three.png">
+  <link rel="stylesheet" href="../css/fontawesome.min.css">
+  <link rel="stylesheet" href="../css/solid.min.css">
+  <link rel="stylesheet" href="../css/dataTables.bulma.css">
+  <link rel="stylesheet" href="../css/bulma.min.css">
+  <link rel="stylesheet" href="../css/dataTable.style.css">
+  <link rel="stylesheet" href="../css/rank.style.css">
+  <link rel="stylesheet" href="../css/fonts.css">
+</head>
+<body>
+  <div id="particles-js">
+    <div class="particle-modal">
+      <header class="rank-header">
+        <img src="../images/top-three.png" alt="">
+        <div class="rank-heading">
+          <h1>富豪排行榜</h1>
+        </div>
+      </header>
+
+      <div id="latest-winner" aria-live="polite"></div>
+      <div id="current-jackpot" aria-live="polite"></div>
+
+      <div class="search">
+        <input id="search" type="text" autocomplete="off" maxlength="20" placeholder="搜尋玩家姓名" aria-label="搜尋玩家">
+        <button id="clear" type="button" aria-label="清除搜尋">
+          <i class="fa-solid fa-x" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="rank">
+        <img class="load" src="../images/loading.svg" alt="載入中">
+      </div>
+      <div id="rank-pagination" aria-live="polite"></div>
+
+    </div>
+  </div>
+</body>
+<script src="../js/particles.min.js"></script>
+<script src="../js/jquery-3.7.1.min.js"></script>
+<script src="../js/sweetalert2@11.js"></script>
+<script src="../js/fontawesome.min.js"></script>
+<script src="../js/dataTables.js"></script>
+<script src="../js/dataTables.bulma.js"></script>
+<script type="module">
+  import { setParticles, accordionEffect } from "../js/common.js"
+  import {
+    getRankHtml,
+    getPaginationHtml,
+    getLatestWinnerHtml,
+    getJackpotPoolHtml
+  } from "../js/rank.js"
+  import { getLeaderboardPage, getJackpot, getJackpotHistory } from "../js/store.js"
+
+  const PAGE_SIZE = 10
+  let currentPage = 1
+  let currentQuery = ""
+  let searchTimer
+  let requestId = 0
+
+  const destroyDataTable = () => {
+    if ($.fn.DataTable.isDataTable("#rank .table")) {
+      $("#rank .table").DataTable().destroy()
+    }
+  }
+
+  const initialDataTable = (emptyMsg = "暫無富豪") => {
+    $("#rank .table").DataTable({
+      searching: false,
+      autoWidth: false,
+      ordering: false,
+      bLengthChange: false,
+      bInfo: false,
+      paging: false,
+      columnDefs: [
+        {
+          targets: ["_all"],
+          className: "mdc-data-table__cell"
+        }
+      ],
+      language: {
+        emptyTable: emptyMsg
+      }
+    })
+  }
+
+  const renderRank = (payload, q = "") => {
+    const items = Array.isArray(payload?.items) ? payload.items : []
+    const emptyMsg = q ? "查無富豪" : "暫無富豪"
+
+    destroyDataTable()
+    $("#rank-pagination").show().html(getPaginationHtml(payload))
+    $("#rank").html(getRankHtml(items))
+    initialDataTable(items.length === 0 ? emptyMsg : "暫無富豪")
+  }
+
+  const renderError = () => {
+    destroyDataTable()
+    $("#rank-pagination").hide().empty()
+    $("#rank").html('<p class="load-error">排行榜載入失敗，請稍後再試</p>')
+  }
+
+  const loadRank = async ({ page = currentPage, q = currentQuery } = {}) => {
+    const id = ++requestId
+    $("#rank").attr("aria-busy", "true")
+
+    const result = await getLeaderboardPage({ page, limit: PAGE_SIZE, q })
+    if (id !== requestId) {
+      return
+    }
+
+    $("#rank").removeAttr("aria-busy")
+    if (!result.ok || !result.data || typeof result.data !== "object") {
+      renderError()
+      return
+    }
+
+    currentPage = Number(result.data.page) || page
+    currentQuery = q
+    renderRank(result.data, q)
+  }
+
+  const loadLatestWinner = async () => {
+    const historyResult = await getJackpotHistory(1)
+    const latest = historyResult.ok && Array.isArray(historyResult.data)
+      ? historyResult.data[0]
+      : null
+    $("#latest-winner").html(getLatestWinnerHtml(latest))
+  }
+
+  const loadCurrentJackpot = async () => {
+    const jackpotResult = await getJackpot()
+    $("#current-jackpot").html(
+      jackpotResult.ok ? getJackpotPoolHtml(jackpotResult.data) : ""
+    )
+  }
+
+  $("#search").on("input", () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => {
+      loadRank({ page: 1, q: String($("#search").val() ?? "").trim() })
+    }, 300)
+  })
+
+  $("#clear").click(() => {
+    clearTimeout(searchTimer)
+    if ($("#search").val() !== "") {
+      $("#search").val("")
+      loadRank({ page: 1, q: "" })
+    }
+  })
+
+  $("#rank-pagination").on("click", ".page-btn", event => {
+    const page = Number($(event.currentTarget).data("page"))
+    if (!Number.isInteger(page) || page < 1 || page === currentPage) {
+      return
+    }
+    loadRank({ page, q: currentQuery })
+  })
+
+  $("#rank").on("click", ".accordion", event => {
+    accordionEffect(event.currentTarget)
+  })
+
+  $(() => {
+    setParticles("coin")
+    loadRank({ page: 1, q: "" })
+    loadLatestWinner()
+    loadCurrentJackpot()
+  })
+</script>
+</html>
