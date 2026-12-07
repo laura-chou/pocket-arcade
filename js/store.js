@@ -226,8 +226,11 @@ export const insertPlayer = async (player, money, submissionId = getSubmissionId
   });
 };
 
-export const getLeaderboardPage = async ({ page = 1, limit = 10, q = "" } = {}) => {
+export const getLeaderboardPage = async ({ page = 1, limit = 10, q = "", skip = 0 } = {}) => {
   const data = { page, limit };
+  if (skip > 0) {
+    data.skip = skip;
+  }
   if (q) {
     data.q = q;
   }

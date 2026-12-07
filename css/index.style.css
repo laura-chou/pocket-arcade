@@ -53,6 +53,7 @@ html,body {
 }
 
 .game-title-sub {
+  margin-top: 0.12em;
   font-size: clamp(2.2rem, 7.5vw, 4.2rem);
 }
 
@@ -128,6 +129,45 @@ html,body {
 /* ---- sweetalert ---- */
 .swal2-image {
   margin-bottom: 0;
+}
+
+#data .rank-row-1 {
+  background: #fff7d6;
+}
+
+#data .rank-row-2 {
+  background: #f3f5f7;
+}
+
+#data .rank-row-3 {
+  background: #fdf0e6;
+}
+
+#data .rank-row-1 .rank-player {
+  color: #9a6500;
+  font-weight: 700;
+}
+
+#data .rank-row-2 .rank-player {
+  color: #55606c;
+  font-weight: 700;
+}
+
+#data .rank-row-3 .rank-player {
+  color: #95552b;
+  font-weight: 700;
+}
+
+#data .rank-medal-1 {
+  color: #d69a00;
+}
+
+#data .rank-medal-2 {
+  color: #8c98a4;
+}
+
+#data .rank-medal-3 {
+  color: #b87343;
 }
 
 .alert-instructions {

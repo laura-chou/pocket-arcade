@@ -69,17 +69,17 @@ test("insertPlayer sends an idempotency header", async() => {
   assert.deepEqual(JSON.parse(captured.data), { player: "Alice", money: "1000" });
 });
 
-test("getLeaderboardPage sends pagination and search params", async() => {
+test("getLeaderboardPage sends pagination, skip, and search params", async() => {
   let captured;
   await withFakeAjax(
     (settings) => {
       captured = settings;
       settings.success({ status: 200, message: "", data: { items: [] } });
     },
-    () => getLeaderboardPage({ page: 2, limit: 10, q: "Alice" })
+    () => getLeaderboardPage({ page: 2, limit: 10, q: "Alice", skip: 3 })
   );
 
-  assert.deepEqual(captured.data, { page: 2, limit: 10, q: "Alice" });
+  assert.deepEqual(captured.data, { page: 2, limit: 10, skip: 3, q: "Alice" });
 });
 
 test("request resolves API failures without throwing", async() => {

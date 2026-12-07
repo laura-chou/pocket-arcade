@@ -63,7 +63,7 @@
   } from "../js/rank.js"
   import { getLeaderboardPage, getJackpotHistory } from "../js/store.js"
 
-  const PAGE_SIZE = 5
+  const PAGE_SIZE = 10
   let currentPage = 1
   let currentQuery = ""
   let searchTimer
@@ -119,7 +119,7 @@
     const id = ++requestId
     $("#rank").attr("aria-busy", "true")
 
-    const result = await getLeaderboardPage({ page, limit: PAGE_SIZE, q })
+    const result = await getLeaderboardPage({ page, limit: PAGE_SIZE, q, skip: 3 })
     if (id !== requestId) {
       return
     }
