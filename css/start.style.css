@@ -140,12 +140,46 @@ section span {
   position: absolute;
   width: 100px;
 }
-.money-fly {
+.money-fly,
+.fly-token {
   position: fixed;
   z-index: 9999;
   pointer-events: none;
   object-fit: contain;
   will-change: transform, opacity;
+}
+
+.win-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.win-confetti i {
+  position: absolute;
+  top: -16px;
+  left: var(--x);
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  transform: rotate(var(--rotate));
+  animation: confetti-fall var(--duration) linear var(--delay) forwards;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), 110vh, 0) rotate(720deg);
+  }
 }
 .catch-amount,
 .combo-badge {

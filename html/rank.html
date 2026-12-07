@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>富豪榜</title>
+  <title>富豪排行榜</title>
   <link rel="icon" type="image/png" href="../images/top-three.png">
   <link rel="stylesheet" href="../css/fontawesome.min.css">
   <link rel="stylesheet" href="../css/solid.min.css">
@@ -17,22 +17,32 @@
 <body>
   <div id="particles-js">
     <div class="particle-modal">
-      <div class="logo">
-        <img src="../images/top-three.png" alt="富豪榜">
-      </div>
+      <header class="rank-header">
+        <img src="../images/top-three.png" alt="">
+        <div class="rank-heading">
+          <h1>富豪排行榜</h1>
+          <p>看看誰是最會搶錢的人</p>
+        </div>
+      </header>
+
       <div class="search">
-        <input id="search" type="text" autocomplete="off" placeholder="請輸入姓名" aria-label="搜尋玩家">
-        <button id="clear" aria-label="清除搜尋">
+        <input id="search" type="text" autocomplete="off" placeholder="搜尋玩家姓名" aria-label="搜尋玩家">
+        <button id="clear" type="button" aria-label="清除搜尋">
           <i class="fa-solid fa-x" aria-hidden="true"></i>
         </button>
       </div>
+
+      <div id="rank-summary" aria-live="polite"></div>
+      <div id="rank-podium"></div>
+
       <div id="rank">
         <img class="load" src="../images/loading.svg" alt="載入中">
       </div>
-      <div class="jackpot-history">
+
+      <section class="jackpot-history">
         <h2 class="jackpot-history-title">近期得主</h2>
         <div id="jackpot-history"></div>
-      </div>
+      </section>
     </div>
   </div>
 </body>
@@ -44,15 +54,21 @@
 <script src="../js/dataTables.bulma.js"></script>
 <script type="module">
   import { setParticles, accordionEffect, serverError } from "../js/common.js"
-  import { getRankHtml, getJackpotHistoryHtml } from "../js/rank.js"
+  import { getRankHtml, getPodiumHtml, getRankSummaryHtml, getJackpotHistoryHtml } from "../js/rank.js"
   import { getAllPlayers, getJackpotHistory } from "../js/store.js"
 
   $(() => {
     setParticles("coin")
   })
 
+  const destroyDataTable = () => {
+    if ($.fn.DataTable.isDataTable("#rank .table")) {
+      $("#rank .table").DataTable().destroy()
+    }
+  }
+
   const initialDataTable = (emptyMsg = "暫無富豪") => {
-    $(".table").DataTable({
+    $("#rank .table").DataTable({
       searching: false,
       autoWidth: false,
       ordering: false,
@@ -77,14 +93,22 @@
     })
   }
 
+  const renderRank = (data, emptyMsg = "暫無富豪") => {
+    destroyDataTable()
+    $("#rank-summary").html(getRankSummaryHtml(data))
+    $("#rank-podium").html(getPodiumHtml(data))
+    $("#rank").html(getRankHtml(data))
+    initialDataTable(emptyMsg)
+  }
+
   const playersResult = await getAllPlayers()
   const players = playersResult.ok && Array.isArray(playersResult.data) ? playersResult.data : []
   if (playersResult.ok) {
-    $("#rank").html(getRankHtml(players))
-    initialDataTable()
+    renderRank(players)
   } else {
     $("#rank").html('<p class="load-error">排行榜載入失敗，請稍後再試</p>')
-    serverError(false);
+    $("#rank-summary, #rank-podium").hide()
+    serverError(false)
   }
 
   const historyResult = await getJackpotHistory()
@@ -94,20 +118,24 @@
     $(".jackpot-history").hide()
   }
 
-
-  $("#search").on("change", () => {
-    const searchValue = $("#search").val()
-    const searchData = players.filter(data => Array.isArray(data?.players)
-      && data.players.some(player => String(player).includes(searchValue)))
-    $("#rank").html(getRankHtml(searchData))
-    initialDataTable("查無富豪")
+  let searchTimer
+  $("#search").on("input", () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => {
+      const searchValue = String($("#search").val() ?? "").trim().toLowerCase()
+      const searchData = searchValue === ""
+        ? players
+        : players.filter(data => Array.isArray(data?.players)
+          && data.players.some(player => String(player).toLowerCase().includes(searchValue)))
+      renderRank(searchData, searchValue === "" ? "暫無富豪" : "查無富豪")
+    }, 120)
   })
 
   $("#clear").click(() => {
+    clearTimeout(searchTimer)
     if ($("#search").val() !== "") {
       $("#search").val("")
-      $("#rank").html(getRankHtml(players))
-      initialDataTable()
+      renderRank(players)
     }
   })
 

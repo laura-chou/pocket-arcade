@@ -260,6 +260,7 @@
           walletMoney += numberFormat(result.payout);
           setWalletMoney(walletMoney);
           audioEffect("applause");
+          showWinEffect();
           setParticles("money");
           $("#particles-js").css({ animation: "fadeOut2 5s linear" });
           setTimeout(() => {
@@ -460,41 +461,9 @@
     }
   };
 
-  const flyToWallet = (target) => {
-    const wallet = document.querySelector(".wallet");
-    if (!wallet || prefersReducedMotion() || typeof target.animate !== "function") {
-      $(target).remove();
-      return;
-    }
-
-    const billRect = target.getBoundingClientRect();
-    const walletRect = wallet.getBoundingClientRect();
-    const clone = target.cloneNode();
-    clone.removeAttribute("id");
-    clone.removeAttribute("name");
-    clone.removeAttribute("style");
-    clone.className = "money-fly";
-    clone.alt = "";
-    clone.style.left = `${billRect.left}px`;
-    clone.style.top = `${billRect.top}px`;
-    clone.style.width = `${billRect.width}px`;
-    clone.style.height = `${billRect.height}px`;
-    document.body.appendChild(clone);
-
-    const dx = walletRect.left + walletRect.width / 2 - (billRect.left + billRect.width / 2);
-    const dy = walletRect.top + walletRect.height / 2 - (billRect.top + billRect.height / 2);
-
-    const flight = clone.animate(
-      [
-        { transform: "translate(0, 0) scale(1) rotate(0deg)", opacity: 1 },
-        { transform: `translate(${dx}px, ${dy}px) scale(.25) rotate(18deg)`, opacity: 0.85 }
-      ],
-      { duration: 450, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }
-    );
-
-    flight.onfinish = () => {
-      clone.remove();
-      wallet.animate(
+  const pulseElement = (element) => {
+    if (element && typeof element.animate === "function") {
+      element.animate(
         [
           { transform: "scale(1)" },
           { transform: "scale(1.12)", offset: 0.45 },
@@ -502,10 +471,86 @@
         ],
         { duration: 220, easing: "ease-out" }
       );
+    }
+  };
+
+  const flyToElement = (target, destinationSelector, options = {}) => {
+    const {
+      className = "money-fly",
+      scale = 0.25,
+      rotate = 18,
+      onArrive
+    } = options;
+    const destination = document.querySelector(destinationSelector);
+
+    if (!destination || prefersReducedMotion() || typeof target.animate !== "function") {
+      $(target).remove();
+      if (onArrive) {
+        onArrive();
+      }
+      return;
+    }
+
+    const from = target.getBoundingClientRect();
+    const to = destination.getBoundingClientRect();
+    const clone = target.cloneNode();
+    clone.removeAttribute("id");
+    clone.removeAttribute("name");
+    clone.removeAttribute("style");
+    clone.className = className;
+    clone.alt = "";
+    clone.style.left = `${from.left}px`;
+    clone.style.top = `${from.top}px`;
+    clone.style.width = `${from.width}px`;
+    clone.style.height = `${from.height}px`;
+    document.body.appendChild(clone);
+
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const flight = clone.animate(
+      [
+        { transform: "translate(0, 0) scale(1) rotate(0deg)", opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale}) rotate(${rotate}deg)`, opacity: 0.85 }
+      ],
+      { duration: 450, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }
+    );
+
+    flight.onfinish = () => {
+      clone.remove();
+      pulseElement(destination);
+      if (onArrive) {
+        onArrive();
+      }
     };
     flight.oncancel = () => clone.remove();
 
     $(target).remove();
+  };
+
+  const flyToWallet = (target) => flyToElement(target, ".wallet");
+
+  const showWinEffect = () => {
+    if (prefersReducedMotion()) {
+      return;
+    }
+
+    const colors = ["#ffd700", "#ff5a5f", "#4cd964", "#5ac8fa", "#ff9f0a", "#ffffff"];
+    const layer = document.createElement("div");
+    layer.className = "win-confetti";
+
+    for (let i = 0; i < 48; i++) {
+      const piece = document.createElement("i");
+      piece.style.setProperty("--x", `${Math.random() * 100}%`);
+      piece.style.setProperty("--drift", `${(Math.random() - 0.5) * 180}px`);
+      piece.style.setProperty("--delay", `${Math.random() * 0.4}s`);
+      piece.style.setProperty("--duration", `${1.6 + Math.random() * 1.4}s`);
+      piece.style.setProperty("--rotate", `${Math.random() * 360}deg`);
+      piece.style.background = colors[i % colors.length];
+      layer.appendChild(piece);
+    }
+
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 3400);
   };
 
   $("#playground").on("click", ".money", event => {
@@ -571,31 +616,33 @@
     const target = event.currentTarget;
     const targetRect = target.getBoundingClientRect();
     const playgroundRect = document.getElementById("playground").getBoundingClientRect();
-    $(target).stop();
-    $(target).css({ animation: "enlarge2 1s linear, fadeOut2 1s linear" });
+    $(target).stop().css("pointer-events", "none");
     const bonus = $('<span class="time-bonus" aria-hidden="true">+10s</span>').css({
       left: `${targetRect.left - playgroundRect.left + targetRect.width / 2}px`,
       top: `${targetRect.top - playgroundRect.top + targetRect.height / 2}px`
     });
     $("#playground").append(bonus);
-    setTimeout(() => {
-      $(target).remove();
-      bonus.remove();
-    }, 1000);
-    $(target).css("pointer-events", "none");
+    setTimeout(() => bonus.remove(), 1000);
+
     clockInfo.isCatch = true;
     getLottoFallTime();
     audioEffect("lotto");
-    deadline = addTime(deadline, 10);
-    timer = getTimerRemaining(deadline);
-    setStoreItem("time", timer);
-    setStoreItem("deadline", deadline);
-    setStoreItem("clock", JSON.stringify(clockInfo));
-    $("#timer").timeTo("reset");
-    setTimer(timer)
-    if (timer > 10) {
-      $("#timer div").removeClass("timeTo-alert");
-    }
+
+    flyToElement(target, "#timer", {
+      className: "fly-token",
+      onArrive: () => {
+        deadline = addTime(deadline, 10);
+        timer = getTimerRemaining(deadline);
+        setStoreItem("time", timer);
+        setStoreItem("deadline", deadline);
+        setStoreItem("clock", JSON.stringify(clockInfo));
+        $("#timer").timeTo("reset");
+        setTimer(timer);
+        if (timer > 10) {
+          $("#timer div").removeClass("timeTo-alert");
+        }
+      }
+    });
   });
 
   const fallClock = () => {
@@ -617,17 +664,16 @@
 
   $("#playground").on("click", ".lotto", event => {
     const target = event.currentTarget;
-    $(target).stop();
-    $(target).css({ animation: "enlarge 1s linear, fadeOut2 1s linear" });
-    setTimeout(() => {
-      $(target).remove();
-    }, 1000);
-    $(target).css("pointer-events", "none");
+    $(target).stop().css("pointer-events", "none");
     const id = $(target).attr("id").replace("lotto", "");
     lottoInfo[parseInt(id) - 1].isCatch = true;
     setStoreItem("lotto", JSON.stringify(lottoInfo));
-    setLottoPiece(getLottoPiece(lottoInfo));
     audioEffect("lotto");
+
+    flyToElement(target, ".lottery", {
+      className: "fly-token",
+      onArrive: () => setLottoPiece(getLottoPiece(lottoInfo))
+    });
   });
 
   const fallLotto = () => {

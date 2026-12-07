@@ -19,7 +19,6 @@
     <div class="wallet">
       <span class="wallet-money"></span>
     </div>
-    <div class="best" aria-live="polite"></div>
     <input type="text" id="name" placeholder="請輸入姓名" aria-label="請輸入姓名" maxlength="20" autocomplete="nickname">
     <div class="button">
       <button id="send" class="btn">確定</button>
@@ -59,28 +58,12 @@
     requestAnimationFrame(step);
   };
 
-  const showBest = (wallet) => {
-    const bestKey = "rescueMoneyBest";
-    const saved = getLocalItem(bestKey);
-    const best = saved && /^\d+$/.test(saved) ? BigInt(saved) : 0n;
-    const current = BigInt(wallet);
-    const isNewBest = current > best;
-    if (isNewBest) {
-      setLocalItem(bestKey, wallet);
-    }
-    const display = isNewBest ? current : best;
-    $(".best")
-      .text(isNewBest ? `新紀錄！個人最佳 $${moneyFormat(current)}` : `個人最佳 $${moneyFormat(display)}`)
-      .toggleClass("new-record", isNewBest);
-  };
-
   $(() => {
     const wallet = getStoreItem("wallet");
     if (isValidScore(wallet)) {
       history.pushState(null, "", pathName);
       setStoreItem("wallet", wallet);
       animateWalletMoney(wallet);
-      showBest(wallet);
       const savedName = getLocalItem("rescueMoneyPlayer");
       if (savedName) {
         $("#name").val(savedName);
@@ -92,10 +75,7 @@
 
   let isSending = false;
 
-  $("#send").click(async () => {
-    if (isSending) {
-      return;
-    }
+  const readScore = () => {
     const name = $("#name").val().trim();
     const wallet = getStoreItem("wallet");
 
@@ -106,76 +86,89 @@
         icon: "warning",
         confirmButtonText: "確定"
       });
-      return;
+      return null;
     }
 
     if (!isValidScore(wallet)) {
       serverError();
-      return;
+      return null;
+    }
+
+    return { name, wallet };
+  };
+
+  const submitScore = async () => {
+    if (isSending) {
+      return null;
+    }
+
+    const score = readScore();
+    if (!score) {
+      return null;
     }
 
     isSending = true;
     $("#name").removeClass("error");
-    $("#send").prop("disabled", true);
-    const result = await insertPlayer(name, wallet);
-    if (result.ok) {
-      setLocalItem("rescueMoneyPlayer", name);
-      if (result.data?.topFive) {
-        audioEffect("rich");
-        Swal.fire({
-          html: `<img style="width:90px" src="${pathName}images/value.png" alt="獎金"/>
-                  <h2 style="margin-bottom:0">恭喜成為 5 大富豪之一</h2>`,
-          allowOutsideClick: false,
-          showCancelButton: true,
-          confirmButtonText: "再玩一次",
-          cancelButtonText: "回首页"
-        }).then(({ isConfirmed }) => {
-          if (isConfirmed) {
-            restartGame();
-          } else {
-            redirectToHome();
-          }
-        });
-      } else {
-        Swal.fire({
-          icon: "success",
-          title: "分數已送出",
-          text: `$${moneyFormat(wallet)}`,
-          allowOutsideClick: false,
-          showCancelButton: true,
-          confirmButtonText: "再玩一次",
-          cancelButtonText: "回首页"
-        }).then(({ isConfirmed }) => {
-          if (isConfirmed) {
-            restartGame();
-          } else {
-            redirectToHome();
-          }
-        });
-      }
-    } else {
+    $("#send, #replay").prop("disabled", true);
+
+    const result = await insertPlayer(score.name, score.wallet);
+    if (!result.ok) {
       isSending = false;
-      $("#send").prop("disabled", false);
+      $("#send, #replay").prop("disabled", false);
       serverError(false);
+      return null;
+    }
+
+    setLocalItem("rescueMoneyPlayer", score.name);
+    return { ...score, result };
+  };
+
+  $("#send").click(async () => {
+    const submitted = await submitScore();
+    if (!submitted) {
+      return;
+    }
+
+    if (submitted.result.data?.topFive) {
+      audioEffect("rich");
+      Swal.fire({
+        html: `<img style="width:90px" src="${pathName}images/value.png" alt="獎金"/>
+                <h2 style="margin-bottom:0">恭喜成為 5 大富豪之一</h2>`,
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonText: "再玩一次",
+        cancelButtonText: "回首頁"
+      }).then(({ isConfirmed }) => {
+        if (isConfirmed) {
+          restartGame();
+        } else {
+          redirectToHome();
+        }
+      });
+    } else {
+      Swal.fire({
+        icon: "success",
+        title: "分數已送出",
+        text: `$${moneyFormat(submitted.wallet)}`,
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonText: "再玩一次",
+        cancelButtonText: "回首頁"
+      }).then(({ isConfirmed }) => {
+        if (isConfirmed) {
+          restartGame();
+        } else {
+          redirectToHome();
+        }
+      });
     }
   });
 
-  $("#replay").click(() => {
-    if (isSending) {
-      return;
+  $("#replay").click(async () => {
+    const submitted = await submitScore();
+    if (submitted) {
+      restartGame();
     }
-    Swal.fire({
-      title: "再玩一次？",
-      text: "目前分數尚未送出，重新開始後不會計入排行榜。",
-      icon: "question",
-      showCancelButton: true,
-      confirmButtonText: "再玩一次",
-      cancelButtonText: "取消"
-    }).then(({ isConfirmed }) => {
-      if (isConfirmed) {
-        restartGame();
-      }
-    });
   });
 
   $("#name").on("input", () => {

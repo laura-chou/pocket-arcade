@@ -63,16 +63,6 @@ html,body {
   word-break: break-word;
 }
 
-.best {
-  margin-top: 8px;
-  font-size: 20px;
-  color: var(--dark-gray);
-}
-
-.best.new-record {
-  color: var(--error-red);
-}
-
 input[type=text] {
   width: 350px;
   padding: 12px 20px;
