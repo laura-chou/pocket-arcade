@@ -49,7 +49,9 @@ describe("Score validation", () => {
   test.each([
     "1",
     "1000",
-    String(SCORE.MAX)
+    "1000000001",
+    "999999999999999999999999999999",
+    "1".repeat(1000)
   ])("accepts score %s", (score) => {
     expect(isValidScore(score)).toBe(true);
   });
@@ -60,8 +62,7 @@ describe("Score validation", () => {
     "1.5",
     "01",
     "1e3",
-    "abc",
-    String(SCORE.MAX + 1)
+    "abc"
   ])("rejects score %s", (score) => {
     expect(isValidScore(score)).toBe(false);
   });

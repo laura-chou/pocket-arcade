@@ -7,9 +7,9 @@ export interface IJackpotHistory {
   number: number;
   winNumber: number;
   win: boolean;
-  payout: number;
-  jackpotBefore: number;
-  jackpotAfter: number;
+  payout: string;
+  jackpotBefore: string;
+  jackpotAfter: string;
   date: Date;
 }
 
@@ -35,15 +35,15 @@ const jackpotHistorySchema = new Schema<IJackpotHistory>({
     required: true
   },
   payout: {
-    type: Number,
+    type: String,
     required: true
   },
   jackpotBefore: {
-    type: Number,
+    type: String,
     required: true
   },
   jackpotAfter: {
-    type: Number,
+    type: String,
     required: true
   },
   date: {

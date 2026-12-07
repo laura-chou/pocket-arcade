@@ -1,6 +1,6 @@
 import { SCORE } from "./constants";
 
-const MONEY_PATTERN = /^(0|[1-9]\d*)$/;
+export const MONEY_PATTERN = /^(0|[1-9]\d*)$/;
 const PLAYER_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u;
 const SUBMISSION_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -21,6 +21,5 @@ export const isValidScore = (value: string): boolean => {
   if (!MONEY_PATTERN.test(value)) {
     return false;
   }
-  const score = BigInt(value);
-  return score >= BigInt(SCORE.MIN) && score <= BigInt(SCORE.MAX);
+  return BigInt(value) >= BigInt(SCORE.MIN);
 };

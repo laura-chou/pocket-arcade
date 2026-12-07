@@ -153,28 +153,18 @@ describe("Rescue Money API", () => {
         }));
       });
 
-      test("should ignore overflowed and out-of-range scores in the pipeline", async() => {
+      test("should rank arbitrary-length scores as strings", async() => {
         mockPaginatedAggregate();
 
         await getJson(ROUTE.BASE);
 
         const pipeline = (RescueMoney.aggregate as jest.Mock).mock.calls[0][0];
+        expect(pipeline).toContainEqual({ $match: { _id: { $ne: "0" } } });
         expect(pipeline).toContainEqual({
-          $set: {
-            moneyValue: {
-              $convert: {
-                input: "$_id",
-                to: "long",
-                onError: null,
-                onNull: null
-              }
-            }
-          }
+          $set: { moneyLength: { $strLenCP: "$_id" } }
         });
         expect(pipeline).toContainEqual({
-          $match: {
-            moneyValue: { $gte: SCORE.MIN, $lte: SCORE.MAX }
-          }
+          $sort: { moneyLength: -1, _id: -1 }
         });
       });
     });
@@ -267,7 +257,7 @@ describe("Rescue Money API", () => {
         ["score is negative", { player: "Alice", money: "-1" }, RESPONSE_MESSAGE.INVALID_SCORE],
         ["score is decimal", { player: "Alice", money: "1.5" }, RESPONSE_MESSAGE.INVALID_SCORE],
         ["score has leading zeros", { player: "Alice", money: "00100" }, RESPONSE_MESSAGE.INVALID_SCORE],
-        ["score is too large", { player: "Alice", money: String(SCORE.MAX + 1) }, RESPONSE_MESSAGE.INVALID_SCORE]
+        ["score has invalid format", { player: "Alice", money: "1e3" }, RESPONSE_MESSAGE.INVALID_SCORE]
       ])("rejects %s", async(_, body, message) => {
         const response = await createRequest.post(ROUTE.CREATE, body, HTTP_STATUS.BAD_REQUEST);
         expectResponse.badRequest(response, message);

@@ -63,24 +63,13 @@ const leaderboardBasePipeline = (): PipelineStage[] => {
         players: { $addToSet: "$player" }
       }
     },
+    { $match: { _id: { $ne: "0" } } },
     {
       $set: {
-        moneyValue: {
-          $convert: {
-            input: "$_id",
-            to: "long",
-            onError: null,
-            onNull: null
-          }
-        }
+        moneyLength: { $strLenCP: "$_id" }
       }
     },
-    {
-      $match: {
-        moneyValue: { $gte: SCORE.MIN, $lte: SCORE.MAX }
-      }
-    },
-    { $sort: { moneyValue: -1 } }
+    { $sort: { moneyLength: -1, _id: -1 } }
   );
 
   return pipeline;
@@ -90,7 +79,7 @@ const leaderboardRankPipeline = (): PipelineStage[] => {
   return [
     {
       $setWindowFields: {
-        sortBy: { moneyValue: -1 },
+        sortBy: { moneyLength: -1, _id: -1 },
         output: { rank: { $documentNumber: {} } }
       }
     },

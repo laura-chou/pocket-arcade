@@ -11,14 +11,15 @@ if (isNullOrEmpty(collectionName)) {
 }
 
 export interface IJackpot {
-  bonus: number
+  bonus: string
   date: Date
 }
 
 const jackpotSchema = new Schema<IJackpot>({
   bonus: {
-    type: Number,
-    required: true
+    type: String,
+    required: true,
+    match: /^(0|[1-9]\d*)$/
   },
   date: {
     type: Date,

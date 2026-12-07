@@ -31,7 +31,7 @@ describe("Jackpot API", () => {
         mockJackpotFindOneSuccess();
 
         const response = await createRequest.get(ROUTE.BASE, HTTP_STATUS.OK, false);
-        expectResponse.success(response, TEST_DATA.CURRENT_BONUS.toString());
+        expectResponse.success(response, TEST_DATA.CURRENT_BONUS);
       });
     });
 

@@ -12,8 +12,8 @@ export const ROUTE = {
 } as const;
   
 export const TEST_DATA = {
-  CURRENT_BONUS: 8888880,
-  RESET_BONUS: 888888,
+  CURRENT_BONUS: "8888880",
+  RESET_BONUS: "888888",
   TOTAL_PLAYERS: 10
 } as const;
 

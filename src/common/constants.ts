@@ -39,7 +39,6 @@ export const RESPONSE_MESSAGE = {
 
 export const JACKPOT = {
   BASE: 888888,
-  CAP: 888888888,
   ODDS: 6,
   TICKET_TTL_MS: 2 * 60 * 1000,
   RATE_LIMIT: {
@@ -50,7 +49,6 @@ export const JACKPOT = {
 
 export const SCORE = {
   MIN: 1,
-  MAX: 1_000_000_000,
   PLAYER_MIN_LENGTH: 1,
   PLAYER_MAX_LENGTH: 20,
   DEFAULT_PAGE_SIZE: 10,

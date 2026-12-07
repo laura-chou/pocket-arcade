@@ -15,16 +15,19 @@ import * as baseController from "./base.controller";
 import * as rescueMoneyController from "./rescueMoney.controller";
 
 const getBonus = setFunctionName(
-  async(): Promise<number> => {
+  async(): Promise<string> => {
     try {
       const result = await Jackpot.findOne({}, "-_id -date").lean();
       if (!result) {
-        const created = await Jackpot.create({ bonus: JACKPOT.BASE, date: getNowDate() });
+        const created = await Jackpot.create({
+          bonus: String(JACKPOT.BASE),
+          date: getNowDate()
+        });
         setLog(LogLevel.INFO, LogMessage.SUCCESS, getBonus.name);
-        return created.bonus;
+        return String(created.bonus);
       }
       setLog(LogLevel.INFO, LogMessage.SUCCESS, getBonus.name);
-      return result.bonus;
+      return String(result.bonus);
     } catch (error) {
       setLog(
         LogLevel.ERROR,
@@ -35,6 +38,28 @@ const getBonus = setFunctionName(
   },
   "getBonus"
 );
+
+const growJackpot = async(totalPlayers: number, now: Date): Promise<string> => {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const current = await Jackpot.findOne({}).lean();
+    if (!current) {
+      throw new Error("No jackpot data found");
+    }
+
+    const next = (BigInt(String(current.bonus)) * BigInt(totalPlayers)).toString();
+    const updated = await Jackpot.findOneAndUpdate(
+      { _id: current._id, bonus: current.bonus },
+      { $set: { bonus: next, date: now } },
+      { new: true }
+    ).lean();
+
+    if (updated) {
+      return String(updated.bonus);
+    }
+  }
+
+  throw new Error("Jackpot update conflict");
+};
 
 export const getJackPot = setFunctionName(
   async(_: Request, response: Response): Promise<void> => {
@@ -126,42 +151,22 @@ export const drawLottery = setFunctionName(
       const totalPlayers = Math.max(1, await rescueMoneyController.getTotalPlayers());
       const jackpotBefore = await getBonus();
 
-      let payout = 0;
+      let payout = "0";
       let jackpotAfter = jackpotBefore;
 
       if (win) {
         const previous = await Jackpot.findOneAndUpdate(
           {},
-          [{ $set: { bonus: JACKPOT.BASE, date: now } }],
+          [{ $set: { bonus: String(JACKPOT.BASE), date: now } }],
           { new: false }
         ).lean();
         if (!previous) {
           throw new Error("No jackpot data found");
         }
-        payout = Math.min(previous.bonus, JACKPOT.CAP);
-        jackpotAfter = JACKPOT.BASE;
+        payout = String(previous.bonus);
+        jackpotAfter = String(JACKPOT.BASE);
       } else {
-        const updated = await Jackpot.findOneAndUpdate(
-          {},
-          [
-            {
-              $set: {
-                bonus: {
-                  $min: [
-                    JACKPOT.CAP,
-                    { $multiply: ["$bonus", totalPlayers] }
-                  ]
-                },
-                date: now
-              }
-            }
-          ],
-          { new: true }
-        ).lean();
-        if (!updated) {
-          throw new Error("No jackpot data found");
-        }
-        jackpotAfter = updated.bonus;
+        jackpotAfter = await growJackpot(totalPlayers, now);
       }
 
       try {
@@ -213,7 +218,12 @@ export const getHistory = setFunctionName(
         .lean();
 
       setLog(LogLevel.INFO, LogMessage.SUCCESS, getHistory.name);
-      responseHandler.success(response, records);
+      responseHandler.success(response, records.map((record) => ({
+        ...record,
+        payout: String(record.payout),
+        jackpotBefore: String(record.jackpotBefore),
+        jackpotAfter: String(record.jackpotAfter)
+      })));
     } catch (error) {
       baseController.errorHandler(response, error, getHistory.name);
     }
