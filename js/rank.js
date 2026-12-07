@@ -129,19 +129,6 @@ const getClass = (rank) => {
   return value >= 1 && value <= 3 ? `rank-row rank-row-${value}` : "rank-row";
 };
 
-const formatDate = (value) => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-  return new Intl.DateTimeFormat("zh-TW", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit"
-  }).format(date);
-};
-
 export const getJackpotHistoryHtml = (data) => {
   const records = asRows(data);
   if (records.length === 0) {
@@ -151,12 +138,11 @@ export const getJackpotHistoryHtml = (data) => {
   const rows = records.map((item) => `<tr>
     <td>${escapeHtml(item?.player)}</td>
     <td>$${moneyFormat(item?.payout ?? 0)}</td>
-    <td>${formatDate(item?.date)}</td>
   </tr>`).join("");
 
   return `<table class="jackpot-history-table">
     <thead>
-      <tr><th>玩家</th><th>獎金</th><th>時間</th></tr>
+      <tr><th>玩家</th><th>獎金</th></tr>
     </thead>
     <tbody>${rows}</tbody>
   </table>`;

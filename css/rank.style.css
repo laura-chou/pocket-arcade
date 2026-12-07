@@ -290,6 +290,18 @@ input[type=text] {
   white-space: nowrap;
 }
 
+.podium-1 .podium-name {
+  color: #9a6500;
+}
+
+.podium-2 .podium-name {
+  color: #55606c;
+}
+
+.podium-3 .podium-name {
+  color: #95552b;
+}
+
 .podium-money {
   margin-top: 4px;
   color: #b26a00;
@@ -342,6 +354,21 @@ input[type=text] {
 
 #rank .table tbody tr.rank-row-3 {
   background: #fdf0e6;
+}
+
+#rank .table tbody tr.rank-row-1 .rank-player {
+  color: #9a6500;
+  font-weight: 700;
+}
+
+#rank .table tbody tr.rank-row-2 .rank-player {
+  color: #55606c;
+  font-weight: 700;
+}
+
+#rank .table tbody tr.rank-row-3 .rank-player {
+  color: #95552b;
+  font-weight: 700;
 }
 
 .rank-medal {
@@ -457,15 +484,21 @@ input[type=text] {
 
 #rank-pagination {
   display: flex;
+  align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
   min-height: 38px;
   margin: 0 auto 24px;
+  padding: 0 10px;
+  text-align: center;
 }
 
 .rank-pagination {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  margin: 0 auto;
   padding: 5px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, .95);

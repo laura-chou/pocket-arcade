@@ -77,4 +77,5 @@ test("jackpot history escapes names and formats payouts", () => {
   assert.match(html, /Alice/);
   assert.match(html, /\$888,888/);
   assert.doesNotMatch(html, /undefined/);
+  assert.doesNotMatch(html, /時間|2026|05:11/);
 });
