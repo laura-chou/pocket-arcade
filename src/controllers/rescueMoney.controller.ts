@@ -31,6 +31,7 @@ interface LeaderboardQuery {
   page: number;
   limit: number;
   q: string;
+  skip: number;
 }
 
 interface LeaderboardBucket {
@@ -132,7 +133,7 @@ const paginatedLeaderboardPipeline = (query: LeaderboardQuery): PipelineStage[] 
     {
       $facet: {
         items: [
-          { $skip: (query.page - 1) * query.limit },
+          { $skip: query.skip + (query.page - 1) * query.limit },
           { $limit: query.limit }
         ],
         top: [{ $limit: 3 }],
@@ -182,7 +183,7 @@ const getPaginatedLeaderboardData = async(query: LeaderboardQuery): Promise<IPag
       page: query.page,
       limit: query.limit,
       total,
-      totalPages: Math.max(1, Math.ceil(total / query.limit)),
+      totalPages: Math.max(1, Math.ceil(Math.max(0, total - query.skip) / query.limit)),
       totalPlayers: bucket.totalPlayers?.[0]?.count ?? 0,
       highestMoney: bucket.highest?.[0]?.money ?? "0"
     };
@@ -211,14 +212,27 @@ const parsePositiveInteger = (value: unknown, fallback: number): number | null =
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 };
 
+const parseNonNegativeInteger = (value: unknown, fallback: number): number | null => {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+};
+
 const parseLeaderboardQuery = (request: Request, response: Response): LeaderboardQuery | null => {
   const page = parsePositiveInteger(request.query.page, 1);
   const limit = parsePositiveInteger(request.query.limit, SCORE.DEFAULT_PAGE_SIZE);
+  const skip = parseNonNegativeInteger(request.query.skip, 0);
   const rawQuery = request.query.q;
 
   if (
     page === null
     || limit === null
+    || skip === null
     || limit > SCORE.MAX_PAGE_SIZE
     || (rawQuery !== undefined && typeof rawQuery !== "string")
   ) {
@@ -232,7 +246,7 @@ const parseLeaderboardQuery = (request: Request, response: Response): Leaderboar
     return null;
   }
 
-  return { page, limit, q };
+  return { page, limit, q, skip };
 };
 
 const readSubmissionId = (request: Request): string | undefined | null => {

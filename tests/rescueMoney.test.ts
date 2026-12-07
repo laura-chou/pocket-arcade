@@ -96,6 +96,26 @@ describe("Rescue Money API", () => {
         expect(facet.$facet.top).toEqual([{ $limit: 3 }]);
       });
 
+      test("should apply skip before the page offset", async() => {
+        mockPaginatedAggregate();
+
+        await getJson(`${ROUTE.BASE}?page=2&limit=5&skip=3`);
+
+        const pipeline = (RescueMoney.aggregate as jest.Mock).mock.calls[0][0];
+        const facet = pipeline.find((stage: { $facet?: unknown }) => stage.$facet);
+        expect(facet.$facet.items).toEqual([
+          { $skip: 8 },
+          { $limit: 5 }
+        ]);
+      });
+
+      test("should compute total pages after skip", async() => {
+        mockPaginatedAggregate();
+
+        const response = await getJson(`${ROUTE.BASE}?limit=5&skip=5`);
+        expectResponse.success(response, expectedPaginated({ totalPages: 1 }));
+      });
+
       test("should escape regex characters in search", async() => {
         mockPaginatedAggregate();
 
@@ -156,6 +176,8 @@ describe("Rescue Money API", () => {
         ["page=abc"],
         ["limit=0"],
         [`limit=${SCORE.MAX_PAGE_SIZE + 1}`],
+        ["skip=-1"],
+        ["skip=abc"],
         [`q=${"a".repeat(SCORE.PLAYER_MAX_LENGTH + 1)}`]
       ])("rejects %s", async(query) => {
         const response = await request(app)
