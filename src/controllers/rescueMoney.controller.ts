@@ -46,6 +46,10 @@ const escapeRegex = (value: string): string => {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
 
+// $setWindowFields only accepts one sort field, so pack length and value together.
+const RANK_LENGTH_WIDTH = 12;
+const RANK_LENGTH_PAD = "0".repeat(RANK_LENGTH_WIDTH);
+
 const leaderboardBasePipeline = (): PipelineStage[] => {
   const pipeline: PipelineStage[] = [
     {
@@ -66,10 +70,26 @@ const leaderboardBasePipeline = (): PipelineStage[] => {
     { $match: { _id: { $ne: "0" } } },
     {
       $set: {
-        moneyLength: { $strLenCP: "$_id" }
+        rankKey: {
+          $let: {
+            vars: { lengthText: { $toString: { $strLenCP: "$_id" } } },
+            in: {
+              $concat: [
+                {
+                  $substrCP: [
+                    { $concat: [RANK_LENGTH_PAD, "$$lengthText"] },
+                    { $strLenCP: "$$lengthText" },
+                    RANK_LENGTH_WIDTH
+                  ]
+                },
+                "$_id"
+              ]
+            }
+          }
+        }
       }
     },
-    { $sort: { moneyLength: -1, _id: -1 } }
+    { $sort: { rankKey: -1 } }
   );
 
   return pipeline;
@@ -79,7 +99,7 @@ const leaderboardRankPipeline = (): PipelineStage[] => {
   return [
     {
       $setWindowFields: {
-        sortBy: { moneyLength: -1, _id: -1 },
+        sortBy: { rankKey: -1 },
         output: { rank: { $documentNumber: {} } }
       }
     },

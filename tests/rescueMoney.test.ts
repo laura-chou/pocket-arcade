@@ -160,11 +160,15 @@ describe("Rescue Money API", () => {
 
         const pipeline = (RescueMoney.aggregate as jest.Mock).mock.calls[0][0];
         expect(pipeline).toContainEqual({ $match: { _id: { $ne: "0" } } });
+        expect(pipeline).toContainEqual(expect.objectContaining({
+          $set: expect.objectContaining({ rankKey: expect.anything() })
+        }));
+        expect(pipeline).toContainEqual({ $sort: { rankKey: -1 } });
         expect(pipeline).toContainEqual({
-          $set: { moneyLength: { $strLenCP: "$_id" } }
-        });
-        expect(pipeline).toContainEqual({
-          $sort: { moneyLength: -1, _id: -1 }
+          $setWindowFields: {
+            sortBy: { rankKey: -1 },
+            output: { rank: { $documentNumber: {} } }
+          }
         });
       });
     });
