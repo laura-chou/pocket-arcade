@@ -1,0 +1,774 @@
+openapi: 3.0.3
+info:
+  title: Game API
+  description: API documentation for various gaming modules including RescueMoney, Jackpot, TurnChess, and HitMonsters.
+  version: 1.0.0
+
+servers:
+  - url: https://game-api.up.railway.app
+
+security: []
+
+tags:
+  - name: RescueMoney
+    description: Operations related to the rescue money game
+  - name: Jackpot
+    description: Jackpot management and operations
+  - name: TurnChess
+    description: Operations related to the turn chess game
+  - name: HitMonsters
+    description: Operations related to the hit monsters game
+
+paths:
+  # --- RescueMoney ---
+  /rescue-money:
+    get:
+      tags: [RescueMoney]
+      summary: Get paginated leaderboard
+      operationId: getRescueMoneyPlayers
+      description: Returns rank groups ordered by score. Tied scores share a rank and are grouped in players.
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: One-based page number.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Number of rank groups per page.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: skip
+          in: query
+          required: false
+          description: Number of rank groups to skip before applying page offset. Defaults to 0.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive player-name search.
+          schema:
+            type: string
+            maxLength: 20
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RescueMoneyPaginatedResponse'
+              examples:
+                Response:
+                  value:
+                    status: 200
+                    message: ""
+                    data:
+                      items:
+                        - rank: 1
+                          money: "900"
+                          players: ["player1"]
+                        - rank: 2
+                          money: "800"
+                          players: ["player2", "player3"]
+                      top:
+                        - rank: 1
+                          money: "900"
+                          players: ["player1"]
+                        - rank: 2
+                          money: "800"
+                          players: ["player2", "player3"]
+                      page: 1
+                      limit: 10
+                      total: 2
+                      totalPages: 1
+                      totalPlayers: 3
+                      highestMoney: "900"
+        '400':
+          description: Invalid page, limit, or search query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /rescue-money/top5:
+    get:
+      tags: [RescueMoney]
+      summary: Get Top Five Players
+      operationId: getTop5RescueMoney
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RescueMoneyResponse'
+              examples:
+                Response:
+                  value:
+                    status: 200
+                    message: ""
+                    data:
+                      - { rank: 1, money: "900", players: ["player1"] }
+                      - { rank: 2, money: "800", players: ["player2"] }
+                      - { rank: 3, money: "700", players: ["player3"] }
+                      - { rank: 4, money: "600", players: ["player4"] }
+                      - { rank: 5, money: "500", players: ["player5"] }
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /rescue-money/create:
+    post:
+      tags: [RescueMoney]
+      summary: Create Player
+      operationId: createRescueMoneyPlayer
+      description: Send the same idempotency key when retrying a score submission. A key can only be reused with the same player and score.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Client-generated key for safe score-submission retries. Body field submissionId is an equivalent fallback.
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]{8,64}$'
+            example: "7e3f4a2c-7d1e-4e43-a6e4-2c3f1a2b3c4d"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescueMoneyCreateRequest'
+      responses:
+        '200':
+          description: OK, including replay of an already-processed key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatePlayerResponse'
+        '400':
+          description: Invalid content type, player name, score, or submission id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Idempotency key was already used with different data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # --- Jackpot ---
+  /jackpot:
+    get:
+      tags: [Jackpot]
+      summary: Get Jackpot
+      operationId: getJackpot
+      responses:
+        '200':
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "888888"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /jackpot/ticket:
+    post:
+      tags: [Jackpot]
+      summary: Create a one-time lottery ticket
+      operationId: createJackpotTicket
+      description: Creates a ticket that expires after two minutes and can be used once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JackpotTicketResponse'
+        '400':
+          description: Invalid content type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /jackpot/draw:
+    post:
+      tags: [Jackpot]
+      summary: Draw the lottery
+      operationId: drawJackpot
+      description: Consumes a valid ticket and draws one number from 1 to 6.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JackpotDrawRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JackpotDrawResponse'
+        '400':
+          description: Invalid content type, number, or player name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Invalid, expired, or already used ticket
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /jackpot/history:
+    get:
+      tags: [Jackpot]
+      summary: Get recent draw history
+      operationId: getJackpotHistory
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: win
+          in: query
+          required: false
+          description: Set to true to return only winning draws.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JackpotHistoryResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # --- TurnChess ---
+  /turn-chess:
+    get:
+      tags: [TurnChess]
+      summary: Get All Players
+      operationId: getAllTurnChessPlayers
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnChessResponse'
+              examples:
+                Response:
+                  value:
+                    status: 200
+                    message: ""
+                    data:
+                      - rank: 1
+                        spentTime: "10:00"
+                        players: [{ character: 1, player: "player1", score: 16 }]
+                      - rank: 2
+                        spentTime: "20:00"
+                        players:
+                          - { character: 2, player: "player2", score: 16 }
+                          - { character: 3, player: "player3", score: 12 }
+                          - { character: 2, player: "player4", score: 10 }
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /turn-chess/top5:
+    get:
+      tags: [TurnChess]
+      summary: Get Top Five Players
+      operationId: getTop5TurnChess
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnChessResponse'
+              examples:
+                Response:
+                  value:
+                    status: 200
+                    message: ""
+                    data:
+                      - rank: 1
+                        spentTime: "10:00"
+                        players: [{ character: 1, player: "player1", score: 16 }]
+                      - rank: 2
+                        spentTime: "12:00"
+                        players:
+                          - { character: 2, player: "player2", score: 16 }
+                      - rank: 3
+                        spentTime: "15:30"
+                        players:
+                          - { character: 3, player: "player23", score: 12 }
+                      - rank: 4
+                        spentTime: "20:05"
+                        players:
+                          - { character: 2, player: "player4", score: 10 }
+                      - rank: 5
+                        spentTime: "22:30"
+                        players:
+                          - { character: 4, player: "player5", score: 10 }
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /turn-chess/create:
+    post:
+      tags: [TurnChess]
+      summary: Create Player
+      operationId: createTurnChessPlayer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurnChessCreateRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatePlayerResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # --- HitMonsters ---
+  /hit-monsters:
+    get:
+      tags: [HitMonsters]
+      summary: Get All Players
+      operationId: getAllHitMonsters
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HitMonstersResponse'
+              examples:
+                Response:
+                  value:
+                    status: 200
+                    message: ""
+                    data:
+                      - rank: 1
+                        spentTime: "05:00"
+                        players: ["player1"]
+                      - rank: 2
+                        spentTime: "10:10"
+                        players: ["player2", "player3"]
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /hit-monsters/top5:
+    get:
+      tags: [HitMonsters]
+      summary: Get Top Five Players
+      operationId: getTop5HitMonsters
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HitMonstersResponse'
+              examples:
+                Response:
+                  value:
+                    status: 200
+                    message: ""
+                    data:
+                      - rank: 1
+                        spentTime: "05:00"
+                        players: ["player1"]
+                      - rank: 2
+                        spentTime: "10:10"
+                        players: ["player2", "player3"]
+                      - rank: 3
+                        spentTime: "14:30"
+                        players: ["player4"]
+                      - rank: 4
+                        spentTime: "15:01"
+                        players: ["player5"]
+                      - rank: 5
+                        spentTime: "20:15"
+                        players: ["player6"]
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /hit-monsters/create:
+    post:
+      tags: [HitMonsters]
+      summary: Create Player
+      operationId: createHitMonsterPlayer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HitMonstersCreateRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatePlayerResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [status, message]
+      properties:
+        status: { type: integer, example: 500 }
+        message: { type: string, example: "Internal server error." }
+    
+    RescueMoneyItem:
+      type: object
+      required: [rank, money, players]
+      properties:
+        rank: { type: integer, example: 1 }
+        money: { type: string, example: "900" }
+        players: { type: array, items: { type: string }, example: ["player1"] }
+    
+    RescueMoneyResponse:
+      type: object
+      required: [status, message, data]
+      properties:
+        status: { type: integer, example: 200 }
+        message: { type: string, example: "" }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RescueMoneyItem'
+
+    RescueMoneyPaginatedResponse:
+      type: object
+      required: [status, message, data]
+      properties:
+        status: { type: integer, example: 200 }
+        message: { type: string, example: "" }
+        data:
+          type: object
+          required: [items, top, page, limit, total, totalPages, totalPlayers, highestMoney]
+          properties:
+            items:
+              type: array
+              description: Rank groups on the requested page.
+              items:
+                $ref: '#/components/schemas/RescueMoneyItem'
+            top:
+              type: array
+              description: Top three rank groups for the current search, independent of page.
+              items:
+                $ref: '#/components/schemas/RescueMoneyItem'
+            page: { type: integer, example: 1 }
+            limit: { type: integer, example: 10 }
+            total:
+              type: integer
+              description: Total rank groups matching the search.
+              example: 2
+            totalPages:
+              type: integer
+              description: Total pages after applying skip.
+              example: 1
+            totalPlayers:
+              type: integer
+              description: Distinct players matching the search.
+              example: 3
+            highestMoney:
+              type: string
+              description: Highest score in the current search.
+              example: "900"
+
+    RescueMoneyCreateRequest:
+      type: object
+      required: [player, money]
+      properties:
+        player:
+          type: string
+          minLength: 1
+          maxLength: 20
+          example: "player1"
+        money:
+          type: string
+          pattern: '^[1-9]\d*$'
+          description: Positive integer score represented as a string. There is no numeric upper bound.
+          example: "10000"
+        submissionId:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{8,64}$'
+          description: Optional fallback for the Idempotency-Key header.
+          example: "7e3f4a2c-7d1e-4e43-a6e4-2c3f1a2b3c4d"
+
+    TurnChessPlayer:
+      type: object
+      required: [character, player, score]
+      properties:
+        character: { type: integer, example: 1 }
+        player: { type: string, example: "player1" }
+        score: { type: integer, example: 16 }
+
+    TurnChessItem:
+      type: object
+      required: [rank, spentTime, players]
+      properties:
+        rank: { type: integer, example: 1 }
+        spentTime: { type: string, example: "10:00" }
+        players:
+          type: array
+          items:
+            $ref: '#/components/schemas/TurnChessPlayer'
+
+    TurnChessResponse:
+      type: object
+      required: [status, message, data]
+      properties:
+        status: { type: integer, example: 200 }
+        message: { type: string, example: "" }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TurnChessItem'
+
+    TurnChessCreateRequest:
+      type: object
+      required: [character, player, score, spentTime]
+      properties:
+        character: { type: integer, example: 1 }
+        player: { type: string, example: "player1" }
+        score: { type: integer, example: 12 }
+        spentTime: { type: string, example: "12:00" }
+
+    HitMonstersItem:
+      type: object
+      required: [rank, spentTime, players]
+      properties:
+        rank: { type: integer, example: 1 }
+        spentTime: { type: string, example: "05:00" }
+        players: { type: array, items: { type: string }, example: ["player1"] }
+
+    HitMonstersResponse:
+      type: object
+      required: [status, message, data]
+      properties:
+        status: { type: integer, example: 200 }
+        message: { type: string, example: "" }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/HitMonstersItem'
+
+    HitMonstersCreateRequest:
+      type: object
+      required: [player, spentTime]
+      properties:
+        player: { type: string, example: "20250222" }
+        spentTime: { type: string, example: "16:00" }
+
+    CreatePlayerResponse:
+      type: object
+      required: [status, message, data]
+      properties:
+        status: { type: integer, example: 200 }
+        message: { type: string, example: "" }
+        data:
+          type: object
+          required: [topFive]
+          properties:
+            topFive: { type: boolean, example: false }
+
+    JackpotTicketResponse:
+      type: object
+      required: [status, message, data]
+      properties:
+        status: { type: integer, example: 200 }
+        message: { type: string, example: "" }
+        data:
+          type: object
+          required: [ticketId, expiresAt]
+          properties:
+            ticketId:
+              type: string
+              format: uuid
+              example: "7e3f4a2c-7d1e-4e43-a6e4-2c3f1a2b3c4d"
+            expiresAt:
+              type: string
+              format: date-time
+              example: "2026-12-06T13:49:00.000Z"
+
+    JackpotDrawRequest:
+      type: object
+      required: [ticketId, number, player]
+      properties:
+        ticketId:
+          type: string
+          format: uuid
+          example: "7e3f4a2c-7d1e-4e43-a6e4-2c3f1a2b3c4d"
+        number:
+          type: integer
+          minimum: 1
+          maximum: 6
+          example: 3
+        player:
+          type: string
+          minLength: 1
+          maxLength: 20
+          description: Display name recorded in the draw history; it does not affect the odds or payout.
+          example: "player1"
+
+    JackpotDrawResponse:
+      type: object
+      required: [status, message, data]
+      properties:
+        status: { type: integer, example: 200 }
+        message: { type: string, example: "" }
+        data:
+          type: object
+          required: [win, number, winNumber, payout, jackpot]
+          properties:
+            win: { type: boolean, example: false }
+            number: { type: integer, minimum: 1, maximum: 6, example: 3 }
+            winNumber: { type: integer, minimum: 1, maximum: 6, example: 5 }
+            payout: { type: string, example: "0" }
+            jackpot:
+              type: string
+              description: Current jackpot after the draw. It grows by 1.5x after a loss and slows down as it approaches the soft limit.
+              example: "1333332"
+
+    JackpotHistoryItem:
+      type: object
+      required: [player, number, winNumber, win, payout, jackpotBefore, jackpotAfter, date]
+      properties:
+        player: { type: string, example: "player1" }
+        number: { type: integer, minimum: 1, maximum: 6, example: 3 }
+        winNumber: { type: integer, minimum: 1, maximum: 6, example: 5 }
+        win: { type: boolean, example: false }
+        payout: { type: string, example: "0" }
+        jackpotBefore: { type: string, example: "888888" }
+        jackpotAfter: { type: string, example: "1333332" }
+        date: { type: string, format: date-time, example: "2026-12-06T13:48:00.000Z" }
+
+    JackpotHistoryResponse:
+      type: object
+      required: [status, message, data]
+      properties:
+        status: { type: integer, example: 200 }
+        message: { type: string, example: "" }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/JackpotHistoryItem'
