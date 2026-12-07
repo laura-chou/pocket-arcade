@@ -56,7 +56,7 @@ export const SCORE = {
   DEFAULT_PAGE_SIZE: 10,
   MAX_PAGE_SIZE: 100,
   RATE_LIMIT: {
-    MAX: 5,
+    MAX: 30,
     WINDOW_MS: 60 * 1000
   }
 } as const;
