@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="./images/icon.png">
+  <link rel="stylesheet" href="./css/bootstrap.min.css">
+  <link rel="stylesheet" href="./css/fontawesome.min.css">
+  <link rel="stylesheet" href="./css/solid.min.css">
+  <link rel="stylesheet" href="./css/animate.min.css">
+  <link rel="stylesheet" href="./css/dataTable.style.css">
+  <link rel="stylesheet" href="./css/common.style.css">
+  <link rel="stylesheet" href="./css/index.style.css">
+  <title>象棋記憶大賽 V2</title>
+</head>
+<body onselectstart="return false">
+  <css-doodle id="doodle">
+    :doodle{
+      @grid:6 / 100vmax;
+    }
+    @size:@rand(15, 30)px;
+    background:url(images/@pick(bamboo).png);
+    background-size:cover;
+    background-repeat:no-repeat;
+
+    transform:rotate(@rand(0,360)deg);
+    position:absolute;
+    left: @rand(0, 100%);
+    top: -10%;
+
+    animation:bamboo 30s infinite @rand(0, 50)s;
+    @keyframes bamboo {
+      0% {
+        top:0;
+        left:@rand(-20, 100)%;
+        transform:rotate(@rand(1080,1800)deg);
+      }
+      100% {
+        top:100%;
+        left:@rand(0, 110)%;
+        transform:rotate(@rand(3600,7200)deg);  
+      }
+    }
+  </css-doodle>
+  <section>
+    <div class="title">
+      <img class="animate__animated animate__backInDown" src="./images/title.png">
+    </div>
+    <div class="action">
+      <h1 id="start">參加</h1>
+      <h1 id="ranking">排行</h1>
+    </div>
+  </section>
+</body>
+<script src="./js/jquery-3.7.1.min.js"></script>
+<script src="./js/sweetalert2@11.js"></script>
+<script src="./js/css-doodle.min.js"></script>
+<script src="./js/bootstrap.bundle.min.js"></script>
+<script src="./js/fontawesome.min.js"></script>
+<script type="module">
+  import { connectServer, getStoreItem, getTopFivePlayers, getPlayerInfo, isPlayerExist } from "./js/store.js";
+  import { getTopRankHtml } from "./js/rank.js";
+  import { convertToBool, accordionEffect, serverError, activePopover, hidePopover } from "./js/common.js";
+
+  $(async () => {
+    if (isPlayerExist()) {
+      $("#start").text("繼續");
+    }
+
+    if (!convertToBool(getStoreItem("connect"))) {
+      Swal.fire({
+        html: `<div><img src="./images/loading.svg"><h2>請稍後</h2></div>`,
+        allowOutsideClick: false,
+        showConfirmButton:false
+      });
+      const isConnect = await connectServer();
+      if (isConnect) {
+        Swal.close();
+      } else {
+        Swal.fire({
+          icon: "warning",
+          title: "伺服器維護中",
+          html: "<h4>請稍後再試</h4>",
+          allowOutsideClick: false,
+          showConfirmButton:false
+        });
+      }
+    }
+  })
+
+  $("#start").click(() => {
+    let html = "player.html";
+    if (isPlayerExist()) {
+      html = "start.html";
+    }
+    location.href = `html/${html}`;
+  });
+
+  $("#ranking").click(async () => {
+    Swal.fire({
+      imageUrl: "./images/rank.png",
+      imageWidth: 80,
+      imageHeight: 80,
+      customClass: {
+        image: "mb-0"
+      },
+      allowOutsideClick: false,
+      showCloseButton: true,
+      html: `<div id="data"><img src="./images/loading.svg"></div>`,
+      confirmButtonText: "更多",
+      willClose: () => {
+        hidePopover();
+      }
+    }).then((result) => {
+      if (result.value) {
+        window.open("html/rank.html", "_blank")
+      }
+    });
+    const response = await getTopFivePlayers();
+    if (response) {
+      $("#data").html(getTopRankHtml(response));
+      if (response.length != 0) {
+        $("#data").on("click", ".accordion", event => {
+          accordionEffect(event.currentTarget);
+        });
+
+        activePopover();
+      }
+    } else {
+      serverError(false);
+    }
+  });
+</script>
+</html>
