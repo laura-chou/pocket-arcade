@@ -3,14 +3,33 @@ import { moneyFormat, escapeHtml } from "./common.js";
 const asRows = (data) => (Array.isArray(data) ? data : []);
 const getPlayers = (item) => (Array.isArray(item?.players) ? item.players : []);
 
-export const getRankSummaryHtml = (data = []) => {
+export const getRankSummaryHtml = (data = [], meta = {}) => {
   const rows = asRows(data);
-  const totalPlayers = rows.reduce((total, item) => total + getPlayers(item).length, 0);
-  const topMoney = rows[0]?.money ?? 0;
+  const computedPlayers = rows.reduce((total, item) => total + getPlayers(item).length, 0);
+  const totalPlayers = Number.isFinite(Number(meta.totalPlayers))
+    ? Number(meta.totalPlayers)
+    : computedPlayers;
+  const topMoney = meta.highestMoney ?? rows[0]?.money ?? 0;
   return `<div class="rank-summary">
             <span><strong>${totalPlayers}</strong> 位玩家</span>
             <span>最高身價 <strong>$${moneyFormat(topMoney)}</strong></span>
           </div>`;
+};
+
+export const getPaginationHtml = (meta = {}) => {
+  const page = Math.max(1, Number(meta.page) || 1);
+  const totalPages = Math.max(1, Number(meta.totalPages) || 1);
+  if (totalPages <= 1) {
+    return "";
+  }
+
+  return `<nav class="rank-pagination" aria-label="排行榜分頁">
+            <button type="button" class="page-btn" data-page="${page - 1}"
+              aria-label="上一頁" ${page <= 1 ? "disabled" : ""}>‹</button>
+            <span class="rank-page-info">第 ${page} / ${totalPages} 頁</span>
+            <button type="button" class="page-btn" data-page="${page + 1}"
+              aria-label="下一頁" ${page >= totalPages ? "disabled" : ""}>›</button>
+          </nav>`;
 };
 
 export const getPodiumHtml = (data = []) => {

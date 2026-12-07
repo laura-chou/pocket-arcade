@@ -450,3 +450,68 @@ input[type=text] {
     padding: .5em .45em;
   }
 }
+
+#rank-pagination:empty {
+  display: none;
+}
+
+#rank-pagination {
+  display: flex;
+  justify-content: center;
+  min-height: 38px;
+  margin: 0 auto 24px;
+}
+
+.rank-pagination {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .95);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .08);
+}
+
+.page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: #0f5132;
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.page-btn:hover:not(:disabled) {
+  background: #146c43;
+}
+
+.page-btn:focus-visible {
+  outline: 3px solid #f2b705;
+  outline-offset: 2px;
+}
+
+.page-btn:disabled {
+  background: #dfe4e8;
+  color: #9aa3ab;
+  cursor: not-allowed;
+}
+
+.rank-page-info {
+  min-width: 76px;
+  color: #445;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  #rank-pagination {
+    margin-bottom: 18px;
+  }
+}

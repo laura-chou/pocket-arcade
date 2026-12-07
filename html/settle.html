@@ -29,7 +29,7 @@
 <script src="../js/jquery-3.7.1.min.js"></script>
 <script src="../js/sweetalert2@11.js"></script>
 <script type="module">
-  import { getStoreItem, insertPlayer, setStoreItem } from "../js/store.js";
+  import { getStoreItem, getSubmissionId, insertPlayer, setStoreItem } from "../js/store.js";
   import { pathName, audioEffect, moneyFormat, redirectToHome, restartGame, serverError } from "../js/common.js";
   import { getLocalItem, isValidPlayerName, isValidScore, setLocalItem } from "../js/utils.js";
 
@@ -111,7 +111,7 @@
     $("#name").removeClass("error");
     $("#send, #replay").prop("disabled", true);
 
-    const result = await insertPlayer(score.name, score.wallet);
+    const result = await insertPlayer(score.name, score.wallet, getSubmissionId());
     if (!result.ok) {
       isSending = false;
       $("#send, #replay").prop("disabled", false);

@@ -10,6 +10,7 @@ export const escapeHtml = (value) => {
 export const PLAYER_MAX_LENGTH = 20;
 export const SCORE_MIN = 1;
 export const SCORE_MAX = 1_000_000_000;
+export const SUBMISSION_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 
 export const getBasePath = (pathname) => {
   const path = String(pathname ?? "/");
@@ -37,6 +38,19 @@ export const isValidScore = (value) => {
   }
   const amount = BigInt(score);
   return amount >= BigInt(SCORE_MIN) && amount <= BigInt(SCORE_MAX);
+};
+
+export const isValidSubmissionId = (value) => {
+  return typeof value === "string" && SUBMISSION_ID_PATTERN.test(value);
+};
+
+export const createSubmissionId = () => {
+  if (typeof globalThis !== "undefined"
+    && globalThis.crypto
+    && typeof globalThis.crypto.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  return `sub-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 };
 
 export const getLocalItem = (key) => {

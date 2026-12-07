@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   getJackpotHistoryHtml,
+  getPaginationHtml,
   getPodiumHtml,
   getRankHtml,
   getRankSummaryHtml
@@ -24,6 +25,24 @@ test("rank summary handles empty data", () => {
   const html = getRankSummaryHtml([]);
   assert.match(html, /<strong>0<\/strong> 位玩家/);
   assert.match(html, /\$0/);
+});
+
+test("rank summary prefers server metadata", () => {
+  const html = getRankSummaryHtml([], { totalPlayers: 42, highestMoney: "9000" });
+  assert.match(html, /<strong>42<\/strong> 位玩家/);
+  assert.match(html, /\$9,000/);
+});
+
+test("pagination renders disabled boundary buttons", () => {
+  const html = getPaginationHtml({ page: 1, totalPages: 3 });
+  assert.match(html, /data-page="0"/);
+  assert.match(html, /aria-label="上一頁" disabled/);
+  assert.match(html, /第 1 \/ 3 頁/);
+  assert.match(html, /data-page="2"/);
+});
+
+test("pagination hides when there is only one page", () => {
+  assert.equal(getPaginationHtml({ page: 1, totalPages: 1 }), "");
 });
 
 test("podium renders medals and escapes player names", () => {

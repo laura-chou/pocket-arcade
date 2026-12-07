@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { escapeHtml, getBasePath, getLocalItem, isValidPlayerName, isValidScore, moneyFormat, PLAYER_MAX_LENGTH, randInt, randNumber, randNumberWithMin, setLocalItem, toAmount } from "../js/utils.js";
+import { createSubmissionId, escapeHtml, getBasePath, getLocalItem, isValidPlayerName, isValidScore, isValidSubmissionId, moneyFormat, PLAYER_MAX_LENGTH, randInt, randNumber, randNumberWithMin, setLocalItem, toAmount } from "../js/utils.js";
 
 test("escapeHtml escapes markup and quotes", () => {
   assert.equal(
@@ -120,6 +120,13 @@ test("isValidScore rejects malformed or out-of-range scores", () => {
   for (const score of ["0", "-1", "1.5", "01", "1e3", "abc", "1000000001"]) {
     assert.equal(isValidScore(score), false, score);
   }
+});
+
+test("submission ids are generated in the accepted format", () => {
+  const id = createSubmissionId();
+  assert.equal(isValidSubmissionId(id), true);
+  assert.equal(isValidSubmissionId("short"), false);
+  assert.equal(isValidSubmissionId("has spaces in it"), false);
 });
 
 test("local storage helpers degrade gracefully without a browser window", () => {

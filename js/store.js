@@ -1,9 +1,10 @@
-import { randNumberWithMin } from "./utils.js";
+import { createSubmissionId, isValidSubmissionId, randNumberWithMin } from "./utils.js";
 import { API_DOMAIN, GAME_STATE } from "./config.js";
 
 const domain = API_DOMAIN;
 const rescueMoneyUrl = `${domain}/rescue-money`;
 const jackpotUrl = `${domain}/jackpot`;
+const SUBMISSION_ID_KEY = "scoreSubmissionId";
 
 export const request = (settings) => {
   return new Promise((resolve) => {
@@ -154,6 +155,7 @@ export const removeStorage = (process) => {
         sessionStorage.removeItem("deadline");
         sessionStorage.removeItem("lotto");
         sessionStorage.removeItem("clock");
+        sessionStorage.removeItem(SUBMISSION_ID_KEY);
         break;
       default:
         sessionStorage.removeItem("process");
@@ -163,6 +165,7 @@ export const removeStorage = (process) => {
         sessionStorage.removeItem("clock");
         sessionStorage.removeItem("wallet");
         sessionStorage.removeItem("connect");
+        sessionStorage.removeItem(SUBMISSION_ID_KEY);
         break;
     }
   } catch {
@@ -203,17 +206,32 @@ export const getJackpotHistory = async (limit = 10) => {
   });
 };
 
-export const insertPlayer = async (player, money) => {
+export const getSubmissionId = () => {
+  const stored = getStoreItem(SUBMISSION_ID_KEY);
+  if (isValidSubmissionId(stored)) {
+    return stored;
+  }
+  const submissionId = createSubmissionId();
+  setStoreItem(SUBMISSION_ID_KEY, submissionId);
+  return submissionId;
+};
+
+export const insertPlayer = async (player, money, submissionId = getSubmissionId()) => {
   return await request({
     url: `${rescueMoneyUrl}/create`,
     method: "POST",
     contentType: "application/json",
+    headers: submissionId ? { "Idempotency-Key": submissionId } : {},
     data: JSON.stringify({ player: player, money: money })
   });
 };
 
-export const getAllPlayers = async () => {
-  return await request({ url: rescueMoneyUrl, method: "GET" });
+export const getLeaderboardPage = async ({ page = 1, limit = 10, q = "" } = {}) => {
+  const data = { page, limit };
+  if (q) {
+    data.q = q;
+  }
+  return await request({ url: rescueMoneyUrl, method: "GET", data });
 };
 
 export const getTopFivePlayers = async () => {

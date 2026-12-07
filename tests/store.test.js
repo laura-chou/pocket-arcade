@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { request } from "../js/store.js";
+import { getLeaderboardPage, getSubmissionId, insertPlayer, request } from "../js/store.js";
 
 const withFakeAjax = async (handler, callback) => {
   const original = globalThis.$;
@@ -35,6 +35,51 @@ test("request keeps plain numeric responses used by jackpot endpoints", async() 
 
   assert.equal(result.ok, true);
   assert.equal(result.data, 888888);
+});
+
+test("getSubmissionId reuses the same key within a round", () => {
+  const store = new Map();
+  globalThis.sessionStorage = {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key)
+  };
+
+  try {
+    const first = getSubmissionId();
+    const second = getSubmissionId();
+    assert.equal(first, second);
+    assert.equal(store.get("scoreSubmissionId"), first);
+  } finally {
+    delete globalThis.sessionStorage;
+  }
+});
+
+test("insertPlayer sends an idempotency header", async() => {
+  let captured;
+  await withFakeAjax(
+    (settings) => {
+      captured = settings;
+      settings.success({ status: 200, message: "", data: { topFive: false } });
+    },
+    () => insertPlayer("Alice", "1000", "submission-123")
+  );
+
+  assert.equal(captured.headers["Idempotency-Key"], "submission-123");
+  assert.deepEqual(JSON.parse(captured.data), { player: "Alice", money: "1000" });
+});
+
+test("getLeaderboardPage sends pagination and search params", async() => {
+  let captured;
+  await withFakeAjax(
+    (settings) => {
+      captured = settings;
+      settings.success({ status: 200, message: "", data: { items: [] } });
+    },
+    () => getLeaderboardPage({ page: 2, limit: 10, q: "Alice" })
+  );
+
+  assert.deepEqual(captured.data, { page: 2, limit: 10, q: "Alice" });
 });
 
 test("request resolves API failures without throwing", async() => {
