@@ -1,6 +1,6 @@
 import { moneyFormat, escapeHtml } from "./common.js";
 
-export const getRankHtml = (data) => {
+export const getRankHtml = (data = []) => {
   return `<table class="table is-striped">
             <thead>
               <tr>
@@ -13,8 +13,9 @@ export const getRankHtml = (data) => {
           </table>`;
 };
 
-export const getTopRankHtml = (data) => {
-  const html = (data.length === 0) ? `<tr><td colspan="2">暫無富豪</td></tr>` : getInfoHtml(data, true)
+export const getTopRankHtml = (data = []) => {
+  const rows = Array.isArray(data) ? data : [];
+  const html = (rows.length === 0) ? `<tr><td colspan="2">暫無富豪</td></tr>` : getInfoHtml(rows, true)
   return `<table class="table">
             <thead>
               <tr>
@@ -28,17 +29,19 @@ export const getTopRankHtml = (data) => {
 
 const getInfoHtml = (data, isTopRank = false) => {
   let info = "";
+  const rows = Array.isArray(data) ? data : [];
 
-  for (const i of data) {
+  for (const i of rows) {
+    const players = Array.isArray(i?.players) ? i.players : [];
     let moneyfield = "";
     if (!isTopRank) {
-      moneyfield = `<td>$${moneyFormat(i.money)}</td>`;
+      moneyfield = `<td>$${moneyFormat(i?.money ?? 0)}</td>`;
     }
-    info += `<tr class="${getClass(i.rank)}">
-              <td>${getRank(i.rank)}</td>
+    info += `<tr class="${getClass(i?.rank)}">
+              <td>${getRank(i?.rank)}</td>
               <td style="position:relative;">
-                <span>${escapeHtml(i.players[0])}</span>
-                ${getMorePlayers(i.players.slice(1))}
+                <span>${escapeHtml(players[0])}</span>
+                ${getMorePlayers(players.slice(1))}
               </td>
               ${moneyfield}
             </tr>`;
@@ -57,7 +60,7 @@ const getMorePlayers = (players) => {
 };
 
 const getRank = (rank) => {
-  return rank == 1 ? `<i class="fas fa-medal medal"></i>` : rank;
+  return rank == 1 ? `<i class="fas fa-medal medal"></i>` : escapeHtml(rank);
 };
 
 const getClass = (rank) => {
@@ -78,14 +81,15 @@ const formatDate = (value) => {
 };
 
 export const getJackpotHistoryHtml = (data) => {
-  if (!data || data.length === 0) {
+  const records = Array.isArray(data) ? data : [];
+  if (records.length === 0) {
     return `<p class="jackpot-history-empty">暫無得主</p>`;
   }
 
-  const rows = data.map((item) => `<tr>
-    <td>${escapeHtml(item.player)}</td>
-    <td>$${moneyFormat(item.payout)}</td>
-    <td>${formatDate(item.date)}</td>
+  const rows = records.map((item) => `<tr>
+    <td>${escapeHtml(item?.player)}</td>
+    <td>$${moneyFormat(item?.payout ?? 0)}</td>
+    <td>${formatDate(item?.date)}</td>
   </tr>`).join("");
 
   return `<table class="jackpot-history-table">

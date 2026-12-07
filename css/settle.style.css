@@ -1,4 +1,7 @@
 :root {
+  --display-font: "Noto Sans TC Display", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --title-gold: #ffe15a;
+  --title-outline: #8a4a00;
   --white: #fff;
   --light-gray: #ccc;
   --dark-gray: #555;
@@ -28,18 +31,46 @@ html,body {
   padding: 4% 0 6% 0;
 }
 
-.title img {
-  width: 160px;
+.page-title,
+.worth-title {
+  margin: 0;
+  font-family: var(--display-font);
+  color: var(--title-gold);
+  font-weight: 900;
+  line-height: 1.1;
+  text-shadow:
+    -2px -2px 0 var(--title-outline),
+    2px -2px 0 var(--title-outline),
+    -2px 2px 0 var(--title-outline),
+    2px 2px 0 var(--title-outline),
+    0 4px 0 var(--title-outline),
+    0 8px 18px rgba(0, 0, 0, 0.45);
 }
 
-.worth img {
-  width: 280px;
+.page-title {
+  font-size: clamp(3rem, 10vw, 5rem);
+  letter-spacing: 0.12em;
+}
+
+.worth-title {
+  font-size: clamp(2rem, 7vw, 3.4rem);
+  letter-spacing: 0.08em;
 }
 
 .wallet {
   margin: 20px 10px;
   font-size: 45px;
   word-break: break-word;
+}
+
+.best {
+  margin-top: 8px;
+  font-size: 20px;
+  color: var(--dark-gray);
+}
+
+.best.new-record {
+  color: var(--error-red);
 }
 
 input[type=text] {
@@ -63,6 +94,10 @@ input[type=text]:focus {
 
 .button {
   margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
 }
 
 .btn {
@@ -78,6 +113,14 @@ input[type=text]:focus {
 
 .btn:hover {
   background-color: var(--dark-green);
+}
+
+.btn.secondary {
+  background-color: var(--dark-gray);
+}
+
+.btn.secondary:hover {
+  background-color: #333;
 }
 
 .disabled {

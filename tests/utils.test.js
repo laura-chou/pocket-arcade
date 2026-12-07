@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { escapeHtml, moneyFormat, randInt, randNumber, randNumberWithMin, toAmount } from "../js/utils.js";
+import { escapeHtml, getBasePath, getLocalItem, isValidPlayerName, isValidScore, moneyFormat, PLAYER_MAX_LENGTH, randInt, randNumber, randNumberWithMin, setLocalItem, toAmount } from "../js/utils.js";
 
 test("escapeHtml escapes markup and quotes", () => {
   assert.equal(
@@ -15,6 +15,15 @@ test("escapeHtml handles empty and non-string input", () => {
   assert.equal(escapeHtml(null), "");
   assert.equal(escapeHtml(undefined), "");
   assert.equal(escapeHtml(0), "0");
+});
+
+test("getBasePath resolves game pages to the site root", () => {
+  assert.equal(getBasePath("/rescue-money/html/start.html"), "/rescue-money/");
+  assert.equal(getBasePath("/html/start.html"), "/");
+  assert.equal(getBasePath("/rescue-money/html/settle.html"), "/rescue-money/");
+  assert.equal(getBasePath("/rescue-money/index.html"), "/rescue-money/");
+  assert.equal(getBasePath("/rescue-money/"), "/rescue-money/");
+  assert.equal(getBasePath("/"), "/");
 });
 
 test("moneyFormat adds thousands separators", () => {
@@ -73,4 +82,47 @@ test("toAmount normalizes API responses", () => {
   assert.equal(toAmount({ data: { jackpot: 1000 } }), 1000);
   assert.equal(toAmount("not-a-number"), null);
   assert.equal(toAmount({}), null);
+});
+
+test("isValidPlayerName accepts supported names", () => {
+  for (const name of [
+    "Alice",
+    "王小明",
+    "O'Connor",
+    "A B",
+    "player_1",
+    "a".repeat(PLAYER_MAX_LENGTH)
+  ]) {
+    assert.equal(isValidPlayerName(name), true, name);
+  }
+});
+
+test("isValidPlayerName rejects unsupported names", () => {
+  for (const name of [
+    "",
+    " ",
+    "a".repeat(PLAYER_MAX_LENGTH + 1),
+    "<script>",
+    "Alice!",
+    "Alice\nBob"
+  ]) {
+    assert.equal(isValidPlayerName(name), false, name);
+  }
+});
+
+test("isValidScore accepts positive integer scores within range", () => {
+  for (const score of ["1", "1000", "1000000000"]) {
+    assert.equal(isValidScore(score), true, score);
+  }
+});
+
+test("isValidScore rejects malformed or out-of-range scores", () => {
+  for (const score of ["0", "-1", "1.5", "01", "1e3", "abc", "1000000001"]) {
+    assert.equal(isValidScore(score), false, score);
+  }
+});
+
+test("local storage helpers degrade gracefully without a browser window", () => {
+  assert.equal(getLocalItem("missing"), null);
+  assert.doesNotThrow(() => setLocalItem("missing", "value"));
 });

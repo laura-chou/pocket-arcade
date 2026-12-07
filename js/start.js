@@ -13,22 +13,19 @@ export const getJockpotHtml = (bonus) => {
 };
 
 export const setWalletMoney = (money) => {
-  $(".wallet-money").text(`$${moneyFormat(money)}`);
-  setStoreItem("wallet", money);
+  const value = money ?? 0;
+  $(".wallet-money").text(`$${moneyFormat(value)}`);
+  setStoreItem("wallet", value.toString());
 };
 
 export const setLottoPiece = (lotto) => {
   $(".lotto-piece").text(lotto > 0 ? `免費券 x${lotto}` : "");
 };
 
-export const setJackpotMoney = (amount) => {
-  const value = Number(amount);
-  $(".jackpot-money").text(
-    Number.isFinite(value) && value > 0 ? `獎金池 $${moneyFormat(value)}` : ""
-  );
-};
-
 export const numberFormat = (number) => {
-  const num = new BigNumber(number.toString()).toFixed(0);
-  return BigInt(num);
+  const value = new BigNumber(number ?? 0);
+  if (!value.isFinite()) {
+    return 0n;
+  }
+  return BigInt(value.toFixed(0));
 };

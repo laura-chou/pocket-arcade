@@ -3,31 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>搶救荷包大作戰 V2</title>
+  <title>搶救荷包大作戰 V3</title>
   <link rel="icon" type="image/png" href="./images/wallet.png">
   <link rel="stylesheet" href="./css/bootstrap.min.css">
   <link rel="stylesheet" href="./css/fontawesome.min.css">
   <link rel="stylesheet" href="./css/solid.min.css">
   <link rel="stylesheet" href="./css/dataTable.style.css">
   <link rel="stylesheet" href="./css/index.style.css">
+  <link rel="stylesheet" href="./css/fonts.css">
 </head>
 <body onselectstart="return false">
   <div id="particles-js"></div>
   <div class="title-section">
     <div class="moon"></div>
-    <img src="./images/title1.png" alt="搶救荷包">
-    <img src="./images/title2.png" alt="大作戰">
+    <h1 class="game-title" aria-label="搶救荷包大作戰 V3">
+      <span class="game-title-line">搶救荷包</span>
+      <span class="game-title-line game-title-sub">大作戰 <small>V3</small></span>
+    </h1>
   </div>
   <div class="select-section">
-    <div id="start" role="button" tabindex="0" aria-label="開始遊戲">
-      <img src="./images/start.png" alt="開始遊戲">
-    </div>
-    <div id="ranking" role="button" tabindex="0" aria-label="排行榜">
-      <img src="./images/ranking-list.png" alt="排行榜">
-    </div>
-    <div id="instructions" role="button" tabindex="0" aria-label="遊戲說明">
-      <img src="./images/instructions.png" alt="遊戲說明">
-    </div>
+    <button type="button" id="start" class="menu-button" aria-label="開始遊戲">開始</button>
+    <button type="button" id="ranking" class="menu-button" aria-label="排行榜">排行榜</button>
+    <button type="button" id="instructions" class="menu-button" aria-label="遊戲說明">遊戲說明</button>
   </div>
 </body>
 <script src="./js/jquery-3.7.1.min.js"></script>
@@ -38,11 +35,11 @@
   import { connectServer, getStoreItem, getProcess, getTopFivePlayers } from "./js/store.js";
   import { GAME_STATE } from "./js/config.js";
   import { getTopRankHtml } from "./js/rank.js";
-  import { setParticles, accordionEffect, serverError } from "./js/common.js";
-  
+  import { setParticles, accordionEffect } from "./js/common.js";
+
   $(window).on("pageshow", () => {
     if (getStoreItem("process") != undefined) {
-      $("#start img").attr("src", "images/continue.png");
+      $("#start").text("繼續").attr("aria-label", "繼續遊戲");
     }
   });
 
@@ -63,6 +60,7 @@
           icon: "warning",
           title: "伺服器維護中",
           html: "<h4>請稍後再試</h4>",
+          timer: 3000,
           allowOutsideClick: false,
           showConfirmButton:false
         });
@@ -78,7 +76,7 @@
     window.location.href = `html/${page}.html`;
   });
 
-  $("#ranking").click(async () => { 
+  $("#ranking").click(async () => {
     Swal.fire({
       imageUrl: "./images/top-three.png",
       imageAlt: "前三名",
@@ -94,10 +92,10 @@
       }
     });
     const response = await getTopFivePlayers();
-    if (response) { 
-      $("#data").html(getTopRankHtml(response));
+    if (response.ok) {
+      $("#data").html(getTopRankHtml(response.data));
     } else {
-      serverError(false);
+      $("#data").html("<p>排行榜載入失敗，請稍後再試</p>");
     }
 
     $("#data").on("click", ".accordion", event => {
@@ -105,7 +103,7 @@
     });
   });
 
-  $("#instructions").click(() => { 
+  $("#instructions").click(() => {
     Swal.fire({
       imageUrl: "./images/info.png",
       imageAlt: "遊戲說明",
@@ -129,11 +127,6 @@
     })
   });
 
-  $(".select-section [role='button']").on("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      event.currentTarget.click();
-    }
-  });
+
 </script>
 </html>

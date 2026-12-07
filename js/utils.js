@@ -7,8 +7,62 @@ export const escapeHtml = (value) => {
     .replace(/'/g, "&#39;");
 };
 
+export const PLAYER_MAX_LENGTH = 20;
+export const SCORE_MIN = 1;
+export const SCORE_MAX = 1_000_000_000;
+
+export const getBasePath = (pathname) => {
+  const path = String(pathname ?? "/");
+  const htmlIndex = path.lastIndexOf("/html/");
+  if (htmlIndex !== -1) {
+    return path.slice(0, htmlIndex + 1);
+  }
+  const lastSlash = path.lastIndexOf("/");
+  return lastSlash >= 0 ? path.slice(0, lastSlash + 1) : "/";
+};
+
+const PLAYER_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u;
+
+export const isValidPlayerName = (value) => {
+  const name = String(value ?? "").trim();
+  return name.length >= 1
+    && name.length <= PLAYER_MAX_LENGTH
+    && PLAYER_PATTERN.test(name);
+};
+
+export const isValidScore = (value) => {
+  const score = String(value ?? "");
+  if (!/^(0|[1-9]\d*)$/.test(score)) {
+    return false;
+  }
+  const amount = BigInt(score);
+  return amount >= BigInt(SCORE_MIN) && amount <= BigInt(SCORE_MAX);
+};
+
+export const getLocalItem = (key) => {
+  try {
+    return typeof window !== "undefined" ? window.localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const setLocalItem = (key, value) => {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(key, value);
+    }
+  } catch {
+    // Storage can be unavailable in private browsing or when quota is full.
+  }
+};
+
 export const moneyFormat = (money) => {
-  return new Intl.NumberFormat("zh-TW").format(money);
+  if (typeof money === "bigint") {
+    return new Intl.NumberFormat("zh-TW").format(money);
+  }
+  const value = Number(money);
+  return new Intl.NumberFormat("zh-TW").format(Number.isFinite(value) ? value : 0);
 };
 
 export const randInt = (min, max) => {

@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>搶救荷包大作戰 V2</title>
+  <title>搶救荷包大作戰 V3</title>
   <link rel="icon" type="image/png" href="./images/wallet.png">
   <link rel="stylesheet" href="../css/start.style.css">
   <link rel="stylesheet" href="../css/timeTo.css"/>
+  <link rel="stylesheet" href="../css/fonts.css">
 </head>
 <body onselectstart="return false">
   <div id="particles-js">
     <section id="playground">
       <img id="pause" src="../images/pause.png" alt="暫停" role="button" tabindex="0" aria-label="暫停">
+      <button id="sound" type="button" class="sound-toggle" aria-label="關閉音效" aria-pressed="true">🔊</button>
       <div id="timer" aria-label="剩餘時間"></div>
     </section>
     <section class="bottom">
@@ -23,10 +25,15 @@
         <img src="../images/lottery.png" alt="彩券">
         <span class="lotto-piece"></span>
       </div>
-      <div class="jackpot">
-        <span class="jackpot-money"></span>
-      </div>
     </section>
+  </div>
+  <div id="pause-menu" class="pause-menu" hidden>
+    <div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <h2 id="pause-title">暫停</h2>
+      <button id="resume" type="button" class="menu-btn">繼續遊戲</button>
+      <button id="restart" type="button" class="menu-btn">重新開始</button>
+      <button id="quit" type="button" class="menu-btn danger">結束本局</button>
+    </div>
   </div>
 </body>
 <script src="../js/jquery-3.7.1.min.js"></script>
@@ -36,22 +43,25 @@
 <script src="../js/bignumber.min.js"></script>
 <script type="module">
   import { getTimer, getWalletMoney, getClockInfo, getLottoInfo, getProcess,
-    setStoreItem, getStoreItem, getJackpot, updateJackpot, removeStorage,
+    setStoreItem, getStoreItem, getJackpot, removeStorage,
     createLotteryTicket, drawLottery } from "../js/store.js";
-  import { GAME_STATE } from "../js/config.js";
-  import { pathName, audioEffect, randNumber, randNumberWithMin, setParticles,
-    moneyFormat, redirectToHome, serverError } from "../js/common.js";
+  import { GAME_STATE, JACKPOT_BASE } from "../js/config.js";
+  import { pathName, audioEffect, isSoundEnabled, randNumber, randNumberWithMin, restartGame,
+    setParticles, setSoundEnabled, moneyFormat, redirectToHome, serverError } from "../js/common.js";
+  import { getLocalItem, isValidPlayerName } from "../js/utils.js";
   import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece,
-    setJackpotMoney, numberFormat } from "../js/start.js";
+    numberFormat } from "../js/start.js";
   import { getJackpotGrowth, isJackpotAvailable } from "../js/lotto.js";
+  import { addTime, getDeadline, getFallDurationRange, getNextGameState, getSpawnRange,
+    getTimerRemaining, GAME_EVENTS } from "../js/game.js";
 
   let timer = getTimer();
-  let deadline = getStoreItem("deadline");
-  if (deadline != null) {
-    deadline = parseInt(deadline);
-    timer = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-  } else {
-    deadline = Date.now() + timer * 1000;
+  const storedDeadline = Number.parseInt(getStoreItem("deadline") ?? "", 10);
+  let deadline = Number.isFinite(storedDeadline)
+    ? storedDeadline
+    : getDeadline(Date.now(), timer);
+  if (Number.isFinite(storedDeadline)) {
+    timer = getTimerRemaining(storedDeadline);
   }
   const process = getProcess();
   let moneyId = 0;
@@ -70,7 +80,6 @@
     setParticles("cloud");
     setLottoPiece(getLottoPiece(lottoInfo));
     setWalletMoney(walletMoney);
-    getJackpot().then((amount) => setJackpotMoney(amount));
   };
 
   $(window).on("pageshow", () => {
@@ -88,24 +97,28 @@
   });
 
   const move = (moneyId) => {
-    let elementCss = $(`#money${moneyId}`).css("right");
-    if(elementCss != undefined) {
-      elementCss = elementCss.replace("px", "");
+    const moneyElement = $(`#money${moneyId}`);
+    if (moneyElement.length === 0) {
+      return;
     }
+    const rawRight = moneyElement.css("right");
+    const right = Number.parseInt(rawRight, 10);
+    const offset = Number.isFinite(right) ? right - 5 : 0;
     const moveAnimate = [
       {
         top: "-20%",
-        right: `${parseInt(elementCss) - 5}px`
+        right: `${offset}px`
       },
       {
         top: "-20%",
-        left: `${parseInt(elementCss) - 5}px`
+        left: `${offset}px`
       }
     ];
+    const fallDuration = getFallDurationRange(timer);
 
-    $(`#money${moneyId}`).animate(
+    moneyElement.animate(
       moveAnimate[randNumber(moveAnimate.length) - 1],
-      randNumberWithMin(1500, 2500),
+      randNumberWithMin(fallDuration.min, fallDuration.max),
       () => {
         move(moneyId);
       }
@@ -122,7 +135,10 @@
     });
   };
 
-  const getPlayerName = () => localStorage.getItem("rescueMoneyPlayer") || "匿名";
+  const getPlayerName = () => {
+    const saved = getLocalItem("rescueMoneyPlayer");
+    return isValidPlayerName(saved) ? saved.trim() : "匿名";
+  };
 
   const askLottoNumber = async (jackpot, ticketCount) => {
     return await Swal.fire({
@@ -160,57 +176,45 @@
   };
 
   const drawOnServer = async (number) => {
-    const ticket = await createLotteryTicket();
-    if (!ticket?.ticketId) {
+    const ticketResult = await createLotteryTicket();
+    if (!ticketResult.ok || !ticketResult.data?.ticketId) {
       return { unavailable: true };
     }
 
-    const result = await drawLottery(ticket.ticketId, number, getPlayerName());
-    if (!result) {
+    const drawResult = await drawLottery(ticketResult.data.ticketId, number, getPlayerName());
+    if (!drawResult.ok || !drawResult.data) {
       return { failed: true };
     }
 
+    const result = drawResult.data;
+    const winNumber = Number(result.winNumber);
+    if (!Number.isInteger(winNumber) || winNumber < 1 || winNumber > 6) {
+      return { failed: true };
+    }
+    const payout = Number(result.payout);
+    const jackpot = Number(result.jackpot);
     return {
       win: Boolean(result.win),
-      winNumber: Number(result.winNumber),
-      payout: Number(result.payout) || 0,
-      jackpot: Number(result.jackpot) || 0,
-      fromServer: true
-    };
-  };
-
-  const drawLocally = async (number, currentJackpot) => {
-    const winNumber = randNumber(6);
-    const win = Number(number) === winNumber;
-
-    if (win) {
-      const updated = await updateJackpot(true);
-      return {
-        win,
-        winNumber,
-        payout: currentJackpot,
-        jackpot: updated ?? 0,
-        fromServer: false
-      };
-    }
-
-    const updated = await updateJackpot(false);
-    const next = updated ?? currentJackpot;
-    return {
-      win,
       winNumber,
-      payout: 0,
-      jackpot: next,
-      growth: getJackpotGrowth(currentJackpot, next),
-      fromServer: false
+      payout: Number.isFinite(payout) && payout >= 0 ? payout : 0,
+      jackpot: Number.isFinite(jackpot) && jackpot >= 0 ? jackpot : 0,
+      fromServer: true
     };
   };
 
   const lottoAlert = async () => {
     const tickets = getLottoChance(lottoInfo);
-    let jackpot = await getJackpot();
+    if (tickets.length > 0) {
+      const jackpotResult = await getJackpot();
+      const serverJackpot = Number(jackpotResult.ok ? jackpotResult.data : JACKPOT_BASE);
+      let jackpot = Number.isFinite(serverJackpot) && serverJackpot > 0
+        ? serverJackpot
+        : JACKPOT_BASE;
 
-    if (tickets.length > 0 && isJackpotAvailable(jackpot)) {
+      if (!isJackpotAvailable(jackpot)) {
+        jackpot = JACKPOT_BASE;
+      }
+
       for (const ticket of tickets) {
         const remaining = getLottoPiece(lottoInfo);
         ticket.isChoose = true;
@@ -229,25 +233,19 @@
 
         const before = jackpot;
         const serverResult = await drawOnServer(selectNumber);
-        let result;
-
-        if (serverResult.unavailable) {
-          result = await drawLocally(selectNumber, jackpot);
-        } else if (serverResult.failed) {
+        if (serverResult.unavailable || serverResult.failed) {
           await Swal.fire({
             icon: "error",
             title: "開獎失敗",
-            text: "獎金池暫時無法更新，請稍後再試。",
+            text: "開獎服務暫時無法使用，請稍後再試。",
             confirmButtonText: "確定",
             allowOutsideClick: false
           });
           continue;
-        } else {
-          result = serverResult;
         }
 
+        const result = serverResult;
         jackpot = result.jackpot;
-        setJackpotMoney(jackpot);
 
         audioEffect("bonus");
         await Swal.fire({
@@ -255,7 +253,7 @@
           allowOutsideClick: false,
           title: "開獎號碼",
           timer: 1500,
-          html: `<img class="win-number" src="${pathName}images/number-${result.winNumber}.png" alt="開獎號碼 ${result.winNumber}"/>`
+          html: `<div class="win-number" aria-label="開獎號碼 ${result.winNumber}">${result.winNumber}</div>`
         });
 
         if (result.win) {
@@ -289,12 +287,13 @@
       }
     }
 
-    setStoreItem("process", GAME_STATE.SETTLED);
+    setStoreItem("process", getNextGameState(GAME_STATE.ROUND_ENDED, GAME_EVENTS.SETTLE));
     removeStorage(GAME_STATE.ROUND_ENDED);
     window.location.href = `${pathName}html/settle.html`;
   };
   let gameInterval;
   let isEnded = false;
+  let isPaused = false;
 
   const endGame = async () => {
     if (isEnded) {
@@ -302,23 +301,23 @@
     }
     isEnded = true;
     clearInterval(gameInterval);
-    if (walletMoney <= 0) {
+    if (walletMoney <= 0n) {
       redirectToHome();
       return;
     }
-    pause();
-    setStoreItem("process", GAME_STATE.ROUND_ENDED);
+    if (!isPaused) {
+      pause();
+    }
+    setStoreItem("process", getNextGameState(GAME_STATE.PLAYING, GAME_EVENTS.END_ROUND));
     await lottoAlert();
   };
 
-  if (process === GAME_STATE.ROUND_ENDED) {
-    setTimer(0, false);
-    $("#timer").text("00").addClass("time-stop");
-    await lottoAlert();
-  } else {
+  const startGameLoop = () => {
+    clearInterval(gameInterval);
+    isPaused = false;
     let lastTimer = timer > 0 ? timer : -1;
     gameInterval = setInterval(async () => {
-      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      const remaining = getTimerRemaining(deadline);
       if (remaining === lastTimer) {
         return;
       }
@@ -327,7 +326,9 @@
       setStoreItem("time", timer);
 
       if (timer > 0) {
-        for (let n = 0; n < randNumber(3); n++) {
+        const spawn = getSpawnRange(timer);
+        const spawnCount = randNumberWithMin(spawn.min, spawn.max);
+        for (let n = 0; n < spawnCount; n++) {
           const index = randNumberWithMin(0, moneyData.length-1);
           const image = moneyData[index].image;
           $("#playground").append(`<img src="${pathName}images/${image}.gif" id="money${moneyId}" class="money" name="${image}" alt="鈔票">`);
@@ -345,12 +346,44 @@
         await endGame();
       }
     }, 1000);
+  };
+
+  if (process === GAME_STATE.SETTLED) {
+    removeStorage();
+    window.location.href = pathName;
+  } else if (process === GAME_STATE.ROUND_ENDED) {
+    setTimer(0, false);
+    $("#timer").text("00").addClass("time-stop");
+    await lottoAlert();
+  } else {
+    startGameLoop();
   }
 
-  $("#pause").click(() => { 
+  const openPauseMenu = () => {
+    if (isEnded) {
+      return;
+    }
     pause();
-    window.location.href = pathName;
-  })
+    $("#timer").css("visibility", "hidden");
+    $("#pause-menu").prop("hidden", false);
+    $("#resume").trigger("focus");
+  };
+
+  const resumeGame = () => {
+    if (isEnded) {
+      return;
+    }
+    $("#pause-menu").prop("hidden", true);
+    $("#timer").css("visibility", "visible").removeClass("time-stop");
+    deadline = getDeadline(Date.now(), timer);
+    setStoreItem("deadline", deadline);
+    setStoreItem("time", timer);
+    setTimer(timer);
+    startGameLoop();
+    $("#pause").trigger("focus");
+  };
+
+  $("#pause").click(openPauseMenu);
 
   $("#pause").on("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -358,9 +391,74 @@
       event.currentTarget.click();
     }
   })
+
+  $("#resume").click(resumeGame);
+
+  $("#restart").click(() => {
+    $("#pause-menu").prop("hidden", true);
+    restartGame();
+  });
+
+  $("#quit").click(async () => {
+    $("#pause-menu").prop("hidden", true);
+    await endGame();
+  });
+
+  $(document).on("keydown", (event) => {
+    if (event.key === "Escape" && !$("#pause-menu").prop("hidden")) {
+      resumeGame();
+    }
+  });
+
+  const soundButton = $("#sound");
+  const updateSoundButton = () => {
+    const enabled = isSoundEnabled();
+    soundButton.text(enabled ? "音效" : "靜音")
+      .attr("aria-pressed", String(enabled))
+      .attr("aria-label", enabled ? "關閉音效" : "開啟音效");
+  };
+  updateSoundButton();
+  soundButton.click(() => {
+    setSoundEnabled(!isSoundEnabled());
+    updateSoundButton();
+    if (isSoundEnabled()) {
+      audioEffect("money");
+    }
+  });
   
   const prefersReducedMotion = () =>
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const COMBO_WINDOW_MS = 1200;
+  let comboCount = 0;
+  let lastCatchAt = 0;
+
+  const showCatchFeedback = (rect, score, combo) => {
+    if (prefersReducedMotion()) {
+      return;
+    }
+
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    const amount = document.createElement("span");
+    amount.className = "catch-amount";
+    amount.textContent = `+$${moneyFormat(score)}`;
+    amount.style.left = `${centerX}px`;
+    amount.style.top = `${centerY}px`;
+    document.body.appendChild(amount);
+    setTimeout(() => amount.remove(), 800);
+
+    if (combo > 1) {
+      const badge = document.createElement("span");
+      badge.className = "combo-badge";
+      badge.textContent = `x${combo}`;
+      badge.style.left = `${centerX}px`;
+      badge.style.top = `${centerY - 34}px`;
+      document.body.appendChild(badge);
+      setTimeout(() => badge.remove(), 700);
+    }
+  };
 
   const flyToWallet = (target) => {
     const wallet = document.querySelector(".wallet");
@@ -412,9 +510,16 @@
 
   $("#playground").on("click", ".money", event => {
     const target = event.currentTarget;
+    const rect = target.getBoundingClientRect();
+    const money = moneyData.find(data => data.image === target.name) ?? moneyData[0];
+    const score = BigInt(money.score);
+    const now = Date.now();
+    comboCount = now - lastCatchAt <= COMBO_WINDOW_MS ? comboCount + 1 : 1;
+    lastCatchAt = now;
+
     $(target).css("pointer-events", "none");
-    audioEffect("money");
-    const score = BigInt(moneyData.find(data => data.image === target.name).score);
+    audioEffect("money", Math.min(1 + (comboCount - 1) * 0.08, 1.6));
+    showCatchFeedback(rect, score, comboCount);
     flyToWallet(target);
     walletMoney += score;
     setWalletMoney(walletMoney);
@@ -422,42 +527,67 @@
 
   const pause = () => {
     clearInterval(gameInterval);
-    $("#playground").find(".money").remove();
-    timer = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    const activeClock = $(".clock").length > 0;
+    const activeLottoIds = new Set(
+      $(".lotto").map((_, element) => Number($(element).attr("id").replace("lotto", ""))).get()
+    );
+    $("#playground").find(".money, .clock, .lotto").remove();
+    $("#timer").timeTo("stop");
+    timer = getTimerRemaining(deadline);
     setStoreItem("time", timer);
-    sessionStorage.removeItem("deadline");
+    try {
+      sessionStorage.removeItem("deadline");
+    } catch {
+      // Storage can be unavailable; the deadline is only a resume hint.
+    }
+    if (!clockInfo.isCatch && clockInfo.isFall && activeClock) {
+      clockInfo.isFall = false;
+      setStoreItem("clock", JSON.stringify(clockInfo));
+    }
+    for (const item of lottoInfo) {
+      if (!item.isCatch && item.isFall && activeLottoIds.has(item.id)) {
+        item.isFall = false;
+      }
+    }
+    setStoreItem("lotto", JSON.stringify(lottoInfo));
+    isPaused = true;
   };
 
   const getLottoFallTime = () => {
     while (lottoInfo.length < 2) {
-      let randomNumber = randNumberWithMin(10,timer);
-      if (!lottoInfo.some(lotto => lotto.fallTime == randomNumber)) {
-        lottoInfo.push({
-          id: 2,
-          fallTime: randomNumber,
-          isCatch: false,
-          isFall: false,
-          isChoose: false
-        });
-      }
+      const maxFallTime = Math.max(10, timer);
+      lottoInfo.push({
+        id: lottoInfo.length + 1,
+        fallTime: randNumberWithMin(10, maxFallTime),
+        isCatch: false,
+        isFall: false,
+        isChoose: false
+      });
     }
     setStoreItem("lotto", JSON.stringify(lottoInfo));
   };
 
   $("#playground").on("click", ".clock", event => {
     const target = event.currentTarget;
+    const targetRect = target.getBoundingClientRect();
+    const playgroundRect = document.getElementById("playground").getBoundingClientRect();
     $(target).stop();
-    $(target).attr("src", `${pathName}images/plus-time.png`);
     $(target).css({ animation: "enlarge2 1s linear, fadeOut2 1s linear" });
+    const bonus = $('<span class="time-bonus" aria-hidden="true">+10s</span>').css({
+      left: `${targetRect.left - playgroundRect.left + targetRect.width / 2}px`,
+      top: `${targetRect.top - playgroundRect.top + targetRect.height / 2}px`
+    });
+    $("#playground").append(bonus);
     setTimeout(() => {
-      $(target).remove()
+      $(target).remove();
+      bonus.remove();
     }, 1000);
     $(target).css("pointer-events", "none");
     clockInfo.isCatch = true;
     getLottoFallTime();
     audioEffect("lotto");
-    deadline += 10000;
-    timer = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    deadline = addTime(deadline, 10);
+    timer = getTimerRemaining(deadline);
     setStoreItem("time", timer);
     setStoreItem("deadline", deadline);
     setStoreItem("clock", JSON.stringify(clockInfo));
@@ -469,7 +599,7 @@
   });
 
   const fallClock = () => {
-    if (timer <= clockInfo.fallTime && !clockInfo.isFall) {
+    if (!clockInfo.isCatch && timer <= clockInfo.fallTime && !clockInfo.isFall) {
       clockInfo.isFall = true;
       setStoreItem("clock", JSON.stringify(clockInfo));
       $("#playground").append(`<img class="clock" src="${pathName}images/clock.png" alt="時間加成" />`);
@@ -502,7 +632,7 @@
 
   const fallLotto = () => {
     for (const item of lottoInfo) {
-      if (timer <= item.fallTime && !item.isFall) {
+      if (!item.isCatch && timer <= item.fallTime && !item.isFall) {
         item.isFall = true;
         const id = `lotto${item.id}`;
         $("#playground").append(`<img id="${id}" class="lotto" src="${pathName}images/lottery.png" alt="彩券" />`);

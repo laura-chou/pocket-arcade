@@ -1,0 +1,23 @@
+@font-face {
+  font-family: "Noto Sans TC Display";
+  src: url("../fonts/NotoSansTC-Black-subset.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans TC Text";
+  src: url("../fonts/NotoSansTC-Regular-subset.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  font-family: "Noto Sans TC Text", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+}

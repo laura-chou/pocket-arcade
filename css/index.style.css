@@ -2,6 +2,9 @@
   --black: #000;
   --white: #fff;
   --moon-yellow: #fff77e;
+  --display-font: "Noto Sans TC Display", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --title-gold: #ffe15a;
+  --title-outline: #8a4a00;
 }
 
 html,body {
@@ -26,16 +29,43 @@ html,body {
   position: relative;
 }
 
-.title-section img {
+.game-title {
+  margin: 0;
   padding-top: 30px;
-  width: 350px;
+  text-align: center;
+  line-height: 1.05;
+  font-family: var(--display-font);
+}
+
+.game-title-line {
+  display: block;
+  color: var(--title-gold);
+  font-size: clamp(2.8rem, 9vw, 5rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow:
+    -2px -2px 0 var(--title-outline),
+    2px -2px 0 var(--title-outline),
+    -2px 2px 0 var(--title-outline),
+    2px 2px 0 var(--title-outline),
+    0 4px 0 var(--title-outline),
+    0 8px 18px rgba(0, 0, 0, 0.55);
+}
+
+.game-title-sub {
+  font-size: clamp(2.2rem, 7.5vw, 4.2rem);
+}
+
+.game-title-sub small {
+  font-size: 0.45em;
+  letter-spacing: 0.04em;
 }
 
 .moon {
   width: 5rem;
   height: 5rem;
   border-radius: 50%;
-  box-shadow: 1rem 1rem 0 0 var(--moon-yellow);;
+  box-shadow: 1rem 1rem 0 0 var(--moon-yellow);
   position: absolute;
   top: 0;
   right: 30px;
@@ -62,16 +92,37 @@ html,body {
   z-index: 99;
 }
 
-.select-section div {
-  padding-top: 30px;
+.select-section .menu-button {
+  margin-top: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--title-gold);
+  font-family: var(--display-font);
+  font-size: clamp(2rem, 6vw, 2.8rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  cursor: pointer;
+  text-shadow:
+    -1px -1px 0 var(--title-outline),
+    1px -1px 0 var(--title-outline),
+    -1px 1px 0 var(--title-outline),
+    1px 1px 0 var(--title-outline),
+    0 3px 0 var(--title-outline),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+  transition: transform 0.2s ease;
 }
 
-.select-section img {
-  width: 250px;
-}
-
-.select-section img:hover {
+.select-section .menu-button:hover,
+.select-section .menu-button:focus-visible {
   transform: scale(1.1);
+  outline: none;
+}
+
+.select-section .menu-button:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 8px;
 }
 
 /* ---- sweetalert ---- */

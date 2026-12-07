@@ -3,40 +3,85 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>搶救荷包大作戰 V2</title>
+  <title>搶救荷包大作戰 V3</title>
   <link rel="icon" type="image/png" href="./images/wallet.png">
   <link rel="stylesheet" href="../css/settle.style.css">
+  <link rel="stylesheet" href="../css/fonts.css">
 </head>
 <body onselectstart="return false">
   <div class="background">
     <div class="title">
-      <img src="../images/settle.png" alt="結算">
+      <h1 class="page-title">結算</h1>
     </div>
     <div class="worth">
-      <img src="../images/worth.png" alt="你的身價">
+      <h2 class="worth-title">你的身價</h2>
     </div>
     <div class="wallet">
       <span class="wallet-money"></span>
     </div>
-    <input type="text" id="name" placeholder="請輸入姓名" aria-label="請輸入姓名" maxlength="10" autocomplete="nickname">
+    <div class="best" aria-live="polite"></div>
+    <input type="text" id="name" placeholder="請輸入姓名" aria-label="請輸入姓名" maxlength="20" autocomplete="nickname">
     <div class="button">
       <button id="send" class="btn">確定</button>
+      <button id="replay" class="btn secondary">再玩一次</button>
     </div>
   </div>
 </body>
 <script src="../js/jquery-3.7.1.min.js"></script>
 <script src="../js/sweetalert2@11.js"></script>
 <script type="module">
-  import { getStoreItem, insertPlayer, removeStorage } from "../js/store.js";
-  import { pathName, audioEffect, redirectToHome, serverError } from "../js/common.js";
-  import { setWalletMoney } from "../js/start.js"
+  import { getStoreItem, insertPlayer, setStoreItem } from "../js/store.js";
+  import { pathName, audioEffect, moneyFormat, redirectToHome, restartGame, serverError } from "../js/common.js";
+  import { getLocalItem, isValidPlayerName, isValidScore, setLocalItem } from "../js/utils.js";
+
+  const prefersReducedMotion = () =>
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const animateWalletMoney = (target) => {
+    const value = BigInt(target);
+    if (prefersReducedMotion()) {
+      $(".wallet-money").text(`$${moneyFormat(value)}`);
+      return;
+    }
+
+    const start = performance.now();
+    const duration = 900;
+    const step = (now) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const current = (value * BigInt(Math.floor(progress * 1000))) / 1000n;
+      $(".wallet-money").text(`$${moneyFormat(current)}`);
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        $(".wallet-money").text(`$${moneyFormat(value)}`);
+      }
+    };
+    requestAnimationFrame(step);
+  };
+
+  const showBest = (wallet) => {
+    const bestKey = "rescueMoneyBest";
+    const saved = getLocalItem(bestKey);
+    const best = saved && /^\d+$/.test(saved) ? BigInt(saved) : 0n;
+    const current = BigInt(wallet);
+    const isNewBest = current > best;
+    if (isNewBest) {
+      setLocalItem(bestKey, wallet);
+    }
+    const display = isNewBest ? current : best;
+    $(".best")
+      .text(isNewBest ? `新紀錄！個人最佳 $${moneyFormat(current)}` : `個人最佳 $${moneyFormat(display)}`)
+      .toggleClass("new-record", isNewBest);
+  };
 
   $(() => {
     const wallet = getStoreItem("wallet");
-    if (wallet != null && wallet != "0") {
+    if (isValidScore(wallet)) {
       history.pushState(null, "", pathName);
-      setWalletMoney(wallet);
-      const savedName = localStorage.getItem("rescueMoneyPlayer");
+      setStoreItem("wallet", wallet);
+      animateWalletMoney(wallet);
+      showBest(wallet);
+      const savedName = getLocalItem("rescueMoneyPlayer");
       if (savedName) {
         $("#name").val(savedName);
       }
@@ -52,38 +97,90 @@
       return;
     }
     const name = $("#name").val().trim();
-    if (name != "") {
-      isSending = true;
-      $("#send").prop("disabled", true);
-      const result = await insertPlayer(name, getStoreItem("wallet"));
-      if (result) {
-        localStorage.setItem("rescueMoneyPlayer", name);
-        if (result?.data?.topFive) {
-          audioEffect("rich");
-          Swal.fire({
-            html: `<img style="width:90px" src="${pathName}images/value.png" alt="獎金"/>
-                    <h2 style="margin-bottom:0">恭喜成為 5 大富豪之一</h2>`,
-            allowOutsideClick: false,
-            confirmButtonText: "確定"
-          }).then(result => {
+    const wallet = getStoreItem("wallet");
+
+    if (!isValidPlayerName(name)) {
+      $("#name").addClass("error");
+      Swal.fire({
+        text: "姓名需為 1-20 個字，僅限中英數、空白與 _ . ' -",
+        icon: "warning",
+        confirmButtonText: "確定"
+      });
+      return;
+    }
+
+    if (!isValidScore(wallet)) {
+      serverError();
+      return;
+    }
+
+    isSending = true;
+    $("#name").removeClass("error");
+    $("#send").prop("disabled", true);
+    const result = await insertPlayer(name, wallet);
+    if (result.ok) {
+      setLocalItem("rescueMoneyPlayer", name);
+      if (result.data?.topFive) {
+        audioEffect("rich");
+        Swal.fire({
+          html: `<img style="width:90px" src="${pathName}images/value.png" alt="獎金"/>
+                  <h2 style="margin-bottom:0">恭喜成為 5 大富豪之一</h2>`,
+          allowOutsideClick: false,
+          showCancelButton: true,
+          confirmButtonText: "再玩一次",
+          cancelButtonText: "回首页"
+        }).then(({ isConfirmed }) => {
+          if (isConfirmed) {
+            restartGame();
+          } else {
             redirectToHome();
-          });
-        } else {
-          redirectToHome();
-        }
+          }
+        });
       } else {
-        serverError();
+        Swal.fire({
+          icon: "success",
+          title: "分數已送出",
+          text: `$${moneyFormat(wallet)}`,
+          allowOutsideClick: false,
+          showCancelButton: true,
+          confirmButtonText: "再玩一次",
+          cancelButtonText: "回首页"
+        }).then(({ isConfirmed }) => {
+          if (isConfirmed) {
+            restartGame();
+          } else {
+            redirectToHome();
+          }
+        });
       }
     } else {
-      $("#name").addClass("error");
+      isSending = false;
+      $("#send").prop("disabled", false);
+      serverError(false);
     }
   });
 
+  $("#replay").click(() => {
+    if (isSending) {
+      return;
+    }
+    Swal.fire({
+      title: "再玩一次？",
+      text: "目前分數尚未送出，重新開始後不會計入排行榜。",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "再玩一次",
+      cancelButtonText: "取消"
+    }).then(({ isConfirmed }) => {
+      if (isConfirmed) {
+        restartGame();
+      }
+    });
+  });
+
   $("#name").on("input", () => {
-    if ($("#name").val().trim() != "") {
+    if (isValidPlayerName($("#name").val())) {
       $("#name").removeClass("error");
-    } else {
-      $("#name").val("");
     }
   });
 </script>

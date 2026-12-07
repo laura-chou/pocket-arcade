@@ -1,146 +1,206 @@
-import { randNumberWithMin } from "./common.js";
+import { randNumberWithMin } from "./utils.js";
 import { API_DOMAIN, GAME_STATE } from "./config.js";
-import { toAmount } from "./utils.js";
 
 const domain = API_DOMAIN;
 const rescueMoneyUrl = `${domain}/rescue-money`;
 const jackpotUrl = `${domain}/jackpot`;
 
-const request = (settings) => {
+export const request = (settings) => {
   return new Promise((resolve) => {
     $.ajax({
+      cache: false,
       dataType: "json",
       timeout: 8000,
       ...settings,
-      success: (response) => resolve(response),
+      success: (response) => resolve({
+        ok: true,
+        status: 200,
+        message: response && typeof response === "object" ? response.message ?? "" : "",
+        data: response && typeof response === "object" && "data" in response
+          ? response.data
+          : response ?? null
+      }),
       error: (xhr) => {
         console.error(`[api] ${settings.method || "GET"} ${settings.url} failed`, xhr?.status);
-        resolve(null);
+        resolve({
+          ok: false,
+          status: xhr?.status ?? 0,
+          message: xhr?.responseJSON?.message ?? "Request failed.",
+          data: null
+        });
       }
     });
   });
 };
 
-export const getTimer = () => {
-  let time = getStoreItem("time");
-  if (time != undefined) {
-    return parseInt(time);
+const parseStoredJson = (key) => {
+  const raw = getStoreItem(key);
+  if (raw == null) {
+    return null;
   }
-  return 30;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+
+export const getTimer = () => {
+  const time = Number.parseInt(getStoreItem("time") ?? "", 10);
+  return Number.isFinite(time) ? Math.max(0, time) : 30;
 };
 
 export const getWalletMoney = () => {
-  let money = getStoreItem("wallet");
-  if (money != undefined) {
-    return parseInt(money);
+  const raw = getStoreItem("wallet");
+  if (raw && /^\d+$/.test(raw)) {
+    try {
+      return BigInt(raw);
+    } catch {
+      return 0n;
+    }
   }
-  return 0;
+  return 0n;
+};
+
+const getDefaultFallTime = () => {
+  const maxFallTime = Math.max(10, getTimer() - 1);
+  return randNumberWithMin(10, maxFallTime);
+};
+
+const normalizeClockInfo = (stored) => {
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
+    return null;
+  }
+  const fallTime = Number(stored.fallTime);
+  return {
+    fallTime: Number.isFinite(fallTime) ? Math.max(0, fallTime) : getDefaultFallTime(),
+    isCatch: stored.isCatch === true,
+    isFall: false
+  };
 };
 
 export const getClockInfo = () => {
-  let info = getStoreItem("clock");
-  if (info != undefined) {
-    return JSON.parse(info);
+  const normalized = normalizeClockInfo(parseStoredJson("clock"));
+  const info = normalized ?? {
+    fallTime: getDefaultFallTime(),
+    isCatch: false,
+    isFall: false
+  };
+  setStoreItem("clock", JSON.stringify(info));
+  return info;
+};
+
+const normalizeLottoInfo = (stored) => {
+  if (!Array.isArray(stored) || stored.length === 0) {
+    return null;
   }
-  const defaultInfo = { fallTime: randNumberWithMin(10, getTimer()-1), isCatch: false, isFall: false };
-  setStoreItem("clock", JSON.stringify(defaultInfo));
-  return defaultInfo;
+  return stored.map((item, index) => {
+    const fallTime = Number(item?.fallTime);
+    return {
+      id: index + 1,
+      fallTime: Number.isFinite(fallTime) ? Math.max(0, fallTime) : getDefaultFallTime(),
+      isCatch: item?.isCatch === true,
+      isFall: false,
+      isChoose: item?.isChoose === true
+    };
+  });
 };
 
 export const getLottoInfo = () => {
-  let info = getStoreItem("lotto");
-  if (info != undefined) {
-    return JSON.parse(info);
-  }
-  const defaultInfo = [{ id: 1, fallTime: randNumberWithMin(10, getTimer()-1), isCatch: false, isFall: false, isChoose: false }];
-  setStoreItem("lotto", JSON.stringify(defaultInfo));
-  return defaultInfo;
+  const normalized = normalizeLottoInfo(parseStoredJson("lotto"));
+  const info = normalized ?? [{
+    id: 1,
+    fallTime: getDefaultFallTime(),
+    isCatch: false,
+    isFall: false,
+    isChoose: false
+  }];
+  setStoreItem("lotto", JSON.stringify(info));
+  return info;
 };
 
 export const getProcess = () => {
-  let process = getStoreItem("process");
-  if (process != undefined) {
-    return parseInt(process);
+  const stored = Number.parseInt(getStoreItem("process") ?? "", 10);
+  if (Number.isInteger(stored)
+    && stored >= GAME_STATE.PLAYING
+    && stored <= GAME_STATE.SETTLED) {
+    return stored;
   }
-  process = GAME_STATE.PLAYING;
-  setStoreItem("process", process);
-  return process;
+  setStoreItem("process", GAME_STATE.PLAYING);
+  return GAME_STATE.PLAYING;
 };
 
 export const setStoreItem = (key, value) => {
-  sessionStorage.setItem(key, value);
+  try {
+    sessionStorage.setItem(key, String(value));
+  } catch {
+    // Session storage can be unavailable; the in-memory game still works.
+  }
 };
 
 export const getStoreItem = (key) => {
-  return sessionStorage.getItem(key);
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
 };
 
 export const removeStorage = (process) => {
-  switch (process) {
-    case GAME_STATE.ROUND_ENDED:
-      sessionStorage.removeItem("time");
-      sessionStorage.removeItem("deadline");
-      sessionStorage.removeItem("lotto");
-      sessionStorage.removeItem("clock");
-      break;
-    default:
-      sessionStorage.removeItem("process");
-      sessionStorage.removeItem("time");
-      sessionStorage.removeItem("deadline");
-      sessionStorage.removeItem("lotto");
-      sessionStorage.removeItem("clock");
-      sessionStorage.removeItem("wallet");
-      sessionStorage.removeItem("connect");
-      break;
+  try {
+    switch (process) {
+      case GAME_STATE.ROUND_ENDED:
+        sessionStorage.removeItem("time");
+        sessionStorage.removeItem("deadline");
+        sessionStorage.removeItem("lotto");
+        sessionStorage.removeItem("clock");
+        break;
+      default:
+        sessionStorage.removeItem("process");
+        sessionStorage.removeItem("time");
+        sessionStorage.removeItem("deadline");
+        sessionStorage.removeItem("lotto");
+        sessionStorage.removeItem("clock");
+        sessionStorage.removeItem("wallet");
+        sessionStorage.removeItem("connect");
+        break;
+    }
+  } catch {
+    // Ignore storage failures during cleanup.
   }
 };
 
 export const getJackpot = async () => {
-  const response = await request({ url: jackpotUrl, method: "GET", timeout: 4000 });
-  return toAmount(response);
-};
-
-export const updateJackpot = async (isWin) => {
-  const response = await request({
-    url: `${jackpotUrl}/update`,
-    method: "PATCH",
-    contentType: "application/json",
-    data: JSON.stringify({ win: isWin }),
-    timeout: 4000
-  });
-  return toAmount(response);
+  return await request({ url: jackpotUrl, method: "GET", timeout: 4000 });
 };
 
 export const createLotteryTicket = async () => {
-  const response = await request({
+  return await request({
     url: `${jackpotUrl}/ticket`,
     method: "POST",
     contentType: "application/json",
     data: JSON.stringify({}),
     timeout: 4000
   });
-  return response?.data ?? null;
 };
 
 export const drawLottery = async (ticketId, number, player) => {
-  const response = await request({
+  return await request({
     url: `${jackpotUrl}/draw`,
     method: "POST",
     contentType: "application/json",
     data: JSON.stringify({ ticketId, number: Number(number), player }),
     timeout: 6000
   });
-  return response?.data ?? null;
 };
 
 export const getJackpotHistory = async (limit = 10) => {
-  const response = await request({
+  return await request({
     url: `${jackpotUrl}/history`,
     method: "GET",
     data: { limit, win: true },
     timeout: 4000
   });
-  return response?.data ?? null;
 };
 
 export const insertPlayer = async (player, money) => {
@@ -153,13 +213,11 @@ export const insertPlayer = async (player, money) => {
 };
 
 export const getAllPlayers = async () => {
-  const response = await request({ url: rescueMoneyUrl, method: "GET" });
-  return response?.data ?? null;
+  return await request({ url: rescueMoneyUrl, method: "GET" });
 };
 
 export const getTopFivePlayers = async () => {
-  const response = await request({ url: `${rescueMoneyUrl}/top5`, method: "GET" });
-  return response?.data ?? null;
+  return await request({ url: `${rescueMoneyUrl}/top5`, method: "GET" });
 };
 
 export const connectServer = () => {
@@ -168,6 +226,7 @@ export const connectServer = () => {
     $.ajax({
       url: domain,
       method: "GET",
+      timeout: 5000,
       success: function () {
         setStoreItem("connect", true)
         resolve(true);

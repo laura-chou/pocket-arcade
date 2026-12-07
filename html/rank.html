@@ -5,13 +5,14 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>富豪榜</title>
-  <link rel="icon" type="image/png" href="../images/top-three.png"> 
+  <link rel="icon" type="image/png" href="../images/top-three.png">
   <link rel="stylesheet" href="../css/fontawesome.min.css">
   <link rel="stylesheet" href="../css/solid.min.css">
   <link rel="stylesheet" href="../css/dataTables.bulma.css">
   <link rel="stylesheet" href="../css/bulma.min.css">
   <link rel="stylesheet" href="../css/dataTable.style.css">
   <link rel="stylesheet" href="../css/rank.style.css">
+  <link rel="stylesheet" href="../css/fonts.css">
 </head>
 <body>
   <div id="particles-js">
@@ -76,17 +77,19 @@
     })
   }
 
-  const players = await getAllPlayers()
-  if (players) {
+  const playersResult = await getAllPlayers()
+  const players = playersResult.ok && Array.isArray(playersResult.data) ? playersResult.data : []
+  if (playersResult.ok) {
     $("#rank").html(getRankHtml(players))
     initialDataTable()
   } else {
+    $("#rank").html('<p class="load-error">排行榜載入失敗，請稍後再試</p>')
     serverError(false);
   }
 
-  const history = await getJackpotHistory()
-  if (history && history.length > 0) {
-    $("#jackpot-history").html(getJackpotHistoryHtml(history))
+  const historyResult = await getJackpotHistory()
+  if (historyResult.ok && historyResult.data?.length > 0) {
+    $("#jackpot-history").html(getJackpotHistoryHtml(historyResult.data))
   } else {
     $(".jackpot-history").hide()
   }
@@ -94,7 +97,8 @@
 
   $("#search").on("change", () => {
     const searchValue = $("#search").val()
-    const searchData = players.filter(data => data.players.some(player => player.includes(searchValue)))
+    const searchData = players.filter(data => Array.isArray(data?.players)
+      && data.players.some(player => String(player).includes(searchValue)))
     $("#rank").html(getRankHtml(searchData))
     initialDataTable("查無富豪")
   })
@@ -106,7 +110,7 @@
       initialDataTable()
     }
   })
-  
+
   $("#rank").on("click", ".accordion", event => {
     accordionEffect(event.currentTarget)
   })

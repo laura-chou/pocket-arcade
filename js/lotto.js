@@ -1,5 +1,6 @@
 export const getTickets = (lottoInfo = []) => {
-  return lottoInfo.filter((lotto) => lotto.isCatch && !lotto.isChoose);
+  const tickets = Array.isArray(lottoInfo) ? lottoInfo : [];
+  return tickets.filter((lotto) => lotto && lotto.isCatch && !lotto.isChoose);
 };
 
 export const getTicketCount = (lottoInfo = []) => getTickets(lottoInfo).length;
