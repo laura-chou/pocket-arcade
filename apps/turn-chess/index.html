@@ -7,11 +7,10 @@
   <link rel="stylesheet" href="./css/bootstrap.min.css">
   <link rel="stylesheet" href="./css/fontawesome.min.css">
   <link rel="stylesheet" href="./css/solid.min.css">
-  <link rel="stylesheet" href="./css/animate.min.css">
   <link rel="stylesheet" href="./css/table.style.css">
   <link rel="stylesheet" href="./css/common.style.css">
   <link rel="stylesheet" href="./css/index.style.css">
-  <title>象棋記憶大賽 V2</title>
+  <title>象棋記憶大賽 V3</title>
 </head>
 <body onselectstart="return false">
   <css-doodle id="doodle">
@@ -44,11 +43,16 @@
   </css-doodle>
   <section>
     <div class="title">
-      <img class="animate__animated animate__backInDown" src="./images/title.webp">
+      <p class="seals" aria-hidden="true">
+        <span class="seal seal--ink">象</span>
+        <span class="seal seal--seal">棋</span>
+      </p>
+      <h1 class="title-text">記憶大賽<span class="version">V3</span></h1>
     </div>
     <div class="action">
-      <h1><button type="button" id="start">參加</button></h1>
-      <h1><button type="button" id="ranking">排行</button></h1>
+      <button type="button" id="start" class="cta cta--primary">參加</button>
+      <button type="button" id="ranking" class="cta">排行榜</button>
+      <p class="hint">翻開兩張一樣的棋子就得一分，分數比電腦高就贏</p>
     </div>
   </section>
 </body>

@@ -11,6 +11,12 @@
   --board-height: 90px;
   --mobile-board-width: 55px;
   --mobile-board-height: 55px;
+  --paper: #F7F5EF;
+  --gold: #E8B45A;
+  --line: rgba(255, 255, 255, .14);
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --shadow-card: 0 12px 28px rgba(0, 0, 0, .28);
 }
 
 @font-face {

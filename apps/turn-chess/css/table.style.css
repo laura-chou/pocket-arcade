@@ -1,89 +1,134 @@
+/* 排行榜表格：墨綠表頭 + 金榜狀元列，和首頁的印章／筆刷字同一組色 */
 :root {
-  --table-tr-bg: #F0F0F0;
-  --table-tr-color: #3C3C3C;
-  --table-th-font-size: 23px;
-  --table-tr-font-size: 20px;
+  --table-tr-bg: #FBFAF5;
+  --table-tr-stripe: #F4F1E8;
+  --table-tr-color: #33312C;
+  --table-th-font-size: 21px;
+  --table-tr-font-size: 19px;
+  --table-head: #1E5C42;
+  --table-top: #F0C97E;
+  --table-top-ink: #4A3512;
 }
 
 .table {
   width: 100%;
-  border-collapse: collapse;
   margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .table thead th {
   font-size: var(--table-th-font-size);
   font-weight: 600;
-  background-color: var(--light-green);
-  color: var(--white);
-  padding: 8px 10px;
-  border: 1px solid var(--light-green);
+  background-color: var(--table-head);
+  color: var(--paper);
+  padding: 10px 12px;
+  border: 0;
 }
 
 .table thead th:nth-child(1) {
   width: 20%;
 }
+
 .table thead th:nth-child(2) {
   width: 50%;
 }
+
 .table thead th:nth-child(3) {
   width: 30%;
+}
+
+.table thead th:first-child {
+  border-top-left-radius: var(--radius-md);
+}
+
+.table thead th:last-child {
+  border-top-right-radius: var(--radius-md);
 }
 
 .table tbody tr {
   color: var(--table-tr-color);
   background-color: var(--table-tr-bg);
-  border-bottom: 1px solid var(--white);
   font-size: var(--table-tr-font-size);
 }
 
+.table tbody tr:nth-child(even) {
+  background-color: var(--table-tr-stripe);
+}
+
+.table tbody tr:not(.top1):hover {
+  background-color: #FFF7E2;
+}
+
 .table tbody td {
+  position: relative;
   word-break: break-all;
   vertical-align: middle;
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, .9);
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, .07);
   text-align: center;
 }
 
+.table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: var(--radius-md);
+}
+
+.table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: var(--radius-md);
+}
+
 .top1 {
-  color: var(--white) !important;
-  background-color: #FFA500 !important;
-  font-size: var(--table-th-font-size) !important;
+  background-color: var(--table-top) !important;
+  color: var(--table-top-ink) !important;
   font-weight: bold;
 }
 
+.trophy {
+  margin-right: 6px;
+  color: #8A5A16;
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, .7));
+}
+
 .accordion {
-  background-color: transparent;
-  border: none;
-  padding: 5px 10px;
-  font-size: 14px;
-  cursor: pointer;
   position: absolute;
   top: 50%;
-  right: -5%;
-  transform: translate(-5%, -50%);
+  right: 8px;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(51, 49, 44, .06);
+  color: #6B6459;
+  font-size: 13px;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color .18s ease, color .18s ease;
+}
+
+.accordion:hover {
+  background: rgba(51, 49, 44, .14);
+  color: var(--table-tr-color);
 }
 
 .more {
   padding: 0 18px;
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.2s ease-out;
+  transition: max-height .2s ease-out;
 }
 
-.trophy {
-  animation: platinumGlow 2s infinite;
-}
-
-@keyframes platinumGlow {
-  0%   { text-shadow: 0 0 5px #E5E4E2; }
-  50%  { text-shadow: 0 0 20px #F8F8FF; }
-  100% { text-shadow: 0 0 5px #E5E4E2; }
-}
-
-@media (max-width:550px) {
+@media (max-width: 550px) {
   :root {
     --table-th-font-size: 18px;
-    --table-tr-font-size: 15px
+    --table-tr-font-size: 15px;
+  }
+
+  .accordion {
+    right: 2px;
+    width: 26px;
+    height: 26px;
   }
 }

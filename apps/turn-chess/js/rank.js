@@ -34,7 +34,7 @@ const getMorePlayers = (players, showScore) => {
       html += getPlayerRowHtml(player, showScore, " mt-2");
     }
     return `<button class="accordion" type="button" aria-expanded="false" aria-label="顯示更多玩家">
-              <i class="fa-solid fa-angle-up" aria-hidden="true"></i>
+              <i class="fa-solid fa-angle-down" aria-hidden="true"></i>
             </button>
             <div class="more">${html}</div>`;
   }

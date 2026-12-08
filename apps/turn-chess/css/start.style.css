@@ -1,70 +1,136 @@
+:root {
+  --board-width: min(calc((100vw - 96px) / 8), calc((100dvh - 330px) / 4), 132px);
+  --board-height: min(calc((100vw - 96px) / 8), calc((100dvh - 330px) / 4), 132px);
+}
+
 html,body {
   background-image: url('../images/background.webp');
   background-repeat: no-repeat;
-  background-size: 100% 100%;
+  background-size: cover;
+  background-position: center;
+}
+
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.4vh, 16px);
+  padding: clamp(8px, 1.6vh, 18px);
+  box-sizing: border-box;
 }
 
 .top {
-  height: 10%;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  color: var(--paper);
+}
+
+.top-group {
   display: flex;
   align-items: center;
-  color: var(--white);
-  font-size: 45px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.top-group--end {
+  justify-content: flex-end;
+}
+
+#timer {
+  font-size: clamp(26px, 3.2vw, 42px);
   font-weight: bold;
-  text-align: center;
-  padding: 0 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .08em;
+  padding: 2px clamp(14px, 2vw, 26px);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .08);
+}
+
+.players {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(8px, 1.2vw, 16px);
+}
+
+.player-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.2vw, 16px);
+  padding: clamp(8px, 1.1vh, 14px) clamp(12px, 1.5vw, 20px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .05);
+  color: var(--paper);
+  min-width: 0;
+  transition: background-color .3s ease, border-color .3s ease, box-shadow .3s ease;
+}
+
+.player-card.is-active {
+  background: rgba(255, 255, 255, .14);
+  border-color: rgba(255, 255, 255, .32);
+  box-shadow: var(--shadow-card);
+}
+
+.picture {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: clamp(46px, 5.6vw, 76px);
+}
+
+.picture img {
+  width: clamp(44px, 5.4vw, 72px);
+  height: clamp(44px, 5.4vw, 72px);
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .35));
 }
 
 .name {
-  height: 5%;
-  display: flex;
-  align-items: center;
-  color: var(--white);
-  font-size: 30px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: clamp(15px, 1.6vw, 22px);
   font-weight: bold;
-  text-align: center;
-}
-
-.name div {
-  width: 50%;
-  text-overflow: ellipsis;
+  line-height: 1.25;
   overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .score {
-  width: 25%;
-}
-
-#timer {
-  width: 50%;
-}
-
-.info {
-  height: 15%;
-  display: flex;
-}
-
-.picture {
-  width: 50%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.picture img {
-  width: 100px;
+  flex: 0 0 auto;
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--gold);
 }
 
 .chess-board {
-  height: 70%;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: clamp(8px, 1.4vh, 16px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: rgba(10, 12, 14, .38);
+  box-shadow: var(--shadow-card);
+}
+
+table {
+  border-collapse: collapse;
 }
 
 table td {
-  border: 1px solid var(--white);
+  border: 1px solid rgba(255, 255, 255, .22);
   width: var(--board-width);
   height: var(--board-height);
 }
@@ -109,11 +175,7 @@ table td {
 
 .perspective.open,
 .perspective.foresee {
-  background-color: var(--action-white);
-}
-
-.action {
-  background-color: var(--action-white);
+  background-color: rgba(236, 245, 255, .18);
 }
 
 .disabled {
@@ -130,9 +192,23 @@ table td {
 }
 
 #skill,#rule {
-  width: 50px;
+  width: 46px;
+  height: 46px;
   flex: 0 0 auto;
+  object-fit: contain;
   cursor: pointer;
+  transition: transform .18s ease, filter .18s ease;
+}
+
+#skill:hover,
+#rule:hover {
+  transform: translateY(-1px) scale(1.05);
+  filter: brightness(1.12);
+}
+
+#skill:active,
+#rule:active {
+  transform: scale(.95);
 }
 
 .sound-toggle {
@@ -140,9 +216,9 @@ table td {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 50px;
-  height: 50px;
-  margin-right: 4px;
+  width: 46px;
+  height: 46px;
+  transition: transform .18s ease, color .18s ease;
   padding: 0;
   border: 0;
   background: none;
@@ -150,9 +226,17 @@ table td {
   cursor: pointer;
 }
 
+.sound-toggle:hover {
+  transform: translateY(-1px) scale(1.05);
+}
+
+.sound-toggle:active {
+  transform: scale(.95);
+}
+
 .sound-toggle svg {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -296,68 +380,184 @@ table td {
   }
 }
 
-@media (max-width: 780px) {
-  .chess-board {
-    position: relative;
-  }
-
-  #board {
-    position: absolute;
-    top: 0;
-    padding: 15px 0;
-  }
-
-  .chess {
-    transform: rotateX(180deg);
-    width: var(--mobile-board-width);
-    height: var(--mobile-board-height);
-  }
-
-  .open, .foresee, .perspective {
-    transform: rotateX(0deg);
+@media (max-width: 790px) {
+  /* 8 columns on narrow screens: size the cells from the viewport so they stay inside it */
+  :root {
+    --board-width: min(calc((100vw - 64px) / 4), calc((100dvh - 300px) / 8), 74px);
+    --board-height: min(calc((100vw - 64px) / 4), calc((100dvh - 300px) / 8), 74px);
   }
 
   .top {
-    height: 8%;
-    font-size: 30px;
+    gap: 8px;
+  }
+
+  #timer {
+    font-size: clamp(22px, 5vw, 30px);
+    padding: 2px 12px;
   }
 
   #skill,#rule {
-    width: 40px;
+    width: 38px;
   }
 
   .sound-toggle {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
   }
 
   .sound-toggle svg {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
   }
 
-  .name {
-    font-size: 25px;
+  .players {
+    gap: 8px;
+  }
+
+  .player-card {
+    column-gap: 8px;
+    padding: 6px 10px;
+  }
+
+  .picture {
+    min-width: 42px;
   }
 
   .picture img {
-    width: 60px;
+    width: 42px;
+    height: 42px;
   }
 
-  .info {
-    height: 10%;
+  .name {
+    font-size: 14px;
+  }
+
+  .score {
+    font-size: 18px;
   }
 
   .skill-name {
-    font-size: 50px;
+    font-size: 24px;
   }
 
   .chess-board {
-    height: 77%;
+    padding: 8px;
   }
 
   table td {
-    width: var(--mobile-board-width);
-    height: var(--mobile-board-height);
+    width: var(--board-width);
+    height: var(--board-height);
+  }
+}
+
+/* ---- 回合提示 ---- */
+.turn-tag {
+  min-height: 1.1em;
+  color: var(--gold);
+  font-size: clamp(15px, 1.2vw, 17px);
+  letter-spacing: .06em;
+  line-height: 1.1;
+  opacity: .9;
+  transition: opacity .2s ease;
+}
+
+.player-card:not(.is-active) .turn-tag {
+  opacity: 0;
+}
+
+/* 對手思考時整段文字呼吸，說明畫面為什麼停住 */
+.player-card.thinking .turn-tag {
+  animation: tag-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes tag-pulse {
+  50% {
+    opacity: .3;
+  }
+}
+
+/* ---- 得分回饋 ---- */
+.score.bump {
+  display: inline-block;
+  animation: score-bump .5s ease;
+}
+
+@keyframes score-bump {
+  40% {
+    color: #FFD98A;
+    transform: scale(1.2);
+  }
+}
+
+.score-float {
+  position: absolute;
+  top: 50%;
+  right: clamp(38px, 4vw, 54px);
+  color: var(--gold);
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: bold;
+  pointer-events: none;
+  animation: score-float .9s ease-out forwards;
+}
+
+/* 停在分數左邊往上飄，不會被卡片上緣切掉 */
+@keyframes score-float {
+  0% {
+    opacity: 0;
+    transform: translateY(-25%) scale(.85);
+  }
+
+  25% {
+    opacity: 1;
+    transform: translateY(-55%) scale(1.08);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-120%) scale(1);
+  }
+}
+
+/* ---- 翻牌結果 ---- */
+.chess.matched {
+  animation: match-pop .5s ease;
+}
+
+@keyframes match-pop {
+  50% {
+    transform: rotateX(0deg) scale(1.08);
+    filter: drop-shadow(0 0 10px rgba(232, 180, 90, .95));
+  }
+}
+
+.chess.miss {
+  animation: miss-shake .42s ease;
+}
+
+@keyframes miss-shake {
+  20% {
+    transform: rotateX(0deg) translateX(-7px);
+  }
+
+  40% {
+    transform: rotateX(0deg) translateX(6px);
+  }
+
+  60% {
+    transform: rotateX(0deg) translateX(-4px);
+  }
+
+  80% {
+    transform: rotateX(0deg) translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-card.thinking .turn-tag,
+  .score.bump,
+  .score-float,
+  .chess.matched,
+  .chess.miss {
+    animation: none;
   }
 }

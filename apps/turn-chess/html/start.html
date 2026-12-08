@@ -7,43 +7,41 @@
     <link rel="icon" type="image/png" href="../images/icon.png"> 
     <link rel="stylesheet" href="../css/common.style.css">
     <link rel="stylesheet" href="../css/start.style.css">
-    <title>象棋記憶大賽 V2</title>
+    <title>象棋記憶大賽 V3</title>
 </head>
 <body onselectstart="return false">
   <div class="top">
-    <button id="sound" type="button" class="sound-toggle" aria-pressed="true" aria-label="關閉音效">
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path class="sound-body" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>
-        <path class="sound-waves" d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/>
-        <path class="sound-slash" d="M5 5l14 14"/>
-      </svg>
-    </button>
-    <img id="skill" src="../images/skill.webp" role="button" tabindex="0" aria-label="使用技能">
-    <div class="score">
-      <span>0</span>
+    <div class="top-group">
+      <button id="sound" type="button" class="sound-toggle" aria-pressed="true" aria-label="關閉音效">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path class="sound-body" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>
+          <path class="sound-waves" d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/>
+          <path class="sound-slash" d="M5 5l14 14"/>
+        </svg>
+      </button>
+      <img id="skill" src="../images/skill.webp" role="button" tabindex="0" aria-label="使用技能">
     </div>
     <div id="timer">00:00</div>
-    <div class="score">
-      <span>0</span>
-    </div>
-    <img id="rule" src="../images/rule1.webp" role="button" tabindex="0" aria-label="查看遊戲規則">
-  </div>
-  <div class="name">
-    <div>
-      <span>玩家姓名</span>
-    </div>
-    <div>
-      <span>電腦姓名</span>
+    <div class="top-group top-group--end">
+      <img id="rule" src="../images/rule1.webp" role="button" tabindex="0" aria-label="查看遊戲規則">
     </div>
   </div>
-  <div class="info">
-    <div class="picture">
-      <img src="../images/player1.webp">
-      <span class="skill-name disappear"></span>
+  <div class="players">
+    <div class="player-card">
+      <div class="picture">
+        <img src="../images/player1.webp" alt="">
+        <span class="skill-name disappear"></span>
+      </div>
+      <div class="name"><span>玩家姓名</span><div class="turn-tag" aria-live="polite"></div></div>
+      <div class="score"><span>0</span></div>
     </div>
-    <div class="picture">
-      <img src="../images/robot1.webp">
-      <span class="skill-name"></span>
+    <div class="player-card">
+      <div class="picture">
+        <img src="../images/robot1.webp" alt="">
+        <span class="skill-name"></span>
+      </div>
+      <div class="name"><span>電腦姓名</span><div class="turn-tag" aria-live="polite"></div></div>
+      <div class="score"><span>0</span></div>
     </div>
   </div>
   <div class="chess-board">
@@ -147,6 +145,31 @@
     });
   });
 
+  const TURN_TEXT = ["你的回合", "對手回合"];
+
+  const setActivePlayer = (index) => {
+    $(".player-card").each(function (position) {
+      const active = position === index;
+      $(this).toggleClass("is-active", active).removeClass("thinking");
+      $(this).find(".turn-tag").text(active ? TURN_TEXT[position] : "");
+    });
+  };
+
+  const setThinking = (thinking) => {
+    const card = $(".player-card").eq(1);
+    card.toggleClass("thinking", thinking);
+    card.find(".turn-tag").text(thinking ? "思考中" : "對手回合");
+  };
+
+  const flashScore = (index) => {
+    const card = $(".player-card").eq(index);
+    card.find(".score").addClass("bump");
+    card.append('<span class="score-float" aria-hidden="true">+1</span>');
+    const float = card.find(".score-float").last();
+    float.on("animationend", () => float.remove());
+    setTimeout(() => card.find(".score").removeClass("bump"), 600);
+  };
+
   const initRoleInfo = () => {
     const playerInfo = getPlayerInfo();
     const enemyInfo = getEnemyInfo();
@@ -161,7 +184,7 @@
     $(".score span").eq(1).text(enemyInfo.score);
 
     const index = getAction() ? 0 : 1;
-    $(".picture").eq(index).addClass("action");
+    setActivePlayer(index);
     if (!getAction()) {
       autoFlip();
     }
@@ -268,8 +291,10 @@
 
         if (isEqual) {
           playAudioEffect("offset");
+          $(".open").addClass("matched");
           $(".open").fadeTo(1000, 0);
           setPlayerScore();
+          flashScore(0);
 
           setTimeout(() => {
             $(".open").remove();
@@ -281,8 +306,10 @@
             }
           }, 1000);
         } else {
+          playAudioEffect("flip", 0.8);
+          $(".open").addClass("miss");
           setTimeout(() => {
-            $(".open").removeClass("open");
+            $(".open").removeClass("open miss");
             resetFlipState();
             if (isPlayerMoveAgain) {
               setIsMoveAgain(false);
@@ -370,8 +397,8 @@
   });
 
   const autoFlip = async () => {
-    $(".picture").eq(0).removeClass("action");
-    $(".picture").eq(1).addClass("action");
+    setActivePlayer(1);
+    setThinking(true);
     setAction(false);
     $("img").addClass("disabled");
     $(".chess").addClass("disabled");
@@ -437,11 +464,14 @@
   const handleFlipResult = () => {
     const [a, b] = flipNumbers;
     const isEqual = a === b;
+    setThinking(false);
 
     if (isEqual) {
       playAudioEffect("offset");
+      $(".open").addClass("matched");
       $(".open").fadeTo(1000, 0);
       setEnemyScore();
+      flashScore(1);
 
       setTimeout(() => {
         $(".open").remove();
@@ -456,20 +486,22 @@
         }
       }, 1000);
     } else {
+      playAudioEffect("flip", 0.8);
+      $(".open").addClass("miss");
+
       if (isEnemyMoveAgain) {
         setIsMoveAgain(false, false);
 
         setTimeout(() => {
-          $(".open").removeClass("open");
+          $(".open").removeClass("open miss");
           resetFlipState();
           autoFlip();
         }, 1000);
       } else {
         setTimeout(() => {
-          $(".open").removeClass("open");
+          $(".open").removeClass("open miss");
           resetFlipState();
-          $(".picture").eq(0).addClass("action");
-          $(".picture").eq(1).removeClass("action");
+          setActivePlayer(0);
           setAction(true);
           $("img").removeClass("disabled");
           $(".chess").removeClass("disabled");
