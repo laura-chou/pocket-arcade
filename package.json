@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "npm --prefix services test && npm --prefix apps/rescue-money test && npm --prefix apps/turn-chess test",
+    "test": "node --test site/*.test.mjs && npm --prefix services test && npm --prefix apps/rescue-money test && npm --prefix apps/turn-chess test",
     "lint": "npm --prefix services run lint && npm --prefix apps/rescue-money run lint && npm --prefix apps/turn-chess run lint",
     "build": "npm --prefix services run build"
   }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Pocket Arcade：三款瀏覽器小遊戲，共用同一個遊戲 API。">
+  <meta name="description" content="Pocket Arcade：幾款瀏覽器小遊戲，共用同一個遊戲 API。">
   <title>Pocket Arcade</title>
   <style>
     :root {
@@ -16,6 +16,9 @@
       --gold: #f4c95d;
       --teal: #62d7c5;
       --coral: #ff8d7a;
+      --violet: #b79bff;
+      --sky: #7cc4ff;
+      --lime: #b6e06b;
     }
 
     * { box-sizing: border-box; }
@@ -76,7 +79,7 @@
       letter-spacing: -0.05em;
     }
 
-    h1 span {
+    h1 .line {
       display: block;
       color: var(--gold);
     }
@@ -90,18 +93,23 @@
     }
 
     .games {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
       gap: 18px;
       margin-top: clamp(38px, 7vw, 70px);
+      counter-reset: game;
     }
 
     .game-card {
       position: relative;
       display: flex;
+      flex: 1 1 300px;
+      max-width: 360px;
       min-height: 300px;
       flex-direction: column;
       padding: 24px;
+      counter-increment: game;
       overflow: hidden;
       border: 1px solid var(--line);
       border-radius: 24px;
@@ -144,6 +152,9 @@
     .game-card[data-accent="gold"] { --accent: var(--gold); }
     .game-card[data-accent="teal"] { --accent: var(--teal); }
     .game-card[data-accent="coral"] { --accent: var(--coral); }
+    .game-card[data-accent="violet"] { --accent: var(--violet); }
+    .game-card[data-accent="sky"] { --accent: var(--sky); }
+    .game-card[data-accent="lime"] { --accent: var(--lime); }
 
     .card-top {
       display: flex;
@@ -157,6 +168,11 @@
       font-size: 0.8rem;
       font-weight: 800;
       letter-spacing: 0.18em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .number::before {
+      content: counter(game, decimal-leading-zero);
     }
 
     .tag {
@@ -216,9 +232,13 @@
     }
 
     @media (max-width: 820px) {
-      .games { grid-template-columns: 1fr; }
-      .game-card { min-height: 220px; }
+      .game-card { min-height: 240px; }
       .game-card h2 { margin-top: 34px; }
+    }
+
+    @media (max-width: 620px) {
+      .games { flex-direction: column; }
+      .game-card { flex: 0 0 auto; max-width: none; min-height: 200px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -229,13 +249,15 @@
 <body>
   <main class="shell">
     <p class="eyebrow">Pocket Arcade</p>
-    <h1>三款小遊戲，<span>一個遊樂場。</span></h1>
-    <p class="intro">挑一款開始玩。三個遊戲共用同一個後端，成績、排行榜與遊戲紀錄都留在同一個地方。</p>
+    <h1>幾款小遊戲，<span class="line">一個遊樂場。</span></h1>
+    <p class="intro">挑一款開始玩。所有遊戲共用同一個後端，成績、排行榜與遊戲紀錄都留在同一個地方。</p>
 
+    <!-- 新增遊戲：複製一個 .game-card，改 data-accent（gold/teal/coral/violet/sky/lime）、
+         h2、p 與 href。編號由 CSS counter 產生，每列張數由 flex 自動分配。 -->
     <section class="games" aria-label="遊戲列表">
       <a class="game-card" data-accent="gold" href="./rescue-money/">
         <div class="card-top">
-          <span class="number">01</span>
+          <span class="number" aria-hidden="true"></span>
           <span class="tag">點擊</span>
         </div>
         <h2>搶救荷包大作戰</h2>
@@ -245,7 +267,7 @@
 
       <a class="game-card" data-accent="teal" href="./turn-chess/">
         <div class="card-top">
-          <span class="number">02</span>
+          <span class="number" aria-hidden="true"></span>
           <span class="tag">記憶</span>
         </div>
         <h2>象棋記憶大賽</h2>
@@ -255,7 +277,7 @@
 
       <a class="game-card" data-accent="coral" href="./hit-monsters/">
         <div class="card-top">
-          <span class="number">03</span>
+          <span class="number" aria-hidden="true"></span>
           <span class="tag">反應</span>
         </div>
         <h2>怪獸終結者</h2>
@@ -266,7 +288,7 @@
 
     <footer>
       <span>Pocket Arcade</span>
-      <span>Three games · One shared API</span>
+      <span>One arcade · One shared API</span>
     </footer>
   </main>
 </body>
