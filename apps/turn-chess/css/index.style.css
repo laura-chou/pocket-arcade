@@ -150,4 +150,8 @@ section {
   outline-offset: 6px;
 }
 
-
+/* 排行榜彈窗的表格要盡量吃滿寬度，左右留白交給 popup 的 padding 就好 */
+.rank-dialog .swal2-html-container {
+  margin-left: 0;
+  margin-right: 0;
+}
