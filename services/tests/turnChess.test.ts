@@ -81,15 +81,25 @@ describe("Turn Chess API", () => {
       });
     });
 
-    test("sorts groups by completion time, then by score", async() => {
+    test("numbers the whole board by completion time, then by score", async() => {
       mockAggregate([{ items: [], total: [] }]);
 
       await createRequest.get(ROUTE.BASE, HTTP_STATUS.OK);
 
       const pipeline = getLastPipeline();
       expect(pipeline).toContain("\"$group\"");
-      expect(pipeline.indexOf("\"timeSeconds\":1"))
-        .toBeLessThan(pipeline.indexOf("\"_id.score\":-1"));
+      expect(pipeline).toContain("\"$documentNumber\"");
+      expect(pipeline).toContain("rankKey");
+    });
+
+    test("ranks before it narrows the board down to the search term", async() => {
+      mockAggregate([{ items: [], total: [] }]);
+
+      await createRequest.get(`${ROUTE.BASE}?q=newPlayer`, HTTP_STATUS.OK);
+
+      const pipeline = getLastPipeline();
+      expect(pipeline.indexOf("\"$setWindowFields\""))
+        .toBeLessThan(pipeline.indexOf("players.player"));
     });
 
     test("filters players by the search term", async() => {

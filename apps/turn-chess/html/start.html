@@ -233,7 +233,7 @@
       });
 
       getOpenChess().forEach(index => {
-        clickChess({currentTarget: $(".chess").eq(index)});
+        clickChess({currentTarget: $(".chess").eq(index)[0]});
       });
     } else {
       let chessNumber = [1, 2];
@@ -265,12 +265,12 @@
     setChessBoardStore();
   }
 
-  const getOpenChessIndex = () => {
-    return $(".chess").map((index) => {
-      if ($(".chess").eq(index).hasClass("open")) {
-        return index;
-      }
-    }).get();
+  // 只記錄這一回合翻開的兩顆，避免把技能翻開的牌一起算進來
+  const getFlippedIndices = () => {
+    const cells = $(".chess");
+    return flippedElements
+      .map((ele) => cells.index(ele))
+      .filter((index) => index >= 0);
   };
 
   const clickChess = (event) => {
@@ -281,7 +281,7 @@
       flippedElements.push(ele);
       $(ele).addClass("open");
       if (flipNumbers.length == 2 && getAction()) {
-        setOpenChess(getOpenChessIndex());
+        setOpenChess(getFlippedIndices());
 
         const [a, b] = flipNumbers;
         const isEqual = a === b;
@@ -415,7 +415,7 @@
         setTimeout(() => {
           playAudioEffect("flip");
           cell.addClass("open");
-          setOpenChess(getOpenChessIndex());
+          setOpenChess(getFlippedIndices());
         }, (index + 1) * 500);
       });
 

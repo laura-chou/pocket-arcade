@@ -79,24 +79,24 @@ const timeSecondsExpression = {
   }
 };
 
-// 榜單照完成時間由少到多排；同秒數時分數高的在前，最後才比原始字串
-const SORT_SPEC = { timeSeconds: 1, "_id.spentTime": 1, "_id.score": -1 } as const;
+// 榜單照完成時間由少到多排，同秒數時分數高的在前。
+// $documentNumber 只吃單一排序鍵，所以把兩個條件壓成一個數字：
+// 秒數 * 100 + (分數上限 - 分數)，秒數最多 5999、分數差最多 16。
+const rankKeyExpression = {
+  $add: [
+    { $multiply: ["$timeSeconds", 100] },
+    { $subtract: [TURN_CHESS.SCORE_MAX, "$_id.score"] }
+  ]
+};
 
-const groupedStages = (q: string): PipelineStage[] => {
-  const stages: PipelineStage[] = [
+const groupedStages = (): PipelineStage[] => {
+  return [
     {
       $match: {
         player: { $type: "string", $ne: "" },
         score: { $gte: TURN_CHESS.SCORE_MIN }
       }
-    }
-  ];
-
-  if (q) {
-    stages.push({ $match: { player: { $regex: escapeRegex(q), $options: "i" } } });
-  }
-
-  stages.push(
+    },
     {
       $group: {
         _id: { score: "$score", spentTime: "$spentTime" },
@@ -111,22 +111,58 @@ const groupedStages = (q: string): PipelineStage[] => {
       }
     },
     { $addFields: { timeSeconds: timeSecondsExpression } }
-  );
+  ];
+};
 
-  return stages;
+// 排名必須在搜尋之前算好，否則搜尋結果會從第 1 名重新編號
+const rankStages = (): PipelineStage[] => {
+  return [
+    { $addFields: { rankKey: rankKeyExpression } },
+    {
+      $setWindowFields: {
+        sortBy: { rankKey: 1 },
+        output: { rank: { $documentNumber: {} } }
+      }
+    }
+  ];
+};
+
+const searchStages = (q: string): PipelineStage[] => {
+  if (!q) {
+    return [];
+  }
+
+  const pattern = escapeRegex(q);
+
+  return [
+    { $match: { "players.player": { $regex: pattern, $options: "i" } } },
+    {
+      $addFields: {
+        players: {
+          $filter: {
+            input: "$players",
+            as: "player",
+            cond: {
+              $regexMatch: { input: "$$player.player", regex: pattern, options: "i" }
+            }
+          }
+        }
+      }
+    }
+  ];
 };
 
 const projectStage: PipelineStage.FacetPipelineStage = {
   $project: {
     _id: 0,
+    rank: 1,
     spentTime: "$_id.spentTime",
     players: 1
   }
 };
 
-const rankedItemStages = (skip: number, limit: number): PipelineStage.FacetPipelineStage[] => {
+const pageItemStages = (skip: number, limit: number): PipelineStage.FacetPipelineStage[] => {
   return [
-    { $sort: SORT_SPEC },
     { $skip: skip },
     { $limit: limit },
     projectStage
@@ -135,10 +171,12 @@ const rankedItemStages = (skip: number, limit: number): PipelineStage.FacetPipel
 
 const paginatedPipeline = (query: LeaderboardQuery): PipelineStage[] => {
   return [
-    ...groupedStages(query.q),
+    ...groupedStages(),
+    ...rankStages(),
+    ...searchStages(query.q),
     {
       $facet: {
-        items: rankedItemStages(query.skip, query.limit),
+        items: pageItemStages(query.skip, query.limit),
         total: [{ $count: "count" }]
       }
     }
@@ -146,11 +184,12 @@ const paginatedPipeline = (query: LeaderboardQuery): PipelineStage[] => {
 };
 
 const topPipeline = (limit: number): PipelineStage[] => {
-  return [...groupedStages(""), ...rankedItemStages(0, limit) as PipelineStage[]];
-};
-
-const withRanks = (items: IPlayerFormattedData[], skip: number): IPlayerFormattedData[] => {
-  return items.map((item, index) => ({ ...item, rank: skip + index + 1 }));
+  return [
+    ...groupedStages(),
+    ...rankStages(),
+    { $limit: limit },
+    projectStage as PipelineStage
+  ];
 };
 
 const getLeaderboardPage = async(query: LeaderboardQuery): Promise<IPaginatedLeaderboard> => {
@@ -159,7 +198,7 @@ const getLeaderboardPage = async(query: LeaderboardQuery): Promise<IPaginatedLea
   const total = bucket.total?.[0]?.count ?? 0;
 
   return {
-    items: withRanks(bucket.items ?? [], query.skip),
+    items: bucket.items ?? [],
     page: query.page,
     limit: query.limit,
     total,
@@ -168,8 +207,7 @@ const getLeaderboardPage = async(query: LeaderboardQuery): Promise<IPaginatedLea
 };
 
 const getLeaderboardTop = async(limit: number): Promise<IPlayerFormattedData[]> => {
-  const items = await TurnChess.aggregate<IPlayerFormattedData>(topPipeline(limit));
-  return withRanks(items, 0);
+  return TurnChess.aggregate<IPlayerFormattedData>(topPipeline(limit));
 };
 
 const isPlayerInList = (data: IPlayerFormattedData[], player: string): boolean => {
