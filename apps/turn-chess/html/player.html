@@ -5,40 +5,25 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/png" href="../images/icon.png"> 
-  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&family=Noto+Sans+TC:wght@400;700&display=swap">
+  <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/common.style.css">
   <link rel="stylesheet" href="../css/player.style.css">
   <title>象棋記憶大賽 V3</title>
 </head>
 <body onselectstart="return false">
-  <css-doodle id="doodle">
-    :doodle{
-      @grid:6 / 100vmax;
-    }
-    @size:@rand(15, 30)px;
-    background:url(../images/@pick(bamboo).webp);
-    background-size:cover;
-    background-repeat:no-repeat;
-
-    transform:rotate(@rand(0,360)deg);
-    position:absolute;
-    left: @rand(0, 100%);
-    top: -10%;
-
-    animation:bamboo 30s infinite @rand(0, 50)s;
-    @keyframes bamboo {
-      0% {
-        top:0;
-        left:@rand(-20, 100)%;
-        transform:rotate(@rand(1080,1800)deg);
-      }
-      100% {
-        top:100%;
-        left:@rand(0, 110)%;
-        transform:rotate(@rand(3600,7200)deg);  
-      }
-    }
-  </css-doodle>
+  <div id="doodle" aria-hidden="true">
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+  </div>
   <section>
     <div class="info">
       <label class="sr-only" for="name">玩家姓名</label>
@@ -84,7 +69,6 @@
 </body>
 <script src="../js/jquery-3.7.1.min.js"></script>
 <script src="../js/sweetalert2@11.js"></script>
-<script src="../js/css-doodle.min.js"></script>
 <script src="../js/bootstrap.bundle.min.js"></script>
 <script type="module">
   import { pathName, getRandEnemy, getSkillInfo, serverError } from "../js/common.js"

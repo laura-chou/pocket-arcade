@@ -3,8 +3,8 @@
   --table-tr-bg: #FBFAF5;
   --table-tr-stripe: #F4F1E8;
   --table-tr-color: #33312C;
-  --table-th-font-size: 21px;
-  --table-tr-font-size: 19px;
+  --table-th-font-size: var(--text-md);
+  --table-tr-font-size: var(--text-base);
   --table-head: #1E5C42;
   --table-top: #F0C97E;
   --table-top-ink: #4A3512;
@@ -84,9 +84,22 @@
 }
 
 .trophy {
+  width: 1.15em;
+  height: 1.15em;
   margin-right: 6px;
   color: #8A5A16;
+  stroke-width: 2.2;
   filter: drop-shadow(0 1px 1px rgba(255, 255, 255, .7));
+}
+
+.accordion .chevron {
+  width: 18px;
+  height: 18px;
+  transition: transform .2s ease-out;
+}
+
+.accordion .chevron.is-open {
+  transform: rotate(180deg);
 }
 
 .accordion {
@@ -100,9 +113,9 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(51, 49, 44, .06);
-  color: #6B6459;
-  font-size: 13px;
+  background: rgba(51, 49, 44, .1);
+  color: #4A4640;
+  font-size: var(--text-xs);
   cursor: pointer;
   transform: translateY(-50%);
   transition: background-color .18s ease, color .18s ease;
@@ -122,8 +135,8 @@
 
 @media (max-width: 550px) {
   :root {
-    --table-th-font-size: 18px;
-    --table-tr-font-size: 15px;
+    --table-th-font-size: var(--text-base);
+    --table-tr-font-size: var(--text-sm);
   }
 
   .accordion {

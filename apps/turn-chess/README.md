@@ -30,9 +30,32 @@ npm run lint         # eslint
 關閉後 `playAudioEffect()` 直接跳過，不會建立 `Audio` 物件。
 
 ### 版面與可及性
-- 排行榜改成伺服器分頁（`?page=&limit=&q=`），一次只抓一頁。
-- 動畫尊重 `prefers-reduced-motion`：翻牌、技能與背景竹子會停用。
+- 排行榜改成伺服器分頁（`?page=&limit=&q=`），一次只抓一頁；分頁列黏在視窗底部，
+  榜單比螢幕高的時候不用捲到底才看得到換頁。
+- 動畫尊重 `prefers-reduced-motion`：翻牌、技能與背景竹葉會停用。
 - 技能名稱的進場動畫是 `css/start.style.css` 的 `skill-bounce-in`，
   不再需要 animate.css 與 textillate。
 - 技能／規則圖示與排行榜頭像可用鍵盤操作（Tab + Enter）。
+
+### 樣式與資產
+字型與圖示都走外部服務／inline SVG，前端不再自帶大型 vendor 檔：
+
+- 字型：Google Fonts 的 **Noto Sans TC**（正文）與 **Iansui 芫荽**（標題、按鈕），
+  只下載實際用到的字集。Iansui 只有 400 一種字重，所以標題一律 `font-weight: 400`，
+  層級靠字級而不是合成粗體。
+- 字階：`css/common.style.css` 的 `--text-xs` … `--text-4xl` 共 9 級，
+  各頁的 `font-size` 只引用變數，clamp 的上下限也取自同一組。
+- 圖示：`css/base.css` 的 `.icon` 搭配 inline SVG，顏色跟著 `currentColor`。
+
+CSS 檔案的分工：
+
+| 檔案 | 負責 |
+| --- | --- |
+| `css/base.css` | box-sizing reset、`sr-only` 等通用樣式、`.icon`、popover 外觀 |
+| `css/common.style.css` | 設計變數（顏色、字階、圓角）、彈窗外觀、跨頁共用的 `.player`／頭像 |
+| `css/table.style.css` | 排行榜表格，排行榜頁與首頁名次彈窗共用 |
+| `css/index.style.css` / `player.style.css` / `start.style.css` | 各頁專屬版面 |
+| `css/rank.style.css` | 排行榜頁版面（表格樣式在 `table.style.css`，別再寫回來） |
+
+背景竹葉由 `#doodle` 裡的 8 個 `.leaf` 以 CSS keyframe 飄落，不需要任何腳本。
 

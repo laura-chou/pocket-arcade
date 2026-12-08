@@ -78,9 +78,9 @@ export const accordionEffect = (element) => {
   element.setAttribute("aria-expanded", String(expanded));
   panel.style.maxHeight = expanded ? `${panel.scrollHeight}px` : null;
 
-  const angleElement = element.querySelector("i.fa-solid");
-  if (angleElement) {
-    angleElement.setAttribute("class", `fa-solid fa-angle-${expanded ? "down" : "up"}`);
+  const chevron = element.querySelector(".chevron");
+  if (chevron) {
+    chevron.classList.toggle("is-open", expanded);
   }
 };
 
@@ -122,9 +122,8 @@ export const redirectToHome = (isRedirect = true) => {
 
 export const serverError = async (isRedirect) => {
   await Swal.fire({
-    icon: "error",
     title: "伺服器錯誤",
-    html: `<h3 style="margin:0;">請稍後再試</h3>`,
+    html: `<p class="dlg-note">請稍後再試</p>`,
     timer: 3000,
     showConfirmButton: false,
     allowOutsideClick: false,

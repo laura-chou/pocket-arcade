@@ -1,6 +1,6 @@
 {
   "name": "turn-chess",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "description": "象棋記憶大賽 - 純前端 jQuery 小遊戲",

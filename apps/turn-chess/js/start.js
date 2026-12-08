@@ -200,7 +200,6 @@ export const activateEnemySkill = async () => {
   if (validate.isActive) {
     timeTo("stop");
     await Swal.fire({
-      icon: "warning",
       title: `${enemyInfo.name}即將發動技能`,
       html: `<div class="skill-info">
               <p>技能:${skillInfo.skill}</p>

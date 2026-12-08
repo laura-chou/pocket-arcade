@@ -83,22 +83,22 @@ test("pagination disables the edge it cannot move past", () => {
 
 test("accordion keeps aria-expanded in step with the panel", () => {
   const doc = parse(`<button class="accordion" type="button" aria-expanded="false">
-      <i class="fa-solid fa-angle-up"></i>
+      <svg class="chevron"></svg>
     </button>
     <div class="more">內容</div>`);
 
   const button = doc.querySelector(".accordion");
   const panel = doc.querySelector(".more");
-  const icon = doc.querySelector("i");
+  const chevron = doc.querySelector(".chevron");
 
   accordionEffect(button);
   assert.equal(button.getAttribute("aria-expanded"), "true");
-  assert.equal(icon.getAttribute("class"), "fa-solid fa-angle-down");
+  assert.ok(chevron.classList.contains("is-open"));
   assert.notEqual(panel.style.maxHeight, "");
 
   accordionEffect(button);
   assert.equal(button.getAttribute("aria-expanded"), "false");
-  assert.equal(icon.getAttribute("class"), "fa-solid fa-angle-up");
+  assert.ok(!chevron.classList.contains("is-open"));
   assert.equal(panel.style.maxHeight, "");
 });
 

@@ -23,7 +23,7 @@ section {
 .info-hint {
   margin: 0;
   color: #6E6858;
-  font-size: clamp(16px, 1.7vw, 20px);
+  font-size: clamp(var(--text-sm), 1.7vw, var(--text-md));
   letter-spacing: .04em;
 }
 
@@ -37,7 +37,7 @@ input[type=text] {
   background: #fff;
   color: #2B2925;
   font-family: inherit;
-  font-size: 22px;
+  font-size: var(--text-md);
   transition: border-color .18s ease, box-shadow .18s ease;
 }
 
@@ -60,7 +60,7 @@ input[type=text].error {
   align-self: flex-start;
   margin: -6px 0 0;
   color: #B3322B;
-  font-size: 15px;
+  font-size: var(--text-sm);
 }
 
 /* ---- avatar picker ---- */
@@ -115,7 +115,7 @@ input[type=text].error {
 .tab-pane p {
   margin: 0;
   color: #33312C;
-  font-size: clamp(19px, 2vw, 24px);
+  font-size: clamp(var(--text-base), 2vw, var(--text-md));
   font-weight: bold;
   line-height: 1.4;
   text-align: center;
@@ -124,7 +124,7 @@ input[type=text].error {
 .tab-pane p:first-child {
   margin-bottom: 4px;
   color: #8A5A16;
-  font-size: clamp(15px, 1.6vw, 18px);
+  font-size: clamp(var(--text-sm), 1.6vw, var(--text-base));
   letter-spacing: .06em;
 }
 
@@ -138,7 +138,7 @@ input[type=text].error {
   background: #1E5C42;
   color: var(--paper);
   font-family: inherit;
-  font-size: clamp(26px, 3vw, 34px);
+  font-size: clamp(var(--text-lg), 3vw, var(--text-xl));
   font-weight: bold;
   cursor: pointer;
   box-shadow: 0 10px 22px rgba(30, 92, 66, .35);

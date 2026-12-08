@@ -40,7 +40,7 @@ body {
 }
 
 #timer {
-  font-size: clamp(26px, 3.2vw, 42px);
+  font-size: clamp(var(--text-lg), 3.2vw, var(--text-xl));
   font-weight: bold;
   font-variant-numeric: tabular-nums;
   letter-spacing: .08em;
@@ -95,7 +95,7 @@ body {
 .name {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: clamp(15px, 1.6vw, 22px);
+  font-size: clamp(var(--text-sm), 1.6vw, var(--text-md));
   font-weight: bold;
   line-height: 1.25;
   overflow: hidden;
@@ -105,7 +105,7 @@ body {
 
 .score {
   flex: 0 0 auto;
-  font-size: clamp(22px, 2.6vw, 34px);
+  font-size: clamp(var(--text-md), 2.6vw, var(--text-xl));
   font-weight: bold;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -283,7 +283,7 @@ table td {
 }
 
 .draw {
-  font-size: 50px;
+  font-size: var(--text-2xl);
   margin-top: 30px;
 }
 
@@ -305,7 +305,7 @@ table td {
   color: var(--dark-gray);
   font-weight: bold;
   padding: 10px;
-  font-size: 22px;
+  font-size: var(--text-md);
   margin-bottom: 25px;
   width: fit-content;
   border-radius: 10px;
@@ -350,12 +350,12 @@ table td {
 }
 
 .skill-info {
-  font-size: 22px;
+  font-size: var(--text-md);
   font-weight: bold;
 }
 
 .skill-name {
-  font-size: 70px;
+  font-size: var(--text-3xl);
   font-weight: bold;
 }
 
@@ -392,7 +392,7 @@ table td {
   }
 
   #timer {
-    font-size: clamp(22px, 5vw, 30px);
+    font-size: clamp(var(--text-md), 5vw, var(--text-lg));
     padding: 2px 12px;
   }
 
@@ -429,15 +429,15 @@ table td {
   }
 
   .name {
-    font-size: 14px;
+    font-size: var(--text-xs);
   }
 
   .score {
-    font-size: 18px;
+    font-size: var(--text-base);
   }
 
   .skill-name {
-    font-size: 24px;
+    font-size: var(--text-md);
   }
 
   .chess-board {
@@ -454,7 +454,7 @@ table td {
 .turn-tag {
   min-height: 1.1em;
   color: var(--gold);
-  font-size: clamp(15px, 1.2vw, 17px);
+  font-size: clamp(var(--text-sm), 1.2vw, var(--text-base));
   letter-spacing: .06em;
   line-height: 1.1;
   opacity: .9;
@@ -483,7 +483,7 @@ table td {
   top: 50%;
   right: clamp(38px, 4vw, 54px);
   color: var(--gold);
-  font-size: clamp(16px, 1.5vw, 20px);
+  font-size: clamp(var(--text-sm), 1.5vw, var(--text-md));
   font-weight: bold;
   pointer-events: none;
   animation: score-float .9s ease-out forwards;

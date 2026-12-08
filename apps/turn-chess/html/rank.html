@@ -6,42 +6,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>排行榜</title>
   <link rel="icon" type="image/png" href="../images/rank.png">
-  <link rel="stylesheet" href="../css/bootstrap.min.css">
-  <link rel="stylesheet" href="../css/fontawesome.min.css">
-  <link rel="stylesheet" href="../css/solid.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&family=Noto+Sans+TC:wght@400;700&display=swap">
+  <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/table.style.css">
   <link rel="stylesheet" href="../css/common.style.css">
   <link rel="stylesheet" href="../css/rank.style.css">
 </head>
 <body>
-  <css-doodle id="doodle">
-    :doodle{
-      @grid:6 / 100vmax;
-    }
-    @size:@rand(15, 30)px;
-    background:url(../images/@pick(bamboo).webp);
-    background-size:cover;
-    background-repeat:no-repeat;
-
-    transform:rotate(@rand(0,360deg));
-    position:absolute;
-    left: @rand(0, 100%);
-    top: -10%;
-
-    animation:bamboo 30s infinite @rand(0, 50)s;
-    @keyframes bamboo {
-      0% {
-        top:0;
-        left:@rand(-20, 100)%;
-        transform:rotate(@rand(1080,1800)deg);
-      }
-      100% {
-        top:100%;
-        left:@rand(0, 110)%;
-        transform:rotate(@rand(3600,7200)deg);
-      }
-    }
-  </css-doodle>
+  <div id="doodle" aria-hidden="true">
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+  </div>
   <section>
     <div class="logo">
       <img src="../images/rank.png" alt="排行榜">
@@ -50,7 +33,7 @@
       <label class="sr-only" for="search">搜尋玩家姓名</label>
       <input id="search" type="text" autocomplete="off" placeholder="請輸入姓名 (點擊頭像顯示留言)">
       <button id="clear" type="button" aria-label="清除搜尋">
-        <i class="fa-solid fa-x" aria-hidden="true"></i>
+        <svg class="icon icon--bold" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5"/><path d="M17.5 6.5 6.5 17.5"/></svg>
       </button>
     </div>
     <div id="rank" aria-live="polite" aria-busy="true">
@@ -62,9 +45,7 @@
   </section>
 </body>
 <script src="../js/jquery-3.7.1.min.js"></script>
-<script src="../js/fontawesome.min.js"></script>
 <script src="../js/sweetalert2@11.js"></script>
-<script src="../js/css-doodle.min.js"></script>
 <script src="../js/bootstrap.bundle.min.js"></script>
 <script type="module">
   import { accordionEffect, serverError, activePopover, hidePopover } from "../js/common.js";

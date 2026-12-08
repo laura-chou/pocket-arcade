@@ -3,7 +3,7 @@ import { escapeHtml, getCharacterId } from "./utils.js";
 
 const getRank = (rank) => {
   if (rank == 1) {
-    return `<i class="fa-solid fa-trophy trophy" aria-hidden="true"></i><span class="sr-only">第 1 名</span>`;
+    return `<svg class="icon trophy" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4.5a5 5 0 0 1-10 0V4Z"/><path d="M7 5.5H4.5V7a3.5 3.5 0 0 0 3 3.46"/><path d="M17 5.5h2.5V7a3.5 3.5 0 0 1-3 3.46"/><path d="M12 13.5V17"/><path d="M9 20h6"/><path d="M9.8 17h4.4l.6 3H9.2l.6-3Z"/></svg><span class="sr-only">第 1 名</span>`;
   }
 
   return escapeHtml(rank);
@@ -34,7 +34,7 @@ const getMorePlayers = (players, showScore) => {
       html += getPlayerRowHtml(player, showScore, " mt-2");
     }
     return `<button class="accordion" type="button" aria-expanded="false" aria-label="顯示更多玩家">
-              <i class="fa-solid fa-angle-down" aria-hidden="true"></i>
+              <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg>
             </button>
             <div class="more">${html}</div>`;
   }

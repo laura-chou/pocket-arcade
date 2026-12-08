@@ -18,28 +18,94 @@
   --radius-lg: 18px;
   --radius-md: 12px;
   --shadow-card: 0 12px 28px rgba(0, 0, 0, .28);
-}
 
-@font-face {
-  font-family: masafont-Regular;
-  src: url('../webfonts/MasaFont-Regular.woff2') format('woff2');
-  font-display: swap;
+  /* 正文用思源黑體，標題與主要按鈕用芫荽（楷體手感），兩者由 Google Fonts 依字集切片下載 */
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Iansui", var(--font-body);
+
+  /* 字階：只留 9 級，各處一律引用變數，不要再各自寫 px */
+  --text-xs: 14px;
+  --text-sm: 16px;
+  --text-base: 18px;
+  --text-md: 22px;
+  --text-lg: 28px;
+  --text-xl: 42px;
+  --text-2xl: 56px;
+  --text-3xl: 76px;
+  --text-4xl: 104px;
 }
 
 html,body {
   height: 100%;
   margin: 0;
   padding: 0;
-  font-family: masafont-Regular !important;
+  font-family: var(--font-body);
   background-image: linear-gradient(to bottom, #e6e9f0 0%, #eef1f5 100%);
 }
 
+/* 表單元件預設不繼承字型，不補這行 input/button 會掉回系統字，中文就變豆腐 */
+input,
+button,
+textarea,
+select {
+  font-family: inherit;
+}
+
+/* 標題與 CTA 才用手寫字，其餘（表格、玩家名稱、提示）維持黑體以保住小字清晰度。
+   芫荽只有 400 一種字重，硬指定 bold 會被合成粗體糊掉，所以一律 400，靠字級撐層級。 */
+.title-text,
+.cta,
+.seal,
+.swal2-title,
+.swal2-styled.swal2-confirm {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+/* 飄落的竹葉：純 CSS 動畫，取代原本的 css-doodle 腳本 */
 #doodle {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.leaf {
+  position: absolute;
+  top: -12vh;
+  width: var(--leaf-size);
+  height: var(--leaf-size);
+  background: url(../images/bamboo.webp) center / contain no-repeat;
+  animation: leaf-fall var(--leaf-duration) linear var(--leaf-delay) infinite;
+}
+
+.leaf:nth-child(1) { --leaf-size: 26px; --leaf-duration: 31s; --leaf-delay: 0s;    --leaf-drift: 8vw;  --leaf-spin: 1440deg; left: 4%; }
+.leaf:nth-child(2) { --leaf-size: 18px; --leaf-duration: 24s; --leaf-delay: 5s;    --leaf-drift: -6vw; --leaf-spin: 1080deg; left: 16%; }
+.leaf:nth-child(3) { --leaf-size: 30px; --leaf-duration: 37s; --leaf-delay: 11s;   --leaf-drift: 12vw; --leaf-spin: 1800deg; left: 29%; }
+.leaf:nth-child(4) { --leaf-size: 21px; --leaf-duration: 27s; --leaf-delay: 2s;    --leaf-drift: -10vw; --leaf-spin: 1260deg; left: 42%; }
+.leaf:nth-child(5) { --leaf-size: 24px; --leaf-duration: 33s; --leaf-delay: 17s;   --leaf-drift: 6vw;  --leaf-spin: 1620deg; left: 57%; }
+.leaf:nth-child(6) { --leaf-size: 17px; --leaf-duration: 22s; --leaf-delay: 8s;    --leaf-drift: -8vw; --leaf-spin: 900deg;  left: 68%; }
+.leaf:nth-child(7) { --leaf-size: 28px; --leaf-duration: 35s; --leaf-delay: 14s;   --leaf-drift: 10vw; --leaf-spin: 1710deg; left: 81%; }
+.leaf:nth-child(8) { --leaf-size: 20px; --leaf-duration: 26s; --leaf-delay: 21s;   --leaf-drift: -5vw; --leaf-spin: 1170deg; left: 92%; }
+
+@keyframes leaf-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--leaf-drift), 124vh, 0) rotate(var(--leaf-spin));
+    opacity: 0;
+  }
 }
 
 section {
@@ -127,16 +193,76 @@ section {
   }
 }
 
-/* SweetAlert 的按鈕預設是紫色，跟全站的翡翠 CTA 不是同一套 */
+/* ---- 彈窗：一律同一張紙卡，標題走手寫字、內容走黑體 ---- */
 .swal2-popup {
-  font-family: inherit;
+  padding: 26px 24px 20px;
   border-radius: var(--radius-lg);
+  background: #FDFBF6;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .2);
+  color: #33312C;
+  font-family: var(--font-body);
+}
+
+.swal2-title {
+  padding: 0;
+  color: #1B1B1B;
+  font-size: var(--text-lg);
+  font-weight: 400;
+  letter-spacing: .04em;
+  line-height: 1.4;
+}
+
+.swal2-html-container {
+  margin: 12px 0 0;
+  color: #4A4640;
+  font-size: var(--text-base);
+  line-height: 1.7;
+}
+
+/* 彈窗裡的插圖一律縮進容器，避免原圖尺寸把版面撐爆 */
+.swal2-html-container img {
+  max-width: 100%;
+  height: auto;
+}
+
+.swal2-html-container h2 {
+  margin: 6px 0 0;
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.dlg-headline {
+  margin: 0;
+  color: #1B1B1B;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
+}
+
+.dlg-line {
+  margin: 4px 0;
+  color: #5B5B5B;
+  font-size: var(--text-sm);
+}
+
+.dlg-note {
+  margin: 8px 0 0;
+  color: #6B6459;
+  font-size: var(--text-sm);
+}
+
+.swal2-actions {
+  margin-top: 18px;
 }
 
 .swal2-styled.swal2-confirm {
+  min-width: 112px;
+  padding: 9px 26px;
   background-color: var(--emerald) !important;
   border-radius: 999px;
   box-shadow: none;
+  font-size: var(--text-md);
+  line-height: 1.5;
 }
 
 .swal2-styled.swal2-confirm:hover {
@@ -150,4 +276,9 @@ section {
 
 .swal2-styled.swal2-cancel {
   border-radius: 999px;
+  min-width: 96px;
+  padding: 9px 22px;
+  background-color: #E7E2D7 !important;
+  color: #3F3B33;
+  font-size: var(--text-base);
 }
