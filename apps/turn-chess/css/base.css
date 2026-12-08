@@ -30,6 +30,33 @@ img {
   margin-bottom: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* ---- 分頁標籤：bootstrap 的 JS 只切換 class，外觀在這裡接手 ---- */
+.nav {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tab-content > .tab-pane {
+  display: none;
+}
+
+.tab-content > .active {
+  display: block;
+}
+
+.fade {
+  transition: opacity .15s linear;
+}
+
+.fade:not(.show) {
+  opacity: 0;
+}
+
 /* 圖示統一走 inline SVG，尺寸跟著字級，顏色跟著 currentColor */
 .icon {
   display: inline-block;

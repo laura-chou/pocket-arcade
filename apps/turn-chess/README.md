@@ -38,11 +38,14 @@ npm run lint         # eslint
 - 技能／規則圖示與排行榜頭像可用鍵盤操作（Tab + Enter）。
 
 ### 樣式與資產
-字型與圖示都走外部服務／inline SVG，前端不再自帶大型 vendor 檔：
+字型與圖示都放在 repo 裡或走 inline SVG，前端不再自帶大型 vendor 檔：
 
-- 字型：Google Fonts 的 **Noto Sans TC**（正文）與 **Iansui 芫荽**（標題、按鈕），
-  只下載實際用到的字集。Iansui 只有 400 一種字重，所以標題一律 `font-weight: 400`，
+- 字型：**Noto Sans TC**（正文，400/700）與 **Iansui 芫荽**（標題、按鈕），
+  由 `css/fonts.css` 以 `@font-face` 指向 `fonts/*.woff2`，執行期不連任何字型 CDN。
+  Iansui 只有 400 一種字重，所以標題一律 `font-weight: 400`，
   層級靠字級而不是合成粗體。
+- 字集：三個檔案都只留 Big5 常用字＋專案實際用到的字元（5636 字），
+  合計約 3.4 MB；沒有的字（例如使用者輸入的罕見字）會落到系統字型。
 - 字階：`css/common.style.css` 的 `--text-xs` … `--text-4xl` 共 9 級，
   各頁的 `font-size` 只引用變數，clamp 的上下限也取自同一組。
 - 圖示：`css/base.css` 的 `.icon` 搭配 inline SVG，顏色跟著 `currentColor`。
@@ -58,4 +61,14 @@ CSS 檔案的分工：
 | `css/rank.style.css` | 排行榜頁版面（表格樣式在 `table.style.css`，別再寫回來） |
 
 背景竹葉由 `#doodle` 裡的 8 個 `.leaf` 以 CSS keyframe 飄落，不需要任何腳本。
+
+字型要重做子集時（需要 `fonttools` 與 `brotli`）：
+
+```bash
+# 來源：google/fonts 的 NotoSansTC[wght].ttf 與 Iansui-Regular.ttf
+pyftsubset NotoSansTC[wght].ttf --text-file=chars.txt --flavor=woff2 \
+  --layout-features='*' --output-file=fonts/noto-sans-tc-400.woff2
+```
+
+可變字重要先 `fontTools.varLib.instancer` 固定到 400／700 再子集，否則會保留整條字重軸。
 

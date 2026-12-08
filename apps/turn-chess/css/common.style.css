@@ -225,17 +225,15 @@ section {
   height: auto;
 }
 
-.swal2-html-container h2 {
-  margin: 6px 0 0;
-  font-size: var(--text-sm);
-  font-weight: 400;
+img.over + .dlg-headline {
+  margin-top: 18px;
 }
 
 .dlg-headline {
-  margin: 0;
+  margin: 0 0 10px;
   color: #1B1B1B;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: 28px;
   font-weight: 400;
 }
 

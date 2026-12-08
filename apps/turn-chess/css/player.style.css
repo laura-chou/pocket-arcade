@@ -104,6 +104,9 @@ input[type=text].error {
 
 /* ---- skill panel ---- */
 .tab-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   min-height: 92px;
   padding: 12px 16px;

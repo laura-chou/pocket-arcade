@@ -228,7 +228,7 @@ export const showSkillEffect = async (id, isPlayer = true) => {
   }
 
   const skillName = $(".skill-name").eq(index);
-  const picture = $(".picture img").eq(index);
+  const picture = $(".picture").eq(index);
   let finished = false;
 
   const finish = () => {
@@ -237,18 +237,18 @@ export const showSkillEffect = async (id, isPlayer = true) => {
     }
     finished = true;
     skillName.removeClass("skill-bounce").addClass("disappear");
-    picture.removeClass("disappear");
+    picture.removeClass("is-casting");
     activateSkill(id, isPlayer);
   };
 
   skillName.text(skillInfo.skill).removeClass("disappear skill-bounce");
-  picture.addClass("disappear");
+  picture.addClass("is-casting");
 
   // Reflow so a repeated skill on the same turn restarts the animation.
   void skillName[0]?.offsetWidth;
   skillName.addClass("skill-bounce").one("animationend", finish);
   // animationend never fires when the tab is hidden mid-animation.
-  setTimeout(finish, 1500);
+  setTimeout(finish, 2200);
 };
 
 export const isGameOver = () => {

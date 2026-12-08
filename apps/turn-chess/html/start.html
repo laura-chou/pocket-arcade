@@ -5,9 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="../images/icon.png"> 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&family=Noto+Sans+TC:wght@400;700&display=swap">
+  <link rel="stylesheet" href="../css/fonts.css">
   <link rel="stylesheet" href="../css/common.style.css">
   <link rel="stylesheet" href="../css/start.style.css">
     <title>象棋記憶大賽 V3</title>
@@ -65,6 +63,7 @@
           setPerspective, getPerspective, getEnemySuccessRate } from "../js/store.js";
 
   let flipNumbers = [];
+  let flippedElements = [];
 
   $(() => {
     enableKeyboardClick("#skill, #rule");
@@ -122,6 +121,7 @@
           playAudioEffect("player-skill");
           $(".chess").addClass("disabled");
           $("#skill").addClass("activated").attr("aria-disabled", "true");
+          closePendingPick();
           showSkillEffect(playerInfo.id);
           markSkillUsed(true);
         }
@@ -278,22 +278,25 @@
     const ele = event.currentTarget;
     if (flipNumbers.length < 2 && !$(ele).hasClass("open")) {
       flipNumbers.push($(ele).data("chess"));
+      flippedElements.push(ele);
       $(ele).addClass("open");
       if (flipNumbers.length == 2 && getAction()) {
         setOpenChess(getOpenChessIndex());
 
         const [a, b] = flipNumbers;
         const isEqual = a === b;
+        // 技能會把 .open 灑在整盤上，抵銷只能作用在這一回合翻開的兩顆
+        const pair = $(flippedElements);
 
         if (isEqual) {
           playAudioEffect("offset");
-          $(".open").addClass("matched");
-          $(".open").fadeTo(1000, 0);
+          pair.addClass("matched");
+          pair.fadeTo(1000, 0);
           setPlayerScore();
           flashScore(0);
 
           setTimeout(() => {
-            $(".open").remove();
+            pair.remove();
             resetFlipState();
             setChessBoardStore();
             setPerspective();
@@ -303,9 +306,9 @@
           }, 1000);
         } else {
           playAudioEffect("flip", 0.8);
-          $(".open").addClass("miss");
+          pair.addClass("miss");
           setTimeout(() => {
-            $(".open").removeClass("open miss");
+            pair.removeClass("open miss");
             resetFlipState();
             if (isPlayerMoveAgain) {
               setIsMoveAgain(false);
@@ -404,12 +407,14 @@
       let randNumber = getMatchedIndicesByRate() || getRandomIndices();
 
       randNumber.forEach((randNum, index) => {
-        const number = $(".chess").eq(randNum).data("chess");
+        const cell = $(".chess").eq(randNum);
+        const number = cell.data("chess");
         flipNumbers.push(number);
+        flippedElements.push(cell.get(0));
 
         setTimeout(() => {
           playAudioEffect("flip");
-          $(".chess").eq(randNum).addClass("open");
+          cell.addClass("open");
           setOpenChess(getOpenChessIndex());
         }, (index + 1) * 500);
       });
@@ -459,16 +464,17 @@
   const handleFlipResult = () => {
     const [a, b] = flipNumbers;
     const isEqual = a === b;
+    const pair = $(flippedElements);
 
     if (isEqual) {
       playAudioEffect("offset");
-      $(".open").addClass("matched");
-      $(".open").fadeTo(1000, 0);
+      pair.addClass("matched");
+      pair.fadeTo(1000, 0);
       setEnemyScore();
       flashScore(1);
 
       setTimeout(() => {
-        $(".open").remove();
+        pair.remove();
         resetFlipState();
         setChessBoardStore();
         setPerspective();
@@ -481,19 +487,19 @@
       }, 1000);
     } else {
       playAudioEffect("flip", 0.8);
-      $(".open").addClass("miss");
+      pair.addClass("miss");
 
       if (isEnemyMoveAgain) {
         setIsMoveAgain(false, false);
 
         setTimeout(() => {
-          $(".open").removeClass("open miss");
+          pair.removeClass("open miss");
           resetFlipState();
           autoFlip();
         }, 1000);
       } else {
         setTimeout(() => {
-          $(".open").removeClass("open miss");
+          pair.removeClass("open miss");
           resetFlipState();
           setActivePlayer(0);
           setAction(true);
@@ -506,7 +512,13 @@
 
   const resetFlipState = () => {
     flipNumbers.length = 0;
+    flippedElements.length = 0;
     setOpenChess();
+  }
+
+  const closePendingPick = () => {
+    $(flippedElements).removeClass("open miss");
+    resetFlipState();
   }
 </script>
 </html>

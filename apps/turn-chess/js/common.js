@@ -25,10 +25,8 @@ const readJsonFile = async (url) => {
   }
 };
 
-const randNumber = (max) => {
-  const min = 1
-  const random = Math.random() * (max - min) + min;
-  return Math.round(random);
+export const randNumber = (max) => {
+  return Math.floor(Math.random() * max) + 1;
 };
 
 let enemyList = null;
