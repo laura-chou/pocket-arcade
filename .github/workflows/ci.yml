@@ -18,6 +18,9 @@ jobs:
             apps/rescue-money/package-lock.json
             apps/turn-chess/package-lock.json
 
+      - name: Test landing page
+        run: node --test site/*.test.mjs
+
       - name: Install game-api dependencies
         run: npm ci --prefix services
       - name: Lint game-api
