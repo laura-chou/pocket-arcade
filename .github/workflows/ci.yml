@@ -14,15 +14,15 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: |
-            services/game-api/package-lock.json
+            services/package-lock.json
             apps/rescue-money/package-lock.json
 
       - name: Install game-api dependencies
-        run: npm ci --prefix services/game-api
+        run: npm ci --prefix services
       - name: Lint game-api
-        run: npm run lint --prefix services/game-api
+        run: npm run lint --prefix services
       - name: Test game-api
-        run: npm test --prefix services/game-api
+        run: npm test --prefix services
 
       - name: Install rescue-money dependencies
         run: npm ci --prefix apps/rescue-money
