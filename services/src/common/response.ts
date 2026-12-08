@@ -95,5 +95,16 @@ export const responseHandler = {
       HTTP_STATUS.SERVER_ERROR, 
       RESPONSE_MESSAGE.SERVER_ERROR
     );
+  },
+
+  unavailable(res: Response, retryAfterSeconds?: number): void {
+    if (retryAfterSeconds) {
+      res.set("Retry-After", String(retryAfterSeconds));
+    }
+    sendResponse(
+      res,
+      HTTP_STATUS.SERVER_UNAVAILABLE,
+      RESPONSE_MESSAGE.SERVER_UNAVAILABLE
+    );
   }
 };

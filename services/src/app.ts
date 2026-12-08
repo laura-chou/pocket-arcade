@@ -3,6 +3,7 @@ import cors, { CorsOptions } from "cors";
 import express, { json, urlencoded, Express, Request, Response, NextFunction } from "express";
 import morgan, { token } from "morgan";
 
+import { maintenanceGate } from "../src/common/maintenance";
 import { isJestTest, isNullOrEmpty } from "../src/common/utils";
 import { connectDB } from "../src/core/db";
 import { LogLevel, setLog } from "../src/core/logger";
@@ -55,6 +56,8 @@ const corsOptions: CorsOptions = {
 };
 
 app.use(cors(corsOptions));
+
+app.use(maintenanceGate);
 
 protectedRoutes.forEach(route => {
   app.use(route.prefix, route.router);

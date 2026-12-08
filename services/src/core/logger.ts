@@ -30,16 +30,16 @@ interface DailyRotateFileOption {
 }
 
 const formatSetting : Logform.Format = combine(
-  timestamp({ format: "YYYY-MM-DD hh:mm:ss" }),
+  timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
   printf((info) => `${info.timestamp} [${info.level}] ${info.message}`)
 );
 
 const getDailyRotateFile = (level: LogLevel, fileName: string): DailyRotateFileOption => {
   return {
     level: level,
-    filename: `${fileName}.log`,
+    filename: `${fileName}-%DATE%.log`,
     datePattern: "YYYY-MM-DD",
-    dirname: "logs/%DATE%/",
+    dirname: "logs/",
     zippedArchive: true,
     maxSize: "20m",
     maxFiles: "14d"
