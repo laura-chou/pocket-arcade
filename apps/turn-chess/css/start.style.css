@@ -131,7 +131,56 @@ table td {
 
 #skill,#rule {
   width: 50px;
+  flex: 0 0 auto;
   cursor: pointer;
+}
+
+.sound-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.sound-toggle svg {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sound-toggle .sound-body {
+  fill: currentColor;
+  stroke: none;
+}
+
+.sound-toggle .sound-slash {
+  display: none;
+}
+
+.sound-toggle[aria-pressed="false"] .sound-waves {
+  display: none;
+}
+
+.sound-toggle[aria-pressed="false"] .sound-slash {
+  display: block;
+}
+
+.sound-toggle:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 3px;
+  border-radius: 8px;
 }
 
 #skill:focus-visible,
@@ -226,6 +275,27 @@ table td {
   font-weight: bold;
 }
 
+.skill-name.skill-bounce {
+  animation: skill-bounce-in .8s cubic-bezier(.22, .8, .35, 1.15) both;
+}
+
+@keyframes skill-bounce-in {
+  0% {
+    opacity: 0;
+    transform: scale(.3);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @media (max-width: 780px) {
   .chess-board {
     position: relative;
@@ -254,6 +324,16 @@ table td {
 
   #skill,#rule {
     width: 40px;
+  }
+
+  .sound-toggle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .sound-toggle svg {
+    width: 28px;
+    height: 28px;
   }
 
   .name {

@@ -25,7 +25,6 @@ export default [
         $: "readonly",
         Swal: "readonly",
         bootstrap: "readonly",
-        Textillate: "readonly",
         process: "readonly"
       }
     },

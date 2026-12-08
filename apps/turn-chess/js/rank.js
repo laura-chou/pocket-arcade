@@ -19,7 +19,7 @@ const getScoreField = (player, showScore) => {
 
 const getPlayerRowHtml = (player, showScore, extraClass = "") => {
   return `<div class="player${extraClass}">
-            <button type="button" class="avatar" data-bs-toggle="popover" data-bs-placement="right"
+            <button type="button" class="avatar" data-bs-toggle="popover"
               data-bs-content="${escapeHtml(player.message)}" aria-label="查看 ${escapeHtml(player.player)} 的留言">
               <img src="${pathName}images/player${getCharacterId(player.character)}.webp" alt=""/>
             </button>
@@ -76,6 +76,10 @@ const getInfoHtml = (datas, showScore) => {
   }
 
   return info;
+};
+
+export const getRankSkeletonHtml = (rows = 6) => {
+  return `<div class="rank-skeleton" aria-hidden="true">${"<span></span>".repeat(rows)}</div>`;
 };
 
 export const getEmptyRankHtml = (emptyText = "暫無玩家") => {

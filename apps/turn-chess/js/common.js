@@ -134,10 +134,18 @@ export const serverError = async (isRedirect) => {
   });
 };
 
+const popoverOptions = {
+  placement: "auto",
+  fallbackPlacements: ["right", "left", "bottom", "top"],
+  popperConfig: {
+    modifiers: [{ name: "preventOverflow", options: { boundary: "viewport", padding: 8 } }]
+  }
+};
+
 export const activePopover = () => {
   const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
   popoverTriggerList.forEach(function (popoverTriggerEl) {
-    new bootstrap.Popover(popoverTriggerEl);
+    new bootstrap.Popover(popoverTriggerEl, popoverOptions);
   });
 };
 
@@ -145,6 +153,8 @@ export const hidePopover = () => {
   const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
   popoverTriggerList.forEach(function (popoverTriggerEl) {
     const instance = bootstrap.Popover.getInstance(popoverTriggerEl);
-    if (instance) instance.hide();
+    if (instance) {
+      instance.dispose();
+    }
   });
 };

@@ -14,7 +14,7 @@
 ### 開發
 ```bash
 npm install          # 只有 eslint
-npm test             # node --test
+npm test             # node --test（含 jsdom 的 DOM 行為測試）
 npm run lint         # eslint
 ```
 
@@ -25,8 +25,14 @@ npm run lint         # eslint
 <script>window.TURN_CHESS_API = "http://localhost:3000";</script>
 ```
 
+### 音效
+遊戲頁左上角的喇叭鈕可以開關音效，偏好存在 `localStorage`（`chess-sound`）。
+關閉後 `playAudioEffect()` 直接跳過，不會建立 `Audio` 物件。
+
 ### 版面與可及性
 - 排行榜改成伺服器分頁（`?page=&limit=&q=`），一次只抓一頁。
 - 動畫尊重 `prefers-reduced-motion`：翻牌、技能與背景竹子會停用。
+- 技能名稱的進場動畫是 `css/start.style.css` 的 `skill-bounce-in`，
+  不再需要 animate.css 與 textillate。
 - 技能／規則圖示與排行榜頭像可用鍵盤操作（Tab + Enter）。
 

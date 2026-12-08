@@ -68,11 +68,10 @@
 <script src="../js/bootstrap.bundle.min.js"></script>
 <script type="module">
   import { accordionEffect, serverError, activePopover, hidePopover } from "../js/common.js";
-  import { getEmptyRankHtml, getRankHtml, getPaginationHtml } from "../js/rank.js";
+  import { getEmptyRankHtml, getPaginationHtml, getRankHtml, getRankSkeletonHtml } from "../js/rank.js";
   import { getLeaderboardPage } from "../js/store.js";
 
   const PAGE_SIZE = 10;
-  const SKELETON_ROWS = 6;
 
   let currentPage = 1;
   let currentQuery = "";
@@ -81,8 +80,7 @@
   let hasRendered = false;
 
   const renderSkeleton = () => {
-    const rows = "<span></span>".repeat(SKELETON_ROWS);
-    $("#rank").html(`<div class="rank-skeleton" aria-hidden="true">${rows}</div>`);
+    $("#rank").html(getRankSkeletonHtml());
   };
 
   const renderRank = (payload, q = "") => {

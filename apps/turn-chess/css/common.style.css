@@ -15,8 +15,8 @@
 
 @font-face {
   font-family: masafont-Regular;
-  src: url('../webfonts/MasaFont-Regular.woff2')
-  , url('../webfonts/MasaFont-Regular.woff');
+  src: url('../webfonts/MasaFont-Regular.woff2') format('woff2');
+  font-display: swap;
 }
 
 html,body {

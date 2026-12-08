@@ -1,4 +1,5 @@
-import { pathName, getSkillInfo, prefersReducedMotion } from "../js/common.js";
+import { getSkillInfo, prefersReducedMotion } from "../js/common.js";
+import { playAudioEffect } from "./audio.js";
 import { getPlayerInfo, getEnemyInfo, setPlayerScore, setEnemyScore,
   getActivateSkill, markSkillUsed, setPerspective } from "../js/store.js";
 import { timeTo } from "../js/timer.js";
@@ -221,33 +222,37 @@ export const activateEnemySkill = async () => {
 export const showSkillEffect = async (id, isPlayer = true) => {
   const index = isPlayer ? 0 : 1;
   const skillInfo = await getSkillInfo(id);
+
   if (prefersReducedMotion()) {
     activateSkill(id, isPlayer);
     return;
   }
 
-  $(".skill-name").eq(index).text(skillInfo.skill);
-  $(".picture img").eq(index).addClass("disappear");
-  $(".skill-name").eq(index).removeClass("disappear");
-  var data = {
-    in: { 
-      effect: "bounceIn",
-      callback: () => {
-        $(".skill-name").eq(index).addClass("disappear")
-        $(".picture img").eq(index).removeClass("disappear")
-        activateSkill(id, isPlayer)
-      }
+  const skillName = $(".skill-name").eq(index);
+  const picture = $(".picture img").eq(index);
+  let finished = false;
+
+  const finish = () => {
+    if (finished) {
+      return;
     }
+    finished = true;
+    skillName.removeClass("skill-bounce").addClass("disappear");
+    picture.removeClass("disappear");
+    activateSkill(id, isPlayer);
   };
-  $(".skill-name").eq(index).textillate(data);
+
+  skillName.text(skillInfo.skill).removeClass("disappear skill-bounce");
+  picture.addClass("disappear");
+
+  // Reflow so a repeated skill on the same turn restarts the animation.
+  void skillName[0]?.offsetWidth;
+  skillName.addClass("skill-bounce").one("animationend", finish);
+  // animationend never fires when the tab is hidden mid-animation.
+  setTimeout(finish, 1500);
 };
 
 export const isGameOver = () => {
   return $(".chess").length == 0
 }
-
-export const playAudioEffect = (src) => {
-  const audio = new Audio();
-  audio.src = `${pathName}music/${src}.mp3`;
-  audio.play();
-};
+;
