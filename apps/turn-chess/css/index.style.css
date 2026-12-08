@@ -28,6 +28,20 @@
   transform: scale(1.1)
 }
 
+.action h1 button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.action h1 button:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 6px;
+}
+
 @media (max-width: 500px) {
   .title img {
     width: 95%;

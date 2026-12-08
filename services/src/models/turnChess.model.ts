@@ -16,6 +16,7 @@ export interface ITurnChess {
   spentTime: string;
   message: string;
   date: Date;
+  submissionId?: string;
 }
 
 const turnChessSchema = new Schema<ITurnChess>({
@@ -41,6 +42,15 @@ const turnChessSchema = new Schema<ITurnChess>({
   date: {
     type: Date,
     required: true
+  },
+  submissionId: {
+    type: String,
+    required: false,
+    trim: true,
+    index: {
+      unique: true,
+      sparse: true
+    }
   }
 }, {
   versionKey: false,

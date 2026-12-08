@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -12,7 +12,7 @@
 </head>
 <body onselectstart="return false">
   <div class="top">
-    <img id="skill" src="../images/skill.png">
+    <img id="skill" src="../images/skill.webp" role="button" tabindex="0" aria-label="使用技能">
     <div class="score">
       <span>0</span>
     </div>
@@ -20,7 +20,7 @@
     <div class="score">
       <span>0</span>
     </div>
-    <img id="rule" src="../images/rule1.png">
+    <img id="rule" src="../images/rule1.webp" role="button" tabindex="0" aria-label="查看遊戲規則">
   </div>
   <div class="name">
     <div>
@@ -32,11 +32,11 @@
   </div>
   <div class="info">
     <div class="picture">
-      <img src="../images/player1.png">
+      <img src="../images/player1.webp">
       <span class="skill-name disappear"></span>
     </div>
     <div class="picture">
-      <img src="../images/robot1.png">
+      <img src="../images/robot1.webp">
       <span class="skill-name"></span>
     </div>
   </div>
@@ -49,18 +49,26 @@
 <script src="../js/jquery.textillate.js"></script>
 <script src="../js/sweetalert2@11.js"></script>
 <script type="module">
-  import { pathName, getSkillInfo, redirectToHome, serverError } from "../js/common.js";
+  import { pathName, getSkillInfo, redirectToHome, serverError, enableKeyboardClick } from "../js/common.js";
   import { timeTo } from "../js/timer.js";
   import { showSkillEffect, activateEnemySkill, isPlayerMoveAgain, isEnemyMoveAgain,
           setIsMoveAgain, isGameOver, playAudioEffect } from "../js/start.js";
-  import { setChessBoardStore, getChessBoardStore, getPlayerInfo, getEnemyInfo,
-          setPlayerScore, setEnemyScore, getActivateSkill, setActivateSkill,
+  import { setChessBoardStore, getChessBoardStore, getPlayerInfo, getEnemyInfo, removeStorage,
+          setPlayerScore, setEnemyScore, getActivateSkill, markSkillUsed,
           getAction, setAction, getOpenChess, setOpenChess, insertPlayer,
           setPerspective, getPerspective, getEnemySuccessRate } from "../js/store.js";
 
   let flipNumbers = [];
 
   $(() => {
+    enableKeyboardClick("#skill, #rule");
+
+    if (!getPlayerInfo() || !getEnemyInfo()) {
+      removeStorage();
+      window.location.href = `${pathName}html/player.html`;
+      return;
+    }
+
     window.addEventListener("beforeunload", (e) => {
       if (!isGameOver()) {
         e.preventDefault();
@@ -100,9 +108,9 @@
         if (result.value) { 
           playAudioEffect("player-skill");
           $(".chess").addClass("disabled");
-          $("#skill").addClass("activated");
+          $("#skill").addClass("activated").attr("aria-disabled", "true");
           showSkillEffect(playerInfo.id);
-          setActivateSkill(true);
+          markSkillUsed(true);
         }
         timeTo();
       });
@@ -117,7 +125,7 @@
               <h2>相同圖案不同顏色的象棋</h2>
               <h2>象棋抵銷後可繼續行動</h2>
               <div>
-                <img class="rule" src="${pathName}images/rule.png"/>
+                <img class="rule" src="${pathName}images/rule.webp"/>
               </div>`,
         confirmButtonText: "確定"
       }).then(() => {
@@ -130,8 +138,8 @@
     const playerInfo = getPlayerInfo();
     const enemyInfo = getEnemyInfo();
 
-    $(".picture img").eq(0).attr("src", `${pathName}images/player${playerInfo.id}.png`);
-    $(".picture img").eq(1).attr("src", `${pathName}images/robot${enemyInfo.id}.png`);
+    $(".picture img").eq(0).attr("src", `${pathName}images/player${playerInfo.id}.webp`);
+    $(".picture img").eq(1).attr("src", `${pathName}images/robot${enemyInfo.id}.webp`);
 
     $(".name span").eq(0).text(playerInfo.name);
     $(".name span").eq(1).text(enemyInfo.name);
@@ -146,7 +154,7 @@
     }
 
     if (getActivateSkill().player) {
-      $("#skill").addClass("activated");
+      $("#skill").addClass("activated").attr("aria-disabled", "true");
     }
   };
 
@@ -180,7 +188,7 @@
       for (let i = 0; i < chessBoard.length; i++) {
         let num = chessBoard[i];
         if (num != 0) {
-          $("td").eq(i).find(".front").css("background-image", `url(../images/chess${num}.png)`);
+          $("td").eq(i).find(".front").css("background-image", `url(../images/chess${num}.webp)`);
           $("td").eq(i).find(".chess").attr("data-image", num);
           if (num == 2) num = 1;
           if (num == 13 || num == 14) num = 2;
@@ -215,7 +223,7 @@
 
       for (let i = 0; i < totalChess; i++) {
         let num = chessNumber[i];
-        $(".chess").eq(i).find(".front").css("background-image", `url(../images/chess${num}.png)`);
+        $(".chess").eq(i).find(".front").css("background-image", `url(../images/chess${num}.webp)`);
         $(".chess").eq(i).attr("data-image", num);
         if (num == 2) num = 1;
         if (num == 13 || num == 14) num = 2;
@@ -285,7 +293,7 @@
         await Swal.fire({
           allowOutsideClick: false,
           html: `<div>
-                  <img class="over" src="${pathName}images/versus.png"/>
+                  <img class="over" src="${pathName}images/versus.webp"/>
                 </div>
                 <div class="draw">平手</div>`,
           confirmButtonText: "確定"
@@ -297,11 +305,11 @@
         await Swal.fire({
           allowOutsideClick: false,
           html: `<div>
-                  <img class="over" src="${pathName}images/game-over.png"/>
+                  <img class="over" src="${pathName}images/game-over.webp"/>
                 </div>
                 <div class="speech-bubble">
                   <div>${enemyInfo.message}</div>
-                  <img src="${pathName}images/robot${enemyInfo.id}.png"/>
+                  <img src="${pathName}images/robot${enemyInfo.id}.webp"/>
                 </div>`,
           confirmButtonText: "確定"
         }).then(() => {
@@ -312,13 +320,13 @@
         await Swal.fire({
           allowOutsideClick: false,
           html: `<div>
-                    <img class="over" src="${pathName}images/winner.png"/>
+                    <img class="over" src="${pathName}images/winner.webp"/>
                   </div>
                 <div class="win-message">
                   <div>
                     <input id="message-input" class="swal2-input" placeholder="你的勝利留言 (可略過)" type="text" maxlength="20">
                   </div>
-                  <img src="${pathName}images/player${playerInfo.id}.png"/>
+                  <img src="${pathName}images/player${playerInfo.id}.webp"/>
                 </div>`,
           confirmButtonText: "確定",
           showLoaderOnConfirm: true,
@@ -329,7 +337,7 @@
               if (response?.data?.topFive) {
                 playAudioEffect("top-five");
                 Swal.fire({
-                  html: `<img class="over" src="${pathName}images/brain.png"/>
+                  html: `<img class="over" src="${pathName}images/brain.webp"/>
                           <h2 style="margin-bottom:0">前五名達成！你的記憶力已經無人能忽視！</h2>`,
                   allowOutsideClick: false,
                   confirmButtonText: "確定"

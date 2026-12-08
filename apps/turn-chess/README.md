@@ -10,3 +10,23 @@
 - 配對失敗：
   - 象棋會重新翻回覆蓋狀態
   - 玩家失去本回合，輪到對手行動
+
+### 開發
+```bash
+npm install          # 只有 eslint
+npm test             # node --test
+npm run lint         # eslint
+```
+
+前端 api 網域預設為 `https://game-api.up.railway.app`，要指向本機服務時，
+在頁面載入模組之前覆寫：
+
+```html
+<script>window.TURN_CHESS_API = "http://localhost:3000";</script>
+```
+
+### 版面與可及性
+- 排行榜改成伺服器分頁（`?page=&limit=&q=`），一次只抓一頁。
+- 動畫尊重 `prefers-reduced-motion`：翻牌、技能與背景竹子會停用。
+- 技能／規則圖示與排行榜頭像可用鍵盤操作（Tab + Enter）。
+

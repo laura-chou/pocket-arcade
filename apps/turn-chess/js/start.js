@@ -1,6 +1,6 @@
-import { pathName, getSkillInfo } from "../js/common.js";
+import { pathName, getSkillInfo, prefersReducedMotion } from "../js/common.js";
 import { getPlayerInfo, getEnemyInfo, setPlayerScore, setEnemyScore,
-  getActivateSkill, setActivateSkill, setPerspective } from "../js/store.js";
+  getActivateSkill, markSkillUsed, setPerspective } from "../js/store.js";
 import { timeTo } from "../js/timer.js";
 
 let isPlayerMoveAgain = false;
@@ -210,7 +210,7 @@ export const activateEnemySkill = async () => {
     }).then(() => {
       playAudioEffect("enemy-skill");
       showSkillEffect(enemyInfo.skill, false);
-      setActivateSkill(false);
+      markSkillUsed(false);
       isActivateEnemySkill = true;
       timeTo();
     });
@@ -221,6 +221,11 @@ export const activateEnemySkill = async () => {
 export const showSkillEffect = async (id, isPlayer = true) => {
   const index = isPlayer ? 0 : 1;
   const skillInfo = await getSkillInfo(id);
+  if (prefersReducedMotion()) {
+    activateSkill(id, isPlayer);
+    return;
+  }
+
   $(".skill-name").eq(index).text(skillInfo.skill);
   $(".picture img").eq(index).addClass("disappear");
   $(".skill-name").eq(index).removeClass("disappear");

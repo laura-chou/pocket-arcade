@@ -3,7 +3,8 @@ import { PipelineStage } from "mongoose";
 
 import { RESPONSE_MESSAGE, SCORE } from "../common/constants";
 import { responseHandler } from "../common/response";
-import { isValidPlayerName, isValidScore, isValidSubmissionId, normalizePlayerName } from "../common/score";
+import { isValidPlayerName, isValidScore, normalizePlayerName } from "../common/score";
+import { isDuplicateKeyError, readSubmissionId } from "../common/submission";
 import { getNowDate, setFunctionName } from "../common/utils";
 import { LogLevel, LogMessage, setLog } from "../core/logger";
 import RescueMoney from "../models/rescueMoney.model";
@@ -310,26 +311,6 @@ const parseLeaderboardQuery = (request: Request, response: Response): Leaderboar
   }
 
   return { page, limit, q, skip };
-};
-
-const readSubmissionId = (request: Request): string | undefined | null => {
-  const raw = request.get("Idempotency-Key") ?? request.body.submissionId;
-  if (raw === undefined) {
-    return undefined;
-  }
-  if (typeof raw !== "string") {
-    return null;
-  }
-
-  const value = raw.trim();
-  return isValidSubmissionId(value) ? value : null;
-};
-
-const isDuplicateKeyError = (error: unknown): boolean => {
-  return typeof error === "object"
-    && error !== null
-    && "code" in error
-    && (error as { code?: unknown }).code === 11000;
 };
 
 const respondWithTopFive = async(response: Response, player: string): Promise<void> => {

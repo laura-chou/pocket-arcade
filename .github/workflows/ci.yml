@@ -16,6 +16,7 @@ jobs:
           cache-dependency-path: |
             services/package-lock.json
             apps/rescue-money/package-lock.json
+            apps/turn-chess/package-lock.json
 
       - name: Install game-api dependencies
         run: npm ci --prefix services
@@ -30,3 +31,10 @@ jobs:
         run: npm run lint --prefix apps/rescue-money
       - name: Test rescue-money
         run: npm test --prefix apps/rescue-money
+
+      - name: Install turn-chess dependencies
+        run: npm ci --prefix apps/turn-chess
+      - name: Lint turn-chess
+        run: npm run lint --prefix apps/turn-chess
+      - name: Test turn-chess
+        run: npm test --prefix apps/turn-chess

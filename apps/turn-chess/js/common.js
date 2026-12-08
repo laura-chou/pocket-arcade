@@ -10,7 +10,7 @@ const getPathName = () => {
   return lastSlash >= 0 ? path.slice(0, lastSlash + 1) : "/";
 };
 
-export const pathName = getPathName();
+export const pathName = typeof window !== "undefined" ? getPathName() : "/";
 
 const readJsonFile = async (url) => {
   try {
@@ -31,33 +31,72 @@ const randNumber = (max) => {
   return Math.round(random);
 };
 
-const enemyInfo =  await readJsonFile(`${getPathName()}json/enemyInfo.json`);
+let enemyList = null;
+let skillList = null;
 
-export const getRandEnemy = () => {
-  return randNumber(enemyInfo.length);
+const loadEnemyList = async () => {
+  if (enemyList === null) {
+    enemyList = await readJsonFile(`${pathName}json/enemyInfo.json`);
+  }
+  return enemyList;
 };
 
-export const getEnemyData = (id) => {
-  return enemyInfo.find(info => info.id === parseInt(id));
+const loadSkillList = async () => {
+  if (skillList === null) {
+    skillList = await readJsonFile(`${pathName}json/skillInfo.json`);
+  }
+  return skillList;
+};
+
+export const getRandEnemy = async () => {
+  const list = await loadEnemyList();
+  return randNumber(list.length);
+};
+
+export const getEnemyData = async (id) => {
+  const list = await loadEnemyList();
+  return list.find(info => info.id === parseInt(id));
 };
 
 export const getSkillInfo = async (id) => {
-  const data = await readJsonFile(`${getPathName()}json/skillInfo.json`);
-  return data.find(info => info.id === id);
+  const list = await loadSkillList();
+  return list.find(info => info.id === id) ?? { id: id, skill: "", desc: "" };
 };
 
 export const accordionEffect = (element) => {
-  element.classList.toggle("active");
-  let state = "up";
-  const angleElement = element.querySelector("i.fa-solid");
+  if (!element) {
+    return;
+  }
+
   const panel = element.nextElementSibling;
-  if (panel.style.maxHeight) {
-    panel.style.maxHeight = null;
-  } else {
-    panel.style.maxHeight = panel.scrollHeight + "px";
-    state = "down";
-  } 
-  $(angleElement).attr("class", `fa-solid fa-angle-${state}`);
+  if (!panel) {
+    return;
+  }
+
+  const expanded = !panel.style.maxHeight;
+  element.classList.toggle("active", expanded);
+  element.setAttribute("aria-expanded", String(expanded));
+  panel.style.maxHeight = expanded ? `${panel.scrollHeight}px` : null;
+
+  const angleElement = element.querySelector("i.fa-solid");
+  if (angleElement) {
+    angleElement.setAttribute("class", `fa-solid fa-angle-${expanded ? "down" : "up"}`);
+  }
+};
+
+export const prefersReducedMotion = () => {
+  return typeof window !== "undefined"
+    && typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+};
+
+export const enableKeyboardClick = (selector) => {
+  $(selector).on("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      $(event.currentTarget).trigger("click");
+    }
+  });
 };
 
 export const isNullOrEmpty = (value) => {

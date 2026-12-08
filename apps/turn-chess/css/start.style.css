@@ -1,5 +1,5 @@
 html,body {
-  background-image: url('../images/background.jpg');
+  background-image: url('../images/background.webp');
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
@@ -92,7 +92,7 @@ table td {
 .back {
   width: 100%;
   height: 100%;
-  background-image: url('../images/back.png');
+  background-image: url('../images/back.webp');
   background-size: 80%;
   background-repeat: no-repeat;
   background-position: center;
@@ -132,6 +132,13 @@ table td {
 #skill,#rule {
   width: 50px;
   cursor: pointer;
+}
+
+#skill:focus-visible,
+#rule:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 3px;
+  border-radius: 8px;
 }
 
 .rule {

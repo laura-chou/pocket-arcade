@@ -24,6 +24,9 @@ export const RESPONSE_MESSAGE = {
   INVALID_JSON_KEY: "Invalid JSON key.",
   INVALID_JSON_FORMAT: "Invalid JSON format.",
   INVALID_NUMBER: "Invalid lottery number.",
+  INVALID_CHARACTER: "Invalid character.",
+  INVALID_TIME: "Invalid spent time.",
+  INVALID_MESSAGE: "Invalid message.",
   INVALID_TICKET: "Invalid or already used lottery ticket.",
   INVALID_PLAYER: "Invalid player name.",
   INVALID_SCORE: "Invalid score.",
@@ -47,6 +50,15 @@ export const JACKPOT = {
     MAX: 10,
     WINDOW_MS: 60 * 1000
   }
+} as const;
+
+export const TURN_CHESS = {
+  SCORE_MIN: 0,
+  SCORE_MAX: 16,
+  CHARACTER_MIN: 1,
+  CHARACTER_MAX: 4,
+  MESSAGE_MAX_LENGTH: 60,
+  TIME_PATTERN: /^\d{2,3}:[0-5]\d$/
 } as const;
 
 export const SCORE = {

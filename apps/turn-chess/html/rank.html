@@ -1,17 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>排行榜</title>
   <link rel="icon" type="image/png" href="../images/rank.png">
-  <link rel="stylesheet" href="../css/bootstrap.min.css"> 
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
   <link rel="stylesheet" href="../css/fontawesome.min.css">
   <link rel="stylesheet" href="../css/solid.min.css">
-  <link rel="stylesheet" href="../css/dataTables.bulma.css">
-  <link rel="stylesheet" href="../css/bulma.min.css">
-  <link rel="stylesheet" href="../css/dataTable.style.css">
+  <link rel="stylesheet" href="../css/table.style.css">
   <link rel="stylesheet" href="../css/common.style.css">
   <link rel="stylesheet" href="../css/rank.style.css">
 </head>
@@ -21,11 +19,11 @@
       @grid:6 / 100vmax;
     }
     @size:@rand(15, 30)px;
-    background:url(../images/@pick(bamboo).png);
+    background:url(../images/@pick(bamboo).webp);
     background-size:cover;
     background-repeat:no-repeat;
 
-    transform:rotate(@rand(0,360)deg);
+    transform:rotate(@rand(0,360deg));
     position:absolute;
     left: @rand(0, 100%);
     top: -10%;
@@ -40,23 +38,27 @@
       100% {
         top:100%;
         left:@rand(0, 110)%;
-        transform:rotate(@rand(3600,7200)deg);  
+        transform:rotate(@rand(3600,7200)deg);
       }
     }
   </css-doodle>
   <section>
     <div class="logo">
-      <img src="../images/rank.png">
+      <img src="../images/rank.png" alt="排行榜">
     </div>
     <div class="search mt-1">
+      <label class="sr-only" for="search">搜尋玩家姓名</label>
       <input id="search" type="text" autocomplete="off" placeholder="請輸入姓名 (點擊頭像顯示留言)">
-      <button id="clear">
-        <i class="fa-solid fa-x"></i>
+      <button id="clear" type="button" aria-label="清除搜尋">
+        <i class="fa-solid fa-x" aria-hidden="true"></i>
       </button>
     </div>
-    <div id="rank">
-      <img class="load" src="../images/loading.svg">
+    <div id="rank" aria-live="polite" aria-busy="true">
+      <div class="rank-skeleton" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
     </div>
+    <div id="rank-pagination" aria-live="polite"></div>
   </section>
 </body>
 <script src="../js/jquery-3.7.1.min.js"></script>
@@ -64,78 +66,92 @@
 <script src="../js/sweetalert2@11.js"></script>
 <script src="../js/css-doodle.min.js"></script>
 <script src="../js/bootstrap.bundle.min.js"></script>
-<script src="../js/dataTables.js"></script>
-<script src="../js/dataTables.bulma.js"></script>
 <script type="module">
-  import { isNullOrEmpty, accordionEffect, serverError, activePopover, hidePopover } from "../js/common.js";
-  import { getRankHtml } from "../js/rank.js";
-  import { getAllPlayers } from "../js/store.js";
+  import { accordionEffect, serverError, activePopover, hidePopover } from "../js/common.js";
+  import { getEmptyRankHtml, getRankHtml, getPaginationHtml } from "../js/rank.js";
+  import { getLeaderboardPage } from "../js/store.js";
 
-  const initialDataTable = (emptyMsg = "暫無玩家") => {
-    $(".table").DataTable({
-      searching: false,
-      autoWidth: false,
-      ordering: false,
-      bLengthChange: false,
-      bInfo: false,
-      pageLength: 10,
-      columnDefs: [
-        {
-          targets: ["_all"],
-          className: "mdc-data-table__cell"
-        }
-      ],
-      language: {
-        paginate: {
-          first: "&#171;",
-          previous: "&#8249;",
-          next: "&#8250;",
-          last: "&#187;"
-        },
-        emptyTable: emptyMsg
-      }
-    });
-    activePopover();
+  const PAGE_SIZE = 10;
+  const SKELETON_ROWS = 6;
+
+  let currentPage = 1;
+  let currentQuery = "";
+  let searchTimer;
+  let requestId = 0;
+  let hasRendered = false;
+
+  const renderSkeleton = () => {
+    const rows = "<span></span>".repeat(SKELETON_ROWS);
+    $("#rank").html(`<div class="rank-skeleton" aria-hidden="true">${rows}</div>`);
   };
 
-  const players = await getAllPlayers();
-  if (players) { 
-    $("#rank").html(getRankHtml(players));
-    initialDataTable();
-  } else {
-    serverError(false);
-  }
+  const renderRank = (payload, q = "") => {
+    const items = Array.isArray(payload?.items) ? payload.items : [];
+    const emptyText = q ? "查無玩家" : "暫無玩家";
 
-  $("#search").on("change", () => {
-    if (!isNullOrEmpty($("#search").val())) {
-      hidePopover();
-      const searchValue = $("#search").val();
-      const searchData = players.filter(item =>
-        item.players.some(p => p.player.includes(searchValue))
-      );
-      $("#rank").html(getRankHtml(searchData));
-      initialDataTable("查無玩家");
+    hidePopover();
+    $("#rank-pagination").html(getPaginationHtml(payload));
+    $("#rank").html(items.length === 0
+      ? getEmptyRankHtml(emptyText)
+      : `<div class="rank-table-wrap">${getRankHtml(items, emptyText)}</div>`);
+    activePopover();
+    hasRendered = true;
+  };
+
+  const loadRank = async ({ page = currentPage, q = currentQuery } = {}) => {
+    const id = ++requestId;
+
+    if (hasRendered) {
+      $("#rank").addClass("is-loading");
+    } else {
+      renderSkeleton();
     }
+    $("#rank").attr("aria-busy", "true");
+
+    const result = await getLeaderboardPage({ page, limit: PAGE_SIZE, q });
+    if (id !== requestId) {
+      return;
+    }
+
+    $("#rank").removeAttr("aria-busy").removeClass("is-loading");
+    if (!result.ok || !result.data || typeof result.data !== "object") {
+      serverError(false);
+      return;
+    }
+
+    currentPage = Number(result.data.page) || page;
+    currentQuery = q;
+    renderRank(result.data, q);
+  };
+
+  $("#search").on("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      loadRank({ page: 1, q: String($("#search").val() ?? "").trim() });
+    }, 300);
   });
 
   $("#clear").click(() => {
-    if (!isNullOrEmpty($("#search").val())) {
-      hidePopover();
+    clearTimeout(searchTimer);
+    if ($("#search").val() !== "") {
       $("#search").val("");
-      $("#rank").html(getRankHtml(players));
-      initialDataTable();
+      loadRank({ page: 1, q: "" });
     }
+    $("#search").trigger("focus");
   });
 
-  $("#rank").on("click", ".accordion", event => {
+  $("#rank-pagination").on("click", ".page-btn", (event) => {
+    const page = Number($(event.currentTarget).data("page"));
+    if (!Number.isInteger(page) || page < 1 || page === currentPage) {
+      return;
+    }
+    loadRank({ page, q: currentQuery });
+  });
+
+  $("#rank").on("click", ".accordion", (event) => {
     accordionEffect(event.currentTarget);
   });
 
-  $('#DataTables_Table_0').on('page.dt', () => {
-    hidePopover();
-    setTimeout(() => {
-      activePopover();
-    }, 1);
-  });
+  loadRank({ page: 1, q: "" });
 </script>
 </html>

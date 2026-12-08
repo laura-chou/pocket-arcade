@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./css/fontawesome.min.css">
   <link rel="stylesheet" href="./css/solid.min.css">
   <link rel="stylesheet" href="./css/animate.min.css">
-  <link rel="stylesheet" href="./css/dataTable.style.css">
+  <link rel="stylesheet" href="./css/table.style.css">
   <link rel="stylesheet" href="./css/common.style.css">
   <link rel="stylesheet" href="./css/index.style.css">
   <title>象棋記憶大賽 V2</title>
@@ -19,7 +19,7 @@
       @grid:6 / 100vmax;
     }
     @size:@rand(15, 30)px;
-    background:url(images/@pick(bamboo).png);
+    background:url(images/@pick(bamboo).webp);
     background-size:cover;
     background-repeat:no-repeat;
 
@@ -44,11 +44,11 @@
   </css-doodle>
   <section>
     <div class="title">
-      <img class="animate__animated animate__backInDown" src="./images/title.png">
+      <img class="animate__animated animate__backInDown" src="./images/title.webp">
     </div>
     <div class="action">
-      <h1 id="start">參加</h1>
-      <h1 id="ranking">排行</h1>
+      <h1><button type="button" id="start">參加</button></h1>
+      <h1><button type="button" id="ranking">排行</button></h1>
     </div>
   </section>
 </body>

@@ -31,12 +31,19 @@ Each app keeps its own dependencies and scripts.
 
 ```bash
 npm --prefix apps/rescue-money install
+npm --prefix apps/turn-chess install
 npm --prefix services install
 npm test
 npm run lint
 ```
 
-The frontend uses the API at `https://game-api.up.railway.app`.
+The frontend uses the API at `https://game-api.up.railway.app`. To point a
+game at another API, set the override before its modules load:
+
+```html
+<script>window.TURN_CHESS_API = "http://localhost:3000";</script>
+<script>window.RESCUE_MONEY_API = "http://localhost:3000";</script>
+```
 
 ## Deployment
 
