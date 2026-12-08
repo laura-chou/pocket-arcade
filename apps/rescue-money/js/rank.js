@@ -12,7 +12,7 @@ export const getPaginationHtml = (meta = {}) => {
 
   return `<nav class="rank-pagination" aria-label="排行榜分頁">
             <button type="button" class="page-btn" data-page="${page - 1}"
-              aria-label="上一頁" ${page <= 1 ? "disabled" : ""}>‹</button>
+              aria-label="前一頁" ${page <= 1 ? "disabled" : ""}>‹</button>
             <span class="rank-page-info">第 ${page} / ${totalPages} 頁</span>
             <button type="button" class="page-btn" data-page="${page + 1}"
               aria-label="下一頁" ${page >= totalPages ? "disabled" : ""}>›</button>
@@ -73,7 +73,7 @@ const getMorePlayers = (players) => {
   if (players.length === 0) {
     return "";
   }
-  return `<button class="accordion" type="button" aria-label="顯示其他 ${players.length} 位同分玩家" aria-expanded="false">
+  return `<button class="accordion" type="button" aria-label="顯示 ${players.length} 位玩家" aria-expanded="false">
             <span class="accordion-count">+${players.length}</span>
             <i class="fa-solid fa-angle-up" aria-hidden="true"></i>
           </button>
@@ -104,7 +104,7 @@ export const getLatestWinnerHtml = (record) => {
   return `<div class="latest-winner">
             <div class="latest-winner-main">
               <i class="fa-solid fa-crown" aria-hidden="true"></i>
-              <span class="latest-winner-label">最新得主：</span>
+              <span class="latest-winner-label">最新得主:</span>
               <strong class="latest-winner-player">${escapeHtml(record?.player || "匿名")}</strong>
             </div>
             <div class="latest-winner-money">$${moneyFormat(record?.payout ?? 0)}</div>

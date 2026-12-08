@@ -115,7 +115,7 @@ button,
 input,
 select,
 textarea {
-  font-family: "Noto Sans TC Text", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-family: var(--font-body);
 }
 
 #name,

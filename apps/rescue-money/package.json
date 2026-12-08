@@ -5,9 +5,11 @@
   "type": "module",
   "description": "搶救荷包大作戰 - 純前端 jQuery 小遊戲",
   "scripts": {
-    "test": "node --test",
-    "lint": "eslint js/common.js js/config.js js/game.js js/lotto.js js/rank.js js/start.js js/store.js js/utils.js tests",
-    "format": "prettier --write \"js/**/*.js\" \"tests/**/*.js\""
+    "test": "node --test && npm run check:glyphs:strict",
+    "lint": "eslint js/common.js js/config.js js/game.js js/lotto.js js/rank.js js/start.js js/store.js js/utils.js tests scripts",
+    "format": "prettier --write \"js/**/*.js\" \"tests/**/*.js\"",
+    "check:glyphs": "node scripts/check-font-glyphs.mjs",
+    "check:glyphs:strict": "node scripts/check-font-glyphs.mjs --strict"
   },
   "devDependencies": {
     "eslint": "^10.16.0",

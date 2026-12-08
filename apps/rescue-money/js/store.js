@@ -255,10 +255,11 @@ export const connectServer = () => {
       timeout: 5000,
       success: function () {
         setStoreItem("connect", true)
-        resolve(true);
+        resolve({ ok: true, maintenance: false, status: 200 });
       },
-      error: function () {
-        resolve(false);
+      error: function (xhr) {
+        const status = xhr?.status ?? 0;
+        resolve({ ok: false, maintenance: status === 503, status });
       }
     });
   });

@@ -23,8 +23,9 @@ html,body {
   transform: translate(-50%, -50%);
   width: 100%;
   height: 100%;
+  box-sizing: border-box;
   background: rgba(255, 251, 242, 0.3);
-  padding: 0 10px 40px;
+  padding: max(16px, env(safe-area-inset-top)) 10px max(40px, env(safe-area-inset-bottom));
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -62,6 +63,8 @@ html,body {
 .search {
   display: flex;
   justify-content: center;
+  max-width: 720px;
+  margin: 12px auto 0;
 }
 
 input[type=text] {
@@ -70,7 +73,7 @@ input[type=text] {
   border: 2px solid #e5d9c2;
   border-radius: 4px;
   font-size: 16px;
-  background-color: #fffdf8;
+  background-color: var(--paper);
   background-image: url('../images/loupe.png');
   background-position: 10px 10px; 
   background-repeat: no-repeat;
@@ -85,14 +88,21 @@ input[type=text] {
   background-color: #ece8e0;
   color: #5f5a52;
   font-size: 15px;
+  min-width: 44px;
   padding: 10px 20px;
   cursor: pointer;
   margin-left: 10px;
 }
 
+#clear:focus-visible,
+.retry-btn:focus-visible {
+  outline: 3px solid #f2b705;
+  outline-offset: 2px;
+}
+
 #clear:hover{
   background-color: #e0dad0;
-  color: #3f3a33;
+  color: var(--brown-strong);
 }
 
 /* ---- ranking ---- */
@@ -105,9 +115,35 @@ input[type=text] {
 }
 
 .load-error {
-  margin-top: 10%;
-  color: #555;
+  max-width: 360px;
+  margin: 10% auto 0;
+  padding: 24px 20px;
+  border: 1px solid var(--gold-line);
+  border-radius: 16px;
+  background: rgba(255, 253, 248, .95);
+  box-shadow: 0 8px 24px rgba(178, 106, 0, .12);
+  color: var(--brown-muted);
   font-size: 16px;
+}
+
+.load-error p {
+  margin: 0 0 14px;
+}
+
+.retry-btn {
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.retry-btn:hover {
+  background: var(--gold-dark);
 }
 
 .accordion {
@@ -137,45 +173,7 @@ input[type=text] {
 
   #clear {
     font-size: 12px;
-  }
-}
-.load {
-  margin-top: 10%;
-}
-
-.load-error {
-  margin-top: 10%;
-  color: #555;
-  font-size: 16px;
-}
-
-.accordion {
-  background-color: white;
-  color: black;
-  border: none;
-  padding: 5px 10px;
-  font-size: 14px;
-  cursor: pointer;
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translate(0, -50%);
-}
-
-.more {
-  padding: 0 18px;
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.2s ease-out;
-}
-
-@media (max-width: 450px) {
-  .logo img {
-    width: 60px;
-  }
-
-  #clear {
-    font-size: 12px;
+    padding: 10px 14px;
   }
 }
 /* ---- leaderboard refresh ---- */
@@ -201,11 +199,11 @@ input[type=text] {
 
 .rank-heading h1 {
   margin: 0;
-  font-family: "Noto Sans TC Display", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(1.6rem, 4vw, 2.35rem);
   font-weight: 900;
   line-height: 1.1;
-  color: #b26a00;
+  color: var(--gold);
 }
 
 .latest-winner {
@@ -214,9 +212,9 @@ input[type=text] {
   margin: 10px auto 0;
   padding: 14px 16px 12px;
   overflow: hidden;
-  border: 1px solid #e2c477;
+  border: 1px solid var(--gold-line);
   border-radius: 12px;
-  background: linear-gradient(180deg, #fffdf8 0%, #fff5dd 100%);
+  background: linear-gradient(180deg, var(--paper) 0%, var(--paper-warm) 100%);
   box-shadow: 0 6px 18px rgba(178, 106, 0, .12), inset 0 0 0 1px rgba(255, 255, 255, .7);
   text-align: center;
 }
@@ -251,47 +249,9 @@ input[type=text] {
 
 .latest-winner-money {
   margin-top: 2px;
-  color: #b26a00;
+  color: var(--gold);
   font-size: 18px;
   font-weight: 800;
-}
-
-.jackpot-pool {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  max-width: 720px;
-  margin: 8px auto 0;
-  padding: 10px 16px;
-  border: 1px solid #ecd39a;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #fff8e7, #f7e7bd);
-  box-shadow: 0 3px 12px rgba(178, 106, 0, .08);
-  color: #5b4415;
-  text-align: center;
-}
-
-.jackpot-pool i {
-  color: #b26a00;
-}
-
-.jackpot-pool-label {
-  color: #7a5a1f;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.jackpot-pool-money {
-  color: #8a5a00;
-  font-size: 20px;
-  font-weight: 800;
-}
-
-.search {
-  max-width: 720px;
-  margin: 12px auto 0;
-  padding: 0 10px;
 }
 
 #rank {
@@ -309,14 +269,14 @@ input[type=text] {
 
 #rank .table thead th {
   border: 0;
-  border-bottom: 2px solid #e2c477;
-  background: #f3dfae;
-  color: #5b4415;
+  border-bottom: 2px solid var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--brown);
   font-weight: 700;
 }
 
 #rank .table tbody td {
-  border-color: #f0e8da;
+  border-color: var(--cream-line);
 }
 
 #rank .table tbody tr.rank-row-1 {
@@ -332,7 +292,7 @@ input[type=text] {
 }
 
 #rank .table tbody tr.rank-row-1 .rank-player {
-  color: #9a6500;
+  color: var(--gold-dark);
   font-weight: 700;
 }
 
@@ -379,14 +339,14 @@ input[type=text] {
   min-width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #f4ead7;
-  color: #6b5a3e;
+  background: var(--gold-pale);
+  color: var(--brown-muted);
   font-size: 13px;
   font-weight: 700;
 }
 
 .rank-money {
-  color: #b26a00;
+  color: var(--gold);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -398,8 +358,8 @@ input[type=text] {
   border: 0;
   border-radius: 999px;
   padding: 2px 6px;
-  background: #f4ead7;
-  color: #7a5a1f;
+  background: var(--gold-pale);
+  color: var(--brown-soft);
   font-size: 11px;
   font-weight: 700;
 }
@@ -415,7 +375,7 @@ input[type=text] {
   z-index: 2;
   min-width: 100%;
   border-radius: 8px;
-  background: #fffdf8;
+  background: var(--paper);
   box-shadow: 0 4px 14px rgba(178, 106, 0, .14);
   text-align: left;
 }
@@ -475,12 +435,12 @@ input[type=text] {
 .page-btn {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #b26a00;
+  background: var(--gold);
   color: #fff;
   font-family: inherit;
   font-size: 20px;
@@ -489,7 +449,7 @@ input[type=text] {
 }
 
 .page-btn:hover:not(:disabled) {
-  background: #9a6500;
+  background: var(--gold-dark);
 }
 
 .page-btn:focus-visible {
@@ -505,7 +465,7 @@ input[type=text] {
 
 .rank-page-info {
   min-width: 76px;
-  color: #6b5a3e;
+  color: var(--brown-muted);
   font-size: 13px;
   font-weight: 700;
   text-align: center;

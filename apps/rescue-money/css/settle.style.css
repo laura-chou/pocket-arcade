@@ -1,16 +1,7 @@
 :root {
-  --display-font: "Noto Sans TC Display", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-  --title-gold: #ffe15a;
-  --title-outline: #8a4a00;
-  --white: #fff;
   --error-red: #ff2d2d;
   --card-bg-top: rgba(255, 253, 248, 0.97);
   --card-bg-bottom: rgba(255, 245, 221, 0.94);
-  --card-border: #e2c477;
-  --brown: #5b4415;
-  --brown-soft: #7a5a1f;
-  --gold: #b26a00;
-  --gold-dark: #9a6500;
 }
 
 html,
@@ -43,7 +34,7 @@ body {
   width: min(100%, 560px);
   box-sizing: border-box;
   padding: clamp(24px, 5vw, 44px) clamp(18px, 4vw, 40px);
-  border: 1px solid var(--card-border);
+  border: 1px solid var(--gold-line);
   border-radius: 28px;
   background: linear-gradient(180deg, var(--card-bg-top), var(--card-bg-bottom));
   box-shadow:
@@ -57,8 +48,8 @@ body {
 
 .page-title,
 .worth-title {
-  margin: 0;
-  font-family: var(--display-font);
+  margin: 20px 0 10px 0;
+  font-family: var(--font-display);
   font-weight: 900;
   line-height: 1.1;
 }
@@ -101,7 +92,7 @@ input[type=text] {
   padding: 13px 18px;
   margin: 0;
   box-sizing: border-box;
-  border: 2px solid var(--card-border);
+  border: 2px solid var(--gold-line);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.88);
   color: #3f2a00;
