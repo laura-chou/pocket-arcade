@@ -71,6 +71,21 @@ body {
   transition: background-color .3s ease, border-color .3s ease, box-shadow .3s ease;
 }
 
+/* 玩家卡左右鏡像：頭像貼齊中央、分數留在最外側，兩張卡的中間就是棋盤 */
+.players > .player-card:first-child {
+  flex-direction: row-reverse;
+}
+
+.players > .player-card:first-child .name {
+  text-align: right;
+}
+
+/* 分數跑到左邊了，+1 也要跟著過去 */
+.players > .player-card:first-child .score-float {
+  right: auto;
+  left: clamp(38px, 4vw, 54px);
+}
+
 .player-card.is-active {
   background: rgba(255, 255, 255, .14);
   border-color: rgba(255, 255, 255, .32);
