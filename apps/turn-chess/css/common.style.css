@@ -13,6 +13,7 @@
   --mobile-board-height: 55px;
   --paper: #F7F5EF;
   --gold: #E8B45A;
+  --emerald: #1E5C42;
   --line: rgba(255, 255, 255, .14);
   --radius-lg: 18px;
   --radius-md: 12px;
@@ -49,19 +50,6 @@ section {
   z-index: 1;
 }
 
-/* rank player */
-.player {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.player img {
-  width: 30px;
-  margin-right: 5px;
-  cursor: pointer;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -84,4 +72,82 @@ section {
   #doodle {
     display: none;
   }
+}
+
+/* 排行榜表格與首頁名次彈窗共用：頭像 + 姓名排成一行 */
+.player {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* 插畫自帶白底與外框，avatar 只負責固定尺寸；appearance 要蓋掉原生按鈕樣式 */
+.player .avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  line-height: 0;
+  cursor: pointer;
+  transition: transform .18s ease;
+}
+
+.player .avatar img {
+  display: block;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.player .avatar:hover {
+  transform: translateY(-1px) scale(1.04);
+}
+
+@media (max-width: 450px) {
+  .player {
+    gap: 6px;
+  }
+
+  .player .avatar {
+    width: 28px;
+    height: 28px;
+  }
+
+  .player .avatar img {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* SweetAlert 的按鈕預設是紫色，跟全站的翡翠 CTA 不是同一套 */
+.swal2-popup {
+  font-family: inherit;
+  border-radius: var(--radius-lg);
+}
+
+.swal2-styled.swal2-confirm {
+  background-color: var(--emerald) !important;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.swal2-styled.swal2-confirm:hover {
+  filter: brightness(1.08);
+}
+
+.swal2-styled.swal2-confirm:focus,
+.swal2-styled.swal2-confirm:focus-visible {
+  box-shadow: 0 0 0 3px rgba(30, 92, 66, .25);
+}
+
+.swal2-styled.swal2-cancel {
+  border-radius: 999px;
 }

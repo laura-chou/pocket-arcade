@@ -79,7 +79,8 @@ const timeSecondsExpression = {
   }
 };
 
-const SORT_SPEC = { "_id.score": -1, timeSeconds: 1, "_id.spentTime": 1 } as const;
+// 榜單照完成時間由少到多排；同秒數時分數高的在前，最後才比原始字串
+const SORT_SPEC = { timeSeconds: 1, "_id.spentTime": 1, "_id.score": -1 } as const;
 
 const groupedStages = (q: string): PipelineStage[] => {
   const stages: PipelineStage[] = [

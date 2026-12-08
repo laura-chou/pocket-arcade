@@ -150,16 +150,4 @@ section {
   outline-offset: 6px;
 }
 
-.hint {
-  margin: clamp(14px, 3vh, 26px) 0 0;
-  color: #6E6858;
-  font-size: clamp(17px, 1.7vw, 20px);
-  letter-spacing: .04em;
-  text-align: center;
-}
 
-@media (max-width: 500px) {
-  .hint {
-    max-width: 20em;
-  }
-}

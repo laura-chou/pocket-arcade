@@ -150,15 +150,9 @@
   const setActivePlayer = (index) => {
     $(".player-card").each(function (position) {
       const active = position === index;
-      $(this).toggleClass("is-active", active).removeClass("thinking");
+      $(this).toggleClass("is-active", active);
       $(this).find(".turn-tag").text(active ? TURN_TEXT[position] : "");
     });
-  };
-
-  const setThinking = (thinking) => {
-    const card = $(".player-card").eq(1);
-    card.toggleClass("thinking", thinking);
-    card.find(".turn-tag").text(thinking ? "思考中" : "對手回合");
   };
 
   const flashScore = (index) => {
@@ -398,7 +392,6 @@
 
   const autoFlip = async () => {
     setActivePlayer(1);
-    setThinking(true);
     setAction(false);
     $("img").addClass("disabled");
     $(".chess").addClass("disabled");
@@ -464,7 +457,6 @@
   const handleFlipResult = () => {
     const [a, b] = flipNumbers;
     const isEqual = a === b;
-    setThinking(false);
 
     if (isEqual) {
       playAudioEffect("offset");

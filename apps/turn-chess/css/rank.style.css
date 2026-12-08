@@ -89,11 +89,11 @@ section {
 }
 
 /* ---- search ---- */
+/* 搜尋框要和表格同寬，否則兩塊寬度不一致會像版面壞掉 */
 .search {
   position: relative;
-  max-width: 720px;
   margin: 4px auto 12px;
-  padding: 0 16px;
+  padding: 0;
 }
 
 input[type=text] {
@@ -128,7 +128,7 @@ input[type=text]:focus {
 #clear {
   position: absolute;
   top: 50%;
-  right: 26px;
+  right: 10px;
   display: inline-grid;
   place-items: center;
   width: 32px;
@@ -208,15 +208,6 @@ input[type=text]:focus {
   font-weight: bold;
 }
 
-.player .avatar {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  line-height: 0;
-  cursor: pointer;
-}
-
 .player .avatar:focus-visible {
   outline: 3px solid var(--red);
   outline-offset: 2px;
@@ -234,7 +225,7 @@ input[type=text]:focus {
   }
 
   #clear {
-    right: 24px;
+    right: 8px;
     width: 28px;
     height: 28px;
     font-size: 12px;
