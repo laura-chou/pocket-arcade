@@ -80,7 +80,7 @@
     });
     const response = await getTopFivePlayers();
     if (response) {
-      $("#data").html(getRankHtml(response, true));
+      $("#data").html(getRankHtml(response));
       if (response.length != 0) {
         $("#data").on("click", ".accordion", event => {
           accordionEffect(event.currentTarget);

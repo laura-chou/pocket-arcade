@@ -52,16 +52,13 @@ export const isNullOrEmpty = (value) => {
 
 export const accordionEffect = (element) => {
   element.classList.toggle("active");
-  let state = "up";
-  const angleElement = element.querySelector("i.fa-solid");
   const panel = element.nextElementSibling;
   if (panel.style.maxHeight) {
     panel.style.maxHeight = null;
   } else {
-    panel.style.maxHeight = panel.scrollHeight + "px";
-    state = "down";
-  } 
-  $(angleElement).attr("class", `fa-solid fa-angle-${state}`);
+    panel.style.maxHeight = `${panel.scrollHeight}px`;
+  }
+  element.setAttribute("aria-expanded", String(Boolean(panel.style.maxHeight)));
 };
 
 export const randNumberWithMin = (min, max) => {
