@@ -242,6 +242,7 @@ input[type=text] {
 }
 
 #rank .table {
+  table-layout: fixed;
   border-radius: 10px;
   background: rgba(255, 253, 248, .96);
   box-shadow: 0 4px 18px rgba(178, 106, 0, .08);
@@ -325,10 +326,11 @@ input[type=text] {
   font-weight: 700;
 }
 
+/* 身價位數一多就會把玩家欄擠成一條；固定欄寬後讓數字自己換行 */
 .rank-money {
   color: var(--gold);
   font-weight: 700;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 600px) {
