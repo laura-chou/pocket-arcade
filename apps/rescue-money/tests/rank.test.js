@@ -32,7 +32,8 @@ test("rank table highlights top rows and shows tied players", () => {
   assert.match(html, /rank-row-2/);
   assert.match(html, /rank-row-3/);
   assert.match(html, /aria-label="第 1 名"/);
-  assert.match(html, /accordion-count">\+1/);
+  assert.match(html, /class="accordion"[^>]*aria-expanded="false"/);
+  assert.match(html, /class="chevron"/);
   assert.match(html, /\$3,500/);
 });
 

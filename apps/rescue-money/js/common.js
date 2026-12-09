@@ -33,22 +33,14 @@ export const accordionEffect = (element) => {
   if (!element) {
     return;
   }
-  element.classList.toggle("active");
-  let state = "up";
-  const angleElement = element.querySelector("i.fa-solid");
   const panel = element.nextElementSibling;
   if (!panel) {
     return;
   }
-  if (panel.style.maxHeight) {
-    panel.style.maxHeight = null;
-  } else {
-    panel.style.maxHeight = panel.scrollHeight + "px";
-    state = "down";
-  }
-  if (angleElement) {
-    $(angleElement).attr("class", `fa-solid fa-angle-${state}`);
-  }
+  const expanded = !panel.style.maxHeight;
+  element.classList.toggle("active", expanded);
+  element.setAttribute("aria-expanded", String(expanded));
+  panel.style.maxHeight = expanded ? `${panel.scrollHeight}px` : null;
 };
 
 export const redirectToHome = (isRedirect = true) => {
