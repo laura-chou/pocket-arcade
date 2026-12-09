@@ -32,6 +32,7 @@ Each app keeps its own dependencies and scripts.
 ```bash
 npm --prefix apps/rescue-money install
 npm --prefix apps/turn-chess install
+npm --prefix apps/hit-monsters install
 npm --prefix services install
 npm test
 npm run lint
@@ -43,6 +44,7 @@ game at another API, set the override before its modules load:
 ```html
 <script>window.TURN_CHESS_API = "http://localhost:3000";</script>
 <script>window.RESCUE_MONEY_API = "http://localhost:3000";</script>
+<script>window.HIT_MONSTERS_API = "http://localhost:3000";</script>
 ```
 
 ## Deployment

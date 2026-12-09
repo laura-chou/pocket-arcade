@@ -1,7 +1,7 @@
 import { getMonsterData, getRandomMonsters, convertToBool } from "../js/common.js";
+import { API_DOMAIN } from "./config.js";
 
-const domain = "https://game-api.up.railway.app";
-const hitMonstersUrl = `${domain}/hit-monsters`;
+const hitMonstersUrl = `${API_DOMAIN}/hit-monsters`;
 
 const setStoreItem = (key, value) => {
   sessionStorage.setItem(key, value);
@@ -20,7 +20,7 @@ export const connectServer = () => {
   setStoreItem("connect", false);
   return new Promise((resolve, reject) => {
     $.ajax({
-      url: domain,
+      url: API_DOMAIN,
       method: "GET",
       success: function () {
         setStoreItem("connect", true)

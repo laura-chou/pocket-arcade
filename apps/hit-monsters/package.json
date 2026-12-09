@@ -1,0 +1,14 @@
+{
+  "name": "hit-monsters",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "怪獸終結者 - 純前端 jQuery 小遊戲",
+  "scripts": {
+    "test": "node --test",
+    "lint": "eslint js/*.js tests"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0"
+  }
+}
