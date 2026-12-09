@@ -69,13 +69,16 @@ const getInfoHtml = (data, isTopRank = false) => {
   return info;
 };
 
+const CHEVRON_SVG = `<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6 9.5 12 15.5 18 9.5"/>
+  </svg>`;
+
 const getMorePlayers = (players) => {
   if (players.length === 0) {
     return "";
   }
   return `<button class="accordion" type="button" aria-label="顯示 ${players.length} 位玩家" aria-expanded="false">
-            <span class="accordion-count">+${players.length}</span>
-            <i class="fa-solid fa-angle-up" aria-hidden="true"></i>
+            ${CHEVRON_SVG}
           </button>
           <div class="more">${players.map(escapeHtml).join("<br/>")}</div>`;
 };
