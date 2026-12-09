@@ -23,7 +23,7 @@ test("player names and times are escaped, never rendered as markup", () => {
 test("the first rank renders a crown with a readable label", () => {
   const html = getRankHtml([player(1, "00:35", ["勇者"])]);
 
-  assert.equal(html.includes('class="crown"'), true);
+  assert.equal(html.includes('class="crown-icon"'), true);
   assert.equal(html.includes("第 1 名"), true);
   assert.equal(html.includes('class="top1"'), true);
 });
