@@ -25,3 +25,19 @@ body, html {
 .swal2-confirm {
   background-color: var(--purple) !important;
 }
+/* 彈窗裡的插圖一律縮進容器，避免原圖尺寸把版面撐爆 */
+.swal2-html-container img {
+  max-width: 100%;
+  height: auto;
+}
+
+.dlg-note {
+  margin: 8px 0 0;
+  color: #6B6459;
+  font-size: 15px;
+}
+
+/* 標題上方的警示圖示，預設的 1em 上下留白對這張卡片太多 */
+.dlg-icon {
+  margin: 0 auto 2px;
+}

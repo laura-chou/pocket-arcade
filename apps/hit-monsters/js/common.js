@@ -98,12 +98,16 @@ export const redirectToHome = (isRedirect = true) => {
 
 export const serverError = async (isRedirect) => {
   await Swal.fire({
-    icon: "error",
     title: "伺服器錯誤",
-    html: `<h3 style="margin:0;">請稍後再試</h3>`,
+    imageUrl: `${pathName}images/warning.svg`,
+    imageWidth: 52,
+    imageHeight: 52,
+    imageAlt: "",
+    html: `<p class="dlg-note">請稍後再試</p>`,
     timer: 3000,
     showConfirmButton: false,
     allowOutsideClick: false,
+    customClass: { image: "dlg-icon" },
     willClose: () => {
       redirectToHome(isRedirect)
     }
