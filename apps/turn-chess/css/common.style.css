@@ -249,6 +249,11 @@ img.over + .dlg-headline {
   font-size: var(--text-sm);
 }
 
+/* 標題上方的警示圖示，預設的 1em 上下留白對這張卡片太多 */
+.dlg-icon {
+  margin: 0 auto 2px;
+}
+
 .swal2-actions {
   margin-top: 18px;
 }
