@@ -1,9 +1,28 @@
 import { pathName } from "../js/common.js";
 
+const SOUND_KEY = "monster-sound";
+
+export const SPEAKER_ON = `<svg class="icon-speaker" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4Z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>
+  </svg>`;
+
+export const SPEAKER_OFF = `<svg class="icon-speaker" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4Z"/><path d="M15.5 10l4.5 4.5M20 10l-4.5 4.5"/>
+  </svg>`;
+
+export const isSoundOn = () => sessionStorage.getItem(SOUND_KEY) !== "off";
+
+export const setSoundOn = (isOn) => {
+  sessionStorage.setItem(SOUND_KEY, isOn ? "on" : "off");
+};
+
 export const playAudioEffect = (src) => {
+  if (!isSoundOn()) {
+    return;
+  }
   const audio = new Audio();
   audio.src = `${pathName}music/${src}.mp3`;
-  audio.play();
+  audio.play().catch(() => {});
 };
 
 export const calcLifePercent = (currentLife, originLife) => {

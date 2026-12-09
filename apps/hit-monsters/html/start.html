@@ -13,7 +13,12 @@
   <section id="start">
     <div class="player-info default-font">
       <div class="info-block level">
-        <span></span>
+        <span class="level-name"></span>
+        <div class="level-tools">
+          <span class="timer">00:00</span>
+          <button id="sound" type="button" class="tool-btn" aria-label="關閉音效" aria-pressed="true"></button>
+          <button id="quit" type="button" class="tool-btn">離開</button>
+        </div>
       </div>
       <div class="info-block">
         <img class="icon" src="../images/heart.png">
@@ -22,10 +27,10 @@
           <div class="hp-value player"></div>
         </div>
       </div>
-      <div class="info-block">
+      <div class="info-block attack">
         <img class="icon" src="../images/punching.png">
         <span class="player-attack"></span>
-        <div class="select-number"></div>
+        <div class="select-number" data-placeholder="點擊順序"></div>
       </div>
     </div>
     <div class="monster-info default-font">
@@ -49,35 +54,35 @@
     <div class="playground">
       <table>
         <tr>
-            <td value=0>
+            <td data-index="0">
               <div class="head"></div>
             </td>
-            <td value=1>
+            <td data-index="1">
               <div class="head"></div>
             </td>
-            <td value=2>
-              <div class="head"></div>
-            </td>
-        </tr>
-        <tr>
-            <td value=3>
-              <div class="head"></div>
-            </td>
-            <td value=4>
-              <div class="head"></div>
-            </td>
-            <td value=5>
+            <td data-index="2">
               <div class="head"></div>
             </td>
         </tr>
         <tr>
-            <td value=6>
+            <td data-index="3">
               <div class="head"></div>
             </td>
-            <td value=7>
+            <td data-index="4">
               <div class="head"></div>
             </td>
-            <td value=8>
+            <td data-index="5">
+              <div class="head"></div>
+            </td>
+        </tr>
+        <tr>
+            <td data-index="6">
+              <div class="head"></div>
+            </td>
+            <td data-index="7">
+              <div class="head"></div>
+            </td>
+            <td data-index="8">
               <div class="head"></div>
             </td>
         </tr>
@@ -143,7 +148,7 @@
 <script type="module">
   import { getRandomsNoConsecutive, getRewardData, redirectToHome, isNullOrEmpty, serverError } from "../js/common.js";
   import { getTime, setPlayerInfo, getPlayerInfo, setLevelMonsters, setMonsterInfo, getMonsterInfo, insertPlayer } from "../js/store.js";
-  import { playAudioEffect, calcLifePercent, isPlayerWin, getGameRules } from "../js/start.js"
+  import { playAudioEffect, calcLifePercent, isPlayerWin, getGameRules, isSoundOn, setSoundOn, SPEAKER_ON, SPEAKER_OFF } from "../js/start.js"
   import { timeTo } from "../js/timer.js";
 
   let lockPlayer = true;
@@ -155,6 +160,8 @@
   $(() => {
     // Safari/iOS requires a touchstart listener to properly trigger CSS :active state on elements
     document.addEventListener("touchstart", () => {}, {passive: true});
+
+    renderSoundButton();
 
     if (getMonsterInfo() === null) {
       setLevelMonsters();
@@ -205,7 +212,7 @@
     }
     playAudioEffect("press");
     if (selectIndex.length !== appearIndex.length) {
-      selectIndex.push(parseInt($(event.target).attr("value")));
+      selectIndex.push(parseInt($(event.target).closest("td").attr("data-index"), 10));
     }
     const showToPlayer = selectIndex.map(x => x + 1);
     $(".select-number").text(showToPlayer.join(" "));
@@ -371,7 +378,7 @@
     if (isNextLevel) {
       rewardPicked("life");
     } else {
-      $(".level span").text(`關卡 ${playerInfo.rank}`);
+      $(".level-name").text(`關卡 ${playerInfo.rank}`);
       const percent = calcLifePercent(playerInfo.currentLife, playerInfo.originLife);
       $(".hp-bar.player").css("width", `${percent}%`);
       $(".hp-value.player").text(playerInfo.currentLife);
@@ -417,6 +424,38 @@
       });
     }
   }
+
+  const renderSoundButton = () => {
+    const isOn = isSoundOn();
+    $("#sound")
+      .attr("aria-pressed", String(isOn))
+      .attr("aria-label", isOn ? "關閉音效" : "開啟音效")
+      .html(isOn ? SPEAKER_ON : SPEAKER_OFF);
+  };
+
+  $("#sound").on("click", () => {
+    setSoundOn(!isSoundOn());
+    renderSoundButton();
+  });
+
+  $("#quit").on("click", () => {
+    timeTo("stop");
+    Swal.fire({
+      title: "要離開這一局嗎？",
+      html: `<p class="dlg-note">目前的進度會清除</p>`,
+      showCancelButton: true,
+      allowOutsideClick: false,
+      reverseButtons: true,
+      confirmButtonText: "離開",
+      cancelButtonText: "繼續玩"
+    }).then((result) => {
+      if (result.isConfirmed) {
+        redirectToHome();
+      } else {
+        timeTo();
+      }
+    });
+  });
 
   $("#next-level").on("click", () => {
     if (playerInfo.rank > 1) {

@@ -18,7 +18,7 @@ const getMonsterId = (rank) => {
 
 export const connectServer = () => {
   setStoreItem("connect", false);
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     $.ajax({
       url: API_DOMAIN,
       method: "GET",
@@ -57,11 +57,15 @@ export const setPlayerInfo = (data) => {
 };
 
 export const getPlayerInfo = () => {
-  return JSON.parse(getStoreItem("player-info"));
+  try {
+    return JSON.parse(getStoreItem("player-info"));
+  } catch {
+    return null;
+  }
 };
 
 export const isPlayerExist = () => {
-  return getPlayerInfo() != undefined;
+  return getPlayerInfo() != null;
 };
 
 export const setMonsterInfo = (data) => {
@@ -81,7 +85,11 @@ export const setMonsterInfo = (data) => {
 };
 
 export const getMonsterInfo = () => {
-  return JSON.parse(getStoreItem("monster-info"));
+  try {
+    return JSON.parse(getStoreItem("monster-info"));
+  } catch {
+    return null;
+  }
 };
 
 export const setLevelMonsters = () => {
@@ -101,7 +109,7 @@ export const checkConnect = () => {
 }
 
 export const getTopFivePlayers = () => {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     $.ajax({
       url: `${hitMonstersUrl}/top5`,
       method: "GET",
@@ -109,7 +117,7 @@ export const getTopFivePlayers = () => {
       success: function (response) {
         resolve(response.data)
       },
-      error: function (xhr, ajaxOptions, thrownError) {
+      error: function () {
         resolve(null)
       }
     });
@@ -117,7 +125,7 @@ export const getTopFivePlayers = () => {
 };
 
 export const getAllPlayers = () => {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     $.ajax({
       url: hitMonstersUrl,
       method: "GET",
@@ -125,7 +133,7 @@ export const getAllPlayers = () => {
       success: function (response) {
         resolve(response.data)
       },
-      error: function (xhr, ajaxOptions, thrownError) {
+      error: function () {
         resolve(null)
       }
     });
@@ -133,7 +141,7 @@ export const getAllPlayers = () => {
 };
 
 export const insertPlayer = (playerName) => {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const data = {
       player: playerName,
       spentTime: getTime()
@@ -147,7 +155,7 @@ export const insertPlayer = (playerName) => {
       success: function (response) {
         resolve(response.data)
       },
-      error: function (xhr, ajaxOptions, thrownError) {
+      error: function () {
         resolve(null)
       }
     });
