@@ -16,7 +16,7 @@
       <img src="./images/title1.png" alt="">
       <div class="title-row">
         <img src="./images/title2.png" alt="">
-        <span class="version">V3</span>
+        <span class="version">V2</span>
       </div>
     </div>
     <div class="action">
@@ -50,14 +50,10 @@
       } else {
         Swal.fire({
           title: "伺服器維護中",
-          imageUrl: "./images/warning.svg",
-          imageWidth: 52,
-          imageHeight: 52,
-          imageAlt: "",
+          icon: "warning",
           html: `<p class="dlg-note">請稍後再試</p>`,
           allowOutsideClick: false,
-          showConfirmButton:false,
-          customClass: { image: "dlg-icon" }
+          showConfirmButton:false
         });
       }
     }
@@ -69,14 +65,14 @@
 
   $("#ranking").click(async () => {
     Swal.fire({
-      title: "勇者名錄",
       imageUrl: "./images/book.png",
       imageWidth: 72,
       imageHeight: 72,
       allowOutsideClick: false,
       showCloseButton: true,
       html: `<div id="data"><img src="./images/loading.svg"></div>`,
-      confirmButtonText: "看完整名錄"
+      confirmButtonText: "完整名錄",
+      customClass: { image: "rank-icon" }
     }).then((result) => {
       if (result.value) {
         window.open("html/rank.html", "_blank");

@@ -2,7 +2,7 @@ import { escapeHtml } from "./utils.js";
 
 export const PAGE_SIZE = 10;
 
-const CROWN_SVG = `<svg class="crown" viewBox="0 0 24 24" aria-hidden="true">
+const CROWN_SVG = `<svg class="crown-icon" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M4 18h16l1.4-9.6-5.1 3.3L12 5.2 7.7 11.7 2.6 8.4 4 18Z"/>
   </svg><span class="sr-only">第 1 名</span>`;
 

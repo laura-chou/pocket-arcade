@@ -29,6 +29,11 @@ section {
   gap: 8px;
 }
 
+/* 標題拿掉後，預設 swal2-image 的 1em 上下留白會留一個大洞 */
+.rank-icon {
+  margin-bottom: 0;
+}
+
 .version {
   margin-bottom: 12px;
   color: rgba(252, 252, 252, .5);
@@ -56,7 +61,7 @@ section {
   --table-tr-font-size: 15px;
 }
 
-#data .crown {
+#data .crown-icon {
   width: 20px;
   height: 20px;
 }

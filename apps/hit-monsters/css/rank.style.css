@@ -59,7 +59,7 @@ section {
 .search {
   display: flex;
   justify-content: center;
-  margin-top: 8px;
+  margin: 10px 0;
 }
 
 #clear svg {
@@ -106,8 +106,12 @@ input[type=text] {
 }
 
 /* ---- ranking ---- */
+/* 表格要從羊皮紙底圖上浮起來，不然表頭和第一名列會跟背景糊在一起 */
 #rank {
   text-align: center;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .42);
 }
 
 .load {
