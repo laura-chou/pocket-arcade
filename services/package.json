@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "license": "MIT",
   "scripts": {
-    "start": "nodemon src/app.ts",
+    "dev": "nodemon src/app.ts",
+    "start": "node dist/src/app.js",
     "build": "tsc --project ./",
     "test": "jest --coverage --runInBand",
     "lint": "eslint . --ext .ts",

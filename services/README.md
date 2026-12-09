@@ -6,11 +6,15 @@ Shared Express + Mongoose API for the Pocket Arcade games.
 
 ```bash
 npm install
-npm run start   # nodemon on src/app.ts
-npm run build   # tsc
+npm run dev     # nodemon on src/app.ts, reloads on save
+npm run build   # tsc, writes dist/src
+npm start       # runs the compiled build
 npm test        # jest
 npm run lint
 ```
+
+`npm start` serves `dist/src/app.js`, so run `npm run build` after pulling or
+changing code. `npm run dev` compiles on the fly and needs no build step.
 
 ## Environment
 
