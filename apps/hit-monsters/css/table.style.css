@@ -10,11 +10,13 @@
 
 .table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   margin: 0;
 }
 
 .table thead th {
+  padding: 10px 6px;
   font-size: var(--table-th-font-size);
   font-weight: 600;
   background-color: var(--table-th-bg);
@@ -22,13 +24,13 @@
 }
 
 .table thead th:nth-child(1) {
-  width: 25%;
+  width: 18%;
 }
 .table thead th:nth-child(2) {
   width: 30%;
 }
 .table thead th:nth-child(3) {
-  width: 45%;
+  width: 52%;
 }
 
 .table tbody tr {
@@ -39,8 +41,20 @@
 }
 
 .table tbody td {
-  word-break: break-all;
+  padding: 8px 6px;
+  text-align: center;
   vertical-align: middle;
+}
+
+/* 排名與時間很短，斷行會出現「00:」+「35」；只有名字需要斷 */
+.table tbody td:nth-child(1),
+.table tbody td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.table tbody td:nth-child(3) {
+  text-align: left;
+  word-break: break-all;
 }
 
 .top1 {

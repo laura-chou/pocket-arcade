@@ -38,3 +38,37 @@ section {
 #start {
   margin: 40px 0;
 }
+
+/* 首頁前五名彈窗 */
+#data {
+  max-height: 52vh;
+  overflow-y: auto;
+  border-radius: 10px;
+}
+
+#data .table {
+  --table-th-font-size: 16px;
+  --table-tr-font-size: 15px;
+}
+
+#data .crown {
+  width: 20px;
+  height: 20px;
+}
+
+#data .accordion {
+  width: 28px;
+  height: 28px;
+}
+
+#data .accordion .chevron {
+  width: 14px;
+  height: 14px;
+}
+
+.swal2-close {
+  width: 36px;
+  height: 36px;
+  font-size: 28px;
+  color: #9a9a9a;
+}

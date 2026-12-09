@@ -7,6 +7,7 @@
   <link rel="icon" type="image/png" href="./images/punching.png">
   <link rel="stylesheet" href="./css/bootstrap.min.css">
   <link rel="stylesheet" href="./css/common.style.css">
+  <link rel="stylesheet" href="./css/table.style.css">
   <link rel="stylesheet" href="./css/index.style.css">
 </head>
 <body onselectstart="return false">
@@ -66,13 +67,14 @@
 
   $("#ranking").click(async () => {
     Swal.fire({
+      title: "勇者名錄",
       imageUrl: "./images/book.png",
-      imageWidth: 80,
-      imageHeight: 80,
+      imageWidth: 72,
+      imageHeight: 72,
       allowOutsideClick: false,
       showCloseButton: true,
       html: `<div id="data"><img src="./images/loading.svg"></div>`,
-      confirmButtonText: "更多"
+      confirmButtonText: "看完整名錄"
     }).then((result) => {
       if (result.value) {
         window.open("html/rank.html", "_blank");
