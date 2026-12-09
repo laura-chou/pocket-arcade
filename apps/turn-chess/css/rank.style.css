@@ -11,67 +11,25 @@ section {
   box-sizing: border-box;
 }
 
-.logo {
-  text-align: center;
+.rank-header {
   margin: 18px 0 6px;
 }
 
-.logo img {
-  width: 76px;
+.rank-header img {
   filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .12));
 }
 
+.rank-heading h1 {
+  color: #1B1B1B;
+  font-family: var(--font-display);
+  letter-spacing: .06em;
+}
+
 /* ---- pagination ---- */
-#rank-pagination:empty {
-  display: none;
-}
-
-/* 分頁黏在視窗底部：榜單比螢幕高的時候，不用捲到最底才發現有第二頁 */
 #rank-pagination {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 38px;
-  margin: 12px auto 0;
-  padding: 8px 10px 14px;
-  background: linear-gradient(to top, rgba(238, 241, 245, .96) 65%, rgba(238, 241, 245, 0));
-  text-align: center;
-}
-
-.rank-pagination {
-  background: rgba(255, 255, 255, .96);
-  box-shadow: 0 3px 12px rgba(0, 0, 0, .08);
-}
-
-.page-btn {
-  background: var(--table-head);
-  color: var(--white);
-  font-size: var(--text-md);
-}
-
-.page-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.page-btn:focus-visible {
-  outline: 3px solid var(--table-head);
-  outline-offset: 2px;
-}
-
-.page-btn:disabled {
-  background: #DCD8CE;
-  color: #8A8478;
-  cursor: not-allowed;
-}
-
-.rank-page-info {
-  color: var(--dark-gray);
-  font-size: var(--text-xs);
+  --rank-pill: rgba(255, 255, 255, .96);
+  --rank-page-btn: var(--table-head);
+  --rank-page-info: var(--dark-gray);
 }
 
 /* ---- search ---- */
@@ -201,10 +159,6 @@ input[type=text]:focus {
 }
 
 @media (max-width: 450px) {
-  .logo img {
-    width: 60px;
-  }
-
   input[type=text] {
     height: 44px;
     font-size: var(--text-xs);

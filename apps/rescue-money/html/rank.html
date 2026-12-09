@@ -10,9 +10,7 @@
   <link rel="stylesheet" href="../css/tokens.css">
   <link rel="stylesheet" href="../css/fontawesome.min.css">
   <link rel="stylesheet" href="../css/solid.min.css">
-  <link rel="stylesheet" href="../css/dataTables.bulma.css">
-  <link rel="stylesheet" href="../css/bulma.min.css">
-  <link rel="stylesheet" href="../css/dataTable.style.css">
+  <link rel="stylesheet" href="../css/table.style.css">
   <link rel="stylesheet" href="../css/ui.css">
   <link rel="stylesheet" href="../css/rank.style.css">
   <link rel="stylesheet" href="../css/fonts.css">
@@ -49,8 +47,6 @@
 <script src="../../../shared/vendor/jquery-3.7.1.min.js"></script>
 <script src="../../../shared/vendor/sweetalert2@11.js"></script>
 <script src="../js/fontawesome.min.js"></script>
-<script src="../js/dataTables.js"></script>
-<script src="../js/dataTables.bulma.js"></script>
 <script type="module">
   import { setParticles, accordionEffect } from "../js/common.js"
   import {
@@ -67,44 +63,14 @@
   let searchTimer
   let requestId = 0
 
-  const destroyDataTable = () => {
-    if ($.fn.DataTable.isDataTable("#rank .table")) {
-      $("#rank .table").DataTable().destroy()
-    }
-  }
-
-  const initialDataTable = (emptyMsg = "暫無富豪") => {
-    $("#rank .table").DataTable({
-      searching: false,
-      autoWidth: false,
-      ordering: false,
-      bLengthChange: false,
-      bInfo: false,
-      paging: false,
-      columnDefs: [
-        {
-          targets: ["_all"],
-          className: "mdc-data-table__cell"
-        }
-      ],
-      language: {
-        emptyTable: emptyMsg
-      }
-    })
-  }
-
   const renderRank = (payload, q = "") => {
     const items = Array.isArray(payload?.items) ? payload.items : []
-    const emptyMsg = q ? "查無富豪" : "暫無富豪"
 
-    destroyDataTable()
     $("#rank-pagination").show().html(getPaginationHtml(payload))
-    $("#rank").html(getRankHtml(items))
-    initialDataTable(items.length === 0 ? emptyMsg : "暫無富豪")
+    $("#rank").html(getRankHtml(items, q ? "查無富豪" : "暫無富豪"))
   }
 
   const renderError = () => {
-    destroyDataTable()
     $("#rank-pagination").hide().empty()
     $("#rank").html(`<div class="load-error">
       <p>排行榜載入失敗，請稍後再試</p>

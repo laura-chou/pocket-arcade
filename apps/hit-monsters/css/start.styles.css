@@ -329,35 +329,34 @@ body {
   margin-bottom: 0;
 }
 
-.nav-link.active {
-  background-color: var(--bs-indigo) !important;
-}
-
 @media (orientation: portrait) {
   body {
     background-image: url("../images/mobile-start-bg.webp");
   }
 }
 /* ---- 遊戲說明彈窗 ---- */
+/* 跟其他 alert 同一套語言：白底、灰字、紫色底線標示目前分頁 */
 .rules-tabs {
-  gap: 6px;
-  padding: 4px;
-  border-radius: 999px;
-  background-color: #f1ecfb;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid rgba(44, 31, 58, .12);
 }
 
 .rules-tabs .nav-link {
   border: 0;
-  border-radius: 999px;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
   padding: 8px 4px;
-  color: #6b5b8a;
+  background: none;
+  color: #6B6459;
   font-size: 15px;
   font-weight: bold;
 }
 
 .rules-tabs .nav-link.active {
-  background-color: var(--purple);
-  color: var(--white);
+  border-bottom-color: var(--purple);
+  background: none;
+  color: var(--purple);
 }
 
 .rule-list {
@@ -391,12 +390,12 @@ body {
   align-items: center;
   justify-content: center;
   aspect-ratio: 1;
-  border: 1px solid rgba(107, 91, 138, 0.25);
+  border: 1px solid rgba(111, 66, 193, .25);
   border-radius: 8px;
-  background: #f1ecfb;
+  background: rgba(111, 66, 193, .08);
   font-size: 13px;
   font-weight: bold;
-  color: #6b5b8a;
+  color: var(--dark-gray);
 }
 
 .rule-points {

@@ -1,0 +1,19 @@
+/* Table rules shared by the money leaderboard and the home leaderboard modal. */
+.table {
+  width: 100%;
+}
+
+.table tbody td {
+  word-break: break-all;
+  vertical-align: middle;
+}
+
+.table thead th:nth-child(1) {
+  width: 20%;
+}
+.table thead th:nth-child(2) {
+  width: 40%;
+}
+.table thead th:nth-child(3) {
+  width: 45%;
+}

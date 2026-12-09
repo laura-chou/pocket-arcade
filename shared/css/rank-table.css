@@ -1,5 +1,30 @@
-/* Rank table chrome shared by the three games: the tie-group chevron, the
-   panel it opens, and the pager. Games override colours, not geometry. */
+/* Rank page chrome shared by the three games: the page header, the tie-group
+   chevron, the panel it opens, and the pager. Games override colours, not
+   geometry. */
+.rank-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  max-width: 900px;
+  margin: 18px auto 6px;
+  padding: 0 10px;
+}
+
+.rank-header img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.rank-heading h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.1;
+}
+
 .accordion {
   position: absolute;
   top: 50%;
@@ -40,6 +65,27 @@
   transition: max-height .2s ease-out;
 }
 
+#rank-pagination:empty {
+  display: none;
+}
+
+/* 分頁黏在視窗底部：榜單比螢幕高的時候，不用捲到最底才發現有第二頁。
+   只有膠囊本身有底色，整條不鋪漸層，榜單底下才不會多一條色帶。 */
+#rank-pagination {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  margin: 12px auto 0;
+  padding: 8px 10px 14px;
+  text-align: center;
+}
+
 .rank-pagination {
   display: inline-flex;
   align-items: center;
@@ -47,6 +93,8 @@
   margin: 0 auto;
   padding: 5px 8px;
   border-radius: 999px;
+  background: var(--rank-pill, rgba(255, 255, 255, .96));
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .08);
 }
 
 .page-btn {
@@ -57,24 +105,49 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
+  background: var(--rank-page-btn, #4a4a4a);
+  color: var(--rank-page-btn-text, #fff);
   font-family: inherit;
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1;
   cursor: pointer;
 }
 
-.page-btn:disabled {
-  cursor: not-allowed;
+.page-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
 }
 
 .page-btn:focus-visible {
-  outline: 3px solid currentColor;
+  outline: 3px solid var(--rank-page-btn, #4a4a4a);
   outline-offset: 2px;
+}
+
+.page-btn:disabled {
+  background: var(--rank-page-btn-off, #dcd8ce);
+  color: var(--rank-page-btn-off-text, #8a8478);
+  cursor: not-allowed;
 }
 
 .rank-page-info {
   min-width: 76px;
+  color: var(--rank-page-info, #4a4a4a);
   font-size: 13px;
   font-weight: 700;
   text-align: center;
+}
+
+@media (max-width: 600px) {
+  .rank-header {
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .rank-header img {
+    width: 52px;
+    height: 52px;
+  }
+
+  .rank-heading h1 {
+    font-size: 1.55rem;
+  }
 }

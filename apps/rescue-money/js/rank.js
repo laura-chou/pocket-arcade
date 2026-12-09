@@ -6,7 +6,10 @@ export { getPaginationHtml };
 const asRows = (data) => (Array.isArray(data) ? data : []);
 const getPlayers = (item) => (Array.isArray(item?.players) ? item.players : []);
 
-export const getRankHtml = (data = []) => {
+export const getRankHtml = (data = [], emptyText = "") => {
+  const rows = getInfoHtml(data)
+    || (emptyText ? `<tr><td class="rank-empty" colspan="3">${emptyText}</td></tr>` : "");
+
   return `<table class="table is-striped">
             <thead>
               <tr>
@@ -15,7 +18,7 @@ export const getRankHtml = (data = []) => {
                 <th>身價</th>
               </tr>
             </thead>
-            <tbody>${getInfoHtml(data)}</tbody>
+            <tbody>${rows}</tbody>
           </table>`;
 };
 
