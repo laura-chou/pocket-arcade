@@ -52,41 +52,17 @@
       </div>
     </div>
     <div class="playground">
-      <table>
-        <tr>
-            <td data-index="0">
-              <div class="head"></div>
-            </td>
-            <td data-index="1">
-              <div class="head"></div>
-            </td>
-            <td data-index="2">
-              <div class="head"></div>
-            </td>
-        </tr>
-        <tr>
-            <td data-index="3">
-              <div class="head"></div>
-            </td>
-            <td data-index="4">
-              <div class="head"></div>
-            </td>
-            <td data-index="5">
-              <div class="head"></div>
-            </td>
-        </tr>
-        <tr>
-            <td data-index="6">
-              <div class="head"></div>
-            </td>
-            <td data-index="7">
-              <div class="head"></div>
-            </td>
-            <td data-index="8">
-              <div class="head"></div>
-            </td>
-        </tr>
-      </table>
+      <div class="pads">
+        <button type="button" class="pad" data-index="0"><span class="head"></span></button>
+        <button type="button" class="pad" data-index="1"><span class="head"></span></button>
+        <button type="button" class="pad" data-index="2"><span class="head"></span></button>
+        <button type="button" class="pad" data-index="3"><span class="head"></span></button>
+        <button type="button" class="pad" data-index="4"><span class="head"></span></button>
+        <button type="button" class="pad" data-index="5"><span class="head"></span></button>
+        <button type="button" class="pad" data-index="6"><span class="head"></span></button>
+        <button type="button" class="pad" data-index="7"><span class="head"></span></button>
+        <button type="button" class="pad" data-index="8"><span class="head"></span></button>
+      </div>
     </div>
   </section>
   <div id="settle" class="d-none default-font">
@@ -185,6 +161,7 @@
 
   const monsterAction = () => {
     $(".monster-icon").addClass("monster-active");
+    $(".pads").addClass("watching");
     appearIndex = getRandomsNoConsecutive(monsterInfo.times, $(".head").length - 1);
     appearIndex.forEach((idx, i) => {
       const appearTime = (i + 1) * 1000;
@@ -193,13 +170,14 @@
       setTimeout(() => {
         playAudioEffect("swoosh");
         $(".head").eq(idx)
-          .addClass("appear")
-          .css("background-image", `url("../images/monster${monsterInfo.id}.png")`);
+          .css("--monster", `url("../images/monster${monsterInfo.id}.png")`)
+          .addClass("appear");
 
         setTimeout(() => {
           $(".head").eq(idx).removeClass("appear");
           if(i === appearIndex.length - 1) {
             $(".monster-icon").removeClass("monster-active");
+            $(".pads").removeClass("watching");
             lockPlayer = false;
           }
         }, duration);
@@ -207,14 +185,15 @@
     });
   }
 
-  $("td").on("click", (event) => {
+  $(".pad").on("click", (event) => {
     if (lockPlayer) {
       event.preventDefault();
       return;
     }
     playAudioEffect("press");
     if (selectIndex.length !== appearIndex.length) {
-      selectIndex.push(parseInt($(event.target).closest("td").attr("data-index"), 10));
+      selectIndex.push(parseInt($(event.target).closest(".pad").attr("data-index"), 10));
+      $(event.target).closest(".pad").attr("data-order", selectIndex.length);
     }
     const showToPlayer = selectIndex.map(x => x + 1);
     $(".select-number").text(showToPlayer.join(" "));
@@ -239,6 +218,7 @@
         setTimeout(() => {
           $(".monster-icon").removeClass("hit monster-attack");
           $(".select-number").text("");
+          $(".pad").removeAttr("data-order");
           selectIndex.length = 0;
           checkGameOver();
         }, 1500);
