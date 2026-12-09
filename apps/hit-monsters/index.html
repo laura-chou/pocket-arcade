@@ -50,14 +50,10 @@
       } else {
         Swal.fire({
           title: "伺服器維護中",
-          imageUrl: "./images/warning.svg",
-          imageWidth: 52,
-          imageHeight: 52,
-          imageAlt: "",
+          icon: "warning",
           html: `<p class="dlg-note">請稍後再試</p>`,
           allowOutsideClick: false,
-          showConfirmButton:false,
-          customClass: { image: "dlg-icon" }
+          showConfirmButton:false
         });
       }
     }
