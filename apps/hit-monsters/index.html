@@ -69,14 +69,14 @@
 
   $("#ranking").click(async () => {
     Swal.fire({
-      title: "勇者名錄",
       imageUrl: "./images/book.png",
       imageWidth: 72,
       imageHeight: 72,
       allowOutsideClick: false,
       showCloseButton: true,
       html: `<div id="data"><img src="./images/loading.svg"></div>`,
-      confirmButtonText: "看完整名錄"
+      confirmButtonText: "完整名錄",
+      customClass: { image: "rank-icon" }
     }).then((result) => {
       if (result.value) {
         window.open("html/rank.html", "_blank");
