@@ -30,7 +30,6 @@
       <div class="info-block attack">
         <img class="icon" src="../images/punching.png">
         <span class="player-attack"></span>
-        <div class="select-number" data-placeholder="點擊順序"></div>
       </div>
     </div>
     <div class="monster-info default-font">
@@ -194,10 +193,11 @@
     playAudioEffect("press");
     if (selectIndex.length !== appearIndex.length) {
       selectIndex.push(parseInt($(event.target).closest(".pad").attr("data-index"), 10));
-      $(event.target).closest(".pad").attr("data-order", selectIndex.length);
+      const $pad = $(event.target).closest(".pad");
+      const order = String(selectIndex.length);
+      const prevOrder = $pad.attr("data-order");
+      $pad.attr("data-order", prevOrder ? `${prevOrder}·${order}` : order);
     }
-    const showToPlayer = selectIndex.map(x => x + 1);
-    $(".select-number").text(showToPlayer.join(" "));
     if (selectIndex.length === appearIndex.length) {
       lockPlayer = true;
       setTimeout(() => {
@@ -218,7 +218,6 @@
         }
         setTimeout(() => {
           $(".monster-icon").removeClass("hit monster-attack");
-          $(".select-number").text("");
           $(".pad").removeAttr("data-order");
           selectIndex.length = 0;
           checkGameOver();
