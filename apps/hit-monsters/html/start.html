@@ -90,7 +90,7 @@
     </div>
   </section>
   <div id="settle" class="d-none default-font">
-    <span class="title fs-3 m-5">準備迎戰</span>
+    <h2 class="title">準備迎戰</h2>
     <div class="d-flex align-items-center entity">
       <div class="text-center">
         <div>
@@ -125,21 +125,23 @@
         </div>
       </div>
     </div>
-    <div class="reward-toggle m-5 d-none">
-      <input type="radio" id="reward-life" name="reward" checked>
-      <label class="reward" for="reward-life">
-        <img src="../images/heart.png">
-        <span></span>
-      </label>
-
-      <input type="radio" id="reward-attack" name="reward">
-      <label class="reward" for="reward-attack">
-        <img src="../images/punching.png">
-        <span></span>
-      </label>
+    <div class="reward-picker d-none">
+      <p class="reward-hint">選擇一項獎勵</p>
+      <div class="reward-toggle">
+        <input type="radio" id="reward-life" name="reward" checked>
+        <label class="reward" for="reward-life">
+          <img src="../images/heart.png">
+          <span></span>
+        </label>
+        <input type="radio" id="reward-attack" name="reward">
+        <label class="reward" for="reward-attack">
+          <img src="../images/punching.png">
+          <span></span>
+        </label>
+      </div>
     </div>
-    <button id="next-level" type="button" class="btn btn-danger fw-bold mt-5">GO</button>
-  </section>
+    <button id="next-level" type="button" class="btn-custom btn-primary settle-go">GO</button>
+  </div>
 </body>
 <script src="../js/jquery-3.7.1.min.js"></script>
 <script src="../js/sweetalert2@11.js"></script>
@@ -411,7 +413,7 @@
         break;
     }
     if (reward.life > 0) {
-      $(".reward-toggle").removeClass("d-none");
+      $(".reward-picker").removeClass("d-none");
       if (reward.rank === 5) {
         $(".title").text("最終戰")
       }

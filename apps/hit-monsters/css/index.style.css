@@ -44,46 +44,6 @@ section {
   width: min(100%, 300px);
 }
 
-.btn-custom {
-  width: 100%;
-  min-height: 58px;
-  padding: 0 24px;
-  border: none;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 22px;
-  font-weight: bold;
-  letter-spacing: .1em;
-  cursor: pointer;
-  transition: transform .15s ease, filter .15s ease;
-}
-
-.btn-custom:active {
-  transform: translateY(2px);
-}
-
-.btn-primary {
-  background: linear-gradient(to bottom, #ffa07a, #ff6347);
-  box-shadow: 0 5px 0 #d94f3a;
-  color: var(--white);
-}
-
-.btn-ghost {
-  background: rgba(255, 255, 255, .07);
-  border: 2px solid rgba(255, 163, 122, .7);
-  color: #ffd8c8;
-}
-
-@media (hover: hover) {
-  .btn-primary:hover {
-    filter: brightness(1.06);
-  }
-
-  .btn-ghost:hover {
-    background: rgba(255, 255, 255, .14);
-  }
-}
-
 /* 首頁前五名彈窗 */
 #data {
   max-height: 52vh;
