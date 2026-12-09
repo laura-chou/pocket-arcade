@@ -68,18 +68,24 @@
 .accordion {
   position: absolute;
   top: 50%;
-  right: 4%;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: none;
+  right: 8px;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  background-color: rgba(0, 0, 0, .12);
-  color: inherit;
+  background: rgba(51, 49, 44, .1);
+  color: #4A4640;
   cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color .18s ease, color .18s ease;
+}
+
+.accordion:hover {
+  background: rgba(51, 49, 44, .14);
+  color: var(--table-tr-color);
 }
 
 .accordion .chevron {
@@ -87,10 +93,10 @@
   height: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform .2s ease;
+  transition: transform .2s ease-out;
 }
 
 .accordion.active .chevron {
@@ -101,7 +107,11 @@
   padding: 0 18px;
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.2s ease-out;
+  transition: max-height .2s ease-out;
+}
+
+.more .player + .player {
+  margin-top: 8px;
 }
 
 .crown-icon {
@@ -134,5 +144,20 @@
   :root {
     --table-th-font-size: 18px;
     --table-tr-font-size: 15px
+  }
+
+  /* 留出右側箭頭的位置，名字才不會被蓋住 */
+  .table tbody td:nth-child(3) {
+    padding-right: 30px;
+  }
+
+  .more {
+    padding: 0 30px 0 8px;
+  }
+
+  .accordion {
+    right: 2px;
+    width: 26px;
+    height: 26px;
   }
 }
