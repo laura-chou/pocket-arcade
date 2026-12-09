@@ -193,18 +193,28 @@ body {
   padding: 0;
   appearance: none;
   -webkit-appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 16px;
-  background: rgba(12, 8, 40, 0.35);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)),
+    rgba(26, 19, 62, 0.82);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.28);
   overflow: hidden;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.12s ease, transform 0.12s ease;
+  transition: background 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .pad:active {
-  background-color: rgba(255, 255, 255, 0.18);
   transform: scale(0.97);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+/* 換玩家操作時把格子提亮，當作「換你了」的訊號 */
+.pads.watching .pad {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: none;
 }
 
 .pad .head {
@@ -218,8 +228,22 @@ body {
 /* 怪獸圖只在 .appear 期間掛上，移除 class 就不會留下殘影 */
 .pad .head.appear {
   background-image: var(--monster);
-  animation: appearEffect 1s ease;
-  animation-iteration-count: 1;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.4));
+  animation: appearEffect 0.9s ease both;
+}
+
+/* 玩家點的順序直接標在格子裡，不用再回頭看旁邊那行字 */
+.pad[data-order]::after {
+  content: attr(data-order);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
 }
 
 .hit {
@@ -263,9 +287,10 @@ body {
 }
 
 @keyframes appearEffect {
-  0%   { transform: translateY(110%); }
-  50%  { transform: translateY(0%); }
-  100% { transform: translateY(110%); }
+  0%   { opacity: 0; transform: scale(0.55); }
+  45%  { opacity: 1; transform: scale(1.08); }
+  70%  { transform: scale(1); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
 .reward-picker {

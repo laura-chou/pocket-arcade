@@ -161,6 +161,7 @@
 
   const monsterAction = () => {
     $(".monster-icon").addClass("monster-active");
+    $(".pads").addClass("watching");
     appearIndex = getRandomsNoConsecutive(monsterInfo.times, $(".head").length - 1);
     appearIndex.forEach((idx, i) => {
       const appearTime = (i + 1) * 1000;
@@ -176,6 +177,7 @@
           $(".head").eq(idx).removeClass("appear");
           if(i === appearIndex.length - 1) {
             $(".monster-icon").removeClass("monster-active");
+            $(".pads").removeClass("watching");
             lockPlayer = false;
           }
         }, duration);
@@ -191,6 +193,7 @@
     playAudioEffect("press");
     if (selectIndex.length !== appearIndex.length) {
       selectIndex.push(parseInt($(event.target).closest(".pad").attr("data-index"), 10));
+      $(event.target).closest(".pad").attr("data-order", selectIndex.length);
     }
     const showToPlayer = selectIndex.map(x => x + 1);
     $(".select-number").text(showToPlayer.join(" "));
@@ -215,6 +218,7 @@
         setTimeout(() => {
           $(".monster-icon").removeClass("hit monster-attack");
           $(".select-number").text("");
+          $(".pad").removeAttr("data-order");
           selectIndex.length = 0;
           checkGameOver();
         }, 1500);
