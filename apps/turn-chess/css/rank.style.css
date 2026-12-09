@@ -11,14 +11,18 @@ section {
   box-sizing: border-box;
 }
 
-.logo {
-  text-align: center;
+.rank-header {
   margin: 18px 0 6px;
 }
 
-.logo img {
-  width: 76px;
+.rank-header img {
   filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .12));
+}
+
+.rank-heading h1 {
+  color: #1B1B1B;
+  font-family: var(--font-display);
+  letter-spacing: .06em;
 }
 
 /* ---- pagination ---- */
