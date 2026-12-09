@@ -160,10 +160,6 @@ input[type=text]:focus {
 }
 
 @media (max-width: 450px) {
-  .logo img {
-    width: 60px;
-  }
-
   input[type=text] {
     height: 44px;
     font-size: var(--text-xs);
