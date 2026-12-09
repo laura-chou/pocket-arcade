@@ -22,11 +22,11 @@ jobs:
       - name: Test landing page
         run: node --test *.test.mjs
 
-      - name: Install game-api dependencies
+      - name: Install services dependencies
         run: npm ci --prefix services
-      - name: Lint game-api
+      - name: Lint services
         run: npm run lint --prefix services
-      - name: Test game-api
+      - name: Test services
         run: npm test --prefix services
 
       - name: Install rescue-money dependencies
@@ -49,3 +49,11 @@ jobs:
         run: npm run lint --prefix apps/hit-monsters
       - name: Test hit-monsters
         run: npm test --prefix apps/hit-monsters
+
+      - name: Assemble the published site
+        run: |
+          ./scripts/assemble-site.sh "$RUNNER_TEMP/site"
+          test -f "$RUNNER_TEMP/site/index.html"
+          for dir in apps/*/; do
+            test -f "$RUNNER_TEMP/site/apps/$(basename "$dir")/index.html"
+          done
