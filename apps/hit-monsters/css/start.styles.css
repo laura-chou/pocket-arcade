@@ -1,5 +1,5 @@
 body {
-  background-image: url("../images/start-bg.png");
+  background-image: url("../images/start-bg.webp");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -247,6 +247,6 @@ table td:active {
 
 @media (orientation: portrait) {
   body {
-    background-image: url("../images/mobile-start-bg.png");
+    background-image: url("../images/mobile-start-bg.webp");
   }
 }

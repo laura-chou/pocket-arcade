@@ -65,7 +65,7 @@ export const getGameRules = () => {
       </div>
 
       <div class="tab-pane fade" id="tab-rule">
-        <img class="mt-4" src="${pathName}images/9grid.jpg" style="width:100px" />
+        <img class="mt-4" src="${pathName}images/9grid.webp" style="width:100px" />
         <ul class="text-start mt-3 mb-0">
           <li>
             <strong>關卡總數：</strong>5

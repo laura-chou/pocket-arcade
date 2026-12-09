@@ -1,7 +1,7 @@
 html,body {
   margin: 0;
   height: 100%;
-  background-image: url("../images/rank-bg.png");
+  background-image: url("../images/rank-bg.webp");
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
@@ -109,6 +109,6 @@ input[type=text] {
 
 @media (orientation: portrait) {
   html,body {
-    background-image: url("../images/mobile-rank-bg.png");
+    background-image: url("../images/mobile-rank-bg.webp");
   }
 }

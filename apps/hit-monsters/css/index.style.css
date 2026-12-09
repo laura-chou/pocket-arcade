@@ -1,6 +1,6 @@
 section {
   height: 100%;
-  background-image: url("../images/bg.png");
+  background-image: url("../images/bg.webp");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -37,10 +37,4 @@ section {
 
 #start {
   margin: 40px 0;
-}
-
-@media (orientation: portrait) {
-  .start-screen {
-    background-image: url("../images/mobile-bg.png");
-  }
 }
