@@ -31,7 +31,7 @@ const getMorePlayers = (players, showScore) => {
   if (players.length > 0) {
     let html = "";
     for (const player of players) {
-      html += getPlayerRowHtml(player, showScore, " mt-2");
+      html += getPlayerRowHtml(player, showScore);
     }
     return `<button class="accordion" type="button" aria-expanded="false" aria-label="顯示更多玩家">
               <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg>
