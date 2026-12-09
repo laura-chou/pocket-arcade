@@ -77,7 +77,7 @@ const getMorePlayers = (players) => {
   if (players.length === 0) {
     return "";
   }
-  return `<button class="accordion" type="button" aria-label="顯示 ${players.length} 位玩家" aria-expanded="false">
+  return `<button class="accordion" type="button" aria-label="顯示更多富豪" aria-expanded="false">
             ${CHEVRON_SVG}
           </button>
           <div class="more">${players.map(escapeHtml).join("<br/>")}</div>`;
