@@ -1,6 +1,4 @@
 node_modules/
 js/*.min.js
-js/dataTables.js
-js/dataTables.bulma.js
 js/jquery.time-to.js
 js/sweetalert2@11.js

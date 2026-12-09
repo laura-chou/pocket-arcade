@@ -30,16 +30,6 @@ html,body {
   overflow-x: hidden;
 }
 
-.logo {
-  text-align: center;
-  margin: 10px 0 0 0;
-}
-
-.logo img {
-  width: 80px;
-}
-
-
 /* ---- pagenation ---- */
 .is-multiline:nth-child(1) {
   display: none;
@@ -147,10 +137,6 @@ input[type=text] {
 }
 
 @media (max-width: 450px) {
-  .logo img {
-    width: 60px;
-  }
-
   #clear {
     font-size: 12px;
     padding: 10px 14px;
