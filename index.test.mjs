@@ -13,9 +13,9 @@ test("每張卡片都指向 apps/ 下真的存在的遊戲", () => {
   assert.ok(cards.length > 0, "頁面沒有任何遊戲卡片");
   for (const tag of cards) {
     const href = attr(tag, "href") ?? "";
-    assert.match(href, /^\.\/[a-z0-9-]+\/$/, `href 應該長成 ./app/：${tag}`);
-    const app = href.slice(2, -1);
-    assert.ok(existsSync(join(here, "..", "apps", app)), `找不到 apps/${app}，卡片會 404：${tag}`);
+    assert.match(href, /^\.\/apps\/[a-z0-9-]+\/$/, `href 應該長成 ./apps/app/：${tag}`);
+    const app = href.slice("./apps/".length, -1);
+    assert.ok(existsSync(join(here, "apps", app)), `找不到 apps/${app}，卡片會 404：${tag}`);
   }
 });
 

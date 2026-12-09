@@ -253,9 +253,11 @@
     <p class="intro">挑一款開始玩。所有遊戲共用同一個後端，成績、排行榜與遊戲紀錄都留在同一個地方。</p>
 
     <!-- 新增遊戲：複製一個 .game-card，改 data-accent（gold/teal/coral/violet/sky/lime）、
-         h2、p 與 href。編號由 CSS counter 產生，每列張數由 flex 自動分配。 -->
+         h2、p 與 href（./apps/資料夾/）。編號由 CSS counter 產生，每列張數由
+         flex 自動分配。這頁就是網站根目錄，repo 的 apps/ 對應部署後的 apps/，
+         所以在 repo 裡開跟在 GitHub Pages 上開是同一條路徑。 -->
     <section class="games" aria-label="遊戲列表">
-      <a class="game-card" data-accent="gold" href="./rescue-money/">
+      <a class="game-card" data-accent="gold" href="./apps/rescue-money/">
         <div class="card-top">
           <span class="number" aria-hidden="true"></span>
           <span class="tag">點擊</span>
@@ -265,7 +267,7 @@
         <div class="play">開始遊戲 <span aria-hidden="true">→</span></div>
       </a>
 
-      <a class="game-card" data-accent="teal" href="./turn-chess/">
+      <a class="game-card" data-accent="teal" href="./apps/turn-chess/">
         <div class="card-top">
           <span class="number" aria-hidden="true"></span>
           <span class="tag">記憶</span>
@@ -275,7 +277,7 @@
         <div class="play">開始遊戲 <span aria-hidden="true">→</span></div>
       </a>
 
-      <a class="game-card" data-accent="coral" href="./hit-monsters/">
+      <a class="game-card" data-accent="coral" href="./apps/hit-monsters/">
         <div class="card-top">
           <span class="number" aria-hidden="true"></span>
           <span class="tag">反應</span>
