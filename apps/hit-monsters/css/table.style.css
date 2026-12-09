@@ -1,11 +1,12 @@
 :root {
-  --table-tr-bg: #F0F0F0;
-  --table-tr-color: #3C3C3C;
+  --table-tr-bg: #FBF5E9;
+  --table-tr-color: #3C3128;
   --table-th-font-size: 23px;
   --table-tr-font-size: 20px;
-  --table-th-bg: #2A1254;
-  --top1-bg: #3D1A78;
-  --top1-font-color: #ffe44c;
+  --table-th-bg: #EFE1C8;
+  --table-th-color: #4A3826;
+  --top1-bg: #F6E2B4;
+  --top1-font-color: #7A4A12;
 }
 
 .table {
@@ -20,7 +21,7 @@
   font-size: var(--table-th-font-size);
   font-weight: 600;
   background-color: var(--table-th-bg);
-  color: var(--white);
+  color: var(--table-th-color);
 }
 
 .table thead th:nth-child(1) {
@@ -36,7 +37,7 @@
 .table tbody tr {
   color: var(--table-tr-color);
   background-color: var(--table-tr-bg);
-  border-bottom: 1px solid var(--white);
+  border-bottom: 1px solid rgba(74, 56, 38, .16);
   font-size: var(--table-tr-font-size);
 }
 
@@ -53,7 +54,7 @@
 }
 
 .table tbody td:nth-child(3) {
-  text-align: left;
+  text-align: center;
   word-break: break-all;
 }
 
