@@ -21,25 +21,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Assemble static site
-        run: |
-          rm -rf public
-          mkdir -p public
-          # 每個 apps/ 下的資料夾就是一個遊戲，新增遊戲不必回來改這支 workflow。
-          for dir in apps/*/; do
-            app=$(basename "$dir")
-            rsync -a \
-              --exclude='.git' \
-              --exclude='.github' \
-              --exclude='node_modules' \
-              --exclude='tests' \
-              --exclude='package*.json' \
-              --exclude='eslint.config.js' \
-              --exclude='.prettier*' \
-              --exclude='LICENSE' \
-              "$dir" "public/apps/$app/"
-          done
-          cp index.html public/index.html
-          touch public/.nojekyll
+        run: ./scripts/assemble-site.sh public
 
       - uses: actions/configure-pages@v5
         with:
