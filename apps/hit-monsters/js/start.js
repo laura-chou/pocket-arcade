@@ -35,7 +35,7 @@ export const isPlayerWin = (monsterLife) => {
 
 export const getGameRules = () => {
   return `
-    <ul class="nav nav-pills nav-fill">
+    <ul class="nav nav-pills nav-fill rules-tabs">
       <li class="nav-item">
         <button class="nav-link active"
           data-bs-toggle="tab"
@@ -60,32 +60,29 @@ export const getGameRules = () => {
     </ul>
     <div class="tab-content">
       <div class="tab-pane fade show active" id="tab-ui">
-        <div class="d-flex align-items-center justify-content-center mt-4">
-          <div class="text-start fw-bold">
-            <div>
-              <img class="icon" src="${pathName}images/heart.png">
-              生命值
-            </div>
-            <div>
-              <img class="icon" src="${pathName}images/punching.png">
-              你的攻擊力
-            </div>
-            <div>
-              <img class="icon" src="${pathName}images/claw.png">
-              怪獸攻擊力
-            </div>
-            <div>
-              <img class="icon" src="${pathName}images/monster1.png">
-              怪獸出現次數
-            </div>
+        <div class="rule-list">
+          <div class="rule-row">
+            <img class="icon" src="${pathName}images/heart.png" alt="">
+            生命值
           </div>
-
+          <div class="rule-row">
+            <img class="icon" src="${pathName}images/punching.png" alt="">
+            你的攻擊力
+          </div>
+          <div class="rule-row">
+            <img class="icon" src="${pathName}images/claw.png" alt="">
+            怪獸攻擊力
+          </div>
+          <div class="rule-row">
+            <img class="icon" src="${pathName}images/monster1.png" alt="">
+            怪獸出現次數
+          </div>
         </div>
       </div>
 
       <div class="tab-pane fade" id="tab-rule">
-        <img class="mt-4" src="${pathName}images/9grid.webp" style="width:100px" />
-        <ul class="text-start mt-3 mb-0">
+        <img class="rule-grid" src="${pathName}images/9grid.webp" alt="">
+        <ul class="rule-points">
           <li>
             <strong>關卡總數：</strong>5
           </li>
@@ -101,7 +98,7 @@ export const getGameRules = () => {
       </div>
 
       <div class="tab-pane fade" id="tab-result">
-        <ul class="text-start mt-4 mb-0">
+        <ul class="rule-points">
           <li>
             <strong>正確攻擊：</strong>
             順序完全正確可攻擊怪獸一次。

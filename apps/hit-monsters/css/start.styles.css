@@ -294,3 +294,58 @@ table td:active {
     background-image: url("../images/mobile-start-bg.webp");
   }
 }
+/* ---- 遊戲說明彈窗 ---- */
+.rules-tabs {
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background-color: #f1ecfb;
+}
+
+.rules-tabs .nav-link {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 4px;
+  color: #6b5b8a;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.rules-tabs .nav-link.active {
+  background-color: var(--purple);
+  color: var(--white);
+}
+
+.rule-list {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin: 18px 0 4px;
+}
+
+.rule-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: bold;
+}
+
+.rule-row .icon {
+  margin-right: 0;
+}
+
+.rule-grid {
+  width: 96px;
+  margin-top: 16px;
+}
+
+.rule-points {
+  margin: 14px 0 0;
+  padding-left: 1.1em;
+  text-align: left;
+  line-height: 1.7;
+}
+
+.rule-points li + li {
+  margin-top: 6px;
+}
