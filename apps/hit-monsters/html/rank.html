@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>勇者名錄</title>
   <link rel="icon" type="image/png" href="../images/book.png">
+  <link rel="stylesheet" href="../../../shared/css/rank-table.css">
   <link rel="stylesheet" href="../css/common.style.css">
   <link rel="stylesheet" href="../css/table.style.css">
   <link rel="stylesheet" href="../css/rank.style.css">
@@ -26,8 +27,8 @@
     <div id="pagination" class="pagination"></div>
   </section>
 </body>
-<script src="../js/jquery-3.7.1.min.js"></script>
-<script src="../js/sweetalert2@11.js"></script>
+<script src="../../../shared/vendor/jquery-3.7.1.min.js"></script>
+<script src="../../../shared/vendor/sweetalert2@11.js"></script>
 <script type="module">
   import { accordionEffect, serverError, isNullOrEmpty } from "../js/common.js";
   import { getRankHtml, getPageCount, getPageData, getPaginationHtml } from "../js/rank.js";

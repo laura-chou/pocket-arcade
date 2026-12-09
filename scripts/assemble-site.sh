@@ -23,5 +23,9 @@ for dir in apps/*/; do
     . | tar -xf - -C "$out/apps/$app"
 done
 
+# 共用資源（第三方函式庫、共用模組、樣式）掛在站台根目錄，apps 以 ../../shared/ 參照。
+mkdir -p "$out/shared"
+tar -cf - -C shared . | tar -xf - -C "$out/shared"
+
 cp index.html "$out/index.html"
 touch "$out/.nojekyll"

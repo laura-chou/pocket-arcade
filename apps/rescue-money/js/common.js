@@ -1,3 +1,4 @@
+import { accordionEffect } from "../../../shared/js/accordion.js";
 import { removeStorage } from "./store.js";
 import { getBasePath, getLocalItem, setLocalItem } from "./utils.js";
 
@@ -29,19 +30,7 @@ export const setParticles = (effect) => {
   particlesJS.load("particles-js", `${pathName}assets/${effect}-particles.json`);
 };
 
-export const accordionEffect = (element) => {
-  if (!element) {
-    return;
-  }
-  const panel = element.nextElementSibling;
-  if (!panel) {
-    return;
-  }
-  const expanded = !panel.style.maxHeight;
-  element.classList.toggle("active", expanded);
-  element.setAttribute("aria-expanded", String(expanded));
-  panel.style.maxHeight = expanded ? `${panel.scrollHeight}px` : null;
-};
+export { accordionEffect };
 
 export const redirectToHome = (isRedirect = true) => {
   removeStorage();

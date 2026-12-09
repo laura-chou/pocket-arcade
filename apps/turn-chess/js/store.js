@@ -1,5 +1,6 @@
 import { getEnemyData, isNullOrEmpty } from "../js/common.js";
 import { createSubmissionId, isValidSubmissionId } from "../js/utils.js";
+import { request, requestData } from "../../../shared/js/api.js";
 import { API_DOMAIN } from "./config.js";
 
 const turnChessUrl = `${API_DOMAIN}/turn-chess`;
@@ -171,43 +172,20 @@ export const setPerspective = (data = []) => {
 };
 
 export const getTopFivePlayers = () => {
-  return new Promise((resolve) => {
-    $.ajax({
-      url: `${turnChessUrl}/top5`,
-      method: "GET",
-      dataType: "json",
-      success: function (response) {
-        resolve(response.data)
-      },
-      error: function () {
-        resolve(null)
-      }
-    });
-  });
+  return requestData({ url: `${turnChessUrl}/top5`, method: "GET" });
 };
 
 export const getLeaderboardPage = ({ page = 1, limit = 10, q = "" } = {}) => {
-  return new Promise((resolve) => {
-    const params = new URLSearchParams({
-      page: String(page),
-      limit: String(limit)
-    });
-    if (!isNullOrEmpty(q)) {
-      params.set("q", q);
-    }
-
-    $.ajax({
-      url: `${turnChessUrl}?${params.toString()}`,
-      method: "GET",
-      dataType: "json",
-      success: function (response) {
-        resolve({ ok: true, data: response.data })
-      },
-      error: function () {
-        resolve({ ok: false })
-      }
-    });
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit)
   });
+  if (!isNullOrEmpty(q)) {
+    params.set("q", q);
+  }
+
+  return request({ url: `${turnChessUrl}?${params.toString()}`, method: "GET" })
+    .then(result => (result.ok ? { ok: true, data: result.data } : { ok: false }));
 };
 
 const getSubmissionId = () => {
@@ -225,49 +203,34 @@ export const clearSubmissionId = () => {
   sessionStorage.removeItem("submission-id");
 };
 
-export const insertPlayer = (message) => {
-  return new Promise((resolve) => {
-    const player = getPlayerInfo();
-    const data = {
+export const insertPlayer = async (message) => {
+  const player = getPlayerInfo();
+  const result = await request({
+    url: `${turnChessUrl}/create`,
+    method: "POST",
+    contentType: "application/json",
+    data: JSON.stringify({
       character: player.id,
       player: player.name,
       score: player.score,
       spentTime: getTime(),
       message: message,
       submissionId: getSubmissionId()
-    };
-    $.ajax({
-      url: `${turnChessUrl}/create`,
-      method: "POST",
-      dataType: "json",
-      contentType: "application/json",
-      data: JSON.stringify(data),
-      success: function (response) {
-        clearSubmissionId();
-        resolve(response)
-      },
-      error: function () {
-        resolve(null)
-      }
-    });
+    })
   });
+
+  if (!result.ok) {
+    return null;
+  }
+  clearSubmissionId();
+  return result.data;
 };
 
-export const connectServer = () => {
+export const connectServer = async () => {
   setStoreItem("connect", false);
-  return new Promise((resolve) => {
-    $.ajax({
-      url: API_DOMAIN,
-      method: "GET",
-      success: function () {
-        setStoreItem("connect", true)
-        resolve(true)
-      },
-      error: function () {
-        resolve(false)
-      }
-    });
-  });
+  const result = await request({ url: API_DOMAIN, method: "GET" });
+  setStoreItem("connect", result.ok);
+  return result.ok;
 };
 
 export const isPlayerExist = () => {

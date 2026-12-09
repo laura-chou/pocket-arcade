@@ -89,16 +89,15 @@ test("accordion keeps aria-expanded in step with the panel", () => {
 
   const button = doc.querySelector(".accordion");
   const panel = doc.querySelector(".more");
-  const chevron = doc.querySelector(".chevron");
 
   accordionEffect(button);
   assert.equal(button.getAttribute("aria-expanded"), "true");
-  assert.ok(chevron.classList.contains("is-open"));
+  assert.ok(button.classList.contains("active"));
   assert.notEqual(panel.style.maxHeight, "");
 
   accordionEffect(button);
   assert.equal(button.getAttribute("aria-expanded"), "false");
-  assert.ok(!chevron.classList.contains("is-open"));
+  assert.ok(!button.classList.contains("active"));
   assert.equal(panel.style.maxHeight, "");
 });
 

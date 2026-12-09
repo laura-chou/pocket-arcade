@@ -14,14 +14,14 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: |
+            package-lock.json
             services/package-lock.json
-            apps/rescue-money/package-lock.json
-            apps/turn-chess/package-lock.json
-            apps/hit-monsters/package-lock.json
 
       - name: Test landing page
         run: node --test *.test.mjs
 
+      # The API keeps its own toolchain, so it installs and verifies before the
+      # workspace install puts a newer ESLint at the root.
       - name: Install services dependencies
         run: npm ci --prefix services
       - name: Lint services
@@ -29,31 +29,19 @@ jobs:
       - name: Test services
         run: npm test --prefix services
 
-      - name: Install rescue-money dependencies
-        run: npm ci --prefix apps/rescue-money
-      - name: Lint rescue-money
-        run: npm run lint --prefix apps/rescue-money
-      - name: Test rescue-money
-        run: npm test --prefix apps/rescue-money
-
-      - name: Install turn-chess dependencies
-        run: npm ci --prefix apps/turn-chess
-      - name: Lint turn-chess
-        run: npm run lint --prefix apps/turn-chess
-      - name: Test turn-chess
-        run: npm test --prefix apps/turn-chess
-
-      - name: Install hit-monsters dependencies
-        run: npm ci --prefix apps/hit-monsters
-      - name: Lint hit-monsters
-        run: npm run lint --prefix apps/hit-monsters
-      - name: Test hit-monsters
-        run: npm test --prefix apps/hit-monsters
+      - name: Install app dependencies
+        run: npm ci
+      - name: Lint shared code and apps
+        run: npm run lint
+      - name: Test shared code and apps
+        run: npm test
 
       - name: Assemble the published site
         run: |
           ./scripts/assemble-site.sh "$RUNNER_TEMP/site"
           test -f "$RUNNER_TEMP/site/index.html"
+          test -f "$RUNNER_TEMP/site/shared/vendor/jquery-3.7.1.min.js"
+          test -f "$RUNNER_TEMP/site/shared/css/rank-table.css"
           for dir in apps/*/; do
             test -f "$RUNNER_TEMP/site/apps/$(basename "$dir")/index.html"
           done

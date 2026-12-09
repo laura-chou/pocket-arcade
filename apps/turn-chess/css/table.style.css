@@ -135,45 +135,14 @@
           drop-shadow(0 0 6px rgba(200, 145, 47, .7));
 }
 
-.accordion .chevron {
-  width: 18px;
-  height: 18px;
-  transition: transform .2s ease-out;
-}
-
-.accordion .chevron.is-open {
-  transform: rotate(180deg);
-}
-
 .accordion {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(51, 49, 44, .1);
   color: #4A4640;
-  font-size: var(--text-xs);
-  cursor: pointer;
-  transform: translateY(-50%);
   transition: background-color .18s ease, color .18s ease;
 }
 
 .accordion:hover {
-  background: rgba(51, 49, 44, .14);
+  background: rgba(0, 0, 0, .2);
   color: var(--table-tr-color);
-}
-
-.more {
-  padding: 0 18px;
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height .2s ease-out;
 }
 
 @media (max-width: 550px) {

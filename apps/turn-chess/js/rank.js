@@ -1,5 +1,8 @@
+import { getAccordionHtml, getPaginationHtml } from "../../../shared/js/rank-table.js";
 import { pathName } from "./common.js";
 import { escapeHtml, getCharacterId } from "./utils.js";
+
+export { getPaginationHtml };
 
 const getRank = (rank) => {
   if (rank == 1) {
@@ -28,38 +31,20 @@ const getPlayerRowHtml = (player, showScore, extraClass = "") => {
 };
 
 const getMorePlayers = (players, showScore) => {
-  if (players.length > 0) {
-    let html = "";
-    for (const player of players) {
-      html += getPlayerRowHtml(player, showScore, " mt-2");
-    }
-    return `<button class="accordion" type="button" aria-expanded="false" aria-label="顯示更多玩家">
-              <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg>
-            </button>
-            <div class="more">${html}</div>`;
+  if (players.length === 0) {
+    return "";
   }
-  return "";
+
+  let rows = "";
+  for (const player of players) {
+    rows += getPlayerRowHtml(player, showScore, " mt-2");
+  }
+  return getAccordionHtml(rows, "顯示更多玩家");
 };
 
 const getPlayerHtml = (players, showScore) => {
   return `${getPlayerRowHtml(players[0], showScore)}
           ${getMorePlayers(players.slice(1), showScore)}`;
-};
-
-export const getPaginationHtml = (meta = {}) => {
-  const page = Math.max(1, Number(meta.page) || 1);
-  const totalPages = Math.max(1, Number(meta.totalPages) || 1);
-  if (totalPages <= 1) {
-    return "";
-  }
-
-  return `<nav class="rank-pagination" aria-label="排行榜分頁">
-            <button type="button" class="page-btn" data-page="${page - 1}"
-              aria-label="前一頁" ${page <= 1 ? "disabled" : ""}>‹</button>
-            <span class="rank-page-info">第 ${page} / ${totalPages} 頁</span>
-            <button type="button" class="page-btn" data-page="${page + 1}"
-              aria-label="下一頁" ${page >= totalPages ? "disabled" : ""}>›</button>
-          </nav>`;
 };
 
 const getInfoHtml = (datas, showScore) => {

@@ -1,3 +1,4 @@
+import { requestData } from "../../../shared/js/api.js";
 import { getMonsterData, getRandomMonsters, convertToBool } from "../js/common.js";
 import { API_DOMAIN } from "./config.js";
 
@@ -109,55 +110,22 @@ export const checkConnect = () => {
 }
 
 export const getTopFivePlayers = () => {
-  return new Promise((resolve) => {
-    $.ajax({
-      url: `${hitMonstersUrl}/top5`,
-      method: "GET",
-      dataType: "json",
-      success: function (response) {
-        resolve(response.data)
-      },
-      error: function () {
-        resolve(null)
-      }
-    });
-  });
+  return requestData({ url: `${hitMonstersUrl}/top5`, method: "GET" });
 };
 
 export const getAllPlayers = () => {
-  return new Promise((resolve) => {
-    $.ajax({
-      url: hitMonstersUrl,
-      method: "GET",
-      dataType: "json",
-      success: function (response) {
-        resolve(response.data)
-      },
-      error: function () {
-        resolve(null)
-      }
-    });
-  });
+  return requestData({ url: hitMonstersUrl, method: "GET" });
 };
 
 export const insertPlayer = (playerName) => {
-  return new Promise((resolve) => {
-    const data = {
-      player: playerName,
-      spentTime: getTime()
-    };
-    $.ajax({
-      url: `${hitMonstersUrl}/create`,
-      method: "POST",
-      dataType: "json",
-      contentType: "application/json",
-      data: JSON.stringify(data),
-      success: function (response) {
-        resolve(response.data)
-      },
-      error: function () {
-        resolve(null)
-      }
-    });
+  const data = {
+    player: playerName,
+    spentTime: getTime()
+  };
+  return requestData({
+    url: `${hitMonstersUrl}/create`,
+    method: "POST",
+    contentType: "application/json",
+    data: JSON.stringify(data)
   });
 };
