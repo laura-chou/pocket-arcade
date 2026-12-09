@@ -22,6 +22,19 @@ npm run lint
 | `MAINTENANCE` | `true` or `1` answers `503` on every route, including `/`. |
 | `COLLECTION_*` | Collection names for each game and the jackpot. |
 
+## API documentation
+
+`openapi.yaml` is the source of truth for the HTTP contract. It is published to
+[laura-chou/apidocs](https://github.com/laura-chou/apidocs) as `yaml/game.yaml`,
+which `game-api.html` renders with RapiDoc. Copy the file over after changing an
+endpoint:
+
+```bash
+cp services/openapi.yaml ../apidocs/yaml/game.yaml
+```
+
+Check it with `npx @redocly/cli lint services/openapi.yaml`.
+
 ## Maintenance mode
 
 `MAINTENANCE` is evaluated per request, so it can be flipped on Railway without
