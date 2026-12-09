@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "node --test *.test.mjs && npm --prefix services test && npm --prefix apps/rescue-money test && npm --prefix apps/turn-chess test",
-    "lint": "npm --prefix services run lint && npm --prefix apps/rescue-money run lint && npm --prefix apps/turn-chess run lint",
+    "test": "node --test *.test.mjs && npm --prefix services test && npm --prefix apps/rescue-money test && npm --prefix apps/turn-chess test && npm --prefix apps/hit-monsters test",
+    "lint": "npm --prefix services run lint && npm --prefix apps/rescue-money run lint && npm --prefix apps/turn-chess run lint && npm --prefix apps/hit-monsters run lint",
     "build": "npm --prefix services run build"
   }
 }
