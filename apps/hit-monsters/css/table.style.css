@@ -65,45 +65,6 @@
   font-weight: bold;
 }
 
-.accordion {
-  position: absolute;
-  top: 50%;
-  right: 4%;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: none;
-  border-radius: 50%;
-  background-color: rgba(0, 0, 0, .12);
-  color: inherit;
-  cursor: pointer;
-}
-
-.accordion .chevron {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform .2s ease;
-}
-
-.accordion.active .chevron {
-  transform: rotate(180deg);
-}
-
-.more {
-  padding: 0 18px;
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.2s ease-out;
-}
-
 .crown-icon {
   display: inline-block;
   width: 26px;

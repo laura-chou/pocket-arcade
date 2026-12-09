@@ -1,0 +1,80 @@
+/* Rank table chrome shared by the three games: the tie-group chevron, the
+   panel it opens, and the pager. Games override colours, not geometry. */
+.accordion {
+  position: absolute;
+  top: 50%;
+  right: 4%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, .12);
+  color: inherit;
+  cursor: pointer;
+}
+
+.accordion .chevron {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .2s ease;
+}
+
+.accordion.active .chevron {
+  transform: rotate(180deg);
+}
+
+.more {
+  padding: 0 18px;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height .2s ease-out;
+}
+
+.rank-pagination {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto;
+  padding: 5px 8px;
+  border-radius: 999px;
+}
+
+.page-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.page-btn:disabled {
+  cursor: not-allowed;
+}
+
+.page-btn:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+.rank-page-info {
+  min-width: 76px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
