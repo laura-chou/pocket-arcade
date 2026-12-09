@@ -24,7 +24,7 @@
     <div id="rank">
       <img class="load" src="../images/loading.svg" alt="">
     </div>
-    <div id="pagination" class="pagination"></div>
+    <div id="rank-pagination"></div>
   </section>
 </body>
 <script src="../../../shared/vendor/jquery-3.7.1.min.js"></script>
@@ -41,7 +41,7 @@
     const totalPages = getPageCount(state.list.length);
     state.page = Math.min(state.page, totalPages);
     $("#rank").html(getRankHtml(getPageData(state.list, state.page), emptyText));
-    $("#pagination").html(getPaginationHtml(state.page, totalPages));
+    $("#rank-pagination").html(getPaginationHtml(state.page, totalPages));
   };
 
   if (players) {
@@ -56,7 +56,7 @@
     accordionEffect(event.currentTarget);
   });
 
-  $("#pagination").on("click", ".page-btn", event => {
+  $("#rank-pagination").on("click", ".page-btn", event => {
     const page = parseInt($(event.currentTarget).attr("data-page"), 10);
     if (Number.isNaN(page)) {
       return;
