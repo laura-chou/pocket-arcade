@@ -54,6 +54,7 @@ jobs:
         run: |
           ./scripts/assemble-site.sh "$RUNNER_TEMP/site"
           test -f "$RUNNER_TEMP/site/index.html"
+          test -f "$RUNNER_TEMP/site/shared/vendor/jquery-3.7.1.min.js"
           for dir in apps/*/; do
             test -f "$RUNNER_TEMP/site/apps/$(basename "$dir")/index.html"
           done
