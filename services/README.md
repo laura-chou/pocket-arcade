@@ -24,16 +24,10 @@ npm run lint
 
 ## API documentation
 
-`openapi.yaml` is the source of truth for the HTTP contract. It is published to
-[laura-chou/apidocs](https://github.com/laura-chou/apidocs) as `yaml/game.yaml`,
-which `game-api.html` renders with RapiDoc. Copy the file over after changing an
-endpoint:
-
-```bash
-cp services/openapi.yaml ../apidocs/yaml/game.yaml
-```
-
-Check it with `npx @redocly/cli lint services/openapi.yaml`.
+The HTTP contract is documented at
+[laura-chou.github.io/apidocs](https://laura-chou.github.io/apidocs/). That site
+is the only place the API reference lives; this repository keeps no copy of it.
+When a route or payload changes, update the reference there.
 
 ## Maintenance mode
 
