@@ -1,4 +1,4 @@
-import { HTTP_STATUS } from "../src/common/constants";
+import { HTTP_STATUS, RESPONSE_MESSAGE } from "../src/common/constants";
 import HitMonsters from "../src/models/hitMonsters.model";
 
 import { ROUTE, MOCK_RAW_DATA, MOCK_NEW_TOP_PLAYER, MOCK_NEW_EXTRA_PLAYER, MOCK_FORMATTED_DATA, MOCK_FORMATTED_TOP5 } from "./fixtures/hitMonstersTestConfig";
@@ -90,6 +90,36 @@ describe("Hit Monsters API", () => {
       },
       expectResponse
     );
+
+    describe("Player name and time rules", () => {
+      test.each([
+        ["a name longer than the limit", { player: "a".repeat(21), spentTime: "00:35" }],
+        ["a name with markup", { player: "<img src=x>", spentTime: "00:35" }],
+        ["a name made of symbols only", { player: "!!!", spentTime: "00:35" }],
+      ])("should bad request for %s", async(_, body) => {
+        const response = await createRequest.post(ROUTE.CREATE, body, HTTP_STATUS.BAD_REQUEST);
+        expectResponse.badRequest(response, RESPONSE_MESSAGE.INVALID_PLAYER);
+      });
+
+      test.each([
+        ["a time without zero padding", { player: "hero", spentTime: "1:5" }],
+        ["a time out of range", { player: "hero", spentTime: "00:75" }],
+        ["a time with markup", { player: "hero", spentTime: "<b>00:35</b>" }],
+      ])("should bad request for %s", async(_, body) => {
+        const response = await createRequest.post(ROUTE.CREATE, body, HTTP_STATUS.BAD_REQUEST);
+        expectResponse.badRequest(response, RESPONSE_MESSAGE.INVALID_TIME);
+      });
+
+      test("trims the player name before saving", async() => {
+        mockHitMonstersCreate();
+        mockHitMonstersFindSuccess();
+
+        await createRequest.post(ROUTE.CREATE, { player: "  hero  ", spentTime: "00:35" }, HTTP_STATUS.OK);
+        expect(HitMonsters.create).toHaveBeenCalledWith(
+          expect.objectContaining({ player: "hero", spentTime: "00:35" })
+        );
+      });
+    });
 
     describe("Success Cases", () => {
       test("creates a new player and returns success with topFive = true", async() => {

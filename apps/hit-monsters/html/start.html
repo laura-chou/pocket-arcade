@@ -252,16 +252,27 @@
             inputPlaceholder: "請輸入名字",
             input: "text",
             inputAttributes: {
-              autocapitalize: "off"
+              autocapitalize: "off",
+              maxlength: PLAYER_MAX_LENGTH
             },
             allowOutsideClick: false,
+            allowEscapeKey: false,
             confirmButtonText: "確定",
             preConfirm: (player) => {
-              if (isNullOrEmpty(player.trim())) {
+              const name = String(player ?? "").trim();
+              if (isNullOrEmpty(name)) {
                 return Swal.showValidationMessage("請輸入名字");
               }
+              if (!isValidPlayerName(name)) {
+                return Swal.showValidationMessage(`名字請用 1–${PLAYER_MAX_LENGTH} 個字，不要用特殊符號`);
+              }
+              return name;
             }
           }).then(async (result) => {
+            if (result.isDismissed || isNullOrEmpty(result.value)) {
+              redirectToHome();
+              return;
+            }
             const response = await insertPlayer(result.value);
             if (response) {
               response.topFive ? topFiveEffect() : redirectToHome();

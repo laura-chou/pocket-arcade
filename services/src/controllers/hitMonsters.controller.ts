@@ -1,11 +1,15 @@
 import { Request, Response } from "express";
 
+import { RESPONSE_MESSAGE } from "../common/constants";
 import { responseHandler } from "../common/response";
+import { isValidPlayerName, normalizePlayerName } from "../common/score";
 import { getNowDate, setFunctionName } from "../common/utils";
 import { LogLevel, LogMessage, setLog } from "../core/logger";
 import HitMonsters, { IHitMonsters } from "../models/hitMonsters.model";
 
 import * as baseController from "./base.controller";
+
+const SPENT_TIME_PATTERN = /^\d{2,3}:[0-5]\d$/;
 
 export interface IPlayerFormattedData {
   rank: number;
@@ -97,8 +101,23 @@ export const createPlayer = setFunctionName(
         return;
       }
 
+      const player = normalizePlayerName(request.body.player as string);
+      if (!isValidPlayerName(player)) {
+        setLog(LogLevel.ERROR, RESPONSE_MESSAGE.INVALID_PLAYER, createPlayer.name);
+        responseHandler.badRequest(response, "PLAYER");
+        return;
+      }
+
+      const spentTime = (request.body.spentTime as string).trim();
+      if (!SPENT_TIME_PATTERN.test(spentTime)) {
+        setLog(LogLevel.ERROR, RESPONSE_MESSAGE.INVALID_TIME, createPlayer.name);
+        responseHandler.badRequest(response, "TIME");
+        return;
+      }
+
       const data = {
-        ...request.body,
+        player,
+        spentTime,
         date: getNowDate()
       };
 

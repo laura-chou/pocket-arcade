@@ -1,5 +1,7 @@
+import { escapeHtml } from "./utils.js";
+
 const getRank = (rank) => {
-  return rank == 1 ? `<i class="fa-solid fa-crown crown"></i>` : rank;
+  return rank == 1 ? `<i class="fa-solid fa-crown crown"></i>` : escapeHtml(rank);
 };
 
 const getClass = (rank) => {
@@ -11,7 +13,7 @@ const getMorePlayers = (players) => {
     let html = "";
     for (const player of players) {
       html += `<div class="player">
-                <span>${player}</span>
+                <span>${escapeHtml(player)}</span>
               </div>`
     }
     return `<button class="accordion">
@@ -23,7 +25,7 @@ const getMorePlayers = (players) => {
 };
 
 const getPlayerHtml = (players) => {
-  return `<span>${players[0]}</span>
+  return `<span>${escapeHtml(players[0])}</span>
           ${getMorePlayers(players.slice(1))}`;
 };
 
@@ -32,7 +34,7 @@ const getInfoHtml = (datas) => {
   for (const data of datas) {
     info += `<tr class="${getClass(data.rank)}">
               <td>${getRank(data.rank)}</td>
-              <td>${data.spentTime}</td>
+              <td>${escapeHtml(data.spentTime)}</td>
               <td style="position:relative;">
                 ${getPlayerHtml(data.players)}
               </td>
