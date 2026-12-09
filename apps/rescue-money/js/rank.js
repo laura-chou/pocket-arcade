@@ -1,23 +1,10 @@
+import { getAccordionHtml, getPaginationHtml } from "../../../shared/js/rank-table.js";
 import { moneyFormat, escapeHtml, parseMoney } from "./common.js";
+
+export { getPaginationHtml };
 
 const asRows = (data) => (Array.isArray(data) ? data : []);
 const getPlayers = (item) => (Array.isArray(item?.players) ? item.players : []);
-
-export const getPaginationHtml = (meta = {}) => {
-  const page = Math.max(1, Number(meta.page) || 1);
-  const totalPages = Math.max(1, Number(meta.totalPages) || 1);
-  if (totalPages <= 1) {
-    return "";
-  }
-
-  return `<nav class="rank-pagination" aria-label="排行榜分頁">
-            <button type="button" class="page-btn" data-page="${page - 1}"
-              aria-label="前一頁" ${page <= 1 ? "disabled" : ""}>‹</button>
-            <span class="rank-page-info">第 ${page} / ${totalPages} 頁</span>
-            <button type="button" class="page-btn" data-page="${page + 1}"
-              aria-label="下一頁" ${page >= totalPages ? "disabled" : ""}>›</button>
-          </nav>`;
-};
 
 export const getRankHtml = (data = []) => {
   return `<table class="table is-striped">
@@ -69,18 +56,11 @@ const getInfoHtml = (data, isTopRank = false) => {
   return info;
 };
 
-const CHEVRON_SVG = `<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6 9.5 12 15.5 18 9.5"/>
-  </svg>`;
-
 const getMorePlayers = (players) => {
   if (players.length === 0) {
     return "";
   }
-  return `<button class="accordion" type="button" aria-label="顯示更多富豪" aria-expanded="false">
-            ${CHEVRON_SVG}
-          </button>
-          <div class="more">${players.map(escapeHtml).join("<br/>")}</div>`;
+  return getAccordionHtml(players.map(escapeHtml).join("<br/>"), "顯示更多富豪");
 };
 
 const getRank = (rank) => {

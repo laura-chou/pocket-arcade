@@ -141,7 +141,7 @@
   transition: transform .2s ease-out;
 }
 
-.accordion .chevron.is-open {
+.accordion.active .chevron {
   transform: rotate(180deg);
 }
 

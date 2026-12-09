@@ -1,3 +1,4 @@
+import { accordionEffect } from "../../../shared/js/accordion.js";
 import { removeStorage } from "../js/store.js";
 
 const getPathName = () => {
@@ -50,16 +51,7 @@ export const isNullOrEmpty = (value) => {
   return value.trim().length === 0;
 };
 
-export const accordionEffect = (element) => {
-  element.classList.toggle("active");
-  const panel = element.nextElementSibling;
-  if (panel.style.maxHeight) {
-    panel.style.maxHeight = null;
-  } else {
-    panel.style.maxHeight = `${panel.scrollHeight}px`;
-  }
-  element.setAttribute("aria-expanded", String(Boolean(panel.style.maxHeight)));
-};
+export { accordionEffect };
 
 export const randNumberWithMin = (min, max) => {
   const random = Math.random() * (max - min + 1) + min;

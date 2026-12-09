@@ -1,3 +1,4 @@
+import { accordionEffect } from "../../../shared/js/accordion.js";
 import { removeStorage } from "./store.js";
 
 const getPathName = () => {
@@ -61,26 +62,7 @@ export const getSkillInfo = async (id) => {
   return list.find(info => info.id === id) ?? { id: id, skill: "", desc: "" };
 };
 
-export const accordionEffect = (element) => {
-  if (!element) {
-    return;
-  }
-
-  const panel = element.nextElementSibling;
-  if (!panel) {
-    return;
-  }
-
-  const expanded = !panel.style.maxHeight;
-  element.classList.toggle("active", expanded);
-  element.setAttribute("aria-expanded", String(expanded));
-  panel.style.maxHeight = expanded ? `${panel.scrollHeight}px` : null;
-
-  const chevron = element.querySelector(".chevron");
-  if (chevron) {
-    chevron.classList.toggle("is-open", expanded);
-  }
-};
+export { accordionEffect };
 
 export const prefersReducedMotion = () => {
   return typeof window !== "undefined"
