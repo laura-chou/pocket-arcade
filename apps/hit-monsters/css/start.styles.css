@@ -384,8 +384,8 @@ body {
 .rule-list {
   display: grid;
   gap: 10px;
-  justify-items: start;
-  margin: 18px 0 4px;
+  width: fit-content;
+  margin: 18px auto 4px;
 }
 
 .rule-row {
@@ -399,9 +399,25 @@ body {
   margin-right: 0;
 }
 
-.rule-grid {
-  width: 96px;
-  margin-top: 16px;
+.rule-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  width: 132px;
+  margin: 16px auto 0;
+}
+
+.rule-board span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: 1px solid rgba(107, 91, 138, 0.25);
+  border-radius: 8px;
+  background: #f1ecfb;
+  font-size: 13px;
+  font-weight: bold;
+  color: #6b5b8a;
 }
 
 .rule-points {

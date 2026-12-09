@@ -81,7 +81,9 @@ export const getGameRules = () => {
       </div>
 
       <div class="tab-pane fade" id="tab-rule">
-        <img class="rule-grid" src="${pathName}images/9grid.webp" alt="">
+        <div class="rule-board" aria-hidden="true">
+          ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<span>${n}</span>`).join("")}
+        </div>
         <ul class="rule-points">
           <li>
             <strong>關卡總數：</strong>5
