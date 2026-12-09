@@ -14,13 +14,13 @@ section {
   padding: 0 20px;
 }
 
-.logo {
-  text-align: center;
-  margin: 10px 0 0 0;
+.rank-header {
+  margin: 10px 0 0;
 }
 
-.logo img {
-  width: 80px;
+.rank-heading h1 {
+  color: var(--golden);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .55);
 }
 
 /* ---- pagination ---- */
@@ -96,14 +96,9 @@ input[type=text] {
 }
 
 @media (max-width: 450px) {
-  .logo img {
-    width: 60px;
-  }
-
   input[type=text] {
     font-size: 14px;
   }
-
 }
 
 @media (orientation: portrait) {

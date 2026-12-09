@@ -1,5 +1,30 @@
-/* Rank table chrome shared by the three games: the tie-group chevron, the
-   panel it opens, and the pager. Games override colours, not geometry. */
+/* Rank page chrome shared by the three games: the page header, the tie-group
+   chevron, the panel it opens, and the pager. Games override colours, not
+   geometry. */
+.rank-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  max-width: 900px;
+  margin: 18px auto 6px;
+  padding: 0 10px;
+}
+
+.rank-header img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.rank-heading h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.1;
+}
+
 .accordion {
   position: absolute;
   top: 50%;
