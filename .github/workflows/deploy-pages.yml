@@ -36,9 +36,9 @@ jobs:
               --exclude='eslint.config.js' \
               --exclude='.prettier*' \
               --exclude='LICENSE' \
-              "$dir" "public/$app/"
+              "$dir" "public/apps/$app/"
           done
-          cp site/index.html public/index.html
+          cp index.html public/index.html
           touch public/.nojekyll
 
       - uses: actions/configure-pages@v5

@@ -10,14 +10,14 @@ apps/
   turn-chess/     象棋記憶大賽
   hit-monsters/   怪獸終結者
 services/         Shared Express + Mongoose API
-site/             Landing page source for GitHub Pages
+index.html        Landing page; the repo root is also the site root
 ```
 
 ## Games
 
-- `/rescue-money/` — 搶救荷包大作戰
-- `/turn-chess/` — 象棋記憶大賽
-- `/hit-monsters/` — 怪獸終結者
+- `/apps/rescue-money/` — 搶救荷包大作戰
+- `/apps/turn-chess/` — 象棋記憶大賽
+- `/apps/hit-monsters/` — 怪獸終結者
 
 The GitHub Pages site is served at:
 
@@ -47,7 +47,9 @@ game at another API, set the override before its modules load:
 
 ## Deployment
 
-GitHub Actions assembles `apps/*` into `public/` and deploys it to GitHub Pages.
+GitHub Actions copies `index.html` and `apps/*` into `public/`, so the deployed
+paths match the repository: open `index.html` from the repo root and the cards
+lead to `apps/<game>/` locally and on Pages alike.
 Set the repository Pages source to **GitHub Actions** once under
 `Settings → Pages`.
 
