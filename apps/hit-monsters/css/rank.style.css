@@ -25,7 +25,6 @@ section {
 
 /* ---- pagination ---- */
 #rank-pagination {
-  --rank-fade: transparent;
   --rank-pill: rgba(251, 245, 233, .96);
   --rank-page-btn: var(--table-th-bg);
   --rank-page-btn-text: var(--table-th-color);

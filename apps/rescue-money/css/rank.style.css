@@ -338,7 +338,6 @@ input[type=text] {
 }
 
 #rank-pagination {
-  --rank-fade: rgba(240, 237, 226, .96);
   --rank-pill: rgba(255, 253, 248, .95);
   --rank-page-btn: var(--gold);
   --rank-page-btn-off: #e7e0d4;

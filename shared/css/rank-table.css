@@ -69,7 +69,8 @@
   display: none;
 }
 
-/* 分頁黏在視窗底部：榜單比螢幕高的時候，不用捲到最底才發現有第二頁 */
+/* 分頁黏在視窗底部：榜單比螢幕高的時候，不用捲到最底才發現有第二頁。
+   只有膠囊本身有底色，整條不鋪漸層，榜單底下才不會多一條色帶。 */
 #rank-pagination {
   position: sticky;
   bottom: 0;
@@ -82,7 +83,6 @@
   min-height: 38px;
   margin: 12px auto 0;
   padding: 8px 10px 14px;
-  background: linear-gradient(to top, var(--rank-fade, rgba(255, 255, 255, .96)) 65%, transparent);
   text-align: center;
 }
 
