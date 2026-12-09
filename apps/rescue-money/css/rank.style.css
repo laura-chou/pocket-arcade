@@ -1,6 +1,21 @@
+html {
+  box-sizing: border-box;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
 html,body {
   margin: 0;
   height: 100%;
+}
+
+body {
+  color: #4a4a4a;
+  line-height: 1.5;
 }
 
 /* ---- particle ---- */
@@ -209,9 +224,25 @@ input[type=text] {
 
 #rank .table {
   table-layout: fixed;
+  border-collapse: collapse;
   border-radius: 10px;
   background: rgba(255, 253, 248, .96);
   box-shadow: 0 4px 18px rgba(178, 106, 0, .08);
+  color: var(--brown-strong);
+}
+
+#rank .table th,
+#rank .table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--cream-line);
+}
+
+#rank .table th {
+  vertical-align: top;
+}
+
+#rank .table.is-striped tbody tr:nth-child(even) {
+  background-color: #fafafa;
 }
 
 #rank .table thead th {
@@ -220,10 +251,6 @@ input[type=text] {
   background: var(--gold-soft);
   color: var(--brown);
   font-weight: 700;
-}
-
-#rank .table tbody td {
-  border-color: var(--cream-line);
 }
 
 #rank .table tbody tr.rank-row-1 {
