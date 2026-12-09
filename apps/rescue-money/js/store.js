@@ -1,3 +1,4 @@
+import { request } from "../../../shared/js/api.js";
 import { createSubmissionId, isValidSubmissionId, randNumberWithMin } from "./utils.js";
 import { API_DOMAIN, GAME_STATE } from "./config.js";
 
@@ -6,33 +7,7 @@ const rescueMoneyUrl = `${domain}/rescue-money`;
 const jackpotUrl = `${domain}/jackpot`;
 const SUBMISSION_ID_KEY = "scoreSubmissionId";
 
-export const request = (settings) => {
-  return new Promise((resolve) => {
-    $.ajax({
-      cache: false,
-      dataType: "json",
-      timeout: 8000,
-      ...settings,
-      success: (response) => resolve({
-        ok: true,
-        status: 200,
-        message: response && typeof response === "object" ? response.message ?? "" : "",
-        data: response && typeof response === "object" && "data" in response
-          ? response.data
-          : response ?? null
-      }),
-      error: (xhr) => {
-        console.error(`[api] ${settings.method || "GET"} ${settings.url} failed`, xhr?.status);
-        resolve({
-          ok: false,
-          status: xhr?.status ?? 0,
-          message: xhr?.responseJSON?.message ?? "Request failed.",
-          data: null
-        });
-      }
-    });
-  });
-};
+export { request };
 
 const parseStoredJson = (key) => {
   const raw = getStoreItem(key);

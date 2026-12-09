@@ -301,7 +301,7 @@ const gameOver = (async () => {
           const message = $("#message-input").val().trim();
           const response = await insertPlayer(message);
           if (response) {
-            if (response?.data?.topFive) {
+            if (response?.topFive) {
               playAudioEffect("top-five");
               Swal.fire({
                 html: `<img class="over" src="${pathName}images/brain.webp"/>
