@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>搶救荷包大作戰 V3</title>
   <link rel="icon" type="image/png" href="./images/wallet.png">
-  <link rel="stylesheet" href="./css/bootstrap.min.css">
+  <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/fontawesome.min.css">
   <link rel="stylesheet" href="./css/solid.min.css">
   <link rel="stylesheet" href="./css/dataTable.style.css">
+  <link rel="stylesheet" href="./css/ui.css">
   <link rel="stylesheet" href="./css/index.style.css">
   <link rel="stylesheet" href="./css/fonts.css">
 </head>
-<body onselectstart="return false">
+<body>
   <div id="particles-js"></div>
   <div class="title-section">
     <div class="moon"></div>
@@ -32,10 +33,10 @@
 <script src="./js/particles.min.js"></script>
 <script src="./js/fontawesome.min.js"></script>
 <script type="module">
-  import { connectServer, getStoreItem, getProcess, getTopFivePlayers } from "./js/store.js";
+  import { connectServer, getStoreItem, getProcess, getTopFivePlayers, getJackpot } from "./js/store.js";
   import { GAME_STATE } from "./js/config.js";
-  import { getTopRankHtml } from "./js/rank.js";
-  import { setParticles, accordionEffect } from "./js/common.js";
+  import { getTopRankHtml, getJackpotPoolHtml } from "./js/rank.js";
+  import { setParticles, accordionEffect, showDialog } from "./js/common.js";
 
   $(window).on("pageshow", () => {
     if (getStoreItem("process") != undefined) {
@@ -43,27 +44,33 @@
     }
   });
 
+  const showConnectError = async ({ maintenance }) => {
+    const result = await showDialog({
+      icon: maintenance ? "info" : "warning",
+      title: maintenance ? "伺服器維護中" : "伺服器無法使用",
+      html: "<h4>請稍後再試</h4>",
+      confirmButtonText: "重新載入",
+      allowOutsideClick: false,
+    });
+    if (result.value) {
+      window.location.reload();
+    }
+  };
+
   $(async () => {
     setParticles("night");
 
     if (getStoreItem("connect") !== "true") {
-      Swal.fire({
+      showDialog({
         html: `<div><img src="./images/loading.svg" alt="載入中"><h2>請稍後</h2></div>`,
         allowOutsideClick: false,
         showConfirmButton:false
       });
-      const isConnect = await connectServer();
-      if (isConnect) {
+      const connection = await connectServer();
+      if (connection.ok) {
         Swal.close();
       } else {
-        Swal.fire({
-          icon: "warning",
-          title: "伺服器維護中",
-          html: "<h4>請稍後再試</h4>",
-          timer: 3000,
-          allowOutsideClick: false,
-          showConfirmButton:false
-        });
+        await showConnectError(connection);
       }
     }
   });
@@ -77,7 +84,7 @@
   });
 
   $("#ranking").click(async () => {
-    Swal.fire({
+    showDialog({
       imageUrl: "./images/top-three.png",
       imageAlt: "前三名",
       imageWidth: 80,
@@ -86,17 +93,17 @@
       showCloseButton: true,
       html: `<div id="data"><img src="./images/loading.svg" alt="載入中"></div>`,
       confirmButtonText: "更多",
-      customClass: { popup: "home-rank-popup" }
     }).then((result) => {
       if (result.value) {
         window.open("html/rank.html", "_blank");
       }
     });
-    const response = await getTopFivePlayers();
+    const [response, jackpotResult] = await Promise.all([getTopFivePlayers(), getJackpot()]);
+    const jackpotHtml = jackpotResult.ok ? getJackpotPoolHtml(jackpotResult.data) : "";
     if (response.ok) {
-      $("#data").html(getTopRankHtml(response.data));
+      $("#data").html(jackpotHtml + getTopRankHtml(response.data));
     } else {
-      $("#data").html("<p>排行榜載入失敗，請稍後再試</p>");
+      $("#data").html(`${jackpotHtml}<p>排行榜載入失敗，請稍後再試</p>`);
     }
 
     $("#data").on("click", ".accordion", event => {
@@ -105,7 +112,7 @@
   });
 
   $("#instructions").click(() => {
-    Swal.fire({
+    showDialog({
       imageUrl: "./images/info.png",
       imageAlt: "遊戲說明",
       imageWidth: 80,
@@ -125,7 +132,6 @@
             </div>`
       ,
       confirmButtonText: "確定",
-      customClass: { popup: "home-instructions-popup" }
     })
   });
 

@@ -14,15 +14,20 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: |
-            services/game-api/package-lock.json
+            services/package-lock.json
             apps/rescue-money/package-lock.json
+            apps/turn-chess/package-lock.json
+            apps/hit-monsters/package-lock.json
+
+      - name: Test landing page
+        run: node --test *.test.mjs
 
       - name: Install game-api dependencies
-        run: npm ci --prefix services/game-api
+        run: npm ci --prefix services
       - name: Lint game-api
-        run: npm run lint --prefix services/game-api
+        run: npm run lint --prefix services
       - name: Test game-api
-        run: npm test --prefix services/game-api
+        run: npm test --prefix services
 
       - name: Install rescue-money dependencies
         run: npm ci --prefix apps/rescue-money
@@ -30,3 +35,17 @@ jobs:
         run: npm run lint --prefix apps/rescue-money
       - name: Test rescue-money
         run: npm test --prefix apps/rescue-money
+
+      - name: Install turn-chess dependencies
+        run: npm ci --prefix apps/turn-chess
+      - name: Lint turn-chess
+        run: npm run lint --prefix apps/turn-chess
+      - name: Test turn-chess
+        run: npm test --prefix apps/turn-chess
+
+      - name: Install hit-monsters dependencies
+        run: npm ci --prefix apps/hit-monsters
+      - name: Lint hit-monsters
+        run: npm run lint --prefix apps/hit-monsters
+      - name: Test hit-monsters
+        run: npm test --prefix apps/hit-monsters

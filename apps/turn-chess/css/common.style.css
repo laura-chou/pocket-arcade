@@ -11,28 +11,101 @@
   --board-height: 90px;
   --mobile-board-width: 55px;
   --mobile-board-height: 55px;
-}
+  --paper: #F7F5EF;
+  --gold: #E8B45A;
+  --emerald: #1E5C42;
+  --line: rgba(255, 255, 255, .14);
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --shadow-card: 0 12px 28px rgba(0, 0, 0, .28);
 
-@font-face {
-  font-family: masafont-Regular;
-  src: url('../webfonts/MasaFont-Regular.woff2')
-  , url('../webfonts/MasaFont-Regular.woff');
+  /* 正文用思源黑體，標題與主要按鈕用芫荽（楷體手感），兩者由 Google Fonts 依字集切片下載 */
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Iansui", var(--font-body);
+
+  /* 字階：只留 9 級，各處一律引用變數，不要再各自寫 px */
+  --text-xs: 14px;
+  --text-sm: 16px;
+  --text-base: 18px;
+  --text-md: 22px;
+  --text-lg: 28px;
+  --text-xl: 42px;
+  --text-2xl: 56px;
+  --text-3xl: 76px;
+  --text-4xl: 104px;
 }
 
 html,body {
   height: 100%;
   margin: 0;
   padding: 0;
-  font-family: masafont-Regular !important;
+  font-family: var(--font-body);
   background-image: linear-gradient(to bottom, #e6e9f0 0%, #eef1f5 100%);
 }
 
+/* 表單元件預設不繼承字型，不補這行 input/button 會掉回系統字，中文就變豆腐 */
+input,
+button,
+textarea,
+select {
+  font-family: inherit;
+}
+
+/* 標題與 CTA 才用手寫字，其餘（表格、玩家名稱、提示）維持黑體以保住小字清晰度。
+   芫荽只有 400 一種字重，硬指定 bold 會被合成粗體糊掉，所以一律 400，靠字級撐層級。 */
+.title-text,
+.cta,
+.seal,
+.swal2-title,
+.swal2-styled.swal2-confirm {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+/* 飄落的竹葉：純 CSS 動畫，取代原本的 css-doodle 腳本 */
 #doodle {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.leaf {
+  position: absolute;
+  top: -12vh;
+  width: var(--leaf-size);
+  height: var(--leaf-size);
+  background: url(../images/bamboo.webp) center / contain no-repeat;
+  animation: leaf-fall var(--leaf-duration) linear var(--leaf-delay) infinite;
+}
+
+.leaf:nth-child(1) { --leaf-size: 26px; --leaf-duration: 31s; --leaf-delay: 0s;    --leaf-drift: 8vw;  --leaf-spin: 1440deg; left: 4%; }
+.leaf:nth-child(2) { --leaf-size: 18px; --leaf-duration: 24s; --leaf-delay: 5s;    --leaf-drift: -6vw; --leaf-spin: 1080deg; left: 16%; }
+.leaf:nth-child(3) { --leaf-size: 30px; --leaf-duration: 37s; --leaf-delay: 11s;   --leaf-drift: 12vw; --leaf-spin: 1800deg; left: 29%; }
+.leaf:nth-child(4) { --leaf-size: 21px; --leaf-duration: 27s; --leaf-delay: 2s;    --leaf-drift: -10vw; --leaf-spin: 1260deg; left: 42%; }
+.leaf:nth-child(5) { --leaf-size: 24px; --leaf-duration: 33s; --leaf-delay: 17s;   --leaf-drift: 6vw;  --leaf-spin: 1620deg; left: 57%; }
+.leaf:nth-child(6) { --leaf-size: 17px; --leaf-duration: 22s; --leaf-delay: 8s;    --leaf-drift: -8vw; --leaf-spin: 900deg;  left: 68%; }
+.leaf:nth-child(7) { --leaf-size: 28px; --leaf-duration: 35s; --leaf-delay: 14s;   --leaf-drift: 10vw; --leaf-spin: 1710deg; left: 81%; }
+.leaf:nth-child(8) { --leaf-size: 20px; --leaf-duration: 26s; --leaf-delay: 21s;   --leaf-drift: -5vw; --leaf-spin: 1170deg; left: 92%; }
+
+@keyframes leaf-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--leaf-drift), 124vh, 0) rotate(var(--leaf-spin));
+    opacity: 0;
+  }
 }
 
 section {
@@ -43,15 +116,172 @@ section {
   z-index: 1;
 }
 
-/* rank player */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+
+  #doodle {
+    display: none;
+  }
+}
+
+/* 排行榜表格與首頁名次彈窗共用：頭像 + 姓名排成一行 */
 .player {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
 }
 
-.player img {
-  width: 30px;
-  margin-right: 5px;
+/* 插畫自帶白底與外框，avatar 只負責固定尺寸；appearance 要蓋掉原生按鈕樣式 */
+.player .avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  line-height: 0;
   cursor: pointer;
+  transition: transform .18s ease;
+}
+
+.player .avatar img {
+  display: block;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.player .avatar:hover {
+  transform: translateY(-1px) scale(1.04);
+}
+
+@media (max-width: 450px) {
+  .player {
+    gap: 6px;
+  }
+
+  .player .avatar {
+    width: 28px;
+    height: 28px;
+  }
+
+  .player .avatar img {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* ---- 彈窗：一律同一張紙卡，標題走手寫字、內容走黑體 ---- */
+.swal2-popup {
+  padding: 26px 24px 20px;
+  border-radius: var(--radius-lg);
+  background: #FDFBF6;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .2);
+  color: #33312C;
+  font-family: var(--font-body);
+}
+
+.swal2-title {
+  padding: 0;
+  color: #1B1B1B;
+  font-size: var(--text-lg);
+  font-weight: 400;
+  letter-spacing: .04em;
+  line-height: 1.4;
+}
+
+.swal2-html-container {
+  margin: 12px 0 0;
+  color: #4A4640;
+  font-size: var(--text-base);
+  line-height: 1.7;
+}
+
+/* 彈窗裡的插圖一律縮進容器，避免原圖尺寸把版面撐爆 */
+.swal2-html-container img {
+  max-width: 100%;
+  height: auto;
+}
+
+img.over + .dlg-headline {
+  margin-top: 18px;
+}
+
+.dlg-headline {
+  margin: 0 0 10px;
+  color: #1B1B1B;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 400;
+}
+
+.dlg-line {
+  margin: 4px 0;
+  color: #5B5B5B;
+  font-size: var(--text-sm);
+}
+
+.dlg-note {
+  margin: 8px 0 0;
+  color: #6B6459;
+  font-size: var(--text-sm);
+}
+
+/* 標題上方的警示圖示，預設的 1em 上下留白對這張卡片太多 */
+.dlg-icon {
+  margin: 0 auto 2px;
+}
+
+.swal2-actions {
+  margin-top: 18px;
+}
+
+.swal2-styled.swal2-confirm {
+  min-width: 112px;
+  padding: 9px 26px;
+  background-color: var(--emerald) !important;
+  border-radius: 999px;
+  box-shadow: none;
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+.swal2-styled.swal2-confirm:hover {
+  filter: brightness(1.08);
+}
+
+.swal2-styled.swal2-confirm:focus,
+.swal2-styled.swal2-confirm:focus-visible {
+  box-shadow: 0 0 0 3px rgba(30, 92, 66, .25);
+}
+
+.swal2-styled.swal2-cancel {
+  border-radius: 999px;
+  min-width: 96px;
+  padding: 9px 22px;
+  background-color: #E7E2D7 !important;
+  color: #3F3B33;
+  font-size: var(--text-base);
 }

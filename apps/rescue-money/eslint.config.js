@@ -1,6 +1,6 @@
 export default [
   {
-    files: ["js/**/*.js", "tests/**/*.js"],
+    files: ["js/**/*.js", "tests/**/*.js", "scripts/**/*.mjs"],
     ignores: ["js/*.min.js"],
     languageOptions: {
       ecmaVersion: "latest",
@@ -14,6 +14,7 @@ export default [
         $: "readonly",
         Swal: "readonly",
         particlesJS: "readonly",
+        process: "readonly",
       }
     },
     rules: {

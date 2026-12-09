@@ -1,0 +1,136 @@
+:root {
+  --table-tr-bg: #F0F0F0;
+  --table-tr-color: #3C3C3C;
+  --table-th-font-size: 23px;
+  --table-tr-font-size: 20px;
+  --table-th-bg: #2A1254;
+  --top1-bg: #3D1A78;
+  --top1-font-color: #ffe44c;
+}
+
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 0;
+}
+
+.table thead th {
+  padding: 10px 6px;
+  font-size: var(--table-th-font-size);
+  font-weight: 600;
+  background-color: var(--table-th-bg);
+  color: var(--white);
+}
+
+.table thead th:nth-child(1) {
+  width: 18%;
+}
+.table thead th:nth-child(2) {
+  width: 30%;
+}
+.table thead th:nth-child(3) {
+  width: 52%;
+}
+
+.table tbody tr {
+  color: var(--table-tr-color);
+  background-color: var(--table-tr-bg);
+  border-bottom: 1px solid var(--white);
+  font-size: var(--table-tr-font-size);
+}
+
+.table tbody td {
+  padding: 8px 6px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* 排名與時間很短，斷行會出現「00:」+「35」；只有名字需要斷 */
+.table tbody td:nth-child(1),
+.table tbody td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.table tbody td:nth-child(3) {
+  text-align: left;
+  word-break: break-all;
+}
+
+.top1 {
+  color: var(--top1-font-color) !important;
+  background-color: var(--top1-bg) !important;
+  font-size: var(--table-th-font-size) !important;
+  font-weight: bold;
+}
+
+.accordion {
+  position: absolute;
+  top: 50%;
+  right: 4%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, .12);
+  color: inherit;
+  cursor: pointer;
+}
+
+.accordion .chevron {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .2s ease;
+}
+
+.accordion.active .chevron {
+  transform: rotate(180deg);
+}
+
+.more {
+  padding: 0 18px;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.2s ease-out;
+}
+
+.crown {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+  vertical-align: middle;
+  animation: glow 2.5s ease-in-out infinite,
+            pop 2.5s ease-in-out infinite;
+}
+
+.table tbody td.empty {
+  padding: 20px 0;
+  text-align: center;
+}
+
+@keyframes glow {
+  0%   { filter: drop-shadow(0 0 1px #FFF4C2); }
+  50%  { filter: drop-shadow(0 0 2px #FFF4C2); }
+  100% { filter: drop-shadow(0 0 1px #FFF4C2); }
+}
+
+@keyframes pop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@media (max-width:550px) {
+  :root {
+    --table-th-font-size: 18px;
+    --table-tr-font-size: 15px
+  }
+}

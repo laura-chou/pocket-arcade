@@ -28,7 +28,7 @@ section img {
 section span {
   font-size: 40px;
   font-weight: bold;
-  font-family: "Noto Sans TC Text", Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
 }
 
 /* ---- fireworks section ---- */
@@ -45,23 +45,17 @@ section span {
   top: 0;
   height: 100%;
   z-index: 98;
+  user-select: none;
+  -webkit-user-select: none;
 }
 #playground:active { 
   cursor: url('../images/grab.png') 32 32, auto;
 }
 
-#pause {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  cursor: pointer;
-  z-index: 99;
-}
-
+.pause-toggle,
 .sound-toggle {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: max(10px, env(safe-area-inset-top));
   z-index: 99;
   display: grid;
   place-items: center;
@@ -72,14 +66,31 @@ section span {
   border: none;
   border-radius: 50%;
   background: rgba(255, 255, 255, .75);
-  color: #0f5132;
+  color: #1f2937;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
 }
 
+.pause-toggle {
+  left: max(10px, env(safe-area-inset-left));
+}
+
+.sound-toggle {
+  right: max(10px, env(safe-area-inset-right));
+  color: #0f5132;
+}
+
+.pause-toggle:hover,
 .sound-toggle:hover {
   background: #fff;
+}
+
+.pause-toggle:focus-visible,
+.sound-toggle:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
 
 .pause-menu {
@@ -109,7 +120,7 @@ section span {
 .pause-card h2 {
   margin: 0 0 8px;
   text-align: center;
-  font-family: "Noto Sans TC Text", Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
 }
 
 .menu-btn {
@@ -192,7 +203,7 @@ section span {
   position: fixed;
   z-index: 10000;
   pointer-events: none;
-  font-family: "Noto Sans TC Text", Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
   font-size: 30px;
   font-weight: bold;
   color: #ffd700;
@@ -216,6 +227,13 @@ section span {
   bottom: 0;
   display: flex;
   justify-content: space-between;
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+}
+
+.wallet span,
+.lottery span {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5), 0 2px 6px rgba(0, 0, 0, .25);
 }
 .wallet,
 .lottery {
@@ -259,7 +277,17 @@ section span {
 /* ---- timer ---- */
 #timer {
   text-align: center;
-  margin-top: 5px;
+  margin-top: 0;
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+
+#timer .timeTo {
+  height: auto;
+  line-height: 1;
+}
+
+#timer .timeTo div {
+  vertical-align: top;
 }
 
 .timeTo div {
@@ -284,7 +312,7 @@ section span {
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #ff7373, #c40000 70%);
   color: #fff;
-  font-family: "Noto Sans TC Display", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-family: var(--font-display);
   font-size: 48px;
   font-weight: 900;
   line-height: 1;
@@ -295,7 +323,7 @@ section span {
   z-index: 100;
   transform: translate(-50%, -50%);
   color: #fff;
-  font-family: "Noto Sans TC Display", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-family: var(--font-display);
   font-size: 34px;
   font-weight: 900;
   line-height: 1;
@@ -327,7 +355,7 @@ section span {
 }
 
 .lottery .lotto-piece {
-  font-size: 24px;
+  font-size: 30px;
   white-space: nowrap;
 }
 
@@ -336,6 +364,14 @@ section span {
 .lotto-ticket {
   font-size: 16px;
   margin-bottom: 6px;
+}
+
+.lotto-jackpot {
+  word-break: keep-all;
+}
+
+.lotto-jackpot b {
+  white-space: nowrap;
 }
 
 .lotto-grid {
@@ -365,12 +401,33 @@ section span {
 }
 
 @media (max-width: 576px) {
+  section span {
+    font-size: 30px;
+  }
+
+  .money,
+  .clock {
+    width: 72px;
+  }
+
+  .lotto {
+    width: 60px;
+  }
+
   .lottery .lotto-piece {
-    font-size: 18px;
+    font-size: 24px;
   }
 
   .lotto-number {
     padding: 10px 0;
     font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catch-amount,
+  .time-bonus,
+  .win-confetti i {
+    animation: none;
   }
 }

@@ -1,9 +1,28 @@
 import { pathName } from "../js/common.js";
 
+const SOUND_KEY = "monster-sound";
+
+export const SPEAKER_ON = `<svg class="icon-speaker" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4Z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>
+  </svg>`;
+
+export const SPEAKER_OFF = `<svg class="icon-speaker" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4Z"/><path d="M15.5 10l4.5 4.5M20 10l-4.5 4.5"/>
+  </svg>`;
+
+export const isSoundOn = () => sessionStorage.getItem(SOUND_KEY) !== "off";
+
+export const setSoundOn = (isOn) => {
+  sessionStorage.setItem(SOUND_KEY, isOn ? "on" : "off");
+};
+
 export const playAudioEffect = (src) => {
+  if (!isSoundOn()) {
+    return;
+  }
   const audio = new Audio();
   audio.src = `${pathName}music/${src}.mp3`;
-  audio.play();
+  audio.play().catch(() => {});
 };
 
 export const calcLifePercent = (currentLife, originLife) => {
@@ -16,7 +35,7 @@ export const isPlayerWin = (monsterLife) => {
 
 export const getGameRules = () => {
   return `
-    <ul class="nav nav-pills nav-fill">
+    <ul class="nav nav-pills nav-fill rules-tabs">
       <li class="nav-item">
         <button class="nav-link active"
           data-bs-toggle="tab"
@@ -41,32 +60,29 @@ export const getGameRules = () => {
     </ul>
     <div class="tab-content">
       <div class="tab-pane fade show active" id="tab-ui">
-        <div class="d-flex align-items-center justify-content-center mt-4">
-          <div class="text-start fw-bold">
-            <div>
-              <img class="icon" src="${pathName}images/heart.png">
-              生命值
-            </div>
-            <div>
-              <img class="icon" src="${pathName}images/punching.png">
-              你的攻擊力
-            </div>
-            <div>
-              <img class="icon" src="${pathName}images/claw.png">
-              怪獸攻擊力
-            </div>
-            <div>
-              <img class="icon" src="${pathName}images/monster1.png">
-              怪獸出現次數
-            </div>
+        <div class="rule-list">
+          <div class="rule-row">
+            <img class="icon" src="${pathName}images/heart.png" alt="">
+            生命值
           </div>
-
+          <div class="rule-row">
+            <img class="icon" src="${pathName}images/punching.png" alt="">
+            你的攻擊力
+          </div>
+          <div class="rule-row">
+            <img class="icon" src="${pathName}images/claw.png" alt="">
+            怪獸攻擊力
+          </div>
+          <div class="rule-row">
+            <img class="icon" src="${pathName}images/monster1.png" alt="">
+            怪獸出現次數
+          </div>
         </div>
       </div>
 
       <div class="tab-pane fade" id="tab-rule">
-        <img class="mt-4" src="${pathName}images/9grid.jpg" style="width:100px" />
-        <ul class="text-start mt-3 mb-0">
+        <img class="rule-grid" src="${pathName}images/9grid.webp" alt="">
+        <ul class="rule-points">
           <li>
             <strong>關卡總數：</strong>5
           </li>
@@ -82,7 +98,7 @@ export const getGameRules = () => {
       </div>
 
       <div class="tab-pane fade" id="tab-result">
-        <ul class="text-start mt-4 mb-0">
+        <ul class="rule-points">
           <li>
             <strong>正確攻擊：</strong>
             順序完全正確可攻擊怪獸一次。

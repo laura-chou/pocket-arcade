@@ -17,7 +17,7 @@ const rows = [
 test("pagination renders disabled boundary buttons", () => {
   const html = getPaginationHtml({ page: 1, totalPages: 3 });
   assert.match(html, /data-page="0"/);
-  assert.match(html, /aria-label="上一頁" disabled/);
+  assert.match(html, /aria-label="前一頁" disabled/);
   assert.match(html, /第 1 \/ 3 頁/);
   assert.match(html, /data-page="2"/);
 });

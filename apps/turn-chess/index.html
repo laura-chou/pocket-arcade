@@ -1,62 +1,44 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/png" href="./images/icon.png">
-  <link rel="stylesheet" href="./css/bootstrap.min.css">
-  <link rel="stylesheet" href="./css/fontawesome.min.css">
-  <link rel="stylesheet" href="./css/solid.min.css">
-  <link rel="stylesheet" href="./css/animate.min.css">
-  <link rel="stylesheet" href="./css/dataTable.style.css">
+  <link rel="stylesheet" href="./css/fonts.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/table.style.css">
   <link rel="stylesheet" href="./css/common.style.css">
   <link rel="stylesheet" href="./css/index.style.css">
-  <title>象棋記憶大賽 V2</title>
+  <title>象棋記憶大賽 V3</title>
 </head>
 <body onselectstart="return false">
-  <css-doodle id="doodle">
-    :doodle{
-      @grid:6 / 100vmax;
-    }
-    @size:@rand(15, 30)px;
-    background:url(images/@pick(bamboo).png);
-    background-size:cover;
-    background-repeat:no-repeat;
-
-    transform:rotate(@rand(0,360)deg);
-    position:absolute;
-    left: @rand(0, 100%);
-    top: -10%;
-
-    animation:bamboo 30s infinite @rand(0, 50)s;
-    @keyframes bamboo {
-      0% {
-        top:0;
-        left:@rand(-20, 100)%;
-        transform:rotate(@rand(1080,1800)deg);
-      }
-      100% {
-        top:100%;
-        left:@rand(0, 110)%;
-        transform:rotate(@rand(3600,7200)deg);  
-      }
-    }
-  </css-doodle>
+  <div id="doodle" aria-hidden="true">
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+    <span class="leaf"></span>
+  </div>
   <section>
     <div class="title">
-      <img class="animate__animated animate__backInDown" src="./images/title.png">
+      <p class="seals" aria-hidden="true">
+        <span class="seal seal--ink">象</span>
+        <span class="seal seal--seal">棋</span>
+      </p>
+      <h1 class="title-text">記憶大賽<span class="version">V3</span></h1>
     </div>
     <div class="action">
-      <h1 id="start">參加</h1>
-      <h1 id="ranking">排行</h1>
+      <button type="button" id="start" class="cta cta--primary">參加</button>
+      <button type="button" id="ranking" class="cta">排行榜</button>
     </div>
   </section>
 </body>
 <script src="./js/jquery-3.7.1.min.js"></script>
 <script src="./js/sweetalert2@11.js"></script>
-<script src="./js/css-doodle.min.js"></script>
 <script src="./js/bootstrap.bundle.min.js"></script>
-<script src="./js/fontawesome.min.js"></script>
 <script type="module">
   import { connectServer, getStoreItem, getTopFivePlayers, getPlayerInfo, isPlayerExist } from "./js/store.js";
   import { getTopRankHtml } from "./js/rank.js";
@@ -69,7 +51,7 @@
 
     if (!convertToBool(getStoreItem("connect"))) {
       Swal.fire({
-        html: `<div><img src="./images/loading.svg"><h2>請稍後</h2></div>`,
+        html: `<div><img src="./images/loading.svg"><h2 class="dlg-note">請稍後</h2></div>`,
         allowOutsideClick: false,
         showConfirmButton:false
       });
@@ -78,11 +60,15 @@
         Swal.close();
       } else {
         Swal.fire({
-          icon: "warning",
           title: "伺服器維護中",
-          html: "<h4>請稍後再試</h4>",
+          imageUrl: "./images/warning.svg",
+          imageWidth: 52,
+          imageHeight: 52,
+          imageAlt: "",
+          html: `<p class="dlg-note">請稍後再試</p>`,
           allowOutsideClick: false,
-          showConfirmButton:false
+          showConfirmButton:false,
+          customClass: { image: "dlg-icon" }
         });
       }
     }
@@ -102,7 +88,8 @@
       imageWidth: 80,
       imageHeight: 80,
       customClass: {
-        image: "mb-0"
+        image: "mb-0",
+        popup: "rank-dialog"
       },
       allowOutsideClick: false,
       showCloseButton: true,

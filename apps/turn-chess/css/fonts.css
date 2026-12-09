@@ -1,0 +1,24 @@
+/* 自架字型：Noto Sans TC 400/700 與 Iansui 400，字集為 Big5 常用字 + 專案實際用到的字元 */
+@font-face {
+  font-family: "Noto Sans TC";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/noto-sans-tc-400.woff2) format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans TC";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(../fonts/noto-sans-tc-700.woff2) format("woff2");
+}
+
+@font-face {
+  font-family: "Iansui";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/iansui-400.woff2) format("woff2");
+}

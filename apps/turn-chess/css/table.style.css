@@ -1,0 +1,207 @@
+/* 排行榜表格：墨綠表頭 + 金榜狀元列，和首頁的印章／筆刷字同一組色 */
+:root {
+  --table-tr-bg: #FBFAF5;
+  --table-tr-stripe: #F4F1E8;
+  --table-tr-color: #33312C;
+  --table-th-font-size: var(--text-md);
+  --table-tr-font-size: var(--text-base);
+  --table-head: #1E5C42;
+  --table-top: #F0C97E;
+  --table-top-ink: #4A3512;
+}
+
+.table {
+  width: 100%;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table thead th {
+  font-size: var(--table-th-font-size);
+  font-weight: 600;
+  background-color: var(--table-head);
+  color: var(--paper);
+  padding: 10px 12px;
+  border: 0;
+}
+
+/* 名次欄只放獎盃或一兩位數字，收成內容寬度，其餘空間留給姓名 */
+.table thead th:nth-child(1) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.table thead th:nth-child(2) {
+  width: 50%;
+}
+
+.table thead th:nth-child(3) {
+  width: 30%;
+}
+
+.table thead th:first-child {
+  border-top-left-radius: var(--radius-md);
+}
+
+.table thead th:last-child {
+  border-top-right-radius: var(--radius-md);
+}
+
+.table tbody tr {
+  color: var(--table-tr-color);
+  background-color: var(--table-tr-bg);
+  font-size: var(--table-tr-font-size);
+}
+
+.table tbody tr:nth-child(even) {
+  background-color: var(--table-tr-stripe);
+}
+
+.table tbody tr:not(.top1):hover {
+  background-color: #FFF7E2;
+}
+
+/* 時間是固定格式的短字串，斷行只會把它拆成一直排數字 */
+.table thead th:last-child,
+.table tbody td:last-child {
+  white-space: nowrap;
+}
+
+.table tbody td {
+  position: relative;
+  word-break: break-all;
+  vertical-align: middle;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, .07);
+  text-align: center;
+}
+
+.table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: var(--radius-md);
+}
+
+.table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: var(--radius-md);
+}
+
+/* 冠軍列當成一張金牌卡：斜向漸層、上下內描邊、左右各一條金邊 */
+.top1 {
+  background-color: var(--table-top) !important;
+  background-image: linear-gradient(180deg, #FFEDB0 0%, #FFC93C 100%);
+  color: var(--table-top-ink) !important;
+  font-weight: bold;
+}
+
+.top1 td {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9),
+              inset 0 -1px 0 rgba(160, 110, 30, .3);
+}
+
+.top1 td:first-child {
+  box-shadow: inset 4px 0 0 #C8912F,
+              inset 0 1px 0 rgba(255, 255, 255, .9),
+              inset 0 -1px 0 rgba(160, 110, 30, .3);
+}
+
+.top1 td:last-child {
+  box-shadow: inset -4px 0 0 #C8912F,
+              inset 0 1px 0 rgba(255, 255, 255, .9),
+              inset 0 -1px 0 rgba(160, 110, 30, .3);
+  color: #7A4E12;
+}
+
+.top1 .avatar img {
+  filter: drop-shadow(0 0 5px rgba(200, 145, 47, .75));
+}
+
+/* 名次欄的獎盃放大、加金色光暈 */
+.top1 td:nth-child(2) .player > span {
+  font-size: 1.08em;
+}
+
+.trophy {
+  width: 1.15em;
+  height: 1.15em;
+  color: #8A5A16;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, .7));
+}
+
+.top1 .trophy {
+  width: 1.45em;
+  height: 1.45em;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .9))
+          drop-shadow(0 0 6px rgba(200, 145, 47, .7));
+}
+
+.accordion .chevron {
+  width: 18px;
+  height: 18px;
+  transition: transform .2s ease-out;
+}
+
+.accordion .chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.accordion {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(51, 49, 44, .1);
+  color: #4A4640;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color .18s ease, color .18s ease;
+}
+
+.accordion:hover {
+  background: rgba(51, 49, 44, .14);
+  color: var(--table-tr-color);
+}
+
+.more {
+  padding: 0 18px;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height .2s ease-out;
+}
+
+@media (max-width: 550px) {
+  :root {
+    --table-th-font-size: var(--text-base);
+    --table-tr-font-size: var(--text-sm);
+  }
+
+  .table thead th,
+  .table tbody td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  /* 每列都留出右側箭頭的位置，名字才不會被蓋住，也不會因為有沒有箭頭而左右跳 */
+  .table thead th:nth-child(2),
+  .table tbody td:nth-child(2) {
+    padding-right: 30px;
+  }
+
+  /* 展開後的玩家要和上面那一列對齊 */
+  .more {
+    padding: 0 30px 0 8px;
+  }
+
+  .accordion {
+    right: 2px;
+    width: 26px;
+    height: 26px;
+  }
+}

@@ -24,7 +24,9 @@ jobs:
         run: |
           rm -rf public
           mkdir -p public
-          for app in rescue-money turn-chess hit-monsters; do
+          # 每個 apps/ 下的資料夾就是一個遊戲，新增遊戲不必回來改這支 workflow。
+          for dir in apps/*/; do
+            app=$(basename "$dir")
             rsync -a \
               --exclude='.git' \
               --exclude='.github' \
@@ -34,9 +36,9 @@ jobs:
               --exclude='eslint.config.js' \
               --exclude='.prettier*' \
               --exclude='LICENSE' \
-              "apps/$app/" "public/$app/"
+              "$dir" "public/apps/$app/"
           done
-          cp site/index.html public/index.html
+          cp index.html public/index.html
           touch public/.nojekyll
 
       - uses: actions/configure-pages@v5

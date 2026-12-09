@@ -1,0 +1,32 @@
+/* Single source of truth for the arcade palette, type and shape. */
+:root {
+  --white: #fff;
+  --black: #000;
+
+  /* night sky / title */
+  --moon-yellow: #fff77e;
+  --title-gold: #ffe15a;
+  --title-outline: #8a4a00;
+
+  /* gold card palette (menu dialogs, settle, leaderboard) */
+  --gold: #b26a00;
+  --gold-dark: #9a6500;
+  --gold-line: #e2c477;
+  --gold-soft: #f3dfae;
+  --gold-pale: #f4ead7;
+  --brown: #5b4415;
+  --brown-soft: #7a5a1f;
+  --brown-muted: #6b5a3e;
+  --brown-strong: #3f3a33;
+  --paper: #fffdf8;
+  --paper-warm: #fff5dd;
+  --cream-line: #f0e8da;
+
+  --font-display: "Noto Sans TC Display", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", "Source Han Sans TC", "WenQuanYi Micro Hei", sans-serif;
+  --font-body: "Noto Sans TC Text", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", "Source Han Sans TC", "WenQuanYi Micro Hei", Arial, Helvetica, sans-serif;
+
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --shadow-card: 0 12px 36px rgba(178, 106, 0, .22);
+  --shadow-soft: 0 4px 18px rgba(178, 106, 0, .08);
+}

@@ -1,6 +1,7 @@
-import { pathName, getSkillInfo } from "../js/common.js";
+import { getSkillInfo, prefersReducedMotion } from "../js/common.js";
+import { playAudioEffect } from "./audio.js";
 import { getPlayerInfo, getEnemyInfo, setPlayerScore, setEnemyScore,
-  getActivateSkill, setActivateSkill, setPerspective } from "../js/store.js";
+  getActivateSkill, markSkillUsed, setPerspective } from "../js/store.js";
 import { timeTo } from "../js/timer.js";
 
 let isPlayerMoveAgain = false;
@@ -199,7 +200,6 @@ export const activateEnemySkill = async () => {
   if (validate.isActive) {
     timeTo("stop");
     await Swal.fire({
-      icon: "warning",
       title: `${enemyInfo.name}即將發動技能`,
       html: `<div class="skill-info">
               <p>技能:${skillInfo.skill}</p>
@@ -210,7 +210,7 @@ export const activateEnemySkill = async () => {
     }).then(() => {
       playAudioEffect("enemy-skill");
       showSkillEffect(enemyInfo.skill, false);
-      setActivateSkill(false);
+      markSkillUsed(false);
       isActivateEnemySkill = true;
       timeTo();
     });
@@ -221,28 +221,37 @@ export const activateEnemySkill = async () => {
 export const showSkillEffect = async (id, isPlayer = true) => {
   const index = isPlayer ? 0 : 1;
   const skillInfo = await getSkillInfo(id);
-  $(".skill-name").eq(index).text(skillInfo.skill);
-  $(".picture img").eq(index).addClass("disappear");
-  $(".skill-name").eq(index).removeClass("disappear");
-  var data = {
-    in: { 
-      effect: "bounceIn",
-      callback: () => {
-        $(".skill-name").eq(index).addClass("disappear")
-        $(".picture img").eq(index).removeClass("disappear")
-        activateSkill(id, isPlayer)
-      }
+
+  if (prefersReducedMotion()) {
+    activateSkill(id, isPlayer);
+    return;
+  }
+
+  const skillName = $(".skill-name").eq(index);
+  const picture = $(".picture").eq(index);
+  let finished = false;
+
+  const finish = () => {
+    if (finished) {
+      return;
     }
+    finished = true;
+    skillName.removeClass("skill-bounce").addClass("disappear");
+    picture.removeClass("is-casting");
+    activateSkill(id, isPlayer);
   };
-  $(".skill-name").eq(index).textillate(data);
+
+  skillName.text(skillInfo.skill).removeClass("disappear skill-bounce");
+  picture.addClass("is-casting");
+
+  // Reflow so a repeated skill on the same turn restarts the animation.
+  void skillName[0]?.offsetWidth;
+  skillName.addClass("skill-bounce").one("animationend", finish);
+  // animationend never fires when the tab is hidden mid-animation.
+  setTimeout(finish, 2200);
 };
 
 export const isGameOver = () => {
   return $(".chess").length == 0
 }
-
-export const playAudioEffect = (src) => {
-  const audio = new Audio();
-  audio.src = `${pathName}music/${src}.mp3`;
-  audio.play();
-};
+;

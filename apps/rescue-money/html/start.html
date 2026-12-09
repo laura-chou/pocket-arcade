@@ -4,17 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>搶救荷包大作戰 V3</title>
-  <link rel="icon" type="image/png" href="./images/wallet.png">
+  <link rel="icon" type="image/png" href="../images/wallet.png">
+  <link rel="stylesheet" href="../css/tokens.css">
   <link rel="stylesheet" href="../css/fontawesome.min.css">
   <link rel="stylesheet" href="../css/solid.min.css">
+  <link rel="stylesheet" href="../css/ui.css">
   <link rel="stylesheet" href="../css/start.style.css">
   <link rel="stylesheet" href="../css/timeTo.css"/>
   <link rel="stylesheet" href="../css/fonts.css">
 </head>
-<body onselectstart="return false">
+<body>
   <div id="particles-js">
     <section id="playground">
-      <img id="pause" src="../images/pause.png" alt="暫停" role="button" tabindex="0" aria-label="暫停">
+      <button id="pause" type="button" class="pause-toggle" aria-label="暫停">
+        <i class="fa-solid fa-pause" aria-hidden="true"></i>
+      </button>
       <button id="sound" type="button" class="sound-toggle" aria-label="關閉音效" aria-pressed="true">
         <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
       </button>
@@ -27,7 +31,7 @@
       </div>
       <div class="lottery">
         <img src="../images/lottery.png" alt="彩券">
-        <span class="lotto-piece">彩券 x0</span>
+        <span class="lotto-piece" aria-label="彩券 x0">x0</span>
       </div>
     </section>
   </div>
@@ -50,7 +54,7 @@
     createLotteryTicket, drawLottery } from "../js/store.js";
   import { GAME_STATE, JACKPOT_BASE } from "../js/config.js";
   import { pathName, audioEffect, isSoundEnabled, randNumber, randNumberWithMin, restartGame,
-    setParticles, setSoundEnabled, moneyFormat, redirectToHome, serverError } from "../js/common.js";
+    setParticles, setSoundEnabled, moneyFormat, redirectToHome, serverError, showDialog } from "../js/common.js";
   import { getLocalItem, isValidPlayerName, parseMoney } from "../js/utils.js";
   import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece
   } from "../js/start.js";
@@ -145,7 +149,7 @@
   };
 
   const askLottoNumber = async (jackpot, ticketCount) => {
-    return await Swal.fire({
+    return await showDialog({
       title: "彩券開獎",
       html: `<div class="lotto-jackpot">目前獎金池 <b>$${moneyFormat(jackpot)}</b></div>
              <div class="lotto-ticket">彩券 x${ticketCount}</div>
@@ -153,9 +157,7 @@
                ${[1, 2, 3, 4, 5, 6].map((number) => `<button type="button" class="lotto-number" data-number="${number}" aria-label="選 ${number} 號">${number}</button>`).join("")}
              </div>
              <input type="hidden" id="lotto-number" value="">`,
-      showCancelButton: true,
       confirmButtonText: "開獎",
-      cancelButtonText: "跳過",
       allowOutsideClick: false,
       didOpen: () => {
         const hidden = document.getElementById("lotto-number");
@@ -164,7 +166,6 @@
             document.querySelectorAll(".lotto-number").forEach((item) => item.classList.remove("selected"));
             button.classList.add("selected");
             hidden.value = button.dataset.number;
-            Swal.clickConfirm();
           });
         });
       },
@@ -242,7 +243,7 @@
         const before = jackpot;
         const serverResult = await drawOnServer(selectNumber);
         if (serverResult.unavailable || serverResult.failed) {
-          await Swal.fire({
+          await showDialog({
             icon: "error",
             title: "開獎失敗",
             text: "開獎服務暫時無法使用，請稍後再試。",
@@ -256,7 +257,7 @@
         jackpot = result.jackpot;
 
         audioEffect("bonus");
-        await Swal.fire({
+        await showDialog({
           showConfirmButton: false,
           allowOutsideClick: false,
           title: "開獎號碼",
@@ -274,7 +275,7 @@
           setTimeout(() => {
             setParticles("cloud");
           }, 5000);
-          await Swal.fire({
+          await showDialog({
             html: getJockpotHtml(result.payout),
             confirmButtonText: "確定",
             showConfirmButton: true,
@@ -283,7 +284,7 @@
         } else {
           audioEffect("disappoint");
           const growth = result.growth ?? getJackpotGrowth(before, jackpot);
-          await Swal.fire({
+          await showDialog({
             html: `<img style="width:90px" src="${pathName}images/lose-money.png" alt="沒中獎"/>
                     <h1 style="margin-bottom:0">獎金池累積中</h1>
                     <h3 style="margin-bottom:0">$${moneyFormat(growth)} → $${moneyFormat(jackpot)}</h3>
@@ -393,13 +394,6 @@
   };
 
   $("#pause").click(openPauseMenu);
-
-  $("#pause").on("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      event.currentTarget.click();
-    }
-  })
 
   $("#resume").click(resumeGame);
 

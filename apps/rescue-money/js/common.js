@@ -63,8 +63,13 @@ export const restartGame = () => {
   window.location.href = `${pathName}html/start.html`;
 };
 
+export const showDialog = (options = {}) => {
+  const customClass = { popup: "app-popup", ...(options.customClass ?? {}) };
+  return Swal.fire({ ...options, customClass });
+};
+
 export const serverError = async (isRedirect = true) => {
-  await Swal.fire({
+  await showDialog({
     icon: "error",
     title: "伺服器錯誤",
     html: `<h3>請稍後再試</h3>`,

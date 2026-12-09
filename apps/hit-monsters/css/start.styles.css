@@ -1,5 +1,5 @@
 body {
-  background-image: url("../images/start-bg.png");
+  background-image: url("../images/start-bg.webp");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -17,11 +17,23 @@ body {
 }
 
 #settle {
-  width: 390px;
+  width: 100%;
+  max-width: 390px;
   height: 100%;
+  margin: 0 auto;
+  padding: 0 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+#settle .title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: bold;
+  letter-spacing: .08em;
 }
 
 .default-font {
@@ -34,6 +46,53 @@ body {
   display: flex;
   align-items: center;
   margin: 6px 10px 0 10px;
+}
+
+.info-block.level {
+  align-self: stretch;
+  justify-content: space-between;
+}
+
+.level-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timer {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .5px;
+}
+
+.tool-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 8px;
+  border: 2px solid rgba(252, 252, 252, .5);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--white);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.tool-btn:hover {
+  border-color: var(--white);
+}
+
+.icon-speaker {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .player-info {
@@ -75,46 +134,41 @@ body {
   flex-direction: column;
 }
 
-.monster-wrap {
-  transition: filter 0.3s ease;
-  will-change: filter;
-}
-
-.monster-wrap.monster-active {
-  filter: drop-shadow(0 0 10px rgba(0, 200, 255, 0.8));
-}
-
 .monster-icon {
   display: block;
-  transition: transform 0.3s ease;
-}
-
-.monster-wrap.monster-active .monster-icon {
-  transform: scale(1.05);
-}
-
-.monster-icon {
   width: 90px;
   margin-bottom: 10px;
-}
-
-.monster-active {
-  filter: drop-shadow(0 0 10px rgba(0,200,255,0.8));
-  transform: scale(1.05);
   transition: filter 0.3s ease, transform 0.3s ease;
 }
 
+.monster-icon.monster-active {
+  filter: drop-shadow(0 0 10px rgba(0, 200, 255, 0.8));
+  transform: scale(1.05);
+}
+
+.info-block.attack {
+  align-self: stretch;
+}
+
 .select-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 125px;
   height: 40px;
+  margin-left: auto;
   border: 2px solid var(--golden);
   border-radius: 8px;
-  padding: 3px 5px;
   color: var(--white);
   font-size: 22px;
   font-weight: bold;
-  text-align: center;
-  margin-left: 47%;
+}
+
+.select-number:empty::before {
+  content: attr(data-placeholder);
+  color: rgba(252, 252, 252, .45);
+  font-size: 15px;
+  font-weight: normal;
 }
 
 .playground {
@@ -126,17 +180,25 @@ body {
 }
 
 table {
+  width: 100%;
+  max-width: 335px;
+  table-layout: fixed;
   border: 5px outset var(--white);
 }
 
 table td {
-  width: 110px !important;
-  height: 110px !important;
+  height: auto !important;
+  padding: 0;
   vertical-align: middle;
-  text-align: -webkit-center;
+  text-align: center;
   overflow: hidden;
   cursor: pointer;
   border: 1px solid var(--white);
+}
+
+table td .head {
+  width: 100%;
+  aspect-ratio: 1;
 }
 
 table td:active {
@@ -146,8 +208,6 @@ table td:active {
 .appear {
   background-size: 100% 100%;
   background-repeat: no-repeat;
-  width: 100px;
-  height: 100px;
   animation: appearEffect 1s ease;
   -webkit-animation: appearEffect 1s ease;
   animation-iteration-count: 1;
@@ -163,18 +223,17 @@ table td:active {
 }
 
 .entity {
-  background: rgba(255, 255, 255, 0.2);
-  padding: 1rem;
-  border-radius: 10px;
+  width: 100%;
+  justify-content: center;
+  padding: 1.25rem 1rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
 }
 
 .vs {
   width: 80px;
   height: 120px;
-}
-
-.reward {
-  width: 60px;
 }
 
 .swal2-modal {
@@ -200,10 +259,24 @@ table td:active {
   100% { transform: translateY(110%); }
 }
 
+.reward-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.reward-hint {
+  margin: 0;
+  color: rgba(252, 252, 252, .7);
+  font-size: 14px;
+  letter-spacing: .08em;
+}
+
 .reward-toggle {
   display: flex;
   justify-content: center;
-  gap: 1rem;
+  gap: 14px;
 }
 
 .reward-toggle input[type="radio"] {
@@ -211,12 +284,12 @@ table td:active {
 }
 
 .reward-toggle label {
-  background: var(--dark-gray);
+  background: rgba(255, 255, 255, .12);
   color: var(--white);
-  padding: 10px;
-  border-radius: 8px;
+  padding: 12px 10px;
+  border-radius: 10px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: background .2s ease, color .2s ease;
 }
 
 .reward-toggle input[type="radio"]:checked + label {
@@ -226,10 +299,12 @@ table td:active {
 }
 
 .reward {
-  width: 115px;
+  width: 128px;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 18px;
+  font-weight: bold;
 }
 
 .reward img {
@@ -247,6 +322,65 @@ table td:active {
 
 @media (orientation: portrait) {
   body {
-    background-image: url("../images/mobile-start-bg.png");
+    background-image: url("../images/mobile-start-bg.webp");
   }
+}
+/* ---- 遊戲說明彈窗 ---- */
+.rules-tabs {
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background-color: #f1ecfb;
+}
+
+.rules-tabs .nav-link {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 4px;
+  color: #6b5b8a;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.rules-tabs .nav-link.active {
+  background-color: var(--purple);
+  color: var(--white);
+}
+
+.rule-list {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin: 18px 0 4px;
+}
+
+.rule-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: bold;
+}
+
+.rule-row .icon {
+  margin-right: 0;
+}
+
+.rule-grid {
+  width: 96px;
+  margin-top: 16px;
+}
+
+.rule-points {
+  margin: 14px 0 0;
+  padding-left: 1.1em;
+  text-align: left;
+  line-height: 1.7;
+}
+
+.rule-points li + li {
+  margin-top: 6px;
+}
+
+.settle-go {
+  width: min(100%, 240px);
 }

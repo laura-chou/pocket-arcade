@@ -10,7 +10,7 @@ const getPathName = () => {
   return lastSlash >= 0 ? path.slice(0, lastSlash + 1) : "/";
 };
 
-export const pathName = getPathName();
+export const pathName = typeof window !== "undefined" ? getPathName() : "/";
 
 const readJsonFile = async (url) => {
   try {
@@ -25,39 +25,76 @@ const readJsonFile = async (url) => {
   }
 };
 
-const randNumber = (max) => {
-  const min = 1
-  const random = Math.random() * (max - min) + min;
-  return Math.round(random);
+export const randNumber = (max) => {
+  return Math.floor(Math.random() * max) + 1;
 };
 
-const enemyInfo =  await readJsonFile(`${getPathName()}json/enemyInfo.json`);
+let enemyList = null;
+let skillList = null;
 
-export const getRandEnemy = () => {
-  return randNumber(enemyInfo.length);
+const loadEnemyList = async () => {
+  if (enemyList === null) {
+    enemyList = await readJsonFile(`${pathName}json/enemyInfo.json`);
+  }
+  return enemyList;
 };
 
-export const getEnemyData = (id) => {
-  return enemyInfo.find(info => info.id === parseInt(id));
+const loadSkillList = async () => {
+  if (skillList === null) {
+    skillList = await readJsonFile(`${pathName}json/skillInfo.json`);
+  }
+  return skillList;
+};
+
+export const getRandEnemy = async () => {
+  const list = await loadEnemyList();
+  return randNumber(list.length);
+};
+
+export const getEnemyData = async (id) => {
+  const list = await loadEnemyList();
+  return list.find(info => info.id === parseInt(id));
 };
 
 export const getSkillInfo = async (id) => {
-  const data = await readJsonFile(`${getPathName()}json/skillInfo.json`);
-  return data.find(info => info.id === id);
+  const list = await loadSkillList();
+  return list.find(info => info.id === id) ?? { id: id, skill: "", desc: "" };
 };
 
 export const accordionEffect = (element) => {
-  element.classList.toggle("active");
-  let state = "up";
-  const angleElement = element.querySelector("i.fa-solid");
+  if (!element) {
+    return;
+  }
+
   const panel = element.nextElementSibling;
-  if (panel.style.maxHeight) {
-    panel.style.maxHeight = null;
-  } else {
-    panel.style.maxHeight = panel.scrollHeight + "px";
-    state = "down";
-  } 
-  $(angleElement).attr("class", `fa-solid fa-angle-${state}`);
+  if (!panel) {
+    return;
+  }
+
+  const expanded = !panel.style.maxHeight;
+  element.classList.toggle("active", expanded);
+  element.setAttribute("aria-expanded", String(expanded));
+  panel.style.maxHeight = expanded ? `${panel.scrollHeight}px` : null;
+
+  const chevron = element.querySelector(".chevron");
+  if (chevron) {
+    chevron.classList.toggle("is-open", expanded);
+  }
+};
+
+export const prefersReducedMotion = () => {
+  return typeof window !== "undefined"
+    && typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+};
+
+export const enableKeyboardClick = (selector) => {
+  $(selector).on("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      $(event.currentTarget).trigger("click");
+    }
+  });
 };
 
 export const isNullOrEmpty = (value) => {
@@ -83,9 +120,8 @@ export const redirectToHome = (isRedirect = true) => {
 
 export const serverError = async (isRedirect) => {
   await Swal.fire({
-    icon: "error",
     title: "伺服器錯誤",
-    html: `<h3 style="margin:0;">請稍後再試</h3>`,
+    html: `<p class="dlg-note">請稍後再試</p>`,
     timer: 3000,
     showConfirmButton: false,
     allowOutsideClick: false,
@@ -95,10 +131,18 @@ export const serverError = async (isRedirect) => {
   });
 };
 
+const popoverOptions = {
+  placement: "auto",
+  fallbackPlacements: ["right", "left", "bottom", "top"],
+  popperConfig: {
+    modifiers: [{ name: "preventOverflow", options: { boundary: "viewport", padding: 8 } }]
+  }
+};
+
 export const activePopover = () => {
   const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
   popoverTriggerList.forEach(function (popoverTriggerEl) {
-    new bootstrap.Popover(popoverTriggerEl);
+    new bootstrap.Popover(popoverTriggerEl, popoverOptions);
   });
 };
 
@@ -106,6 +150,8 @@ export const hidePopover = () => {
   const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
   popoverTriggerList.forEach(function (popoverTriggerEl) {
     const instance = bootstrap.Popover.getInstance(popoverTriggerEl);
-    if (instance) instance.hide();
+    if (instance) {
+      instance.dispose();
+    }
   });
 };

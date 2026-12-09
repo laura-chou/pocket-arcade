@@ -6,11 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>富豪排行榜</title>
   <link rel="icon" type="image/png" href="../images/top-three.png">
+  <link rel="stylesheet" href="../css/tokens.css">
   <link rel="stylesheet" href="../css/fontawesome.min.css">
   <link rel="stylesheet" href="../css/solid.min.css">
   <link rel="stylesheet" href="../css/dataTables.bulma.css">
   <link rel="stylesheet" href="../css/bulma.min.css">
   <link rel="stylesheet" href="../css/dataTable.style.css">
+  <link rel="stylesheet" href="../css/ui.css">
   <link rel="stylesheet" href="../css/rank.style.css">
   <link rel="stylesheet" href="../css/fonts.css">
 </head>
@@ -103,7 +105,10 @@
   const renderError = () => {
     destroyDataTable()
     $("#rank-pagination").hide().empty()
-    $("#rank").html('<p class="load-error">排行榜載入失敗，請稍後再試</p>')
+    $("#rank").html(`<div class="load-error">
+      <p>排行榜載入失敗，請稍後再試</p>
+      <button type="button" class="retry-btn" data-retry>重新載入</button>
+    </div>`)
   }
 
   const loadRank = async ({ page = currentPage, q = currentQuery } = {}) => {
@@ -154,6 +159,10 @@
       $("#search").val("")
       loadRank({ page: 1, q: "" })
     }
+  })
+
+  $("#rank").on("click", "[data-retry]", () => {
+    loadRank({ page: currentPage, q: currentQuery })
   })
 
   $("#rank-pagination").on("click", ".page-btn", event => {

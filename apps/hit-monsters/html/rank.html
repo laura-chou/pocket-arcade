@@ -1,74 +1,52 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>勇者名錄</title>
   <link rel="icon" type="image/png" href="../images/book.png">
-  <link rel="stylesheet" href="../css/fontawesome.min.css">
-  <link rel="stylesheet" href="../css/solid.min.css">
-  <link rel="stylesheet" href="../css/dataTables.bulma.css">
-  <link rel="stylesheet" href="../css/bulma.min.css">
-  <link rel="stylesheet" href="../css/dataTable.style.css">
   <link rel="stylesheet" href="../css/common.style.css">
+  <link rel="stylesheet" href="../css/table.style.css">
   <link rel="stylesheet" href="../css/rank.style.css">
 </head>
 <body>
   <section>
     <div class="logo">
-      <img src="../images/book.png">
+      <img src="../images/book.png" alt="">
     </div>
-    <div class="search mt-1">
-      <input id="search" type="text" autocomplete="off" placeholder="請輸入姓名">
-      <button id="clear">
-        <i class="fa-solid fa-x"></i>
+    <div class="search">
+      <input id="search" type="text" autocomplete="off" placeholder="請輸入姓名" aria-label="搜尋勇者">
+      <button id="clear" type="button" aria-label="清除搜尋">
+        <svg class="icon-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
     <div id="rank">
-      <img class="load" src="../images/loading.svg">
+      <img class="load" src="../images/loading.svg" alt="">
     </div>
+    <div id="pagination" class="pagination"></div>
   </section>
 </body>
 <script src="../js/jquery-3.7.1.min.js"></script>
 <script src="../js/sweetalert2@11.js"></script>
-<script src="../js/fontawesome.min.js"></script>
-<script src="../js/dataTables.js"></script>
-<script src="../js/dataTables.bulma.js"></script>
 <script type="module">
   import { accordionEffect, serverError, isNullOrEmpty } from "../js/common.js";
-  import { getRankHtml } from "../js/rank.js";
+  import { getRankHtml, getPageCount, getPageData, getPaginationHtml } from "../js/rank.js";
   import { getAllPlayers } from "../js/store.js";
 
-  const initialDataTable = (emptyMsg = "暫無勇者") => {
-    $(".table").DataTable({
-      searching: false,
-      autoWidth: false,
-      ordering: false,
-      bLengthChange: false,
-      bInfo: false,
-      pageLength: 10,
-      columnDefs: [
-        {
-          targets: ["_all"],
-          className: "mdc-data-table__cell"
-        }
-      ],
-      language: {
-        paginate: {
-          first: "&#171;",
-          previous: "&#8249;",
-          next: "&#8250;",
-          last: "&#187;"
-        },
-        emptyTable: emptyMsg
-      }
-    });
+  const players = await getAllPlayers();
+  const state = { all: [], list: [], page: 1 };
+
+  const render = (emptyText = "暫無勇者") => {
+    const totalPages = getPageCount(state.list.length);
+    state.page = Math.min(state.page, totalPages);
+    $("#rank").html(getRankHtml(getPageData(state.list, state.page), emptyText));
+    $("#pagination").html(getPaginationHtml(state.page, totalPages));
   };
 
-  const players = await getAllPlayers();
-  if (players) { 
-    $("#rank").html(getRankHtml(players));
-    initialDataTable();
+  if (players) {
+    state.all = players;
+    state.list = players;
+    render();
   } else {
     serverError(false);
   }
@@ -77,23 +55,33 @@
     accordionEffect(event.currentTarget);
   });
 
-  $("#search").on("change", () => {
-    if (!isNullOrEmpty($("#search").val())) {
-      const searchValue = $("#search").val();
-      const searchData = players.filter(item =>
-        item.players.some(p => p.includes(searchValue))
-      );
-      $("#rank").html(getRankHtml(searchData));
-      initialDataTable("查無勇者");
+  $("#pagination").on("click", ".page-btn", event => {
+    const page = parseInt($(event.currentTarget).attr("data-page"), 10);
+    if (Number.isNaN(page)) {
+      return;
     }
+    state.page = page;
+    render(isNullOrEmpty($("#search").val()) ? "暫無勇者" : "查無勇者");
+    document.querySelector("section").scrollTop = 0;
+  });
+
+  $("#search").on("input", () => {
+    const keyword = $("#search").val().trim();
+    state.list = isNullOrEmpty(keyword)
+      ? state.all
+      : state.all.filter(item => item.players.some(player => player.includes(keyword)));
+    state.page = 1;
+    render(isNullOrEmpty(keyword) ? "暫無勇者" : "查無勇者");
   });
 
   $("#clear").click(() => {
-    if (!isNullOrEmpty($("#search").val())) {
-      $("#search").val("");
-      $("#rank").html(getRankHtml(players));
-      initialDataTable();
+    if (isNullOrEmpty($("#search").val())) {
+      return;
     }
+    $("#search").val("");
+    state.list = state.all;
+    state.page = 1;
+    render();
   });
 </script>
 </html>

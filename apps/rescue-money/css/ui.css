@@ -1,0 +1,92 @@
+/* Shared dialog theme: every SweetAlert call goes through showDialog() in common.js. */
+.app-popup {
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius-card);
+  background: linear-gradient(180deg, var(--paper) 0%, var(--paper-warm) 100%);
+  box-shadow: var(--shadow-card);
+  color: var(--brown);
+}
+
+.app-popup .swal2-title {
+  color: var(--gold);
+  font-family: var(--font-display);
+}
+
+.app-popup .swal2-html-container {
+  color: var(--brown);
+}
+
+.app-popup .swal2-actions .swal2-confirm {
+  border-radius: var(--radius-pill);
+  background-color: var(--gold);
+  box-shadow: none;
+}
+
+.app-popup .swal2-actions .swal2-confirm:hover {
+  background-color: var(--gold-dark);
+}
+
+.app-popup .swal2-actions .swal2-cancel {
+  border-radius: var(--radius-pill);
+  background-color: #ece3d2;
+  color: var(--brown);
+  box-shadow: none;
+}
+
+.app-popup .swal2-actions .swal2-cancel:hover {
+  background-color: #e0d5bf;
+}
+
+.app-popup .swal2-close {
+  color: var(--brown-muted);
+}
+
+.app-popup .swal2-close:hover {
+  color: var(--brown-strong);
+}
+
+.app-popup .swal2-timer-progress-bar {
+  background: rgba(178, 106, 0, .35);
+}
+
+.app-popup .swal2-validation-message {
+  background: #fdf0e6;
+  color: #95552b;
+}
+
+/* current jackpot pool: rank page and the home leaderboard modal */
+.jackpot-pool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 8px;
+  max-width: 720px;
+  margin: 8px auto 0;
+  padding: 8px 12px;
+  border: 1px solid #ecd39a;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fff8e7, #f7e7bd);
+  box-shadow: 0 3px 12px rgba(178, 106, 0, .08);
+  color: var(--brown);
+  text-align: center;
+}
+
+.jackpot-pool i {
+  color: var(--gold);
+}
+
+.jackpot-pool-label {
+  color: var(--brown-soft);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.jackpot-pool-money {
+  color: #8a5a00;
+  font-size: clamp(16px, 4.4vw, 20px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  white-space: nowrap;
+}

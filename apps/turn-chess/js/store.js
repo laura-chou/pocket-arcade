@@ -1,7 +1,8 @@
 import { getEnemyData, isNullOrEmpty } from "../js/common.js";
+import { createSubmissionId, isValidSubmissionId } from "../js/utils.js";
+import { API_DOMAIN } from "./config.js";
 
-const domain = "https://game-api.up.railway.app";
-const turnChessUrl = `${domain}/turn-chess`;
+const turnChessUrl = `${API_DOMAIN}/turn-chess`;
 
 export const setStoreItem = (key, value) => {
   sessionStorage.setItem(key, value);
@@ -41,6 +42,7 @@ export const setPlayerInfo = (id, name) => {
     name: name,
     score: 0
   };
+  clearSubmissionId();
   setStoreItem("chess-player", JSON.stringify(player));
 };
 
@@ -55,8 +57,12 @@ export const getEnemyInfo = () => {
   return JSON.parse(getStoreItem("chess-enemy"));
 };
 
-export const setEnemyInfo = (id) => {
-  const data = getEnemyData(id);
+export const setEnemyInfo = async(id) => {
+  const data = await getEnemyData(id);
+  if (!data) {
+    return null;
+  }
+
   const enemyInfo = {
     id: id,
     name: data.name,
@@ -66,6 +72,7 @@ export const setEnemyInfo = (id) => {
     successRate: data.successRate
   };
   setStoreItem("chess-enemy",  JSON.stringify(enemyInfo));
+  return enemyInfo;
 };
 
 export const getEnemySuccessRate = () => {
@@ -88,19 +95,29 @@ export const setTime = (value) => {
 };
 
 export const getActivateSkill = () => {
-  return JSON.parse(getStoreItem("activate-skill"));
+  let data = null;
+  try {
+    data = JSON.parse(getStoreItem("activate-skill"));
+  } catch {
+    data = null;
+  }
+
+  return {
+    player: data?.player === true,
+    enemy: data?.enemy === true
+  };
 };
 
-export const setActivateSkill = (isPlayer) => {
-  let activateSkill = getActivateSkill();
-  if (activateSkill == undefined) {
-    activateSkill = { player: false, enemy: false };
+export const resetActivateSkill = () => {
+  setStoreItem("activate-skill", JSON.stringify({ player: false, enemy: false }));
+};
+
+export const markSkillUsed = (isPlayer) => {
+  const activateSkill = getActivateSkill();
+  if (isPlayer) {
+    activateSkill.player = true;
   } else {
-    if (isPlayer) {
-      activateSkill.player = true;
-    } else {
-      activateSkill.enemy = true;
-    }
+    activateSkill.enemy = true;
   }
 
   setStoreItem("activate-skill", JSON.stringify(activateSkill));
@@ -154,7 +171,7 @@ export const setPerspective = (data = []) => {
 };
 
 export const getTopFivePlayers = () => {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     $.ajax({
       url: `${turnChessUrl}/top5`,
       method: "GET",
@@ -162,38 +179,62 @@ export const getTopFivePlayers = () => {
       success: function (response) {
         resolve(response.data)
       },
-      error: function (xhr, ajaxOptions, thrownError) {
+      error: function () {
         resolve(null)
       }
     });
   });
 };
 
-export const getAllPlayers = () => {
-  return new Promise((resolve, reject) => {
+export const getLeaderboardPage = ({ page = 1, limit = 10, q = "" } = {}) => {
+  return new Promise((resolve) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(limit)
+    });
+    if (!isNullOrEmpty(q)) {
+      params.set("q", q);
+    }
+
     $.ajax({
-      url: turnChessUrl,
+      url: `${turnChessUrl}?${params.toString()}`,
       method: "GET",
       dataType: "json",
       success: function (response) {
-        resolve(response.data)
+        resolve({ ok: true, data: response.data })
       },
-      error: function (xhr, ajaxOptions, thrownError) {
-        resolve(null)
+      error: function () {
+        resolve({ ok: false })
       }
     });
   });
 };
 
+const getSubmissionId = () => {
+  const stored = getStoreItem("submission-id");
+  if (isValidSubmissionId(stored)) {
+    return stored;
+  }
+
+  const created = createSubmissionId();
+  setStoreItem("submission-id", created);
+  return created;
+};
+
+export const clearSubmissionId = () => {
+  sessionStorage.removeItem("submission-id");
+};
+
 export const insertPlayer = (message) => {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const player = getPlayerInfo();
     const data = {
       character: player.id,
       player: player.name,
       score: player.score,
       spentTime: getTime(),
-      message: message
+      message: message,
+      submissionId: getSubmissionId()
     };
     $.ajax({
       url: `${turnChessUrl}/create`,
@@ -202,9 +243,10 @@ export const insertPlayer = (message) => {
       contentType: "application/json",
       data: JSON.stringify(data),
       success: function (response) {
+        clearSubmissionId();
         resolve(response)
       },
-      error: function (xhr, ajaxOptions, thrownError) {
+      error: function () {
         resolve(null)
       }
     });
@@ -213,9 +255,9 @@ export const insertPlayer = (message) => {
 
 export const connectServer = () => {
   setStoreItem("connect", false);
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     $.ajax({
-      url: domain,
+      url: API_DOMAIN,
       method: "GET",
       success: function () {
         setStoreItem("connect", true)
@@ -242,4 +284,5 @@ export const removeStorage = () => {
   sessionStorage.removeItem("time");
   sessionStorage.removeItem("perspective");
   sessionStorage.removeItem("connect");
+  clearSubmissionId();
 };

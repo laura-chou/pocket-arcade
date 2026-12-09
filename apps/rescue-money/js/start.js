@@ -19,5 +19,7 @@ export const setWalletMoney = (money) => {
 };
 
 export const setLottoPiece = (lotto) => {
-  $(".lotto-piece").text(`彩券 x${lotto ?? 0}`);
+  $(".lotto-piece")
+    .text(`x${lotto ?? 0}`)
+    .attr("aria-label", `彩券 x${lotto ?? 0}`);
 };
