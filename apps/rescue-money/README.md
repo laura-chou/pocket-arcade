@@ -43,7 +43,7 @@ python3 -m http.server 8000
 
 ## API 設定
 
-預設 API 位址為 `https://game-api.up.railway.app`，集中定義在 `js/config.js`。
+預設 API 位址集中定義在 `js/config.js`。
 可在載入模組前以全域變數覆寫（例如本機測試）：
 
 ```html

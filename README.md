@@ -38,7 +38,7 @@ npm test
 npm run lint
 ```
 
-The frontend uses the API at `https://game-api.up.railway.app`. To point a
+The frontend calls the API defined in each game's `js/config.js`. To point a
 game at another API, set the override before its modules load:
 
 ```html

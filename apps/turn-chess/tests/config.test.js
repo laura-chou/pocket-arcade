@@ -3,7 +3,7 @@ import test from "node:test";
 
 test("the API domain falls back to the hosted service", async() => {
   const { API_DOMAIN } = await import("../js/config.js");
-  assert.equal(API_DOMAIN, "https://game-api.up.railway.app");
+  assert.equal(API_DOMAIN, "https://pocket-arcade.up.railway.app");
 });
 
 test("the API domain can be overridden per page", async() => {
@@ -31,7 +31,7 @@ test("the leaderboard request carries page, limit and search", async() => {
   assert.deepEqual(result, { ok: true, data: { items: [], page: 2, totalPages: 3 } });
   assert.equal(
     calls[0].url,
-    "https://game-api.up.railway.app/turn-chess?page=2&limit=5&q=%E5%B0%8F%E7%BE%8E"
+    "https://pocket-arcade.up.railway.app/turn-chess?page=2&limit=5&q=%E5%B0%8F%E7%BE%8E"
   );
 });
 
@@ -47,7 +47,7 @@ test("the leaderboard request omits an empty search term", async() => {
   const { getLeaderboardPage } = await import("../js/store.js");
   await getLeaderboardPage();
 
-  assert.equal(url, "https://game-api.up.railway.app/turn-chess?page=1&limit=10");
+  assert.equal(url, "https://pocket-arcade.up.railway.app/turn-chess?page=1&limit=10");
 });
 
 test("a failing leaderboard request resolves instead of throwing", async() => {
