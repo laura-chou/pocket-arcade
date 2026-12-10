@@ -201,6 +201,33 @@ const getFlippedIndices = () => {
     .filter((index) => index >= 0);
 };
 
+// Safari 會把 matched/miss 的 transform 動畫和翻牌 transition 疊在一起，
+// 造成第二張牌看起來多翻一次；等翻牌 transition 結束再加結果動畫。
+const waitForFlipSettled = (cards, callback) => {
+  const last = cards[cards.length - 1];
+  if (!last) {
+    callback();
+    return;
+  }
+  let settled = false;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    last.removeEventListener("transitionend", onTransitionEnd);
+    callback();
+  };
+  const onTransitionEnd = (event) => {
+    if (
+      event.target === last &&
+      (event.propertyName === "transform" || event.propertyName === "-webkit-transform")
+    ) {
+      finish();
+    }
+  };
+  last.addEventListener("transitionend", onTransitionEnd);
+  window.setTimeout(finish, 650);
+};
+
 const clickChess = (event) => {
   playAudioEffect("flip");
   const ele = event.currentTarget;
@@ -217,33 +244,39 @@ const clickChess = (event) => {
       const pair = $(flippedElements);
 
       if (isEqual) {
-        playAudioEffect("offset");
-        pair.addClass("matched");
-        pair.fadeTo(1000, 0);
-        setPlayerScore();
-        flashScore(0);
+        waitForFlipSettled(flippedElements, () => {
+          if (!pair.filter(".open").length) return;
+          playAudioEffect("offset");
+          pair.addClass("matched");
+          pair.fadeTo(1000, 0);
+          setPlayerScore();
+          flashScore(0);
 
-        setTimeout(() => {
-          pair.remove();
-          resetFlipState();
-          setChessBoardStore();
-          setPerspective();
-          if ($(".chess").length == 0) {
-            gameOver();
-          }
-        }, 1000);
+          setTimeout(() => {
+            pair.remove();
+            resetFlipState();
+            setChessBoardStore();
+            setPerspective();
+            if ($(".chess").length == 0) {
+              gameOver();
+            }
+          }, 1000);
+        });
       } else {
-        playAudioEffect("flip", 0.8);
-        pair.addClass("miss");
-        setTimeout(() => {
-          pair.removeClass("open miss");
-          resetFlipState();
-          if (isPlayerMoveAgain) {
-            setIsMoveAgain(false);
-          } else {
-            autoFlip();
-          }
-        }, 1000);
+        waitForFlipSettled(flippedElements, () => {
+          if (!pair.filter(".open").length) return;
+          playAudioEffect("flip", 0.8);
+          pair.addClass("miss");
+          setTimeout(() => {
+            pair.removeClass("open miss");
+            resetFlipState();
+            if (isPlayerMoveAgain) {
+              setIsMoveAgain(false);
+            } else {
+              autoFlip();
+            }
+          }, 1000);
+        });
       }
     }
   }
@@ -376,46 +409,52 @@ const handleFlipResult = () => {
   const pair = $(flippedElements);
 
   if (isEqual) {
-    playAudioEffect("offset");
-    pair.addClass("matched");
-    pair.fadeTo(1000, 0);
-    setEnemyScore();
-    flashScore(1);
+    waitForFlipSettled(flippedElements, () => {
+      if (!pair.filter(".open").length) return;
+      playAudioEffect("offset");
+      pair.addClass("matched");
+      pair.fadeTo(1000, 0);
+      setEnemyScore();
+      flashScore(1);
 
-    setTimeout(() => {
-      pair.remove();
-      resetFlipState();
-      setChessBoardStore();
-      setPerspective();
+      setTimeout(() => {
+        pair.remove();
+        resetFlipState();
+        setChessBoardStore();
+        setPerspective();
 
-      if ($(".chess").length === 0) {
-        gameOver();
-      } else {
-        autoFlip();
-      }
-    }, 1000);
+        if ($(".chess").length === 0) {
+          gameOver();
+        } else {
+          autoFlip();
+        }
+      }, 1000);
+    });
   } else {
-    playAudioEffect("flip", 0.8);
-    pair.addClass("miss");
+    waitForFlipSettled(flippedElements, () => {
+      if (!pair.filter(".open").length) return;
+      playAudioEffect("flip", 0.8);
+      pair.addClass("miss");
 
-    if (isEnemyMoveAgain) {
-      setIsMoveAgain(false, false);
+      if (isEnemyMoveAgain) {
+        setIsMoveAgain(false, false);
 
-      setTimeout(() => {
-        pair.removeClass("open miss");
-        resetFlipState();
-        autoFlip();
-      }, 1000);
-    } else {
-      setTimeout(() => {
-        pair.removeClass("open miss");
-        resetFlipState();
-        setActivePlayer(0);
-        setAction(true);
-        $("img").removeClass("disabled");
-        $(".chess").removeClass("disabled");
-      }, 1000);
-    }
+        setTimeout(() => {
+          pair.removeClass("open miss");
+          resetFlipState();
+          autoFlip();
+        }, 1000);
+      } else {
+        setTimeout(() => {
+          pair.removeClass("open miss");
+          resetFlipState();
+          setActivePlayer(0);
+          setAction(true);
+          $("img").removeClass("disabled");
+          $(".chess").removeClass("disabled");
+        }, 1000);
+      }
+    });
   }
 }
 

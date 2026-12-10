@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#eef2f6">
+  <meta name="description" content="勉強在職中：一款台灣辦公室社畜厭世風格的網頁紓壓放置遊戲。">
+  <title>勉強在職中｜Barely Working – Office Edition</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e293b'/%3E%3Crect x='12' y='16' width='40' height='26' rx='3' fill='%2338bdf8'/%3E%3Crect x='18' y='48' width='28' height='4' rx='2' fill='%23cbd5e1'/%3E%3Ctext x='32' y='36' font-size='14' font-weight='700' text-anchor='middle' fill='%23f8fafc'%3E社畜%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="phone" id="phone">
+    <header class="status">
+      <div class="topline">
+        <div class="clock-block">
+          <span class="clock-date" id="clockDate">12/10（三）</span>
+          <span class="clock-time" id="clockTime">09:41:55</span>
+          <span class="clock-zone">台灣時間</span>
+        </div>
+        <div class="top-actions">
+          <span class="time-chip" id="timeChip">勉強上班中</span>
+          <button class="mute-button" id="muteButton" type="button" aria-pressed="false" aria-label="切換音效">🔊</button>
+        </div>
+      </div>
+
+      <div class="sign" aria-label="會議室使用中，IN MEETING">
+        <span class="sign-tape sign-tape-left" aria-hidden="true"></span>
+        <span class="sign-tape sign-tape-right" aria-hidden="true"></span>
+        <div class="sign-inner">
+          <span class="sign-dot" aria-hidden="true"></span>
+          <h1>
+            <span class="sign-zh">會議室使用中</span>
+            <span class="sign-sep" aria-hidden="true"></span>
+            <span class="sign-en">IN MEETING</span>
+          </h1>
+          <p>與其開會，不如直接下班。</p>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="wallet" id="wallet" title="精神賠償金">
+          <span class="wallet-icon" aria-hidden="true">$</span>
+          <div class="wallet-copy">
+            <span class="wallet-label">精神賠償金</span>
+            <span class="wallet-value"><span id="coinCount">30</span><small>元</small></span>
+          </div>
+        </div>
+        <div class="sanity" id="sanity" role="progressbar" aria-label="社畜理智線" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72">
+          <div class="sanity-head"><span>社畜理智線</span><span id="sanityText">72%</span></div>
+          <div class="battery"><span class="battery-fill" id="sanityFill"></span></div>
+        </div>
+      </div>
+
+      <div class="resign-bar">
+        <div class="rank-chip" id="rankChip" title="">
+          <span class="rank-label">職稱</span>
+          <strong id="rankTitle">試用期免洗筷</strong>
+          <span class="rank-stars" id="rankStars">★ × 0</span>
+          <span class="rank-multiplier" id="rankMultiplier">1.0x</span>
+        </div>
+        <button class="resign-button" id="resignButton" type="button" disabled>離職申請書（還差 $300）</button>
+        <button class="rage-button" id="rageButton" type="button" hidden>💥 理智斷線！情緒性裸辭</button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <div class="night-overlay" aria-hidden="true"></div>
+
+      <div class="window" aria-hidden="true">
+        <span class="window-sun"></span>
+        <span class="window-moon"></span>
+        <span class="window-stars"></span>
+        <span class="window-city"></span>
+        <span class="window-frame"></span>
+      </div>
+
+      <div class="wall-decor" aria-hidden="true">
+        <div class="exit-sign">EXIT</div>
+        <div class="whiteboard">
+          <span>本季 KPI</span>
+          <strong>活下去</strong>
+          <small>達成率 0.1%</small>
+          <i></i><i></i><i></i>
+        </div>
+        <div class="poster">今天<br>也不想<br>上班</div>
+      </div>
+
+      <div class="sky-layer" id="skyLayer"></div>
+
+      <div class="employee-area" id="employeeArea">
+        <div class="employee-bubble" id="employeeBubble" role="status" aria-live="polite"></div>
+        <button class="employee-button" id="employeeButton" type="button" aria-label="拍肩打氣，讓社畜說一句厭世語錄">
+          <div class="employee-float">
+            <svg class="employee" id="employee" viewBox="0 0 360 340" role="img" aria-label="坐在辦公桌前的厭世社畜">
+              <defs>
+                <linearGradient id="shirtGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#e2e8f0"/>
+                  <stop offset="1" stop-color="#cbd5e1"/>
+                </linearGradient>
+                <linearGradient id="screenGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#0f172a"/>
+                  <stop offset=".55" stop-color="#1e3a8a"/>
+                  <stop offset="1" stop-color="#0891b2"/>
+                </linearGradient>
+                <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="4" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <ellipse cx="180" cy="320" rx="92" ry="12" fill="#0f172a" opacity=".12"/>
+              <rect x="94" y="168" width="172" height="150" rx="38" fill="#334155" opacity=".22"/>
+              <g class="employee-body">
+                <path d="M112 302 C108 238 132 196 180 196 C228 196 252 238 248 302 Z" fill="url(#shirtGrad)" stroke="#94a3b8" stroke-width="3"/>
+                <path d="M158 198 L180 220 L202 198 L192 191 L180 204 L168 191 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+                <path d="M150 204 C146 232 144 264 146 294" stroke="#94a3b8" stroke-width="2" opacity=".5" fill="none"/>
+                <path d="M210 204 C214 232 216 264 214 294" stroke="#94a3b8" stroke-width="2" opacity=".5" fill="none"/>
+                <path d="M174 199 L186 199 L183 211 L177 211 Z" fill="#991b1b"/>
+                <path d="M177 211 L183 211 L190 260 L180 274 L170 260 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2" transform="rotate(-4 180 235)"/>
+                <g class="lanyard">
+                  <path d="M150 198 L166 230" stroke="#334155" stroke-width="4" fill="none"/>
+                  <path d="M210 198 L194 230" stroke="#334155" stroke-width="4" fill="none"/>
+                  <rect x="158" y="228" width="44" height="30" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="2" transform="rotate(2 180 243)"/>
+                  <text x="180" y="241" text-anchor="middle" font-size="7" font-weight="700" fill="#334155" transform="rotate(2 180 243)">STAFF</text>
+                  <rect x="165" y="245" width="30" height="7" fill="#334155" transform="rotate(2 180 243)"/>
+                  <rect x="167" y="246" width="2" height="5" fill="#f8fafc" transform="rotate(2 180 243)"/>
+                  <rect x="171" y="246" width="1" height="5" fill="#f8fafc" transform="rotate(2 180 243)"/>
+                  <rect x="174" y="246" width="3" height="5" fill="#f8fafc" transform="rotate(2 180 243)"/>
+                  <rect x="179" y="246" width="1" height="5" fill="#f8fafc" transform="rotate(2 180 243)"/>
+                  <rect x="182" y="246" width="2" height="5" fill="#f8fafc" transform="rotate(2 180 243)"/>
+                  <rect x="186" y="246" width="1" height="5" fill="#f8fafc" transform="rotate(2 180 243)"/>
+                  <rect x="189" y="246" width="3" height="5" fill="#f8fafc" transform="rotate(2 180 243)"/>
+                </g>
+                <g class="arms">
+                  <path d="M124 218 C108 240 106 268 114 288" stroke="#dbe4ee" stroke-width="22" stroke-linecap="round" fill="none"/>
+                  <path d="M236 218 C252 240 254 268 246 288" stroke="#dbe4ee" stroke-width="22" stroke-linecap="round" fill="none"/>
+                  <ellipse cx="114" cy="292" rx="12" ry="9" fill="#e7c6ae" stroke="#c9a58d" stroke-width="2"/>
+                  <ellipse cx="246" cy="292" rx="12" ry="9" fill="#e7c6ae" stroke="#c9a58d" stroke-width="2"/>
+                </g>
+                <g class="hand-ghost">
+                  <path d="M124 218 C104 240 98 268 108 292" stroke="#dbe4ee" stroke-width="20" stroke-linecap="round" fill="none"/>
+                  <path d="M236 218 C256 240 262 268 252 292" stroke="#dbe4ee" stroke-width="20" stroke-linecap="round" fill="none"/>
+                </g>
+              </g>
+              <g class="employee-head">
+                <rect x="160" y="176" width="40" height="30" rx="10" fill="#e7c6ae"/>
+                <ellipse cx="120" cy="132" rx="11" ry="17" fill="#e7c6ae" stroke="#c9a58d" stroke-width="2"/>
+                <ellipse cx="240" cy="132" rx="11" ry="17" fill="#e7c6ae" stroke="#c9a58d" stroke-width="2"/>
+                <path d="M180 58 C226 58 248 92 246 134 C244 176 220 196 180 196 C140 196 116 176 114 134 C112 92 134 58 180 58 Z" fill="#e7c6ae" stroke="#c9a58d" stroke-width="3"/>
+                <path d="M112 126 C110 82 136 52 180 52 C224 52 250 82 248 126 C238 100 218 88 200 92 C188 76 160 76 150 92 C130 88 120 102 112 126 Z" fill="#27272a"/>
+                <path d="M118 118 C124 88 148 70 180 70 C212 70 236 88 242 118 C228 104 212 98 198 102 C188 88 172 88 162 102 C148 98 132 104 118 118 Z" fill="#3f3f46"/>
+                <path d="M166 54 Q160 36 148 32" stroke="#27272a" stroke-width="4" stroke-linecap="round" fill="none"/>
+                <path d="M196 54 Q204 34 218 30" stroke="#27272a" stroke-width="4" stroke-linecap="round" fill="none"/>
+                <ellipse cx="148" cy="126" rx="21" ry="8" fill="#64748b" opacity=".16"/>
+                <ellipse cx="212" cy="126" rx="21" ry="8" fill="#64748b" opacity=".16"/>
+                <ellipse cx="180" cy="132" rx="66" ry="62" fill="#ef4444" opacity="0" class="coffee-glow"/>
+                <text id="faceText" class="face-text" x="180" y="148" text-anchor="middle">社畜</text>
+                <g class="coffee-flames" aria-hidden="true">
+                  <path d="M124 82 Q112 58 128 38 Q122 66 138 72 Z" fill="#f97316"/>
+                  <path d="M236 82 Q248 58 232 38 Q238 66 222 72 Z" fill="#f97316"/>
+                  <path d="M168 52 Q160 30 176 18 Q172 42 184 48 Z" fill="#fbbf24"/>
+                  <path d="M192 52 Q200 30 184 18 Q188 42 176 48 Z" fill="#fbbf24"/>
+                  <path d="M148 70 Q138 52 150 38 Q146 58 158 64 Z" fill="#ef4444"/>
+                  <path d="M212 70 Q222 52 210 38 Q214 58 202 64 Z" fill="#ef4444"/>
+                </g>
+                <g transform="translate(250 92)" aria-hidden="true">
+                  <g class="soul-ghost" filter="url(#softGlow)">
+                    <path d="M0 0 C-16 0 -22 16 -22 32 L-22 56 L-12 48 L-4 58 L4 48 L12 58 L22 56 L22 32 C22 16 16 0 0 0 Z" fill="#e2e8f0" opacity=".8"/>
+                    <circle cx="-7" cy="26" r="2.4" fill="#475569"/>
+                    <circle cx="7" cy="26" r="2.4" fill="#475569"/>
+                  </g>
+                </g>
+              </g>
+              <g class="laptop">
+                <rect x="98" y="300" width="164" height="16" rx="6" fill="#475569"/>
+                <rect x="108" y="292" width="144" height="10" rx="4" fill="#94a3b8"/>
+                <rect x="120" y="232" width="120" height="70" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+                <rect x="126" y="238" width="108" height="58" rx="3" fill="url(#screenGrad)"/>
+                <g fill="#67e8f9" opacity=".9">
+                  <rect x="134" y="248" width="30" height="3" rx="1.5"/>
+                  <rect x="134" y="256" width="48" height="3" rx="1.5"/>
+                  <rect x="134" y="264" width="22" height="3" rx="1.5"/>
+                  <rect x="140" y="272" width="40" height="3" rx="1.5"/>
+                  <rect x="134" y="280" width="34" height="3" rx="1.5"/>
+                </g>
+                <rect x="170" y="248" width="20" height="20" rx="3" fill="#fbbf24" opacity=".85"/>
+                <path d="M176 258 l4 4 l8 -8" stroke="#1e293b" stroke-width="2" fill="none"/>
+              </g>
+            </svg>
+          </div>
+        </button>
+      </div>
+
+      <div class="desk" aria-hidden="true">
+        <div class="desk-top"></div>
+        <div class="desk-front">
+          <div class="desk-nameplate">
+            <span class="nameplate-label">STAFF</span>
+            <strong id="deskRankTitle">試用期免洗筷</strong>
+            <span id="deskRankStars">★ × 0</span>
+          </div>
+          <div class="desk-sticker">加班中</div>
+          <div class="desk-paper"></div>
+          <div class="desk-mug"><span></span></div>
+          <div class="desk-plant"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+
+      <div class="customer-layer" id="customerLayer" aria-live="polite"></div>
+      <div class="coin-layer" id="coinLayer"></div>
+      <div class="hearts" id="hearts" aria-hidden="true"></div>
+      <div class="stage-tip" id="stageTip">紅點滑過就收 · 天上飛的 +10</div>
+      <div class="mode-chip" id="modeChip" hidden>咖啡因超載 <span id="modeTime">10s</span></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <footer class="controls">
+      <button class="action action-coffee" id="coffeeButton" type="button">
+        <span class="action-icon" aria-hidden="true">☕</span>
+        <span class="action-label">灌特大杯冰美式</span>
+        <span class="action-cost" id="coffeeCost">-$10</span>
+      </button>
+      <button class="action action-pat" id="patButton" type="button">
+        <span class="action-icon" aria-hidden="true">🫳</span>
+        <span class="action-label">拍肩打氣</span>
+      </button>
+      <button class="action action-report" id="reportButton" type="button">
+        <span class="action-icon" aria-hidden="true">🧾</span>
+        <span class="action-label">今日生存明細</span>
+      </button>
+    </footer>
+
+    <p class="sr-only" id="liveRegion" aria-live="polite"></p>
+
+    <div class="modal" id="reportModal" hidden>
+      <div class="modal-backdrop" data-close="report"></div>
+      <div class="modal-card report-card" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">TODAY'S SURVIVAL REPORT</p>
+            <h2 id="reportTitle">今日生存明細</h2>
+          </div>
+          <button class="modal-close" id="reportClose" type="button" aria-label="關閉生存明細">✕</button>
+        </header>
+        <div class="modal-body">
+          <div class="stats-grid" id="reportStats"></div>
+
+          <section class="receipt-section">
+            <div class="section-head">
+              <h3>精神賠償收據</h3>
+              <span>1200 × 2160 PNG</span>
+            </div>
+            <p class="section-note">熱感應紙風格 · 可下載 PNG · 預覽可上下滑動</p>
+            <div class="receipt-preview" id="receiptPreview">
+              <div class="receipt-empty" id="receiptEmpty">還沒生成收據。<br>按下面按鈕，把今天的委屈印出來。</div>
+              <img id="receiptImage" alt="今日社畜生存明細與精神賠償收據" hidden>
+            </div>
+            <button class="btn btn-primary" id="makeReceiptButton" type="button">生成今日精神賠償收據</button>
+            <a class="btn btn-download" id="downloadReceipt" download hidden>下載收據 PNG</a>
+          </section>
+
+          <section class="collection-section">
+            <div class="section-head">
+              <h3>雷包圖鑑</h3>
+              <span id="collectionCount">0 / 18</span>
+            </div>
+            <div class="customer-grid" id="collectionGrid"></div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="resignModal" hidden>
+      <div class="modal-backdrop"></div>
+      <div class="modal-card certificate-card" role="dialog" aria-modal="true" aria-labelledby="certificateTitle">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">EXIT INTERVIEW COMPLETE</p>
+            <h2 id="certificateTitle">離職證明書</h2>
+          </div>
+        </header>
+        <div class="modal-body">
+          <div class="certificate-preview">
+            <canvas id="certificateCanvas" width="1200" height="2160" aria-label="離職證明書"></canvas>
+          </div>
+          <p class="certificate-note">已為你蓋好章。下載後，記得把勇氣也一起存起來。</p>
+          <a class="btn btn-primary" id="downloadCertificate" download>下載離職證明書 (PNG)</a>
+          <button class="btn btn-rehire" id="rehireButton" type="button">😭 生活所迫，重新入職</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="resign-scene" id="resignScene" hidden aria-hidden="true">
+      <div class="resign-paper" id="resignPaper">
+        <span class="resign-kicker">EMPLOYEE EXIT FORM</span>
+        <h2 id="resignPaperTitle">離職申請書</h2>
+        <p>本人 <strong id="resignPaperRank">試用期免洗筷</strong>，因個人職涯規劃（以及真的受不了），申請離職。</p>
+        <div class="resign-stamp" id="resignStamp">【老子不幹了・核准】</div>
+        <span class="resign-paper-line"></span>
+        <small>日期：<span id="resignPaperDate"></span></small>
+      </div>
+      <p class="resign-flash" id="resignFlash">自由</p>
+      <div class="confetti-layer" id="confettiLayer"></div>
+    </div>
+  </div>
+
+  <script src="./game.js" defer></script>
+</body>
+</html>

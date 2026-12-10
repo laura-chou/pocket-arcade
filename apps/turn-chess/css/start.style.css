@@ -154,9 +154,13 @@ table td {
 .chess {
   width: var(--board-width);
   height: var(--board-height);
+  -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
+  -webkit-transform: rotateX(180deg);
   transform: rotateX(180deg);
+  -webkit-transition: -webkit-transform .5s, transform .5s;
   transition: transform .5s;
+  will-change: transform;
   position: relative;
 }
 
@@ -169,6 +173,8 @@ table td {
   position: absolute;
   left: 0;
   top: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .back {
@@ -181,11 +187,14 @@ table td {
   position: absolute;
   left: 0;
   top: 0;
+  -webkit-transform: rotateX(180deg);
   transform: rotateX(180deg);
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
 }
 
 .open, .foresee, .perspective {
+  -webkit-transform: rotateX(0deg);
   transform: rotateX(0deg);
 }
 
@@ -564,6 +573,7 @@ table td {
 
 @keyframes match-pop {
   50% {
+    -webkit-transform: rotateX(0deg) scale(1.08);
     transform: rotateX(0deg) scale(1.08);
     filter: drop-shadow(0 0 10px rgba(232, 180, 90, .95));
   }
@@ -575,18 +585,22 @@ table td {
 
 @keyframes miss-shake {
   20% {
+    -webkit-transform: rotateX(0deg) translateX(-7px);
     transform: rotateX(0deg) translateX(-7px);
   }
 
   40% {
+    -webkit-transform: rotateX(0deg) translateX(6px);
     transform: rotateX(0deg) translateX(6px);
   }
 
   60% {
+    -webkit-transform: rotateX(0deg) translateX(-4px);
     transform: rotateX(0deg) translateX(-4px);
   }
 
   80% {
+    -webkit-transform: rotateX(0deg) translateX(3px);
     transform: rotateX(0deg) translateX(3px);
   }
 }

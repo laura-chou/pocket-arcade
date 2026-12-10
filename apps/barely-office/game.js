@@ -1,0 +1,1775 @@
+(() => {
+  "use strict";
+
+  const SAVE_KEY = "barely-office.save.v1";
+  const COFFEE_COST = 10;
+  const COFFEE_GAIN = 20;
+  const CAFFEINE_MS = 10000;
+  const ENERGY_DRAIN = 0.15;
+  const CUSTOMER_STAY_MS = 3000;
+  const CUSTOMER_MIN = 5000;
+  const CUSTOMER_MAX = 8000;
+  const MAX_COINS = 14;
+  const MAX_SKY = 2;
+
+  const CUSTOMERS = [
+    { id: "parachute", name: "空降主管", title: "只會說辛苦了", emoji: "🧑‍💼", tone: "#94a3b8", desc: "空降第一天就帶來全新組織圖，還有你的加班。", quotes: ["辛苦了，這個今天下班前給我。", "我相信你可以，因為我不想做。"] },
+    { id: "pm529", name: "急件 PM", title: "5:29 發需求", emoji: "🧑‍💻", tone: "#f59e0b", desc: "總在下午五點二十九分發現明天早上要交。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。"] },
+    { id: "copier", name: "影印機殺手", title: "卡紙裝死", emoji: "🖨️", tone: "#a3a3a3", desc: "影印機卡紙時，他會熟練地轉身離開。", quotes: ["不是我用的喔。", "這台本來就壞了吧。"] },
+    { id: "director", name: "無結論總監", title: "會議永動機", emoji: "🧑‍⚖️", tone: "#818cf8", desc: "開會兩小時，結論是下次再開會。", quotes: ["我們再對齊一下。", "這題先 parking lot。"] },
+    { id: "groupbuy", name: "團購慣犯", title: "飲料錢忘了轉", emoji: "🧋", tone: "#f9a8d4", desc: "永遠記得喝，永遠忘記轉帳。", quotes: ["下次一起給你。", "我以為我轉了？"] },
+    { id: "keyboard", name: "拆彈鄰座", title: "鍵盤爆破手", emoji: "⌨️", tone: "#64748b", desc: "敲鍵盤的氣勢，像在拆一顆倒數中的炸彈。", quotes: ["不好意思，機械軸。", "我這樣比較有生產力。"] },
+    { id: "areyoufree", name: "你現在有空嗎", title: "一句話開啟加班", emoji: "🧑‍💻", tone: "#38bdf8", desc: "問你有沒有空，但永遠不說什麼事。", quotes: ["你現在有空嗎？", "方便耽誤你一分鐘嗎？（一小時後）"] },
+    { id: "simple", name: "這個很簡單吧", title: "客戶名言製造機", emoji: "🧑‍💼", tone: "#fbbf24", desc: "在他眼裡，所有需求都只是加一個按鈕。", quotes: ["這個很簡單吧？", "不用改太多，先做個雛形就好。"] },
+    { id: "read", name: "已讀不回主管", title: "訊息黑洞", emoji: "📱", tone: "#60a5fa", desc: "你的訊息已送達，他的靈魂未讀。", quotes: ["我看到再說。", "這件事我不是講過了嗎？"] },
+    { id: "weekly", name: "週報產生器", title: "複製貼上大師", emoji: "📊", tone: "#34d399", desc: "每週五下午開始搜尋上週的週報。", quotes: ["這週就先沿用上週格式。", "進度：持續推進。"] },
+    { id: "clock", name: "加班打卡達人", title: "最後一盞燈", emoji: "🕘", tone: "#fb923c", desc: "不是工作做不完，是回家也沒事做。", quotes: ["你先走，我留下來關燈。", "加班是一種生活態度。"] },
+    { id: "meeting", name: "會議室佔用仔", title: "預約到明年", emoji: "🚪", tone: "#a78bfa", desc: "會議室永遠被他借走，裡面卻只有他一個人。", quotes: ["這間我借到六點。", "我們在腦力激盪。"] },
+    { id: "scope", name: "需求變更女王", title: "昨天的不算", emoji: "🔁", tone: "#f472b6", desc: "唯一不變的，就是需求每天都在變。", quotes: ["這個方向再調整一下。", "客戶昨天不是這樣說的嗎？"] },
+    { id: "duty", name: "責任制傳教士", title: "下班是一種罪", emoji: "📜", tone: "#facc15", desc: "他相信責任制可以治百病，尤其是你的準時下班。", quotes: ["我們是責任制喔。", "做完才能走，這就是專業。"] },
+    { id: "gossip", name: "茶水間站長", title: "八卦情報中心", emoji: "☕", tone: "#2dd4bf", desc: "公司所有消息，都比正式公告早三天到他耳裡。", quotes: ["你聽說了嗎？", "這件事我只跟你說。"] },
+    { id: "friday", name: "下班前丟包俠", title: "五分鐘極限", emoji: "🎒", tone: "#f87171", desc: "總在下班前五分鐘，想起一件很重要的事。", quotes: ["還好你還在。", "這個今天一定要處理。"] },
+    { id: "remote", name: "遠端消失術師", title: "訊號不良", emoji: "🏠", tone: "#93c5fd", desc: "視訊會議永遠斷線，但遊戲上線時間很穩定。", quotes: ["我這邊訊號不太好。", "剛剛有說話嗎？"] },
+    { id: "pie", name: "年終畫餅大師", title: "未來展望", emoji: "🥧", tone: "#fcd34d", desc: "今年的年終是明年的你，聽起來很有展望。", quotes: ["共體時艱，明年一定更好。", "公司不會虧待大家的。"] },
+  ];
+
+  const QUOTES = [
+    "薪水是精神賠償費，不是勞動報酬。",
+    "我愛工作，工作使我媽快樂，但我媽不快樂。",
+    "已讀不回是我的溫柔，已讀亂回是我的極限。",
+    "每天都在離職與忍耐之間反覆橫跳。",
+    "上班如上墳，下班如重生。",
+    "我不是在加班，我是在練習一個人關燈。",
+    "老闆畫的大餅，吃到現在還沒消化。",
+    "開會的目的是決定下次開會的時間。",
+    "責任制的意思是：責任你的，制我的。",
+    "同事不是家人，是共同被告。",
+    "我的夢想是準時下班，但夢想總是遙不可及。",
+    "工作不會背叛你，因為它根本沒愛過你。",
+    "今天也要用最少的力氣，撐出最大的努力感。",
+    "薪水沒漲，血壓倒是很有成長。",
+    "我不是抗壓性低，我是性價比高。",
+    "上班第一天想離職，第一百天還在打卡。",
+    "別問我人生規劃，我的規劃就是下班。",
+    "公司把我當資產，但我只覺得自己像耗材。",
+    "會議室裡的空氣，比我的前途還稀薄。",
+    "撐下去不是因為勇敢，是因為房貸。",
+  ];
+
+  const RECEIPT_COMMENTS = [
+    "有營業就算贏，至少今天還沒遞辭呈。",
+    "你的努力公司都看見了，只是假裝沒看見。",
+    "薪水是精神賠償費，記得按時服用。",
+    "今天也活著下班，值得一張收據。",
+    "再撐一下，年終就在明年等你。",
+    "這張收據不能報稅，但可以提醒你為什麼想離職。",
+  ];
+
+  const RAGE_COMMENTS = [
+    "不是抗壓性低，是這份工作不值得你高血壓。",
+    "理智線斷得很乾脆，像公司對你的承諾。",
+    "你終於做出今天最有生產力的決定。",
+    "休息不是逃避，是把靈魂從會議室救出來。",
+    "這次沒有加薪，但至少加了一點勇氣。",
+  ];
+
+  const RANKS = [
+    { min: 0, title: "試用期免洗筷", multiplier: 1.0, comment: "剛進公司眼裡還有光，還沒見識過人間險惡。" },
+    { min: 1, title: "資深背鍋專員", multiplier: 1.2, comment: "發現外面工作更爛，摸摸鼻子回來繼續扛鍋。" },
+    { min: 2, title: "會議室幽靈", multiplier: 1.4, comment: "學會了開會點頭微笑，但靈魂早已離線的最高境界。" },
+    { min: 3, title: "薪水小偷大師", multiplier: 1.6, comment: "帶薪拉屎時間精準控制在每日 45 分鐘的完美主義者。" },
+    { min: 4, title: "職場老油條", multiplier: 1.8, comment: "老闆畫的大餅已經多到可以開一間連鎖烘焙坊。" },
+    { min: 5, title: "勞動部常客", multiplier: 2.0, comment: "勞基法倒背如流，HR 看到你的背影都會微微發抖。" },
+    { min: 6, title: "傳說級回鍋肉", multiplier: 2.2, comment: "公司倒閉那天，你可能是最後一個負責關燈鎖門的人。" },
+  ];
+
+  const SKY_TYPES = [
+    {
+      id: "pie",
+      label: "老闆畫的大餅，點擊完美閃避",
+      html: `<span class="sky-object-inner"><svg class="sky-pie" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="34" fill="#fbbf24" stroke="#92400e" stroke-width="3"/>
+        <path d="M50 16 A34 34 0 0 1 81 62 L50 50 Z" fill="#f59e0b" opacity=".65"/>
+        <path d="M16 50 Q50 34 84 50" stroke="#92400e" stroke-width="2" fill="none" stroke-dasharray="4 3"/>
+        <text x="50" y="57" text-anchor="middle" font-size="15" font-weight="900" fill="#78350f">大餅</text>
+      </svg></span>`,
+    },
+    {
+      id: "meeting",
+      label: "突發會議邀請，點擊已讀亂回",
+      html: `<span class="sky-object-inner"><span class="sky-card meeting"><span>會議邀請</span><strong>緊急</strong><small>今天 17:59</small></span></span>`,
+    },
+    {
+      id: "teams",
+      label: "Teams 未讀紅點，點擊假裝沒看到",
+      html: `<span class="sky-object-inner"><span class="sky-card teams"><span class="teams-icon">T</span><span class="teams-dot">99+</span><small>Teams</small></span></span>`,
+    },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const rand = (min, max) => Math.random() * (max - min) + min;
+  const randInt = (min, max) => Math.floor(rand(min, max + 1));
+  const pick = (items) => items[Math.floor(Math.random() * items.length)];
+  const toNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+  const clampInt = (value, min, max) => Math.round(clamp(toNumber(value), min, max));
+  const formatNumber = (value) => Math.round(toNumber(value)).toLocaleString("zh-TW");
+
+  const dayKeyFormatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Taipei",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const clockTimeFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Taipei",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+  const clockDateFormatter = new Intl.DateTimeFormat("zh-TW", {
+    timeZone: "Asia/Taipei",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+  });
+  const clockPartsFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Taipei",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+  function getDayKey(date = new Date()) {
+    return dayKeyFormatter.format(date);
+  }
+
+  function getTaipeiParts(date = new Date()) {
+    const parts = clockPartsFormatter.formatToParts(date);
+    const get = (type) => Number(parts.find((part) => part.type === type)?.value || 0);
+    return { hour: get("hour"), minute: get("minute") };
+  }
+
+  function getRank(count) {
+    const safeCount = Math.max(0, Math.floor(toNumber(count)));
+    const base = RANKS[Math.min(safeCount, RANKS.length - 1)];
+    const multiplier = safeCount >= 6 ? 1 + safeCount * 0.2 : base.multiplier;
+    return { ...base, multiplier };
+  }
+
+  function getResignThreshold(count) {
+    const safeCount = Math.max(0, Math.floor(toNumber(count)));
+    if (safeCount === 0) return 300;
+    if (safeCount === 1) return 800;
+    if (safeCount === 2) return 2000;
+    return 2000 * Math.pow(2, safeCount - 2);
+  }
+
+  function isNightTime(hour, minute) {
+    return (hour >= 18 && (hour > 18 || minute >= 30)) || hour < 6;
+  }
+
+  function getTimeLabel(hour) {
+    if (hour === 12) return "午休斷電中";
+    if (hour >= 18) return "無薪加班地獄";
+    if (hour < 6) return "深夜加班地獄";
+    if (hour < 9) return "通勤厭世中";
+    return "勉強上班中";
+  }
+
+  function freshToday() {
+    return { earned: 0, served: 0, pats: 0, coffees: 0, dodged: 0, customers: [] };
+  }
+
+  function freshLifetime() {
+    return { earned: 0, served: 0, pats: 0, coffees: 0, dodged: 0, resigns: 0, rageQuits: 0 };
+  }
+
+  const validCustomerIds = new Set(CUSTOMERS.map((customer) => customer.id));
+
+  function sanitizeUnlocked(raw) {
+    const output = {};
+    if (!raw || typeof raw !== "object") return output;
+    for (const [key, value] of Object.entries(raw)) {
+      if (validCustomerIds.has(key) && value) output[key] = true;
+    }
+    return output;
+  }
+
+  function sanitizeVisits(raw) {
+    const output = {};
+    if (!raw || typeof raw !== "object") return output;
+    for (const [key, value] of Object.entries(raw)) {
+      if (validCustomerIds.has(key)) output[key] = clampInt(value, 0, 99999);
+    }
+    return output;
+  }
+
+  function sanitizeCustomerList(raw) {
+    if (!Array.isArray(raw)) return [];
+    return [...new Set(raw.filter((id) => validCustomerIds.has(id)))];
+  }
+
+  function loadState() {
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+    } catch {
+      saved = null;
+    }
+    const source = saved && typeof saved === "object" ? saved : {};
+    const todaySource = source.today && typeof source.today === "object" ? source.today : {};
+    const lifetimeSource = source.lifetime && typeof source.lifetime === "object" ? source.lifetime : {};
+
+    const merged = {
+      coins: clampInt(source.coins ?? 30, 0, 99999999),
+      energy: clamp(toNumber(source.energy ?? 72), 0, 100),
+      unlocked: sanitizeUnlocked(source.unlocked),
+      visits: sanitizeVisits(source.visits),
+      muted: Boolean(source.muted),
+      dayKey: typeof source.dayKey === "string" ? source.dayKey : "",
+      today: {
+        ...freshToday(),
+        earned: clampInt(todaySource.earned, 0, 99999999),
+        served: clampInt(todaySource.served, 0, 999999),
+        pats: clampInt(todaySource.pats, 0, 999999),
+        coffees: clampInt(todaySource.coffees, 0, 999999),
+        dodged: clampInt(todaySource.dodged, 0, 999999),
+        customers: sanitizeCustomerList(todaySource.customers),
+      },
+      lifetime: {
+        ...freshLifetime(),
+        earned: clampInt(lifetimeSource.earned, 0, 99999999),
+        served: clampInt(lifetimeSource.served, 0, 9999999),
+        pats: clampInt(lifetimeSource.pats, 0, 9999999),
+        coffees: clampInt(lifetimeSource.coffees, 0, 9999999),
+        dodged: clampInt(lifetimeSource.dodged, 0, 9999999),
+        resigns: clampInt(lifetimeSource.resigns, 0, 999999),
+        rageQuits: clampInt(lifetimeSource.rageQuits, 0, 999999),
+      },
+      resignCount: clampInt(source.resignCount ?? 0, 0, 999),
+      rageQuitCount: clampInt(source.rageQuitCount ?? 0, 0, 9999),
+    };
+
+    if (!source.lifetime) {
+      merged.lifetime.earned = clampInt(source.totalEarned, 0, 99999999);
+      merged.lifetime.pats = clampInt(source.pats, 0, 9999999);
+      merged.lifetime.coffees = clampInt(source.teas ?? source.coffees, 0, 9999999);
+      merged.lifetime.served = clampInt(source.served, 0, 9999999);
+    }
+
+    if (merged.dayKey !== getDayKey()) {
+      merged.dayKey = getDayKey();
+      merged.today = freshToday();
+    }
+
+    return merged;
+  }
+
+  const state = loadState();
+
+  let caffeineUntil = 0;
+  let caffeineWord = "加班";
+  let caffeineWordTimer = null;
+  let patUntil = 0;
+  let patWord = "還行";
+  let freeWord = "";
+  let isFree = false;
+  let pendingResign = null;
+  let customerTimer = null;
+  let customerLeaveTimer = null;
+  let skyTimer = null;
+  let activeCustomer = null;
+  let lastCustomerId = "";
+  let toastTimer = null;
+  let bubbleTimer = null;
+  let saveTimer = null;
+  let tickCount = 0;
+  let lastTickAt = Date.now();
+  let zeroAnnounced = false;
+  let resignTimers = [];
+  let modalReturnFocus = null;
+  let reportOpen = false;
+  let resignOpen = false;
+  let resignBusy = false;
+
+  const dom = {
+    phone: $("phone"),
+    stage: $("stage"),
+    clockDate: $("clockDate"),
+    clockTime: $("clockTime"),
+    timeChip: $("timeChip"),
+    muteButton: $("muteButton"),
+    coinCount: $("coinCount"),
+    wallet: $("wallet"),
+    sanity: $("sanity"),
+    sanityFill: $("sanityFill"),
+    sanityText: $("sanityText"),
+    rankChip: $("rankChip"),
+    rankTitle: $("rankTitle"),
+    rankStars: $("rankStars"),
+    rankMultiplier: $("rankMultiplier"),
+    deskRankTitle: $("deskRankTitle"),
+    deskRankStars: $("deskRankStars"),
+    resignButton: $("resignButton"),
+    rageButton: $("rageButton"),
+    employee: $("employee"),
+    employeeButton: $("employeeButton"),
+    employeeBubble: $("employeeBubble"),
+    faceText: $("faceText"),
+    skyLayer: $("skyLayer"),
+    customerLayer: $("customerLayer"),
+    coinLayer: $("coinLayer"),
+    hearts: $("hearts"),
+    stageTip: $("stageTip"),
+    modeChip: $("modeChip"),
+    modeTime: $("modeTime"),
+    coffeeButton: $("coffeeButton"),
+    coffeeCost: $("coffeeCost"),
+    patButton: $("patButton"),
+    reportButton: $("reportButton"),
+    toast: $("toast"),
+    liveRegion: $("liveRegion"),
+    reportModal: $("reportModal"),
+    reportClose: $("reportClose"),
+    reportStats: $("reportStats"),
+    collectionCount: $("collectionCount"),
+    collectionGrid: $("collectionGrid"),
+    receiptPreview: $("receiptPreview"),
+    receiptEmpty: $("receiptEmpty"),
+    receiptImage: $("receiptImage"),
+    makeReceiptButton: $("makeReceiptButton"),
+    downloadReceipt: $("downloadReceipt"),
+    resignModal: $("resignModal"),
+    certificateTitle: $("certificateTitle"),
+    certificateCanvas: $("certificateCanvas"),
+    downloadCertificate: $("downloadCertificate"),
+    rehireButton: $("rehireButton"),
+    resignScene: $("resignScene"),
+    resignPaperTitle: $("resignPaperTitle"),
+    resignPaperRank: $("resignPaperRank"),
+    resignStamp: $("resignStamp"),
+    resignPaperDate: $("resignPaperDate"),
+    resignFlash: $("resignFlash"),
+    confettiLayer: $("confettiLayer"),
+  };
+
+  function isCaffeine() {
+    return caffeineUntil > Date.now();
+  }
+
+  function isPaused() {
+    return document.hidden || reportOpen || resignOpen || !dom.resignScene.hidden;
+  }
+
+  function getMultiplier() {
+    return getRank(state.resignCount).multiplier;
+  }
+
+  function getIncome(base) {
+    const caffeineBoost = isCaffeine() ? 2 : 1;
+    return Math.max(1, Math.round(base * getMultiplier() * caffeineBoost));
+  }
+
+  function queueSave() {
+    if (saveTimer) return;
+    saveTimer = window.setTimeout(() => {
+      saveTimer = null;
+      persist();
+    }, 120);
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch {
+      /* localStorage can be unavailable on file:// in some browsers */
+    }
+  }
+
+  function announce(text) {
+    if (dom.liveRegion) dom.liveRegion.textContent = text;
+  }
+
+  function showToast(text, duration = 2500) {
+    if (toastTimer) window.clearTimeout(toastTimer);
+    dom.toast.textContent = text;
+    dom.toast.classList.add("show");
+    announce(text);
+    toastTimer = window.setTimeout(() => {
+      dom.toast.classList.remove("show");
+      toastTimer = null;
+    }, duration);
+  }
+
+  function showEmployeeBubble(text, duration = 4200) {
+    if (bubbleTimer) window.clearTimeout(bubbleTimer);
+    dom.employeeBubble.textContent = text;
+    dom.employeeBubble.classList.add("show");
+    bubbleTimer = window.setTimeout(() => {
+      dom.employeeBubble.classList.remove("show");
+      bubbleTimer = null;
+    }, duration);
+  }
+
+  const Sound = {
+    ctx: null,
+    master: null,
+    noiseBuffer: null,
+
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        return;
+      }
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      this.ctx = new AudioContext();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = state.muted ? 0 : 0.3;
+      this.master.connect(this.ctx.destination);
+
+      const length = Math.floor(this.ctx.sampleRate * 0.4);
+      this.noiseBuffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+    },
+
+    setMuted(muted) {
+      if (!this.ctx || !this.master) return;
+      this.master.gain.setTargetAtTime(muted ? 0 : 0.3, this.ctx.currentTime, 0.02);
+    },
+
+    tone({ freq = 440, to = freq, type = "sine", dur = 0.15, vol = 0.2, delay = 0, attack = 0.006 }) {
+      if (!this.ctx || state.muted) return;
+      const ctx = this.ctx;
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(1, freq), start);
+      if (to !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(1, to), start + dur);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), start + attack);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain).connect(this.master);
+      osc.start(start);
+      osc.stop(start + dur + 0.03);
+    },
+
+    noise({ dur = 0.15, vol = 0.2, filterFreq = 900, delay = 0 }) {
+      if (!this.ctx || state.muted || !this.noiseBuffer) return;
+      const ctx = this.ctx;
+      const start = ctx.currentTime + delay;
+      const source = ctx.createBufferSource();
+      source.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = filterFreq;
+      filter.Q.value = 1.1;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      source.connect(filter).connect(gain).connect(this.master);
+      source.start(start);
+      source.stop(start + dur + 0.02);
+    },
+
+    coin() {
+      this.tone({ freq: 1318.5, type: "sine", dur: 0.08, vol: 0.16 });
+      this.tone({ freq: 1760, type: "sine", dur: 0.12, vol: 0.14, delay: 0.055 });
+      this.tone({ freq: 2093, type: "triangle", dur: 0.08, vol: 0.06, delay: 0.1 });
+    },
+
+    click() {
+      this.tone({ freq: 620, to: 760, type: "triangle", dur: 0.06, vol: 0.1 });
+    },
+
+    pat() {
+      this.tone({ freq: 190, to: 130, type: "sine", dur: 0.16, vol: 0.14 });
+      this.noise({ dur: 0.05, vol: 0.05, filterFreq: 600 });
+    },
+
+    splat() {
+      this.noise({ dur: 0.14, vol: 0.16, filterFreq: 700 });
+      this.tone({ freq: 760, to: 220, type: "square", dur: 0.1, vol: 0.05 });
+    },
+
+    coffee() {
+      this.noise({ dur: 0.42, vol: 0.12, filterFreq: 1300 });
+      this.tone({ freq: 210, to: 520, type: "sawtooth", dur: 0.35, vol: 0.045 });
+      this.tone({ freq: 880, to: 1320, type: "sine", dur: 0.12, vol: 0.06, delay: 0.34 });
+    },
+
+    stamp() {
+      this.tone({ freq: 120, to: 42, type: "sine", dur: 0.34, vol: 0.32 });
+      this.noise({ dur: 0.16, vol: 0.22, filterFreq: 260 });
+      this.tone({ freq: 78, to: 38, type: "triangle", dur: 0.42, vol: 0.18, delay: 0.02 });
+    },
+
+    freedom() {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, index) => {
+        this.tone({ freq, type: "triangle", dur: 0.28, vol: 0.12, delay: 0.08 + index * 0.075 });
+      });
+    },
+
+    error() {
+      this.tone({ freq: 150, to: 105, type: "square", dur: 0.16, vol: 0.08 });
+    },
+
+    unlock() {
+      this.tone({ freq: 880, type: "sine", dur: 0.1, vol: 0.1 });
+      this.tone({ freq: 1174.7, type: "sine", dur: 0.14, vol: 0.1, delay: 0.08 });
+    },
+
+    customer() {
+      this.tone({ freq: 740, type: "sine", dur: 0.09, vol: 0.08 });
+      this.tone({ freq: 988, type: "sine", dur: 0.13, vol: 0.07, delay: 0.07 });
+    },
+  };
+
+  function renderClock() {
+    const now = new Date();
+    dom.clockTime.textContent = clockTimeFormatter.format(now);
+    dom.clockDate.textContent = clockDateFormatter.format(now).replace(/\s+/g, "");
+    const { hour, minute } = getTaipeiParts(now);
+    dom.timeChip.textContent = getTimeLabel(hour);
+    const night = isNightTime(hour, minute);
+    dom.phone.classList.toggle("is-night", night);
+    document.body.classList.toggle("is-night", night);
+  }
+
+  function renderCoins() {
+    dom.coinCount.textContent = formatNumber(state.coins);
+    const broke = state.coins < COFFEE_COST;
+    dom.coffeeButton.classList.toggle("is-broke", broke);
+    dom.coffeeCost.textContent = broke ? `還差 $${formatNumber(COFFEE_COST - state.coins)}` : `-$${COFFEE_COST}`;
+    renderResign();
+  }
+
+  function renderSanity() {
+    const value = Math.round(clamp(state.energy, 0, 100));
+    dom.sanityFill.style.width = `${clamp(state.energy, 0, 100)}%`;
+    dom.sanityText.textContent = `${value}%`;
+    dom.sanity.setAttribute("aria-valuenow", String(value));
+    dom.sanity.dataset.level = value >= 60 ? "high" : value >= 30 ? "mid" : "low";
+    dom.rageButton.hidden = state.energy > 0;
+    refreshFace();
+    renderResign();
+  }
+
+  function renderRank() {
+    const rank = getRank(state.resignCount);
+    dom.rankTitle.textContent = rank.title;
+    dom.deskRankTitle.textContent = rank.title;
+    dom.rankStars.textContent = `★ × ${state.resignCount}`;
+    dom.deskRankStars.textContent = `★ × ${state.resignCount}`;
+    dom.rankMultiplier.textContent = `${rank.multiplier.toFixed(1)}x`;
+    dom.rankChip.title = rank.comment;
+  }
+
+  function renderResign() {
+    const threshold = getResignThreshold(state.resignCount);
+    const diff = Math.max(0, threshold - state.coins);
+    const ready = diff <= 0;
+    dom.resignButton.disabled = !ready;
+    dom.resignButton.classList.toggle("ready", ready);
+    dom.resignButton.textContent = ready ? "🔥 我不幹了！" : `離職申請書（還差 $${formatNumber(diff)}）`;
+    dom.resignButton.title = ready
+      ? `已存到 $${formatNumber(threshold)}，可以光榮離職`
+      : `第 ${state.resignCount + 1} 次離職需要 $${formatNumber(threshold)}`;
+    dom.rageButton.hidden = state.energy > 0;
+  }
+
+  function renderMute() {
+    dom.muteButton.setAttribute("aria-pressed", String(state.muted));
+    dom.muteButton.textContent = state.muted ? "🔇" : "🔊";
+    dom.muteButton.setAttribute("aria-label", state.muted ? "開啟音效" : "關閉音效");
+  }
+
+  function renderCoffeeChip() {
+    if (!isCaffeine()) {
+      dom.modeChip.hidden = true;
+      return;
+    }
+    dom.modeChip.hidden = false;
+    dom.modeTime.textContent = `${Math.max(1, Math.ceil((caffeineUntil - Date.now()) / 1000))}s`;
+  }
+
+  function refreshFace() {
+    const caffeine = isCaffeine();
+    const pat = !caffeine && !isFree && patUntil > Date.now();
+    dom.employee.classList.toggle("is-low", state.energy < 30);
+    dom.employee.classList.toggle("is-caffeine", caffeine);
+    dom.employee.classList.toggle("is-pat", pat);
+    dom.employee.classList.toggle("is-free", isFree);
+
+    if (isFree) {
+      dom.faceText.textContent = freeWord || "自由";
+    } else if (caffeine) {
+      dom.faceText.textContent = caffeineWord;
+    } else if (pat) {
+      dom.faceText.textContent = patWord;
+    } else {
+      dom.faceText.textContent = "社畜";
+    }
+  }
+
+  function renderAll() {
+    renderClock();
+    renderCoins();
+    renderSanity();
+    renderRank();
+    renderMute();
+    renderCoffeeChip();
+  }
+
+  function addCoins(amount) {
+    const value = Math.max(0, Math.round(toNumber(amount)));
+    if (!value) return 0;
+    state.coins += value;
+    state.today.earned += value;
+    state.lifetime.earned += value;
+    renderCoins();
+    queueSave();
+    return value;
+  }
+
+  function spendCoins(amount) {
+    const value = Math.max(0, Math.round(toNumber(amount)));
+    if (state.coins < value) return false;
+    state.coins -= value;
+    renderCoins();
+    queueSave();
+    return true;
+  }
+
+  function spawnHearts(count = 1, mode = "heart") {
+    const pool = mode === "fire" ? ["🔥", "💥", "✨", "❤️"] : ["❤️", "💛", "💖", "🩷", "✨"];
+    for (let i = 0; i < count; i += 1) {
+      const heart = document.createElement("span");
+      heart.className = "heart";
+      heart.textContent = pick(pool);
+      heart.style.left = `${rand(24, 76)}%`;
+      heart.style.bottom = `${rand(22, 52)}%`;
+      heart.style.animationDelay = `${rand(0, 0.5)}s`;
+      heart.style.fontSize = `${rand(14, 22)}px`;
+      dom.hearts.appendChild(heart);
+      window.setTimeout(() => heart.remove(), 2800);
+    }
+  }
+
+  function patEmployee() {
+    if (resignBusy || reportOpen || resignOpen) return;
+    dom.employeeButton.classList.remove("pat");
+    void dom.employeeButton.offsetWidth;
+    dom.employeeButton.classList.add("pat");
+    window.setTimeout(() => dom.employeeButton.classList.remove("pat"), 620);
+
+    state.today.pats += 1;
+    state.lifetime.pats += 1;
+
+    if (!isCaffeine()) {
+      patUntil = Date.now() + 500;
+      patWord = pick(["還行", "忍住"]);
+      refreshFace();
+      window.setTimeout(refreshFace, 520);
+    }
+
+    const quote = pick(QUOTES);
+    showEmployeeBubble(quote);
+    announce(`社畜說：${quote}`);
+    Sound.pat();
+    spawnHearts(1);
+    queueSave();
+  }
+
+  function drinkCoffee() {
+    if (resignBusy || reportOpen || resignOpen) return;
+    if (!spendCoins(COFFEE_COST)) {
+      Sound.error();
+      showToast(`還差 $${formatNumber(COFFEE_COST - state.coins)}，先去收點精神賠償金。`, 2600);
+      dom.coffeeButton.classList.remove("pulse");
+      void dom.coffeeButton.offsetWidth;
+      dom.coffeeButton.classList.add("pulse");
+      return;
+    }
+
+    const wasCaffeine = isCaffeine();
+    state.energy = Math.min(100, state.energy + COFFEE_GAIN);
+    zeroAnnounced = false;
+    state.today.coffees += 1;
+    state.lifetime.coffees += 1;
+    caffeineUntil = Date.now() + CAFFEINE_MS;
+    caffeineWord = pick(["加班", "燃燒"]);
+
+    if (caffeineWordTimer) window.clearInterval(caffeineWordTimer);
+    caffeineWordTimer = window.setInterval(() => {
+      if (!isCaffeine()) {
+        window.clearInterval(caffeineWordTimer);
+        caffeineWordTimer = null;
+        return;
+      }
+      caffeineWord = pick(["加班", "燃燒"]);
+      refreshFace();
+    }, 1500);
+
+    dom.modeChip.hidden = false;
+    renderCoffeeChip();
+    Sound.coffee();
+    spawnHearts(10, "fire");
+    showEmployeeBubble(
+      wasCaffeine
+        ? "續杯。今晚的肝，繼續為公司燃燒。"
+        : "這杯下去，今晚的肝就交給公司了。",
+      3200,
+    );
+    renderSanity();
+    queueSave();
+    showToast(wasCaffeine ? "續杯成功！咖啡因超載延長 10 秒。" : "咖啡因超載！10 秒內精神賠償金 ×2。", 2600);
+  }
+
+  function endCaffeine() {
+    caffeineUntil = 0;
+    if (caffeineWordTimer) {
+      window.clearInterval(caffeineWordTimer);
+      caffeineWordTimer = null;
+    }
+    dom.modeChip.hidden = true;
+    refreshFace();
+    renderSanity();
+    Sound.tone({ freq: 520, to: 320, type: "sine", dur: 0.22, vol: 0.06 });
+    showToast("咖啡因退了，人生依舊。", 2200);
+    queueSave();
+  }
+
+  function onSanityZero() {
+    if (zeroAnnounced) return;
+    zeroAnnounced = true;
+    Sound.error();
+    showToast("理智線歸零。可以情緒性裸辭，或灌杯咖啡續命。", 4200);
+    showEmployeeBubble("我……還……好……", 4000);
+    spawnHearts(2);
+    queueSave();
+  }
+
+  function tick() {
+    ensureDay();
+    renderClock();
+    const now = Date.now();
+    const delta = Math.min(2, (now - lastTickAt) / 1000);
+    lastTickAt = now;
+
+    if (!isPaused() && state.energy > 0) {
+      const previous = state.energy;
+      state.energy = Math.max(0, state.energy - ENERGY_DRAIN * delta);
+      if (Math.round(previous) !== Math.round(state.energy)) renderSanity();
+      if (state.energy <= 0) onSanityZero();
+    }
+    if (state.energy > 0) zeroAnnounced = false;
+
+    if (caffeineUntil && now >= caffeineUntil) endCaffeine();
+    else if (caffeineUntil) renderCoffeeChip();
+
+    tickCount += 1;
+    if (tickCount % 6 === 0) queueSave();
+  }
+
+  function setupAudioUnlock() {
+    const unlock = () => {
+      Sound.init();
+      Sound.setMuted(state.muted);
+    };
+    document.addEventListener("pointerdown", unlock, { capture: true });
+    document.addEventListener("keydown", unlock, { capture: true });
+  }
+
+  function scheduleCustomer(delay) {
+    if (customerTimer) window.clearTimeout(customerTimer);
+    customerTimer = window.setTimeout(() => {
+      customerTimer = null;
+      bringCustomer();
+    }, delay);
+  }
+
+  function bringCustomer() {
+    if (document.hidden || reportOpen || resignOpen || !dom.resignScene.hidden) {
+      scheduleCustomer(1800);
+      return;
+    }
+    if (activeCustomer) {
+      scheduleCustomer(1600);
+      return;
+    }
+
+    let customer = pick(CUSTOMERS);
+    if (CUSTOMERS.length > 1) {
+      while (customer.id === lastCustomerId) customer = pick(CUSTOMERS);
+    }
+    lastCustomerId = customer.id;
+
+    const isNew = !state.unlocked[customer.id];
+    state.unlocked[customer.id] = true;
+    state.visits[customer.id] = (state.visits[customer.id] || 0) + 1;
+    state.today.served += 1;
+    state.lifetime.served += 1;
+    if (!state.today.customers.includes(customer.id)) state.today.customers.push(customer.id);
+    activeCustomer = customer;
+
+    const element = document.createElement("div");
+    element.className = "customer";
+    element.setAttribute("role", "group");
+    element.setAttribute("aria-label", `${customer.name} 來訪`);
+    element.innerHTML = `
+      <div class="customer-bubble"><strong>${customer.name}</strong>${pick(customer.quotes)}</div>
+      <div class="customer-figure" style="--tone:${customer.tone}">
+        <div class="customer-avatar"><span class="avatar-emoji" aria-hidden="true">${customer.emoji}</span></div>
+        <span class="customer-name">${customer.name}</span>
+      </div>`;
+    dom.customerLayer.appendChild(element);
+    requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add("in")));
+
+    Sound.customer();
+    if (isNew) {
+      Sound.unlock();
+      showToast(`圖鑑解鎖：${customer.name}`, 2400);
+    }
+    queueSave();
+
+    customerLeaveTimer = window.setTimeout(leaveCustomer, CUSTOMER_STAY_MS);
+  }
+
+  function leaveCustomer() {
+    if (!activeCustomer) return;
+    const element = dom.customerLayer.querySelector(".customer");
+    if (element) {
+      element.classList.remove("in");
+      element.classList.add("out");
+      window.setTimeout(() => element.remove(), 780);
+    }
+    spawnCoins(randInt(1, 3));
+    activeCustomer = null;
+    scheduleCustomer(randInt(CUSTOMER_MIN, CUSTOMER_MAX));
+    queueSave();
+  }
+
+  function spawnCoins(count) {
+    const slots = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5);
+    const value = getIncome(1);
+    const double = isCaffeine();
+
+    for (let i = 0; i < count; i += 1) {
+      if (dom.coinLayer.children.length >= MAX_COINS) {
+        dom.coinLayer.firstElementChild?.remove();
+      }
+      const coin = document.createElement("button");
+      coin.type = "button";
+      coin.className = `coin${double ? " coin-double" : ""}`;
+      coin.dataset.value = String(value);
+      coin.style.left = `${slots[i % slots.length] * 12 + rand(0, 2.5)}%`;
+      coin.style.bottom = `${rand(0, 6)}px`;
+      coin.textContent = `$${value}`;
+      coin.setAttribute("aria-label", `收取 $${value} 精神賠償金`);
+      coin.addEventListener("mouseenter", () => collectCoin(coin));
+      coin.addEventListener("focus", () => collectCoin(coin));
+      coin.addEventListener("click", () => collectCoin(coin));
+      coin.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") collectCoin(coin);
+      });
+      dom.coinLayer.appendChild(coin);
+    }
+  }
+
+  function collectCoin(element) {
+    if (!element || element.dataset.collected === "1") return;
+    element.dataset.collected = "1";
+    const value = Math.max(1, toNumber(element.dataset.value));
+    addCoins(value);
+    Sound.coin();
+    const rect = element.getBoundingClientRect();
+    floatText(`+$${formatNumber(value)}`, rect.left + rect.width / 2, rect.top);
+    flyCoin(element);
+    element.classList.add("collected");
+    window.setTimeout(() => element.remove(), 300);
+  }
+
+  function flyCoin(element) {
+    const start = element.getBoundingClientRect();
+    const end = dom.wallet.getBoundingClientRect();
+    const coin = document.createElement("div");
+    coin.className = "flying-coin";
+    coin.textContent = "$";
+    coin.style.left = `${start.left + start.width / 2 - 11}px`;
+    coin.style.top = `${start.top + start.height / 2 - 11}px`;
+    document.body.appendChild(coin);
+
+    if (typeof coin.animate === "function") {
+      const dx = end.left + end.width / 2 - (start.left + start.width / 2);
+      const dy = end.top + end.height / 2 - (start.top + start.height / 2);
+      const animation = coin.animate(
+        [
+          { transform: "translate(0, 0) scale(1)", opacity: 1 },
+          { transform: `translate(${dx}px, ${dy}px) scale(0.4)`, opacity: 0.25 },
+        ],
+        { duration: 520, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" },
+      );
+      animation.onfinish = () => coin.remove();
+    }
+    window.setTimeout(() => coin.remove(), 760);
+  }
+
+  function floatText(text, x, y) {
+    const element = document.createElement("span");
+    element.className = "float-text";
+    element.textContent = text;
+    element.style.left = `${x}px`;
+    element.style.top = `${y}px`;
+    document.body.appendChild(element);
+    window.setTimeout(() => element.remove(), 900);
+  }
+
+  function setupCoinCollection() {
+    document.addEventListener(
+      "pointermove",
+      (event) => {
+        if (event.pointerType !== "mouse") return;
+        const target = document.elementFromPoint(event.clientX, event.clientY);
+        const coin = target?.closest(".coin");
+        if (coin) collectCoin(coin);
+      },
+      { passive: true },
+    );
+
+    document.addEventListener(
+      "touchmove",
+      (event) => {
+        const touch = event.touches[0];
+        if (!touch) return;
+        const target = document.elementFromPoint(touch.clientX, touch.clientY);
+        const coin = target?.closest(".coin");
+        if (coin) collectCoin(coin);
+      },
+      { passive: true },
+    );
+  }
+
+  function scheduleSky(delay) {
+    if (skyTimer) window.clearTimeout(skyTimer);
+    skyTimer = window.setTimeout(() => {
+      skyTimer = null;
+      spawnSkyObject();
+    }, delay);
+  }
+
+  function spawnSkyObject() {
+    if (document.hidden || reportOpen || resignOpen || !dom.resignScene.hidden) {
+      scheduleSky(2200);
+      return;
+    }
+    if (dom.skyLayer.children.length >= MAX_SKY) {
+      scheduleSky(1800);
+      return;
+    }
+
+    const type = pick(SKY_TYPES);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sky-object";
+    button.dataset.kind = type.id;
+    button.setAttribute("aria-label", type.label);
+    button.innerHTML = type.html;
+
+    const stageHeight = dom.stage.clientHeight || 480;
+    const top = rand(6, Math.max(24, stageHeight * 0.42 - 84));
+    button.style.top = `${top}px`;
+    button.style.animationDuration = `${rand(9, 14)}s`;
+    button.addEventListener("click", () => hitSkyObject(button));
+    button.addEventListener("animationend", (event) => {
+      if (event.animationName === "skyDrift") button.remove();
+    });
+    dom.skyLayer.appendChild(button);
+    scheduleSky(randInt(7000, 12000));
+  }
+
+  function hitSkyObject(button) {
+    if (!button || button.dataset.hit === "1") return;
+    button.dataset.hit = "1";
+    const rect = button.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    spawnPoof(cx, cy);
+
+    const reward = getIncome(10);
+    addCoins(reward);
+    state.today.dodged += 1;
+    state.lifetime.dodged += 1;
+    Sound.splat();
+    floatText(`+$${formatNumber(reward)}`, cx, cy);
+    const messages = {
+      pie: "大餅已完美閃避",
+      meeting: "會議邀請已讀亂回",
+      teams: "Teams 紅點已清除",
+    };
+    showToast(`${messages[button.dataset.kind] || "紅點已清除"}，+$${formatNumber(reward)} 精神賠償金。`, 2600);
+    button.classList.add("poof");
+    window.setTimeout(() => button.remove(), 320);
+    queueSave();
+  }
+
+  function spawnPoof(x, y) {
+    const colors = ["#fbbf24", "#f97316", "#ef4444", "#38bdf8", "#f8fafc"];
+    for (let i = 0; i < 9; i += 1) {
+      const dot = document.createElement("span");
+      dot.className = "poof-dot";
+      dot.style.left = `${x}px`;
+      dot.style.top = `${y}px`;
+      dot.style.background = pick(colors);
+      dot.style.setProperty("--dx", `${rand(-34, 34)}px`);
+      dot.style.setProperty("--dy", `${rand(-42, 18)}px`);
+      document.body.appendChild(dot);
+      window.setTimeout(() => dot.remove(), 560);
+    }
+  }
+
+  function openReport() {
+    if (resignBusy || reportOpen) return;
+    modalReturnFocus = document.activeElement;
+    reportOpen = true;
+    renderReport();
+    dom.reportModal.hidden = false;
+    Sound.click();
+    dom.reportClose.focus();
+  }
+
+  function closeReport() {
+    if (!reportOpen) return;
+    reportOpen = false;
+    dom.reportModal.hidden = true;
+    Sound.click();
+    if (modalReturnFocus && typeof modalReturnFocus.focus === "function") modalReturnFocus.focus();
+    modalReturnFocus = null;
+  }
+
+  function renderReport() {
+    const unlockedCount = Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length;
+    const stats = [
+      ["今日精神賠償金", `$${formatNumber(state.today.earned)}`, "元"],
+      ["今日閃避雷包", formatNumber(state.today.served), "人次"],
+      ["拍肩打氣", formatNumber(state.today.pats), "次"],
+      ["特大杯冰美式", formatNumber(state.today.coffees), "杯"],
+      ["天上紅點", formatNumber(state.today.dodged), "個"],
+      ["累計精神賠償金", `$${formatNumber(state.lifetime.earned)}`, "元"],
+      ["光榮離職", formatNumber(state.resignCount), "次"],
+      ["情緒性裸辭", formatNumber(state.rageQuitCount), "次"],
+    ];
+
+    dom.reportStats.innerHTML = stats
+      .map(
+        ([label, value, unit]) =>
+          `<div class="stat-card"><span class="stat-label">${label}</span><strong class="stat-value">${value}<small>${unit}</small></strong></div>`,
+      )
+      .join("");
+
+    dom.collectionCount.textContent = `${unlockedCount} / ${CUSTOMERS.length}`;
+    dom.collectionGrid.innerHTML = CUSTOMERS.map((customer) => {
+      const unlocked = Boolean(state.unlocked[customer.id]);
+      if (!unlocked) {
+        return `<article class="customer-card locked"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒遇見的職場雷包。繼續上班，總會遇到。</p></article>`;
+      }
+      const visits = state.visits[customer.id] || 0;
+      return `<article class="customer-card"><div class="customer-card-top"><span class="customer-card-emoji">${customer.emoji}</span><span class="customer-card-name">${customer.name}</span></div><p class="customer-card-desc">${customer.title} — ${customer.desc}</p><span class="customer-card-visits">來店 ${formatNumber(visits)} 次</span></article>`;
+    }).join("");
+  }
+
+  async function generateReceipt() {
+    if (dom.makeReceiptButton.disabled) return;
+    dom.makeReceiptButton.disabled = true;
+    dom.makeReceiptButton.textContent = "列印中……";
+    try {
+      await document.fonts.ready;
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 2160;
+      const ctx = canvas.getContext("2d");
+      drawReceipt(ctx, canvas);
+      const url = canvas.toDataURL("image/png");
+      dom.receiptImage.src = url;
+      dom.receiptImage.hidden = false;
+      dom.receiptEmpty.hidden = true;
+      dom.downloadReceipt.href = url;
+      dom.downloadReceipt.download = `barely-office-receipt-${getDayKey().replace(/-/g, "")}.png`;
+      dom.downloadReceipt.hidden = false;
+      dom.receiptPreview.scrollTop = 0;
+      dom.makeReceiptButton.textContent = "重新生成收據";
+      Sound.tone({ freq: 660, to: 990, type: "triangle", dur: 0.18, vol: 0.08 });
+      showToast("收據已生成，可以下載了。", 2200);
+    } catch {
+      dom.makeReceiptButton.textContent = "生成今日精神賠償收據";
+      showToast("收據生成失敗，請再試一次。", 2600);
+    } finally {
+      dom.makeReceiptButton.disabled = false;
+    }
+  }
+
+  function formatDateTW(date = new Date()) {
+    const parts = new Intl.DateTimeFormat("zh-TW", {
+      timeZone: "Asia/Taipei",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      weekday: "short",
+    }).formatToParts(date);
+    const get = (type) => parts.find((part) => part.type === type)?.value || "";
+    return `${get("year")}/${get("month")}/${get("day")}（${get("weekday")}）`;
+  }
+
+  function setCanvasFont(ctx, size, weight = 700) {
+    ctx.font = `${weight} ${size}px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif`;
+  }
+
+  function drawDashedLine(ctx, x1, y1, x2, y2, dash = [10, 8], color = "#94a3b8", width = 2) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
+    const chars = [...text];
+    const lines = [];
+    let line = "";
+    for (const char of chars) {
+      const test = line + char;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = char;
+        if (lines.length >= maxLines - 1) break;
+      } else {
+        line = test;
+      }
+    }
+    if (line && lines.length < maxLines) lines.push(line);
+    lines.forEach((item, index) => ctx.fillText(item, x, y + index * lineHeight));
+    return y + lines.length * lineHeight;
+  }
+
+  function drawZigzagPaper(ctx, width, height, tooth = 26) {
+    ctx.beginPath();
+    ctx.moveTo(0, tooth);
+    for (let x = 0; x < width; x += tooth * 2) {
+      ctx.lineTo(x + tooth, 0);
+      ctx.lineTo(Math.min(width, x + tooth * 2), tooth);
+    }
+    ctx.lineTo(width, height - tooth);
+    for (let x = width; x > 0; x -= tooth * 2) {
+      ctx.lineTo(Math.max(0, x - tooth), height);
+      ctx.lineTo(Math.max(0, x - tooth * 2), height - tooth);
+    }
+    ctx.closePath();
+  }
+
+  function drawBarcode(ctx, x, y, width, height, seedText) {
+    const chars = String(seedText).replace(/\D/g, "") || "20261210";
+    ctx.save();
+    ctx.fillStyle = "#1f2937";
+    let cursor = x;
+    for (let i = 0; cursor < x + width; i += 1) {
+      const unit = (chars.charCodeAt(i % chars.length) % 4) + 1;
+      const barWidth = unit * 3;
+      ctx.fillRect(cursor, y, barWidth, height);
+      cursor += barWidth + 5;
+    }
+    ctx.restore();
+  }
+
+  function drawReceipt(ctx, canvas) {
+    const W = canvas.width;
+    const H = canvas.height;
+    const margin = 100;
+    const now = new Date();
+    const rank = getRank(state.resignCount);
+    const unlockedCount = Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length;
+    const serial = `BW-${getDayKey().replace(/-/g, "")}-${randInt(1000, 9999)}`;
+    const net = state.today.earned - state.today.coffees * COFFEE_COST;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.26)";
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 12;
+    ctx.fillStyle = "#f8f4e8";
+    drawZigzagPaper(ctx, W, H);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    drawZigzagPaper(ctx, W, H);
+    ctx.clip();
+    ctx.fillStyle = "rgba(120, 90, 40, 0.035)";
+    for (let y = 30; y < H; y += 5) ctx.fillRect(0, y, W, 1);
+    ctx.restore();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#1f2937";
+    setCanvasFont(ctx, 60, 900);
+    ctx.fillText("今日社畜生存明細", W / 2, 155);
+    setCanvasFont(ctx, 24, 700);
+    ctx.fillStyle = "#64748b";
+    ctx.fillText("精神賠償收據 / MENTAL COMPENSATION RECEIPT", W / 2, 205);
+
+    ctx.save();
+    ctx.translate(W - 210, 190);
+    ctx.rotate(-0.17);
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(-92, -38, 184, 76);
+    ctx.fillStyle = "#dc2626";
+    setCanvasFont(ctx, 32, 900);
+    ctx.fillText("已核銷", 0, 11);
+    ctx.restore();
+
+    drawDashedLine(ctx, margin, 250, W - margin, 250, [12, 10], "#94a3b8", 3);
+
+    let y = 305;
+    const info = [
+      ["日期", formatDateTW(now)],
+      ["時間", clockTimeFormatter.format(now)],
+      ["職稱", rank.title],
+      ["星星 / 倍率", `★ × ${state.resignCount} / ${rank.multiplier.toFixed(1)}x`],
+      ["圖鑑進度", `${unlockedCount} / ${CUSTOMERS.length}`],
+      ["今日緣分", `${state.today.customers.length} 位奇葩客人`],
+      ["單號", serial],
+    ];
+    for (const [label, value] of info) {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#64748b";
+      setCanvasFont(ctx, 26, 700);
+      ctx.fillText(label, margin, y);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#1f2937";
+      setCanvasFont(ctx, 28, 700);
+      ctx.fillText(value, W - margin, y);
+      y += 40;
+    }
+
+    drawDashedLine(ctx, margin, 560, W - margin, 560, [12, 10], "#94a3b8", 3);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#1f2937";
+    setCanvasFont(ctx, 32, 900);
+    ctx.fillText("今日明細", margin, 620);
+
+    const items = [
+      ["特大杯冰美式", `x${state.today.coffees}`, `-$${formatNumber(state.today.coffees * COFFEE_COST)}`],
+      ["拍肩打氣", `x${state.today.pats}`, "$0"],
+      ["閃避雷包", `x${state.today.served}`, `+$${formatNumber(state.today.earned)}`],
+      ["天上紅點", `x${state.today.dodged}`, "完美閃避"],
+      ["今日精神賠償金", "", `+$${formatNumber(state.today.earned)}`],
+      ["咖啡因支出", "", `-$${formatNumber(state.today.coffees * COFFEE_COST)}`],
+    ];
+
+    y = 685;
+    for (const [label, qty, amount] of items) {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#334155";
+      setCanvasFont(ctx, 28, 700);
+      ctx.fillText(label, margin, y);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#64748b";
+      setCanvasFont(ctx, 24, 700);
+      ctx.fillText(qty, W / 2, y);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#1f2937";
+      setCanvasFont(ctx, 28, 900);
+      ctx.fillText(amount, W - margin, y);
+      y += 55;
+    }
+
+    drawDashedLine(ctx, margin, 1040, W - margin, 1040, [12, 10], "#94a3b8", 3);
+
+    ctx.fillStyle = "#fef3c7";
+    ctx.strokeStyle = "#b45309";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(margin, 1080, W - margin * 2, 92, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#78350f";
+    setCanvasFont(ctx, 32, 900);
+    ctx.fillText("今日淨賠償", margin + 28, 1140);
+    ctx.textAlign = "right";
+    setCanvasFont(ctx, 40, 900);
+    ctx.fillText(`${net < 0 ? "-" : ""}$${formatNumber(Math.abs(net))}`, W - margin - 28, 1142);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(margin, 1220, W - margin * 2, 250, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#64748b";
+    setCanvasFont(ctx, 22, 800);
+    ctx.fillText("老闆評語", margin + 26, 1266);
+    ctx.fillStyle = "#1f2937";
+    setCanvasFont(ctx, 28, 700);
+    wrapText(ctx, pick(RECEIPT_COMMENTS), margin + 26, 1318, W - margin * 2 - 52, 44, 3);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#64748b";
+    setCanvasFont(ctx, 22, 800);
+    ctx.fillText("理智線剩餘", margin, 1540);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.roundRect(margin + 190, 1514, W - margin * 2 - 190, 36, 18);
+    ctx.fill();
+    const sanityWidth = Math.max(8, ((W - margin * 2 - 190) * clamp(state.energy, 0, 100)) / 100);
+    ctx.fillStyle = state.energy >= 60 ? "#22c55e" : state.energy >= 30 ? "#f59e0b" : "#ef4444";
+    ctx.beginPath();
+    ctx.roundRect(margin + 190, 1514, sanityWidth, 36, 18);
+    ctx.fill();
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#1f2937";
+    setCanvasFont(ctx, 26, 900);
+    ctx.fillText(`${Math.round(state.energy)}%`, W - margin, 1542);
+
+    drawBarcode(ctx, margin + 40, 1620, W - margin * 2 - 80, 130, serial);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#64748b";
+    setCanvasFont(ctx, 22, 700);
+    ctx.fillText(serial, W / 2, 1792);
+
+    ctx.fillStyle = "#1f2937";
+    setCanvasFont(ctx, 28, 900);
+    ctx.fillText("謝謝光臨，明天也勉強營業中。", W / 2, 1900);
+    ctx.fillStyle = "#64748b";
+    setCanvasFont(ctx, 22, 700);
+    ctx.fillText("本收據僅供心靈報帳使用，無法抵稅。", W / 2, 1950);
+    setCanvasFont(ctx, 20, 700);
+    ctx.fillText(`統一編號 94879487 · 台灣時間 ${formatDateTW(now)}`, W / 2, 2005);
+  }
+
+  function installRoundRectPolyfill() {
+    if (typeof CanvasRenderingContext2D === "undefined") return;
+    if (CanvasRenderingContext2D.prototype.roundRect) return;
+    CanvasRenderingContext2D.prototype.roundRect = function roundRect(x, y, width, height, radius) {
+      const r = Math.min(Math.abs(radius), width / 2, height / 2);
+      this.beginPath();
+      this.moveTo(x + r, y);
+      this.arcTo(x + width, y, x + width, y + height, r);
+      this.arcTo(x + width, y + height, x, y + height, r);
+      this.arcTo(x, y + height, x, y, r);
+      this.arcTo(x, y, x + width, y, r);
+      this.closePath();
+      return this;
+    };
+  }
+
+  installRoundRectPolyfill();
+
+  function drawCertificate(canvas, data) {
+    const W = canvas.width;
+    const H = canvas.height;
+    const ctx = canvas.getContext("2d");
+    const isRage = data.type === "rage";
+    const title = isRage ? "情緒性裸辭診斷書" : "光榮離職證明書";
+    const subtitle = isRage
+      ? "非自願，但非常甘願。經本人與理智線共同確認。"
+      : "自願性離職，經本人反覆確認（其實沒有）。";
+    const stampText = isRage ? "精神崩潰・強制休養" : "老子不幹了・核准";
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#fffdf5";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "rgba(100, 116, 139, 0.035)";
+    for (let y = 20; y < H; y += 6) ctx.fillRect(0, y, W, 1);
+
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 12;
+    ctx.strokeRect(48, 48, W - 96, H - 96);
+    ctx.strokeStyle = "#b45309";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(82, 82, W - 164, H - 164);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#1e293b";
+    setCanvasFont(ctx, 72, 900);
+    ctx.fillText(title, W / 2, 235);
+
+    ctx.fillStyle = "#64748b";
+    setCanvasFont(ctx, 26, 700);
+    ctx.fillText(subtitle, W / 2, 300);
+
+    ctx.fillStyle = "#94a3b8";
+    setCanvasFont(ctx, 20, 700);
+    ctx.fillText(`證明書編號：${data.serial}`, W / 2, 356);
+
+    drawDashedLine(ctx, 130, 400, W - 130, 400, [12, 10], "#94a3b8", 3);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#1e293b";
+    setCanvasFont(ctx, 34, 700);
+    ctx.fillText("茲證明 貴公司員工", 150, 500);
+
+    const lines = [
+      ["職稱", data.rank.title],
+      ["累計離職次數", `${data.resignCount} 次（${data.resignCount} 進 ${data.resignCount} 出）`],
+      ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
+      ["雷包圖鑑進度", `${data.unlockedCount} / ${CUSTOMERS.length}`],
+      ["永久精神賠償倍率", `${data.multiplier.toFixed(1)}x`],
+      ["情緒性裸辭次數", `${data.rageQuitCount} 次`],
+    ];
+
+    let y = 585;
+    for (const [label, value] of lines) {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#64748b";
+      setCanvasFont(ctx, 26, 700);
+      ctx.fillText(label, 150, y);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#1e293b";
+      setCanvasFont(ctx, 30, 900);
+      ctx.fillText(value, W - 150, y);
+      drawDashedLine(ctx, 150, y + 18, W - 150, y + 18, [4, 7], "#e2e8f0", 2);
+      y += 72;
+    }
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(140, 1040, W - 280, 250, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#64748b";
+    setCanvasFont(ctx, 22, 800);
+    ctx.fillText(isRage ? "理智線遺言" : "專屬厭世評語", 172, 1088);
+    ctx.fillStyle = "#1e293b";
+    setCanvasFont(ctx, 30, 700);
+    wrapText(ctx, data.comment, 172, 1142, W - 344, 48, 3);
+
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(150, 1450);
+    ctx.lineTo(500, 1450);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(620, 1450);
+    ctx.lineTo(880, 1450);
+    ctx.stroke();
+    ctx.fillStyle = "#64748b";
+    setCanvasFont(ctx, 20, 700);
+    ctx.textAlign = "center";
+    ctx.fillText("員工簽章", 325, 1490);
+    ctx.fillText("HR 橡皮章", 750, 1490);
+
+    ctx.save();
+    ctx.translate(910, 1450);
+    ctx.rotate(-0.18);
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 100, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#dc2626";
+    setCanvasFont(ctx, 32, 900);
+    ctx.textAlign = "center";
+    ctx.fillText(isRage ? "休養" : "核准", 0, -6);
+    setCanvasFont(ctx, 20, 700);
+    ctx.fillText("HR", 0, 34);
+    ctx.restore();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#64748b";
+    setCanvasFont(ctx, 24, 700);
+    ctx.fillText(`台灣時間 ${formatDateTW(data.date)} ${clockTimeFormatter.format(data.date)}`, W / 2, 1600);
+
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(350, 1660, 500, 74);
+    ctx.fillStyle = "#dc2626";
+    setCanvasFont(ctx, 30, 900);
+    ctx.fillText(stampText, W / 2, 1708);
+
+    drawBarcode(ctx, 220, 1790, W - 440, 100, data.serial);
+    ctx.fillStyle = "#64748b";
+    setCanvasFont(ctx, 20, 700);
+    ctx.fillText(data.serial, W / 2, 1930);
+
+    ctx.fillStyle = "#1e293b";
+    setCanvasFont(ctx, 26, 900);
+    ctx.fillText(isRage ? "先休息，世界不會因此停止運轉。" : "祝你下一份工作，至少準時下班。", W / 2, 2010);
+    ctx.fillStyle = "#94a3b8";
+    setCanvasFont(ctx, 18, 700);
+    ctx.fillText("本證明僅供心靈離職使用，實際勞健保請洽 HR。", W / 2, 2055);
+  }
+
+  function startResign(type) {
+    if (resignBusy || reportOpen || resignOpen) return;
+    if (type === "glory" && state.coins < getResignThreshold(state.resignCount)) {
+      showToast(`還差 $${formatNumber(getResignThreshold(state.resignCount) - state.coins)}，先別衝動。`, 2600);
+      return;
+    }
+    if (type === "rage" && state.energy > 0) return;
+
+    resignBusy = true;
+    if (type === "glory") {
+      state.resignCount += 1;
+      state.lifetime.resigns += 1;
+    } else {
+      state.rageQuitCount += 1;
+      state.lifetime.rageQuits += 1;
+    }
+
+    const rankAfter = getRank(state.resignCount);
+    pendingResign = {
+      type,
+      amount: state.coins,
+      resignCount: state.resignCount,
+      rageQuitCount: state.rageQuitCount,
+      rank: rankAfter,
+      multiplier: rankAfter.multiplier,
+      unlockedCount: Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length,
+      comment: type === "glory" ? rankAfter.comment : pick(RAGE_COMMENTS),
+      date: new Date(),
+      serial: `BW-${getDayKey().replace(/-/g, "")}-${randInt(1000, 9999)}`,
+    };
+
+    isFree = true;
+    freeWord = type === "glory" ? "自由" : "登出";
+    caffeineUntil = 0;
+    if (caffeineWordTimer) {
+      window.clearInterval(caffeineWordTimer);
+      caffeineWordTimer = null;
+    }
+    dom.employee.classList.remove("is-caffeine");
+    dom.modeChip.hidden = true;
+    refreshFace();
+    renderRank();
+    renderResign();
+    queueSave();
+    runResignScene(type);
+  }
+
+  function runResignScene(type) {
+    resignTimers.forEach((timer) => window.clearTimeout(timer));
+    resignTimers = [];
+
+    const rankBefore = getRank(type === "glory" ? Math.max(0, state.resignCount - 1) : state.resignCount);
+    dom.resignScene.hidden = false;
+    dom.resignScene.setAttribute("aria-hidden", "false");
+    dom.resignScene.classList.remove("show", "stamped", "flash");
+    dom.resignPaperTitle.textContent = type === "glory" ? "離職申請書" : "情緒性崩潰通報單";
+    dom.resignPaperRank.textContent = rankBefore.title;
+    dom.resignStamp.textContent = type === "glory" ? "【老子不幹了・核准】" : "【精神崩潰・強制休養】";
+    dom.resignFlash.textContent = freeWord;
+    dom.resignPaperDate.textContent = formatDateTW(new Date());
+    dom.confettiLayer.innerHTML = "";
+
+    requestAnimationFrame(() => dom.resignScene.classList.add("show"));
+
+    resignTimers.push(
+      window.setTimeout(() => {
+        dom.resignScene.classList.add("stamped");
+        Sound.stamp();
+      }, 480),
+    );
+    resignTimers.push(
+      window.setTimeout(() => {
+        dom.resignScene.classList.add("flash");
+        spawnConfetti();
+        Sound.freedom();
+      }, 900),
+    );
+    resignTimers.push(
+      window.setTimeout(() => {
+        endResignScene();
+      }, 2050),
+    );
+  }
+
+  function spawnConfetti() {
+    const colors = ["#fbbf24", "#f59e0b", "#ef4444", "#38bdf8", "#22c55e", "#f472b6", "#f8fafc"];
+    for (let i = 0; i < 64; i += 1) {
+      const piece = document.createElement("span");
+      piece.className = "confetti-piece";
+      piece.style.left = `${rand(2, 98)}%`;
+      piece.style.background = pick(colors);
+      piece.style.setProperty("--dx", `${rand(-150, 150)}px`);
+      piece.style.setProperty("--rot", `${rand(240, 760)}deg`);
+      piece.style.animationDelay = `${rand(0, 0.3)}s`;
+      piece.style.width = `${rand(5, 10)}px`;
+      piece.style.height = `${rand(9, 17)}px`;
+      dom.confettiLayer.appendChild(piece);
+      window.setTimeout(() => piece.remove(), 2300);
+    }
+  }
+
+  function endResignScene() {
+    resignTimers = [];
+    dom.resignScene.hidden = true;
+    dom.resignScene.setAttribute("aria-hidden", "true");
+    dom.resignScene.classList.remove("show", "stamped", "flash");
+    dom.confettiLayer.innerHTML = "";
+    openCertificate();
+  }
+
+  async function openCertificate() {
+    if (!pendingResign) return;
+    resignOpen = true;
+    dom.certificateTitle.textContent = pendingResign.type === "rage" ? "情緒性裸辭診斷書" : "光榮離職證明書";
+    dom.resignModal.hidden = false;
+    try {
+      await document.fonts.ready;
+    } catch {
+      /* canvas will fall back to system fonts */
+    }
+    drawCertificate(dom.certificateCanvas, pendingResign);
+    const url = dom.certificateCanvas.toDataURL("image/png");
+    dom.downloadCertificate.href = url;
+    dom.downloadCertificate.download = `barely-office-resign-${getDayKey().replace(/-/g, "")}.png`;
+    dom.rehireButton.focus();
+  }
+
+  function rehire() {
+    if (!pendingResign) return;
+    state.coins = 0;
+    state.energy = 100;
+    isFree = false;
+    freeWord = "";
+    patUntil = 0;
+    caffeineUntil = 0;
+    if (caffeineWordTimer) {
+      window.clearInterval(caffeineWordTimer);
+      caffeineWordTimer = null;
+    }
+    dom.employee.classList.remove("is-free", "is-caffeine", "is-pat");
+    dom.modeChip.hidden = true;
+    dom.resignModal.hidden = true;
+    dom.resignScene.hidden = true;
+    resignOpen = false;
+    resignBusy = false;
+    pendingResign = null;
+
+    renderAll();
+    refreshFace();
+    Sound.tone({ freq: 523, to: 784, type: "triangle", dur: 0.22, vol: 0.08 });
+    showToast(`重新入職完成。目前職稱：${getRank(state.resignCount).title}`, 3200);
+    showEmployeeBubble("我又回來了。這次應該……會不一樣吧？", 3600);
+    scheduleCustomer(2200);
+    scheduleSky(2600);
+    queueSave();
+  }
+
+  function ensureDay() {
+    const key = getDayKey();
+    if (state.dayKey === key) return;
+    state.dayKey = key;
+    state.today = freshToday();
+    if (dom.receiptImage) {
+      dom.receiptImage.hidden = true;
+      dom.receiptImage.removeAttribute("src");
+      dom.receiptEmpty.hidden = false;
+      dom.downloadReceipt.hidden = true;
+      dom.downloadReceipt.removeAttribute("href");
+      dom.makeReceiptButton.textContent = "生成今日精神賠償收據";
+    }
+    if (reportOpen) renderReport();
+    showToast("新的一天，繼續勉強。", 2600);
+    queueSave();
+  }
+
+  function handleKeydown(event) {
+    if (event.key === "Escape" && reportOpen) {
+      event.preventDefault();
+      closeReport();
+      return;
+    }
+    if (event.key !== "Tab" || (!reportOpen && !resignOpen)) return;
+
+    const modal = reportOpen ? dom.reportModal : dom.resignModal;
+    const focusable = [...modal.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')].filter(
+      (element) => element.offsetParent !== null,
+    );
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function init() {
+    ensureDay();
+    renderAll();
+    setupAudioUnlock();
+    setupCoinCollection();
+
+    dom.coffeeButton.addEventListener("click", drinkCoffee);
+    dom.patButton.addEventListener("click", patEmployee);
+    dom.employeeButton.addEventListener("click", patEmployee);
+    dom.reportButton.addEventListener("click", openReport);
+    dom.reportClose.addEventListener("click", closeReport);
+    dom.reportModal.querySelector(".modal-backdrop")?.addEventListener("click", closeReport);
+    dom.makeReceiptButton.addEventListener("click", generateReceipt);
+    dom.downloadReceipt.addEventListener("click", () => Sound.click());
+    dom.downloadCertificate.addEventListener("click", () => Sound.click());
+    dom.rehireButton.addEventListener("click", rehire);
+    dom.resignButton.addEventListener("click", () => startResign("glory"));
+    dom.rageButton.addEventListener("click", () => startResign("rage"));
+    dom.muteButton.addEventListener("click", () => {
+      state.muted = !state.muted;
+      Sound.setMuted(state.muted);
+      renderMute();
+      Sound.click();
+      showToast(state.muted ? "音效已關閉。" : "音效已開啟。", 1600);
+      queueSave();
+    });
+
+    document.addEventListener("keydown", handleKeydown);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        persist();
+      } else {
+        lastTickAt = Date.now();
+        if (!customerTimer && !activeCustomer) scheduleCustomer(1200);
+        if (!skyTimer) scheduleSky(1600);
+      }
+    });
+    window.addEventListener("pagehide", persist);
+    window.addEventListener("beforeunload", persist);
+
+    window.setInterval(tick, 1000);
+    scheduleCustomer(3600);
+    scheduleSky(3200);
+
+    const returning = state.lifetime.earned > 0 || Object.keys(state.unlocked).length > 0;
+    window.setTimeout(() => {
+      if (!reportOpen && !resignOpen) showEmployeeBubble("今天也……勉強上班吧。", 2800);
+    }, 600);
+    window.setTimeout(() => {
+      if (!reportOpen && !resignOpen) {
+        showToast(returning ? `歡迎回來，${getRank(state.resignCount).title}。` : "開機成功。今天也勉強營業吧。", 2600);
+      }
+    }, 1000);
+    window.setTimeout(() => dom.stageTip.classList.add("hide"), 14000);
+  }
+
+  init();
+})();
