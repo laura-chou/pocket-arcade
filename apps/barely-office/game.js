@@ -23,26 +23,26 @@
   const COMPANY_UNLOCK_RESIGNS = 9;
 
   const CUSTOMERS = [
-    { id: "parachute", name: "空降主管", title: "只會說辛苦了", emoji: "🧑‍💼", tone: "#94a3b8", desc: "空降第一天就帶來全新組織圖，還有你的加班。", quotes: ["辛苦了，這個今天下班前給我。", "我相信你可以，因為我不想做。"] },
-    { id: "pm529", name: "急件 PM", title: "5:29 發需求", emoji: "🧑‍💻", tone: "#f59e0b", desc: "總在下午五點二十九分發現明天早上要交。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。"] },
-    { id: "copier", name: "影印機殺手", title: "卡紙裝死", emoji: "🖨️", tone: "#a3a3a3", desc: "影印機卡紙時，他會熟練地轉身離開。", quotes: ["不是我用的喔。", "這台本來就壞了吧。"] },
-    { id: "director", name: "無結論總監", title: "會議永動機", emoji: "🧑‍⚖️", tone: "#818cf8", desc: "開會兩小時，結論是下次再開會。", quotes: ["我們再對齊一下。", "這題先 parking lot。"] },
-    { id: "groupbuy", name: "團購慣犯", title: "飲料錢忘了轉", emoji: "🧋", tone: "#f9a8d4", desc: "永遠記得喝，永遠忘記轉帳。", quotes: ["下次一起給你。", "我以為我轉了？"] },
-    { id: "keyboard", name: "拆彈鄰座", title: "鍵盤爆破手", emoji: "⌨️", tone: "#64748b", desc: "敲鍵盤的氣勢，像在拆一顆倒數中的炸彈。", quotes: ["不好意思，機械軸。", "我這樣比較有生產力。"] },
-    { id: "areyoufree", name: "你現在有空嗎", title: "一句話開啟加班", emoji: "🧑‍💻", tone: "#38bdf8", desc: "問你有沒有空，但永遠不說什麼事。", quotes: ["你現在有空嗎？", "方便耽誤你一分鐘嗎？（一小時後）"] },
-    { id: "simple", name: "這個很簡單吧", title: "客戶名言製造機", emoji: "🧑‍💼", tone: "#fbbf24", desc: "在他眼裡，所有需求都只是加一個按鈕。", quotes: ["這個很簡單吧？", "不用改太多，先做個雛形就好。"] },
-    { id: "read", name: "已讀不回主管", title: "訊息黑洞", emoji: "📱", tone: "#60a5fa", desc: "你的訊息已送達，他的靈魂未讀。", quotes: ["我看到再說。", "這件事我不是講過了嗎？"] },
-    { id: "weekly", name: "週報產生器", title: "複製貼上大師", emoji: "📊", tone: "#34d399", desc: "每週五下午開始搜尋上週的週報。", quotes: ["這週就先沿用上週格式。", "進度：持續推進。"] },
-    { id: "clock", name: "加班打卡達人", title: "最後一盞燈", emoji: "🕘", tone: "#fb923c", desc: "不是工作做不完，是回家也沒事做。", quotes: ["你先走，我留下來關燈。", "加班是一種生活態度。"] },
-    { id: "meeting", name: "會議室佔用仔", title: "預約到明年", emoji: "🚪", tone: "#a78bfa", desc: "會議室永遠被他借走，裡面卻只有他一個人。", quotes: ["這間我借到六點。", "我們在腦力激盪。"] },
-    { id: "scope", name: "需求變更女王", title: "昨天的不算", emoji: "🔁", tone: "#f472b6", desc: "唯一不變的，就是需求每天都在變。", quotes: ["這個方向再調整一下。", "客戶昨天不是這樣說的嗎？"] },
-    { id: "duty", name: "責任制傳教士", title: "下班是一種罪", emoji: "📜", tone: "#facc15", desc: "他相信責任制可以治百病，尤其是你的準時下班。", quotes: ["我們是責任制喔。", "做完才能走，這就是專業。"] },
-    { id: "gossip", name: "茶水間站長", title: "八卦情報中心", emoji: "☕", tone: "#2dd4bf", desc: "公司所有消息，都比正式公告早三天到他耳裡。", quotes: ["你聽說了嗎？", "這件事我只跟你說。"] },
-    { id: "friday", name: "下班前丟包俠", title: "五分鐘極限", emoji: "🎒", tone: "#f87171", desc: "總在下班前五分鐘，想起一件很重要的事。", quotes: ["還好你還在。", "這個今天一定要處理。"] },
-    { id: "remote", name: "遠端消失術師", title: "訊號不良", emoji: "🏠", tone: "#93c5fd", desc: "視訊會議永遠斷線，但遊戲上線時間很穩定。", quotes: ["我這邊訊號不太好。", "剛剛有說話嗎？"] },
-    { id: "pie", name: "年終畫餅大師", title: "未來展望", emoji: "🥧", tone: "#fcd34d", desc: "今年的年終是明年的你，聽起來很有展望。", quotes: ["共體時艱，明年一定更好。", "公司不會虧待大家的。"] },
-    { id: "thermostat", name: "冷氣遙控器管理員", title: "26 度之亂", emoji: "❄️", tone: "#7dd3fc", desc: "把冷氣遙控器當傳家寶，辦公室永遠介於悶熱與冰庫之間。", quotes: ["26 度很舒適啊。", "怕冷不會多穿一件嗎？"] },
-    { id: "leave", name: "請假卡關專員", title: "共體時艱", emoji: "📝", tone: "#c4b5fd", desc: "你的特休永遠少一天，他的流程永遠多一關。", quotes: ["這個要再簽核喔。", "人力吃緊，先共體時艱。"] },
+    { id: "parachute", company: 0, name: "空降主管", title: "只會說辛苦了", emoji: "🧑‍💼", tone: "#94a3b8", desc: "空降第一天就帶來全新組織圖，還有你的加班。", quotes: ["辛苦了，這個今天下班前給我。", "我相信你可以，因為我不想做。"] },
+    { id: "pm529", company: 0, name: "急件 PM", title: "5:29 發需求", emoji: "🧑‍💻", tone: "#f59e0b", desc: "總在下午五點二十九分發現明天早上要交。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。"] },
+    { id: "copier", company: 1, name: "影印機殺手", title: "卡紙裝死", emoji: "🖨️", tone: "#a3a3a3", desc: "影印機卡紙時，他會熟練地轉身離開。", quotes: ["不是我用的喔。", "這台本來就壞了吧。"] },
+    { id: "director", company: 1, name: "無結論總監", title: "會議永動機", emoji: "🧑‍⚖️", tone: "#818cf8", desc: "開會兩小時，結論是下次再開會。", quotes: ["我們再對齊一下。", "這題先 parking lot。"] },
+    { id: "groupbuy", company: 2, name: "團購慣犯", title: "飲料錢忘了轉", emoji: "🧋", tone: "#f9a8d4", desc: "永遠記得喝，永遠忘記轉帳。", quotes: ["下次一起給你。", "我以為我轉了？"] },
+    { id: "keyboard", company: 2, name: "拆彈鄰座", title: "鍵盤爆破手", emoji: "⌨️", tone: "#64748b", desc: "敲鍵盤的氣勢，像在拆一顆倒數中的炸彈。", quotes: ["不好意思，機械軸。", "我這樣比較有生產力。"] },
+    { id: "areyoufree", company: 3, name: "你現在有空嗎", title: "一句話開啟加班", emoji: "🧑‍💻", tone: "#38bdf8", desc: "問你有沒有空，但永遠不說什麼事。", quotes: ["你現在有空嗎？", "方便耽誤你一分鐘嗎？（一小時後）"] },
+    { id: "simple", company: 3, name: "這個很簡單吧", title: "客戶名言製造機", emoji: "🧑‍💼", tone: "#fbbf24", desc: "在他眼裡，所有需求都只是加一個按鈕。", quotes: ["這個很簡單吧？", "不用改太多，先做個雛形就好。"] },
+    { id: "read", company: 4, name: "已讀不回主管", title: "訊息黑洞", emoji: "📱", tone: "#60a5fa", desc: "你的訊息已送達，他的靈魂未讀。", quotes: ["我看到再說。", "這件事我不是講過了嗎？"] },
+    { id: "weekly", company: 4, name: "週報產生器", title: "複製貼上大師", emoji: "📊", tone: "#34d399", desc: "每週五下午開始搜尋上週的週報。", quotes: ["這週就先沿用上週格式。", "進度：持續推進。"] },
+    { id: "clock", company: 5, name: "加班打卡達人", title: "最後一盞燈", emoji: "🕘", tone: "#fb923c", desc: "不是工作做不完，是回家也沒事做。", quotes: ["你先走，我留下來關燈。", "加班是一種生活態度。"] },
+    { id: "meeting", company: 5, name: "會議室佔用仔", title: "預約到明年", emoji: "🚪", tone: "#a78bfa", desc: "會議室永遠被他借走，裡面卻只有他一個人。", quotes: ["這間我借到六點。", "我們在腦力激盪。"] },
+    { id: "scope", company: 6, name: "需求變更女王", title: "昨天的不算", emoji: "🔁", tone: "#f472b6", desc: "唯一不變的，就是需求每天都在變。", quotes: ["這個方向再調整一下。", "客戶昨天不是這樣說的嗎？"] },
+    { id: "duty", company: 6, name: "責任制傳教士", title: "下班是一種罪", emoji: "📜", tone: "#facc15", desc: "他相信責任制可以治百病，尤其是你的準時下班。", quotes: ["我們是責任制喔。", "做完才能走，這就是專業。"] },
+    { id: "gossip", company: 7, name: "茶水間站長", title: "八卦情報中心", emoji: "☕", tone: "#2dd4bf", desc: "公司所有消息，都比正式公告早三天到他耳裡。", quotes: ["你聽說了嗎？", "這件事我只跟你說。"] },
+    { id: "friday", company: 7, name: "下班前丟包俠", title: "五分鐘極限", emoji: "🎒", tone: "#f87171", desc: "總在下班前五分鐘，想起一件很重要的事。", quotes: ["還好你還在。", "這個今天一定要處理。"] },
+    { id: "remote", company: 8, name: "遠端消失術師", title: "訊號不良", emoji: "🏠", tone: "#93c5fd", desc: "視訊會議永遠斷線，但遊戲上線時間很穩定。", quotes: ["我這邊訊號不太好。", "剛剛有說話嗎？"] },
+    { id: "pie", company: 8, name: "年終畫餅大師", title: "未來展望", emoji: "🥧", tone: "#fcd34d", desc: "今年的年終是明年的你，聽起來很有展望。", quotes: ["共體時艱，明年一定更好。", "公司不會虧待大家的。"] },
+    { id: "exboss", company: 9, name: "前老闆", title: "回來幫忙一下", emoji: "👔", tone: "#fca5a5", desc: "你已經離職了，他還是覺得你欠公司一份情。", quotes: ["這個你以前做的，順手改一下。", "公司現在很缺人，回來幫個忙嘛。"] },
+    { id: "freeloader", company: 9, name: "免費仔客戶", title: "順便做一下", emoji: "🫠", tone: "#fcd34d", desc: "預算沒有，需求很多，最常說先做一版看看。", quotes: ["這個很簡單，應該不用收錢吧？", "先做一版，喜歡再談。"] },
   ];
 
   const QUOTES = [
@@ -261,6 +261,11 @@
   function getCompany(index = state.resignCount + state.rageQuitCount) {
     const safeIndex = Math.abs(Math.floor(toNumber(index))) % getCompanyPoolSize();
     return COMPANIES[safeIndex];
+  }
+
+  function getCompanyCustomers() {
+    const pool = CUSTOMERS.filter((customer) => customer.company === activeCompanyIndex);
+    return pool.length ? pool : CUSTOMERS;
   }
 
   function getRank(count) {
@@ -1079,9 +1084,10 @@
       return;
     }
 
-    let customer = pick(CUSTOMERS);
-    if (CUSTOMERS.length > 1) {
-      while (customer.id === lastCustomerId) customer = pick(CUSTOMERS);
+    const customerPool = getCompanyCustomers();
+    let customer = pick(customerPool);
+    if (customerPool.length > 1) {
+      while (customer.id === lastCustomerId) customer = pick(customerPool);
     }
     lastCustomerId = customer.id;
 
@@ -1976,6 +1982,7 @@
     resignBusy = false;
     pendingResign = null;
     activeCompanyIndex = (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
+    lastCustomerId = "";
     incomeCarry = 0;
 
     renderAll();
