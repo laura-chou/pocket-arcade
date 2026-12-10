@@ -24,9 +24,10 @@
         </div>
       </div>
 
-      <div class="sign" aria-label="會議室使用中，IN MEETING">
+      <div class="sign" id="sign" aria-label="會議室使用中，IN MEETING">
         <span class="sign-tape sign-tape-left" aria-hidden="true"></span>
         <span class="sign-tape sign-tape-right" aria-hidden="true"></span>
+        <span class="sign-badge" id="dayChip" hidden></span>
         <div class="sign-inner">
           <span class="sign-dot" aria-hidden="true"></span>
           <h1>
@@ -34,7 +35,7 @@
             <span class="sign-sep" aria-hidden="true"></span>
             <span class="sign-en">IN MEETING</span>
           </h1>
-          <p>與其開會，不如直接下班。</p>
+          <p id="signSubtitle">與其開會，不如直接下班。</p>
         </div>
       </div>
 
@@ -78,9 +79,9 @@
       <div class="wall-decor" aria-hidden="true">
         <div class="exit-sign">EXIT</div>
         <div class="whiteboard">
-          <span>本季 KPI</span>
-          <strong>活下去</strong>
-          <small>達成率 0.1%</small>
+          <span id="whiteboardKicker">歡迎加入新公司</span>
+          <strong id="whiteboardRank">試用期免洗筷</strong>
+          <small id="whiteboardMotto">我們是大家庭</small>
           <i></i><i></i><i></i>
         </div>
         <div class="poster">今天<br>也不想<br>上班</div>
@@ -230,6 +231,28 @@
       </button>
     </footer>
 
+    <div class="boss-raid" id="bossRaid" hidden>
+      <div class="boss-backdrop"></div>
+      <section class="boss-card" role="alertdialog" aria-modal="true" aria-labelledby="bossTitle" aria-describedby="bossDesc">
+        <p class="boss-alarm">⚠️ 突襲警報</p>
+        <h2 id="bossTitle">老闆正在靠近你的座位！</h2>
+        <p id="bossDesc">倒數結束前，選一個求生姿勢。</p>
+        <div class="boss-countdown" aria-hidden="true"><span id="bossBar"></span></div>
+        <p class="boss-time" id="bossTime" aria-hidden="true">4s</p>
+        <div class="boss-actions">
+          <button class="boss-choice boss-excel" id="bossExcel" type="button">
+            <strong>秒切 Excel</strong>
+            <small id="bossExcelReward">+$30 · 理智 +8</small>
+          </button>
+          <button class="boss-choice boss-stare" id="bossStare" type="button">
+            <strong>直接對視擺爛</strong>
+            <small id="bossStareReward">+$60 · 理智 -15</small>
+          </button>
+        </div>
+        <p class="boss-hint">沒按到：理智 -10</p>
+      </section>
+    </div>
+
     <p class="sr-only" id="liveRegion" aria-live="polite"></p>
 
     <div class="modal" id="reportModal" hidden>
@@ -239,11 +262,13 @@
           <div>
             <p class="modal-kicker">TODAY'S SURVIVAL REPORT</p>
             <h2 id="reportTitle">今日生存明細</h2>
+            <p class="modal-company" id="reportCompany"></p>
           </div>
           <button class="modal-close" id="reportClose" type="button" aria-label="關閉生存明細">✕</button>
         </header>
         <div class="modal-body">
           <div class="stats-grid" id="reportStats"></div>
+          <p class="report-day-note" id="reportDayNote"></p>
 
           <section class="receipt-section">
             <div class="section-head">
@@ -286,7 +311,7 @@
           </div>
           <p class="certificate-note">已為你蓋好章。下載後，記得把勇氣也一起存起來。</p>
           <a class="btn btn-primary" id="downloadCertificate" download>下載離職證明書 (PNG)</a>
-          <button class="btn btn-rehire" id="rehireButton" type="button">😭 生活所迫，重新入職</button>
+          <button class="btn btn-rehire" id="rehireButton" type="button">😭 房貸逼人，去新公司報到（賠償金永久 +20%）</button>
         </div>
       </div>
     </div>
