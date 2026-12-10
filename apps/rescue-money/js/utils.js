@@ -1,3 +1,5 @@
+import { isValidPlayerName } from "../../../shared/js/validation.js";
+
 export {
   PLAYER_MAX_LENGTH,
   createSubmissionId,
@@ -6,6 +8,11 @@ export {
   isValidScore,
   isValidSubmissionId
 } from "../../../shared/js/validation.js";
+
+export const normalizePlayerName = (value) => {
+  const name = String(value ?? "").trim();
+  return isValidPlayerName(name) ? name : "";
+};
 
 export const getBasePath = (pathname) => {
   const path = String(pathname ?? "/");
