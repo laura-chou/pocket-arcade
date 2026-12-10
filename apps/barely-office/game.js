@@ -1725,13 +1725,14 @@
     setCanvasFont(ctx, 34, 700);
     ctx.fillText(`茲證明 ${company.name} 員工`, 150, 500);
 
+    const totalResigns = data.resignCount + data.rageQuitCount;
     const lines = [
       ["職稱", data.rank.title],
-      ["累計離職次數", `${data.resignCount} 次（${data.resignCount} 進 ${data.resignCount} 出）`],
+      ["累計離職次數", `${totalResigns} 次`],
+      ["光榮離職 / 情緒性裸辭", `${data.resignCount} / ${data.rageQuitCount} 次`],
       ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
       ["雷包圖鑑進度", `${data.unlockedCount} / ${CUSTOMERS.length}`],
-      ["永久精神賠償倍率", `${data.multiplier.toFixed(1)}x`],
-      ["情緒性裸辭次數", `${data.rageQuitCount} 次`],
+      ["永久精神賠償倍率", `x${data.multiplier.toFixed(1)}`],
       ["老闆突襲生還", `閃避 ${data.bossDodged}・對視 ${data.bossStared}・被抓 ${data.bossCaught}`],
     ];
 
