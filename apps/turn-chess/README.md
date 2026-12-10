@@ -18,7 +18,7 @@ npm test             # node --test（含 jsdom 的 DOM 行為測試）
 npm run lint         # eslint
 ```
 
-前端 api 網域預設為 `https://game-api.up.railway.app`，要指向本機服務時，
+前端 API 網域預設定義在 `js/config.js`，要指向本機服務時，
 在頁面載入模組之前覆寫：
 
 ```html

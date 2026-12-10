@@ -1,4 +1,3 @@
-const DEFAULT_API_DOMAIN = "https://game-api.up.railway.app";
+import { resolveApiDomain } from "../../../shared/js/config.js";
 
-export const API_DOMAIN =
-  (typeof window !== "undefined" && window.TURN_CHESS_API) || DEFAULT_API_DOMAIN;
+export const API_DOMAIN = resolveApiDomain("TURN_CHESS_API");

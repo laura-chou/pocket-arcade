@@ -1,7 +1,6 @@
-const DEFAULT_API_DOMAIN = "https://game-api.up.railway.app";
+import { resolveApiDomain } from "../../../shared/js/config.js";
 
-export const API_DOMAIN =
-  (typeof window !== "undefined" && window.RESCUE_MONEY_API) || DEFAULT_API_DOMAIN;
+export const API_DOMAIN = resolveApiDomain("RESCUE_MONEY_API");
 
 export const JACKPOT_BASE = 888888;
 
