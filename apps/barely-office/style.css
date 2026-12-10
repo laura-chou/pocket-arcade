@@ -263,24 +263,32 @@ button, a { font-family: inherit; }
 }
 
 .time-chip {
-  max-width: 108px;
+  max-width: 118px;
   overflow: hidden;
-  padding: 3px 8px;
+  padding: 4px 9px;
   border: 1px solid #bfdbfe;
   border-radius: 999px;
   background: #eff6ff;
   color: #1d4ed8;
-  font-size: 9px;
-  font-weight: 800;
+  font-size: 10px;
+  font-weight: 900;
   white-space: nowrap;
   text-overflow: ellipsis;
-  transition: background 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+  transition: background 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
-.is-night .time-chip {
-  border-color: #4338ca;
-  background: #312e81;
-  color: #c7d2fe;
+.time-chip[data-tone="weekend"] {
+  border-color: #a5b4fc;
+  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+  color: #3730a3;
+}
+
+.is-night .time-chip,
+.time-chip[data-tone="night"] {
+  border-color: #818cf8;
+  background: linear-gradient(135deg, #1e1b4b, #4338ca);
+  color: #e0e7ff;
+  box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.28), 0 0 12px rgba(67, 56, 202, 0.45);
 }
 
 .mute-button {
@@ -402,28 +410,29 @@ button, a { font-family: inherit; }
 .sign p {
   max-width: 100%;
   margin: 0;
-  color: #94a3b8;
-  font-size: 8px;
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: 0.08em;
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
   text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .sign-badge {
   position: absolute;
-  top: -8px;
+  top: -9px;
   right: 12px;
   z-index: 3;
   max-width: 62%;
   overflow: hidden;
   padding: 3px 8px;
   transform: rotate(2deg);
-  border: 1px solid rgba(251, 191, 36, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.8);
   border-radius: 999px;
-  background: #78350f;
-  color: #fef3c7;
-  font-size: 7px;
+  background: #334155;
+  color: #e2e8f0;
+  font-size: 8px;
   font-weight: 900;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -431,10 +440,13 @@ button, a { font-family: inherit; }
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
 }
 
-.sign-badge[data-tone="friday"] { border-color: #fbbf24; background: #92400e; color: #fffbeb; }
-.sign-badge[data-tone="monday"] { border-color: #93c5fd; background: #1e3a8a; color: #dbeafe; }
-.sign-badge[data-tone="monthend"] { border-color: #fdba74; background: #7c2d12; color: #ffedd5; }
-.sign-badge[data-tone="mixed"] { border-color: #f0abfc; background: #581c87; color: #fae8ff; }
+.sign-badge[data-tone="normal"] { border-color: #64748b; background: #334155; color: #e2e8f0; }
+.sign-badge[data-tone="weekend"] { border-color: #a5b4fc; background: linear-gradient(135deg, #312e81, #4338ca); color: #e0e7ff; }
+.sign-badge[data-tone="friday"] { border-color: #fbbf24; background: linear-gradient(135deg, #92400e, #b45309); color: #fffbeb; }
+.sign-badge[data-tone="monday"] { border-color: #93c5fd; background: linear-gradient(135deg, #1e3a8a, #1d4ed8); color: #dbeafe; }
+.sign-badge[data-tone="monthend"] { border-color: #fdba74; background: linear-gradient(135deg, #7c2d12, #c2410c); color: #ffedd5; }
+.sign-badge[data-tone="mixed"] { border-color: #f0abfc; background: linear-gradient(135deg, #581c87, #a21caf); color: #fae8ff; }
+.sign-badge[data-night="true"] { box-shadow: 0 0 0 1px rgba(165, 180, 252, 0.35), 0 0 14px rgba(99, 102, 241, 0.65); }
 
 .sign-tape {
   position: absolute;
@@ -608,7 +620,6 @@ button, a { font-family: inherit; }
 
 .rank-label { color: #94a3b8; font-weight: 700; }
 #rankTitle { color: var(--slate); font-weight: 900; white-space: nowrap; }
-.rank-stars { color: #d97706; font-weight: 900; white-space: nowrap; }
 .rank-multiplier {
   padding: 1px 4px;
   border-radius: 4px;
@@ -2145,7 +2156,7 @@ button, a { font-family: inherit; }
   text-shadow: 0 0 16px #fbbf24, 0 0 38px #f59e0b, 0 0 64px #ef4444;
 }
 
-.resign-scene.flash .resign-flash { animation: freeFlash 1.15s ease forwards; }
+.resign-scene.flash .resign-flash { animation: freeFlash 1.65s ease forwards; }
 
 .confetti-layer { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 .confetti-piece {
@@ -2156,7 +2167,7 @@ button, a { font-family: inherit; }
   border-radius: 1px;
   background: var(--c, #fbbf24);
   opacity: 0;
-  animation: confettiFall 1.55s ease-in forwards;
+  animation: confettiFall 2s ease-in forwards;
 }
 
 
@@ -2363,7 +2374,6 @@ a:focus-visible {
     height: calc(100dvh - 12px);
     min-height: 600px;
   }
-  .sign p { display: none; }
   .sign-zh { font-size: 18px; }
   .employee-area { width: min(66%, 260px); }
   .whiteboard { height: 66px; }
@@ -2379,7 +2389,7 @@ a:focus-visible {
   .clock-date { font-size: 9px; }
   .clock-time { font-size: 13px; }
   .clock-zone { display: none; }
-  .time-chip { max-width: 88px; font-size: 8px; }
+  .time-chip { max-width: 104px; padding: 3px 7px; font-size: 10px; }
   .sign-zh { font-size: 18px; letter-spacing: 0.06em; }
   .sign-en { font-size: 7px; letter-spacing: 0.2em; }
   .wallet-label { font-size: 7px; }

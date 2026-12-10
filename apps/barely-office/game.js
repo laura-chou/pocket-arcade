@@ -93,10 +93,10 @@
   ];
 
   const COMPANIES = [
-    { className: "company-0", short: "A 公司", name: "勉強科技", motto: "我們是大家庭" },
-    { className: "company-1", short: "B 公司", name: "共體生技", motto: "彈性工時" },
-    { className: "company-2", short: "C 公司", name: "幸福傳產", motto: "共體時艱" },
-    { className: "company-3", short: "D 公司", name: "深網科技", motto: "員工是最大資產" },
+    { className: "company-0", short: "A 公司", name: "勉強科技", motto: "我們是大家庭", kpi: "KPI：活下去" },
+    { className: "company-1", short: "B 公司", name: "共體生技", motto: "彈性工時", kpi: "KPI：共體時艱" },
+    { className: "company-2", short: "C 公司", name: "幸福傳產", motto: "共體時艱", kpi: "KPI：幸福加班" },
+    { className: "company-3", short: "D 公司", name: "深網科技", motto: "員工是最大資產", kpi: "KPI：資產活化" },
   ];
 
   const SKY_TYPES = [
@@ -177,11 +177,13 @@
   function getTaipeiDateInfo(date = new Date()) {
     const parts = taipeiDateFormatter.formatToParts(date);
     const get = (type) => parts.find((part) => part.type === type)?.value || "";
+    const weekday = get("weekday");
     return {
       year: Number(get("year")),
       month: Number(get("month")),
       day: Number(get("day")),
-      weekday: get("weekday"),
+      weekday,
+      weekend: weekday === "Sat" || weekday === "Sun",
     };
   }
 
@@ -191,7 +193,7 @@
   function getDayModifier(date = new Date()) {
     const key = getDayKey(date);
     if (key === cachedDayKey && cachedDayModifier) return cachedDayModifier;
-    const { day, weekday } = getTaipeiDateInfo(date);
+    const { day, weekday, weekend } = getTaipeiDateInfo(date);
     const friday = weekday === "Fri";
     const monday = weekday === "Mon";
     const monthEnd = day >= 25;
@@ -216,6 +218,7 @@
       friday,
       monday,
       monthEnd,
+      weekend,
       coinMultiplier: friday ? FRIDAY_INCOME_MULTIPLIER : 1,
       energyDrainMultiplier: monday ? MONDAY_DRAIN_MULTIPLIER : 1,
       patHealMultiplier: monday ? 2 : 1,
@@ -458,7 +461,6 @@
     sanityText: $("sanityText"),
     rankChip: $("rankChip"),
     rankTitle: $("rankTitle"),
-    rankStars: $("rankStars"),
     rankMultiplier: $("rankMultiplier"),
     deskRankTitle: $("deskRankTitle"),
     deskRankStars: $("deskRankStars"),
@@ -722,9 +724,9 @@
     if (key === renderedDayKey) return;
     renderedDayKey = key;
     dom.signSubtitle.textContent = day.signText;
-    dom.dayChip.hidden = !day.label;
-    dom.dayChip.textContent = day.label;
-    dom.dayChip.dataset.tone = day.tone;
+    dom.dayChip.hidden = false;
+    dom.dayChip.textContent = day.label || (day.weekend ? "週末值班" : "平日勉強中");
+    dom.dayChip.dataset.tone = day.tone || (day.weekend ? "weekend" : "normal");
     dom.phone.classList.toggle("is-friday", day.friday);
     dom.phone.classList.toggle("is-monday", day.monday);
     dom.phone.classList.toggle("is-month-end", day.monthEnd);
@@ -735,9 +737,11 @@
     dom.clockTime.textContent = clockTimeFormatter.format(now);
     dom.clockDate.textContent = clockDateFormatter.format(now).replace(/\s+/g, "");
     const { hour, minute } = getTaipeiParts(now);
-    const { weekday } = getTaipeiDateInfo(now);
+    const { weekday, weekend } = getTaipeiDateInfo(now);
     dom.timeChip.textContent = getTimeLabel(hour, weekday);
     const night = isNightTime(hour, minute);
+    dom.timeChip.dataset.tone = night ? "night" : weekend ? "weekend" : "normal";
+    dom.dayChip.dataset.night = night ? "true" : "false";
     dom.phone.classList.toggle("is-night", night);
     document.body.classList.toggle("is-night", night);
     renderDayTheme();
@@ -766,7 +770,6 @@
     const rank = getRank(state.resignCount);
     dom.rankTitle.textContent = rank.title;
     dom.deskRankTitle.textContent = rank.title;
-    dom.rankStars.textContent = `★ × ${state.resignCount}`;
     dom.deskRankStars.textContent = `★ × ${state.resignCount}`;
     dom.rankMultiplier.textContent = `${rank.multiplier.toFixed(1)}x`;
     dom.rankChip.title = rank.comment;
@@ -775,9 +778,8 @@
   function renderCompany() {
     const company = getCompany(activeCompanyIndex);
     COMPANIES.forEach((item) => dom.phone.classList.toggle(item.className, item.className === company.className));
-    const rank = getRank(state.resignCount);
-    dom.whiteboardKicker.textContent = "歡迎加入新公司";
-    dom.whiteboardRank.textContent = rank.title;
+    dom.whiteboardKicker.textContent = `${company.short} · ${company.name}`;
+    dom.whiteboardRank.textContent = company.kpi;
     dom.whiteboardMotto.textContent = company.motto;
   }
 
@@ -1853,19 +1855,19 @@
       window.setTimeout(() => {
         dom.resignScene.classList.add("stamped");
         Sound.stamp();
-      }, 480),
+      }, 700),
     );
     resignTimers.push(
       window.setTimeout(() => {
         dom.resignScene.classList.add("flash");
         spawnConfetti();
         Sound.freedom();
-      }, 900),
+      }, 1400),
     );
     resignTimers.push(
       window.setTimeout(() => {
         endResignScene();
-      }, 2050),
+      }, 3200),
     );
   }
 
@@ -1882,7 +1884,7 @@
       piece.style.width = `${rand(5, 10)}px`;
       piece.style.height = `${rand(9, 17)}px`;
       dom.confettiLayer.appendChild(piece);
-      window.setTimeout(() => piece.remove(), 2300);
+      window.setTimeout(() => piece.remove(), 2600);
     }
   }
 
