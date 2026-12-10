@@ -221,9 +221,19 @@
     const monday = weekday === "Mon";
     const monthEnd = day >= 25;
     const labels = [];
-    if (friday) labels.push("TGIF 收入×1.5");
-    if (monday) labels.push("MON 理智 ×1.15");
-    if (monthEnd) labels.push("月底 +1 金幣");
+    const shortLabels = [];
+    if (friday) {
+      labels.push("TGIF 收入×1.5");
+      shortLabels.push("TGIF×1.5");
+    }
+    if (monday) {
+      labels.push("MON 理智 ×1.15");
+      shortLabels.push("MON×1.15");
+    }
+    if (monthEnd) {
+      labels.push("月底 +1 金幣");
+      shortLabels.push("月底+1");
+    }
     let signText = "與其開會，不如直接下班。";
     if (friday && monthEnd) signText = "TGIF！再撐一下就放假 · 月底吃土加給中";
     else if (friday) signText = "TGIF！再撐一下就放假";
@@ -248,6 +258,7 @@
       patHealMultiplier: monday ? 2 : 1,
       extraCoinChance: monthEnd ? MONTH_END_EXTRA_COIN_CHANCE : 0,
       label: labels.join(" · "),
+      shortLabel: shortLabels.join(" · "),
       signText,
       tone,
     };
@@ -398,6 +409,7 @@
       },
       resignCount: clampInt(source.resignCount ?? 0, 0, 999),
       rageQuitCount: clampInt(source.rageQuitCount ?? 0, 0, 9999),
+      companyIndex: clampInt(source.companyIndex ?? -1, -1, COMPANIES.length - 1),
     };
 
     if (!source.lifetime) {
@@ -426,7 +438,12 @@
 
   const state = loadState();
 
-  let activeCompanyIndex = (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
+  let activeCompanyIndex =
+    state.companyIndex >= 0
+      ? Math.min(state.companyIndex, getCompanyPoolSize() - 1)
+      : (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
+  state.companyIndex = activeCompanyIndex;
+
   let incomeCarry = 0;
   let caffeineUntil = 0;
   let caffeineWord = "加班";
@@ -750,7 +767,8 @@
     dom.signSubtitle.textContent = day.signText;
     dom.posterNote.textContent = WEEKDAY_NOTES[day.weekdayIndex] || WEEKDAY_NOTES[0];
     dom.dayChip.hidden = false;
-    dom.dayChip.textContent = day.label || (day.weekend ? "週末值班" : "平日勉強中");
+    dom.dayChip.textContent = day.shortLabel || (day.weekend ? "週末" : "平日");
+    dom.dayChip.title = day.label || (day.weekend ? "週末值班" : "平日勉強中");
     dom.dayChip.dataset.tone = day.tone || (day.weekend ? "weekend" : "normal");
     dom.phone.classList.toggle("is-friday", day.friday);
     dom.phone.classList.toggle("is-monday", day.monday);
@@ -1961,6 +1979,7 @@
 
   function rehire() {
     if (!pendingResign) return;
+    const resignType = pendingResign.type;
     cancelBoss();
     state.coins = 0;
     state.energy = 100;
@@ -1981,7 +2000,11 @@
     resignOpen = false;
     resignBusy = false;
     pendingResign = null;
-    activeCompanyIndex = (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
+    activeCompanyIndex =
+      resignType === "glory" && state.resignCount === COMPANY_UNLOCK_RESIGNS
+        ? COMPANIES.length - 1
+        : (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
+    state.companyIndex = activeCompanyIndex;
     lastCustomerId = "";
     incomeCarry = 0;
 
