@@ -85,11 +85,14 @@
   const RANKS = [
     { min: 0, title: "試用期免洗筷", multiplier: 1.0, comment: "剛進公司眼裡還有光，還沒見識過人間險惡。" },
     { min: 1, title: "資深背鍋專員", multiplier: 1.2, comment: "以為換一間公司就會變好，結果只是換個地方繼續扛鍋。" },
-    { min: 2, title: "會議室幽靈", multiplier: 1.4, comment: "學會了開會點頭微笑，但靈魂早已離線的最高境界。" },
+    { min: 2, title: "茶水間地縛靈", multiplier: 1.4, comment: "每天在茶水間待的時間比座位還長，咖啡機是你的神主牌。" },
     { min: 3, title: "薪水小偷大師", multiplier: 1.6, comment: "帶薪拉屎時間精準控制在每日 45 分鐘的完美主義者。" },
-    { min: 4, title: "職場老油條", multiplier: 1.8, comment: "老闆畫的大餅已經多到可以開一間連鎖烘焙坊。" },
-    { min: 5, title: "勞動部常客", multiplier: 2.0, comment: "勞基法倒背如流，HR 看到你的背影都會微微發抖。" },
-    { min: 6, title: "傳說級跳槽王", multiplier: 2.2, comment: "公司倒閉那天，你可能是最後一個負責關燈鎖門的人。" },
+    { min: 4, title: "帶薪拉屎專家", multiplier: 1.8, comment: "把廁所當辦公室，帶薪沉澱是每日最重要的專案。" },
+    { min: 5, title: "準時下班刺客", multiplier: 2.0, comment: "18:00 一到就消失，主管回頭只剩一張空椅。" },
+    { min: 6, title: "勞動部常客", multiplier: 2.2, comment: "勞基法倒背如流，HR 看到你的背影都會微微發抖。" },
+    { min: 7, title: "資遣費精算師", multiplier: 2.4, comment: "資遣費、預告期、特休折現，全部算得比公司還清楚。" },
+    { min: 8, title: "勞基法行走法典", multiplier: 2.6, comment: "你走進會議室，法務就開始冒冷汗。" },
+    { min: 9, title: "一人血汗慣老闆", multiplier: 3.0, comment: "終於自己當老闆，才發現最血汗的老闆是自己。" },
   ];
 
   const COMPANIES = [
@@ -97,6 +100,22 @@
     { className: "company-1", short: "B 公司", name: "共體生技", motto: "彈性工時", kpi: "KPI：共體時艱" },
     { className: "company-2", short: "C 公司", name: "幸福傳產", motto: "共體時艱", kpi: "KPI：幸福加班" },
     { className: "company-3", short: "D 公司", name: "深網科技", motto: "員工是最大資產", kpi: "KPI：資產活化" },
+    { className: "company-4", short: "E 公司", name: "畫餅文創", motto: "給年輕人舞台", kpi: "KPI：吃餅充飢" },
+    { className: "company-5", short: "F 公司", name: "責任制顧問", motto: "事做完就能走", kpi: "KPI：永遠做不完" },
+    { className: "company-6", short: "G 公司", name: "佛系金融", motto: "功德無量", kpi: "KPI：用愛發電" },
+    { className: "company-7", short: "H 公司", name: "狼性電商", motto: "擁抱變化", kpi: "KPI：凌晨回訊息" },
+    { className: "company-8", short: "I 公司", name: "家族控股", motto: "老闆不會虧待你", kpi: "KPI：明年一定調薪" },
+    { className: "company-9", short: "J 公司", name: "你自己的工作室", motto: "終於自己當老闆", kpi: "KPI：努力壓榨自己" },
+  ];
+
+  const WEEKDAY_NOTES = [
+    "明天\n記得\n帶面具",
+    "開會\n記得\n閉嘴",
+    "老闆\n說的\n都對",
+    "不要\n眼神\n接觸",
+    "裝忙\n眉頭\n皺緊",
+    "力拼\n準時\n下班",
+    "群組\n一律\n沒看到",
   ];
 
   const SKY_TYPES = [
@@ -194,6 +213,7 @@
     const key = getDayKey(date);
     if (key === cachedDayKey && cachedDayModifier) return cachedDayModifier;
     const { day, weekday, weekend } = getTaipeiDateInfo(date);
+    const weekdayIndex = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekday);
     const friday = weekday === "Fri";
     const monday = weekday === "Mon";
     const monthEnd = day >= 25;
@@ -215,6 +235,7 @@
 
     cachedDayKey = key;
     cachedDayModifier = {
+      weekdayIndex,
       friday,
       monday,
       monthEnd,
@@ -238,7 +259,7 @@
   function getRank(count) {
     const safeCount = Math.max(0, Math.floor(toNumber(count)));
     const base = RANKS[Math.min(safeCount, RANKS.length - 1)];
-    const multiplier = safeCount >= 6 ? 1 + safeCount * 0.2 : base.multiplier;
+    const multiplier = safeCount >= 9 ? 3.0 + (safeCount - 9) * 0.2 : base.multiplier;
     return { ...base, multiplier };
   }
 
@@ -452,6 +473,7 @@
     signEn: $("signEn"),
     signSubtitle: $("signSubtitle"),
     dayChip: $("dayChip"),
+    posterNote: $("posterNote"),
     whiteboardKicker: $("whiteboardKicker"),
     whiteboardRank: $("whiteboardRank"),
     whiteboardMotto: $("whiteboardMotto"),
@@ -464,7 +486,6 @@
     rankChip: $("rankChip"),
     rankMultiplier: $("rankMultiplier"),
     deskRankTitle: $("deskRankTitle"),
-    deskRankStars: $("deskRankStars"),
     resignButton: $("resignButton"),
     rageButton: $("rageButton"),
     employee: $("employee"),
@@ -725,6 +746,7 @@
     if (key === renderedDayKey) return;
     renderedDayKey = key;
     dom.signSubtitle.textContent = day.signText;
+    dom.posterNote.textContent = WEEKDAY_NOTES[day.weekdayIndex] || WEEKDAY_NOTES[0];
     dom.dayChip.hidden = false;
     dom.dayChip.textContent = day.label || (day.weekend ? "週末值班" : "平日勉強中");
     dom.dayChip.dataset.tone = day.tone || (day.weekend ? "weekend" : "normal");
@@ -784,9 +806,8 @@
 
   function renderRank() {
     const rank = getRank(state.resignCount);
-    const multiplier = `${rank.multiplier.toFixed(1)}x`;
+    const multiplier = `x${rank.multiplier.toFixed(1)}`;
     dom.deskRankTitle.textContent = rank.title;
-    dom.deskRankStars.textContent = `★ × ${state.resignCount}`;
     dom.rankMultiplier.textContent = multiplier;
     dom.rankChip.title = `${rank.title}：${rank.comment}｜收入加成 ×${rank.multiplier.toFixed(1)}`;
     dom.rankChip.setAttribute("aria-label", `收入加成 ${rank.multiplier.toFixed(1)} 倍，職稱 ${rank.title}`);
@@ -1328,7 +1349,7 @@
       ["今日閃避雷包", formatNumber(state.today.served), "人次"],
       ["拍肩打氣", formatNumber(state.today.pats), "次"],
       ["特大杯冰美式", formatNumber(state.today.coffees), "杯"],
-      ["天上紅點", formatNumber(state.today.dodged), "個"],
+      ["空襲攔截數", formatNumber(state.today.dodged), "個"],
       ["老闆突襲", formatNumber(bossTotal), "次"],
       ["成功閃避老闆", formatNumber(state.today.bossDodged), "次"],
       ["老闆突襲獎金", `$${formatNumber(state.today.bossEarned)}`, "元"],
@@ -1522,7 +1543,7 @@
       ["日期", formatDateTW(now)],
       ["時間", clockTimeFormatter.format(now)],
       ["職稱 / 公司", `${rank.title} · ${company.short}`],
-      ["星星 / 倍率", `★ × ${state.resignCount} / ${rank.multiplier.toFixed(1)}x`],
+      ["收入加成", `x${rank.multiplier.toFixed(1)}`],
       ["今日加成", day.label || "無"],
       ["圖鑑進度", `${unlockedCount} / ${CUSTOMERS.length}`],
       ["今日緣分", `${state.today.customers.length} 位奇葩客人`],
@@ -1551,7 +1572,7 @@
       ["特大杯冰美式", `x${state.today.coffees}`, `-$${formatNumber(state.today.coffees * COFFEE_COST)}`],
       ["拍肩打氣", `x${state.today.pats}`, "$0"],
       ["閃避雷包", `x${state.today.served}`, `+$${formatNumber(state.today.customerEarned)}`],
-      ["天上紅點", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
+      ["空襲攔截數", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
       ["老闆突襲", `x${bossTotal}`, `+$${formatNumber(state.today.bossEarned)}`],
       ["今日精神賠償金", "", `+$${formatNumber(state.today.earned)}`],
       ["咖啡因支出", "", `-$${formatNumber(state.today.coffees * COFFEE_COST)}`],

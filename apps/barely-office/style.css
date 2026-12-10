@@ -209,6 +209,156 @@ button, a { font-family: inherit; }
   --office-accent: #22d3ee;
 }
 
+.phone.company-4 {
+  --office-wall-hi: #f8efe4;
+  --office-wall-mid: #efdfcc;
+  --office-wall-low: #ddc4a8;
+  --office-glow: rgba(255, 248, 238, 0.9);
+  --office-grid-1: rgba(160, 120, 80, 0.1);
+  --office-grid-2: rgba(160, 120, 80, 0.07);
+  --office-desk-hi: #f4e7d5;
+  --office-desk-low: #d4b896;
+  --office-desk-front-hi: #d4b896;
+  --office-desk-front-mid: #b9946d;
+  --office-desk-front-low: #8f6b4a;
+  --office-frame: #b08a63;
+  --office-paper: #fff8ef;
+  --office-paper-ink: #433122;
+  --office-paper-muted: #8a6b4e;
+  --office-line: #dfcbb3;
+  --office-window-hi: #f6d7b8;
+  --office-window-low: #fffaf4;
+  --office-city-1: #a9815e;
+  --office-city-2: #7f5d40;
+  --office-kpi: #c2410c;
+  --office-accent: #f59e0b;
+}
+
+.phone.company-5 {
+  --office-wall-hi: #eef2f7;
+  --office-wall-mid: #dfe7f0;
+  --office-wall-low: #c5d2e0;
+  --office-glow: rgba(248, 251, 255, 0.9);
+  --office-grid-1: rgba(80, 110, 140, 0.1);
+  --office-grid-2: rgba(80, 110, 140, 0.07);
+  --office-desk-hi: #e9eff6;
+  --office-desk-low: #becbda;
+  --office-desk-front-hi: #becbda;
+  --office-desk-front-mid: #9aacbf;
+  --office-desk-front-low: #70869c;
+  --office-frame: #8fa3b7;
+  --office-paper: #f8fafc;
+  --office-paper-ink: #263548;
+  --office-paper-muted: #6b7d90;
+  --office-line: #cbd8e4;
+  --office-window-hi: #c7dcf0;
+  --office-window-low: #f8fbff;
+  --office-city-1: #6d8298;
+  --office-city-2: #50667d;
+  --office-kpi: #1d4ed8;
+  --office-accent: #38bdf8;
+}
+
+.phone.company-6 {
+  --office-wall-hi: #eef5ef;
+  --office-wall-mid: #dcebe0;
+  --office-wall-low: #c2d8c8;
+  --office-glow: rgba(248, 252, 248, 0.9);
+  --office-grid-1: rgba(80, 120, 90, 0.1);
+  --office-grid-2: rgba(80, 120, 90, 0.07);
+  --office-desk-hi: #e8f1e9;
+  --office-desk-low: #bacfbe;
+  --office-desk-front-hi: #bacfbe;
+  --office-desk-front-mid: #95b09b;
+  --office-desk-front-low: #6c8a72;
+  --office-frame: #8aa88f;
+  --office-paper: #f7fbf7;
+  --office-paper-ink: #2f4034;
+  --office-paper-muted: #6b7f70;
+  --office-line: #c9dccd;
+  --office-window-hi: #cfe7d2;
+  --office-window-low: #f8fcf8;
+  --office-city-1: #6b8a72;
+  --office-city-2: #4f6c56;
+  --office-kpi: #15803d;
+  --office-accent: #22c55e;
+}
+
+.phone.company-7 {
+  --office-wall-hi: #f8eeee;
+  --office-wall-mid: #f0dcdc;
+  --office-wall-low: #ddc2c2;
+  --office-glow: rgba(255, 248, 248, 0.9);
+  --office-grid-1: rgba(140, 80, 80, 0.1);
+  --office-grid-2: rgba(140, 80, 80, 0.07);
+  --office-desk-hi: #f5e4e4;
+  --office-desk-low: #d3aaaa;
+  --office-desk-front-hi: #d3aaaa;
+  --office-desk-front-mid: #b27f7f;
+  --office-desk-front-low: #8c5b5b;
+  --office-frame: #b98a8a;
+  --office-paper: #fff8f8;
+  --office-paper-ink: #412a2a;
+  --office-paper-muted: #8a6464;
+  --office-line: #e2caca;
+  --office-window-hi: #f0caca;
+  --office-window-low: #fff8f8;
+  --office-city-1: #a87979;
+  --office-city-2: #835858;
+  --office-kpi: #dc2626;
+  --office-accent: #f97316;
+}
+
+.phone.company-8 {
+  --office-wall-hi: #f8f1df;
+  --office-wall-mid: #eee0c5;
+  --office-wall-low: #dcc9a3;
+  --office-glow: rgba(255, 251, 240, 0.9);
+  --office-grid-1: rgba(150, 120, 70, 0.1);
+  --office-grid-2: rgba(150, 120, 70, 0.07);
+  --office-desk-hi: #f5ebd3;
+  --office-desk-low: #cfb98d;
+  --office-desk-front-hi: #cfb98d;
+  --office-desk-front-mid: #b29a6c;
+  --office-desk-front-low: #8d7449;
+  --office-frame: #b49b6b;
+  --office-paper: #fffaf0;
+  --office-paper-ink: #3f3521;
+  --office-paper-muted: #85704f;
+  --office-line: #e1d0b4;
+  --office-window-hi: #f2dfb9;
+  --office-window-low: #fffaf0;
+  --office-city-1: #a58a5e;
+  --office-city-2: #806947;
+  --office-kpi: #b45309;
+  --office-accent: #d97706;
+}
+
+.phone.company-9 {
+  --office-wall-hi: #eaf2f3;
+  --office-wall-mid: #d9e6e8;
+  --office-wall-low: #bed2d6;
+  --office-glow: rgba(246, 253, 253, 0.9);
+  --office-grid-1: rgba(70, 110, 115, 0.1);
+  --office-grid-2: rgba(70, 110, 115, 0.07);
+  --office-desk-hi: #e4eef0;
+  --office-desk-low: #b2c8cc;
+  --office-desk-front-hi: #b2c8cc;
+  --office-desk-front-mid: #8fa9ad;
+  --office-desk-front-low: #688287;
+  --office-frame: #7f9aa3;
+  --office-paper: #f7fcfd;
+  --office-paper-ink: #26383e;
+  --office-paper-muted: #647b80;
+  --office-line: #c8dde0;
+  --office-window-hi: #c7e3e7;
+  --office-window-low: #f8fdfe;
+  --office-city-1: #66858a;
+  --office-city-2: #4d696e;
+  --office-kpi: #0f766e;
+  --office-accent: #14b8a6;
+}
+
 /* ---------- status bar ---------- */
 .status {
   position: relative;
@@ -472,7 +622,7 @@ button, a { font-family: inherit; }
   max-width: 100%;
   margin: 0;
   color: #e2e8f0;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: 0.06em;
@@ -658,9 +808,9 @@ button, a { font-family: inherit; }
 
 /* ---------- resign bar ---------- */
 .resign-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 30fr) minmax(0, 70fr);
+  align-items: stretch;
   gap: 6px;
   margin-top: 6px;
 }
@@ -668,9 +818,10 @@ button, a { font-family: inherit; }
 .rank-chip {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   min-width: 0;
-  max-width: 100%;
+  min-height: 30px;
   padding: 3px 7px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -691,8 +842,8 @@ button, a { font-family: inherit; }
 }
 
 .resign-button {
-  flex: 1 1 170px;
-  min-height: 27px;
+  width: 100%;
+  min-height: 30px;
   padding: 4px 8px;
   border: 1px solid var(--line-strong);
   border-radius: 9px;
@@ -717,7 +868,9 @@ button, a { font-family: inherit; }
 .resign-button.ready:active { transform: translateY(2px); }
 
 .rage-button {
-  flex: 1 1 100%;
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
   min-height: 28px;
   padding: 4px 8px;
   border: 1px solid #ef4444;
@@ -917,7 +1070,7 @@ button, a { font-family: inherit; }
   display: block;
   margin-top: 1px;
   color: var(--office-kpi);
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 900;
   line-height: 1.05;
   white-space: nowrap;
@@ -956,6 +1109,7 @@ button, a { font-family: inherit; }
   font-weight: 900;
   line-height: 1.25;
   text-align: center;
+  white-space: pre-line;
   box-shadow: 0 3px 8px rgba(30, 41, 59, 0.08);
   transition: background 0.8s ease, border-color 0.8s ease, color 0.8s ease;
 }
@@ -1303,24 +1457,6 @@ button, a { font-family: inherit; }
 }
 
 #deskRankTitle { font-weight: 900; }
-#deskRankStars { color: #d97706; font-size: 8px; font-weight: 900; }
-
-.desk-sticker {
-  position: absolute;
-  right: 18px;
-  top: 38px;
-  z-index: 1;
-  padding: 3px 7px;
-  transform: rotate(6deg);
-  border: 1px solid #991b1b;
-  border-radius: 4px;
-  background: #ef4444;
-  color: #fff;
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.18);
-}
 
 .desk-paper {
   position: absolute;
@@ -1349,7 +1485,7 @@ button, a { font-family: inherit; }
 
 .desk-mug {
   position: absolute;
-  right: 52px;
+  left: 72px;
   top: -19px;
   width: 25px;
   height: 22px;
@@ -2444,9 +2580,9 @@ a:focus-visible {
   .mute-button { width: 30px; height: 30px; font-size: 14px; }
 
   .sign { margin: 9px 1px 10px; padding: 9px 14px 8px; }
-  .sign-zh { font-size: 26px; }
+  .sign-zh { font-size: 22px; }
   .sign-en { font-size: 9px; }
-  .sign p { font-size: 11px; }
+  .sign p { font-size: 12px; }
   .sign-badge { padding: 4px 9px; font-size: 9px; }
 
   .hud { gap: 10px; }
@@ -2457,7 +2593,7 @@ a:focus-visible {
   .employee-area { bottom: 102px; width: min(72%, 340px); }
   .employee-bubble { bottom: 250px; }
   .whiteboard { width: 168px; height: 86px; }
-  .whiteboard strong { font-size: 17px; }
+  .whiteboard strong { font-size: 15px; }
   .customer { right: 10px; bottom: 26px; width: 176px; }
   .customer-bubble { width: 176px; font-size: 10px; }
   .customer-name { max-width: 164px; }
@@ -2475,7 +2611,7 @@ a:focus-visible {
 @media (max-height: 780px) {
   .status { padding: 8px 12px 6px; }
   .sign { margin: 5px 1px 6px; padding: 6px 10px 5px; }
-  .sign-zh { font-size: 20px; }
+  .sign-zh { font-size: 22px; }
   .hud { gap: 6px; }
   .wallet { padding: 4px 7px; }
   .wallet-value { font-size: 16px; }
@@ -2497,10 +2633,10 @@ a:focus-visible {
     height: calc(100dvh - 12px);
     min-height: 600px;
   }
-  .sign-zh { font-size: 18px; }
+  .sign-zh { font-size: 22px; }
   .employee-area { width: min(66%, 260px); }
   .whiteboard { height: 66px; }
-  .poster { display: none; }
+  .poster { top: 94px; right: 14px; width: 44px; font-size: 7px; }
   .desk { height: 100px; }
   .coin-layer { bottom: 100px; }
   .stage-tip { display: none; }
@@ -2513,11 +2649,11 @@ a:focus-visible {
   .clock-time { font-size: 13px; }
   .clock-zone { display: none; }
   .time-chip { max-width: 104px; padding: 3px 7px; font-size: 10px; }
-  .sign-zh { font-size: 18px; letter-spacing: 0.06em; }
+  .sign-zh { font-size: 22px; letter-spacing: 0.06em; }
   .sign-en { font-size: 7px; letter-spacing: 0.2em; }
   .wallet-label { font-size: 7px; }
   .wallet-value { font-size: 16px; }
-  .resign-button { flex-basis: 140px; font-size: 8px; }
+  .resign-button { font-size: 8px; }
   .rank-chip { font-size: 8px; }
   .employee-area { width: min(70%, 270px); }
   .customer { width: 145px; right: 5px; }
