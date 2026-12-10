@@ -198,7 +198,7 @@
     const monday = weekday === "Mon";
     const monthEnd = day >= 25;
     const labels = [];
-    if (friday) labels.push("TGIF ×1.5");
+    if (friday) labels.push("TGIF 收入×1.5");
     if (monday) labels.push("MON 理智 ×1.15");
     if (monthEnd) labels.push("月底 +1 金幣");
     let signText = "與其開會，不如直接下班。";
@@ -448,6 +448,8 @@
     clockTime: $("clockTime"),
     timeChip: $("timeChip"),
     sign: $("sign"),
+    signZh: $("signZh"),
+    signEn: $("signEn"),
     signSubtitle: $("signSubtitle"),
     dayChip: $("dayChip"),
     whiteboardKicker: $("whiteboardKicker"),
@@ -460,7 +462,6 @@
     sanityFill: $("sanityFill"),
     sanityText: $("sanityText"),
     rankChip: $("rankChip"),
-    rankTitle: $("rankTitle"),
     rankMultiplier: $("rankMultiplier"),
     deskRankTitle: $("deskRankTitle"),
     deskRankStars: $("deskRankStars"),
@@ -755,12 +756,27 @@
     renderResign();
   }
 
+  function renderSignMood(value) {
+    const mood = value >= 70 ? "high" : value >= 30 ? "mid" : "low";
+    if (dom.sign.dataset.mood === mood) return;
+    const copy = {
+      high: ["勉強在職中", "ON DUTY", "勉強在職中，ON DUTY"],
+      mid: ["靈魂已離線", "AFK", "靈魂已離線，AFK"],
+      low: ["理智斷線中", "CRITICAL", "理智斷線中，CRITICAL"],
+    }[mood];
+    dom.sign.dataset.mood = mood;
+    dom.signZh.textContent = copy[0];
+    dom.signEn.textContent = copy[1];
+    dom.sign.setAttribute("aria-label", copy[2]);
+  }
+
   function renderSanity() {
     const value = Math.round(clamp(state.energy, 0, 100));
     dom.sanityFill.style.width = `${clamp(state.energy, 0, 100)}%`;
     dom.sanityText.textContent = `${value}%`;
     dom.sanity.setAttribute("aria-valuenow", String(value));
-    dom.sanity.dataset.level = value >= 60 ? "high" : value >= 30 ? "mid" : "low";
+    dom.sanity.dataset.level = value >= 70 ? "high" : value >= 30 ? "mid" : "low";
+    renderSignMood(value);
     dom.rageButton.hidden = state.energy > 0;
     refreshFace();
     renderResign();
@@ -768,11 +784,12 @@
 
   function renderRank() {
     const rank = getRank(state.resignCount);
-    dom.rankTitle.textContent = rank.title;
+    const multiplier = `${rank.multiplier.toFixed(1)}x`;
     dom.deskRankTitle.textContent = rank.title;
     dom.deskRankStars.textContent = `★ × ${state.resignCount}`;
-    dom.rankMultiplier.textContent = `${rank.multiplier.toFixed(1)}x`;
-    dom.rankChip.title = rank.comment;
+    dom.rankMultiplier.textContent = multiplier;
+    dom.rankChip.title = `${rank.title}：${rank.comment}｜收入加成 ×${rank.multiplier.toFixed(1)}`;
+    dom.rankChip.setAttribute("aria-label", `收入加成 ${rank.multiplier.toFixed(1)} 倍，職稱 ${rank.title}`);
   }
 
   function renderCompany() {

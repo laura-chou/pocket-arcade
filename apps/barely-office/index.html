@@ -24,16 +24,16 @@
         </div>
       </div>
 
-      <div class="sign" id="sign" aria-label="會議室使用中，IN MEETING">
+      <div class="sign" id="sign" data-mood="high" aria-label="勉強在職中，ON DUTY">
         <span class="sign-tape sign-tape-left" aria-hidden="true"></span>
         <span class="sign-tape sign-tape-right" aria-hidden="true"></span>
         <span class="sign-badge" id="dayChip" hidden></span>
         <div class="sign-inner">
           <span class="sign-dot" aria-hidden="true"></span>
           <h1>
-            <span class="sign-zh">會議室使用中</span>
+            <span class="sign-zh" id="signZh">勉強在職中</span>
             <span class="sign-sep" aria-hidden="true"></span>
-            <span class="sign-en">IN MEETING</span>
+            <span class="sign-en" id="signEn">ON DUTY</span>
           </h1>
           <p id="signSubtitle">與其開會，不如直接下班。</p>
         </div>
@@ -55,8 +55,7 @@
 
       <div class="resign-bar">
         <div class="rank-chip" id="rankChip" title="">
-          <span class="rank-label">職稱</span>
-          <strong id="rankTitle">試用期免洗筷</strong>
+          <span class="rank-label">收入加成</span>
           <span class="rank-multiplier" id="rankMultiplier">1.0x</span>
         </div>
         <button class="resign-button" id="resignButton" type="button" disabled>離職申請書（還差 $300）</button>
