@@ -412,35 +412,6 @@ button, a { font-family: inherit; }
   gap: 6px;
 }
 
-.time-chip {
-  max-width: 118px;
-  overflow: hidden;
-  padding: 4px 9px;
-  border: 1px solid #bfdbfe;
-  border-radius: 999px;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 10px;
-  font-weight: 900;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  transition: background 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
-}
-
-.time-chip[data-tone="weekend"] {
-  border-color: #a5b4fc;
-  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
-  color: #3730a3;
-}
-
-.is-night .time-chip,
-.time-chip[data-tone="night"] {
-  border-color: #818cf8;
-  background: linear-gradient(135deg, #1e1b4b, #4338ca);
-  color: #e0e7ff;
-  box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.28), 0 0 12px rgba(67, 56, 202, 0.45);
-}
-
 .mute-button {
   width: 27px;
   height: 27px;
@@ -817,9 +788,10 @@ button, a { font-family: inherit; }
 
 .rank-chip {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 1px;
   min-width: 0;
   min-height: 30px;
   padding: 3px 7px;
@@ -828,6 +800,21 @@ button, a { font-family: inherit; }
   background: #fff;
   font-size: 9px;
   line-height: 1.3;
+}
+
+.rank-main {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rank-chip .sign-badge {
+  position: static;
+  max-width: 100%;
+  padding: 1px 5px;
+  transform: none;
+  font-size: 7px;
+  line-height: 1.15;
 }
 
 .rank-label { color: #94a3b8; font-weight: 700; }
@@ -1042,11 +1029,11 @@ button, a { font-family: inherit; }
 
 .whiteboard {
   position: absolute;
-  top: 16px;
-  left: 50%;
+  top: 42px;
+  left: 158px;
   width: 146px;
   height: 76px;
-  transform: translateX(-50%) rotate(-1deg);
+  transform: rotate(-1deg);
   padding: 6px 8px;
   border: 5px solid var(--office-frame);
   border-radius: 4px;
@@ -1097,11 +1084,11 @@ button, a { font-family: inherit; }
 
 .poster {
   position: absolute;
-  top: 104px;
+  top: 126px;
   right: 20px;
   width: 48px;
   padding: 5px 4px;
-  transform: rotate(2deg);
+  transform: rotate(6deg);
   border: 1px solid var(--office-line);
   background: var(--office-paper);
   color: var(--office-paper-muted);
@@ -1460,7 +1447,7 @@ button, a { font-family: inherit; }
 
 .desk-paper {
   position: absolute;
-  left: 22px;
+  right: 22px;
   top: -8px;
   width: 44px;
   height: 26px;
@@ -1532,7 +1519,7 @@ button, a { font-family: inherit; }
 
 .desk-plant {
   position: absolute;
-  left: 156px;
+  right: 78px;
   top: -23px;
   width: 22px;
   height: 18px;
@@ -1811,7 +1798,7 @@ button, a { font-family: inherit; }
 
 .mode-chip {
   position: absolute;
-  right: 12px;
+  left: 12px;
   bottom: 126px;
   z-index: 10;
   padding: 4px 8px;
@@ -2576,7 +2563,6 @@ a:focus-visible {
   .clock-date { font-size: 11px; }
   .clock-time { font-size: 17px; }
   .clock-zone { font-size: 9px; }
-  .time-chip { max-width: 132px; padding: 5px 10px; font-size: 11px; }
   .mute-button { width: 30px; height: 30px; font-size: 14px; }
 
   .sign { margin: 9px 1px 10px; padding: 9px 14px 8px; }
@@ -2636,7 +2622,7 @@ a:focus-visible {
   .sign-zh { font-size: 22px; }
   .employee-area { width: min(66%, 260px); }
   .whiteboard { height: 66px; }
-  .poster { top: 94px; right: 14px; width: 44px; font-size: 7px; }
+  .poster { top: 116px; right: 14px; width: 44px; font-size: 7px; }
   .desk { height: 100px; }
   .coin-layer { bottom: 100px; }
   .stage-tip { display: none; }
@@ -2648,7 +2634,6 @@ a:focus-visible {
   .clock-date { font-size: 9px; }
   .clock-time { font-size: 13px; }
   .clock-zone { display: none; }
-  .time-chip { max-width: 104px; padding: 3px 7px; font-size: 10px; }
   .sign-zh { font-size: 22px; letter-spacing: 0.06em; }
   .sign-en { font-size: 7px; letter-spacing: 0.2em; }
   .wallet-label { font-size: 7px; }

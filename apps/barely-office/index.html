@@ -19,7 +19,6 @@
           <span class="clock-zone">台灣時間</span>
         </div>
         <div class="top-actions">
-          <span class="time-chip" id="timeChip">勉強上班中</span>
           <button class="mute-button" id="muteButton" type="button" aria-pressed="false" aria-label="切換音效">🔊</button>
         </div>
       </div>
@@ -27,7 +26,6 @@
       <div class="sign" id="sign" data-mood="high" aria-label="勉強在職中，ON DUTY">
         <span class="sign-tape sign-tape-left" aria-hidden="true"></span>
         <span class="sign-tape sign-tape-right" aria-hidden="true"></span>
-        <span class="sign-badge" id="dayChip" hidden></span>
         <div class="sign-inner">
           <span class="sign-dot" aria-hidden="true"></span>
           <h1>
@@ -55,8 +53,11 @@
 
       <div class="resign-bar">
         <div class="rank-chip" id="rankChip" title="">
-          <span class="rank-label">收入加成</span>
-          <span class="rank-multiplier" id="rankMultiplier">x1.0</span>
+          <span class="rank-main">
+            <span class="rank-label">收入加成</span>
+            <span class="rank-multiplier" id="rankMultiplier">x1.0</span>
+          </span>
+          <span class="sign-badge" id="dayChip" hidden></span>
         </div>
         <button class="resign-button" id="resignButton" type="button" disabled>離職申請書（還差 $300）</button>
         <button class="rage-button" id="rageButton" type="button" hidden>💥 理智斷線！情緒性裸辭</button>
@@ -283,7 +284,7 @@
           <section class="collection-section">
             <div class="section-head">
               <h3>雷包圖鑑</h3>
-              <span id="collectionCount">0 / 18</span>
+              <span id="collectionCount">0 / 20</span>
             </div>
             <div class="customer-grid" id="collectionGrid"></div>
           </section>
@@ -307,7 +308,7 @@
           </div>
           <p class="certificate-note">已為你蓋好章。下載後，記得把勇氣也一起存起來。</p>
           <a class="btn btn-primary" id="downloadCertificate" download>下載離職證明書 (PNG)</a>
-          <button class="btn btn-rehire" id="rehireButton" type="button">😭 房貸逼人，去新公司報到（賠償金永久 +20%）</button>
+          <button class="btn btn-rehire" id="rehireButton" type="button">財富自由失敗，去新公司報到（賠償金永久 +20%）</button>
         </div>
       </div>
     </div>

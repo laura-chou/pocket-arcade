@@ -20,6 +20,7 @@
   const CUSTOMER_MAX = 8000;
   const MAX_COINS = 14;
   const MAX_SKY = 2;
+  const COMPANY_UNLOCK_RESIGNS = 9;
 
   const CUSTOMERS = [
     { id: "parachute", name: "空降主管", title: "只會說辛苦了", emoji: "🧑‍💼", tone: "#94a3b8", desc: "空降第一天就帶來全新組織圖，還有你的加班。", quotes: ["辛苦了，這個今天下班前給我。", "我相信你可以，因為我不想做。"] },
@@ -40,6 +41,8 @@
     { id: "friday", name: "下班前丟包俠", title: "五分鐘極限", emoji: "🎒", tone: "#f87171", desc: "總在下班前五分鐘，想起一件很重要的事。", quotes: ["還好你還在。", "這個今天一定要處理。"] },
     { id: "remote", name: "遠端消失術師", title: "訊號不良", emoji: "🏠", tone: "#93c5fd", desc: "視訊會議永遠斷線，但遊戲上線時間很穩定。", quotes: ["我這邊訊號不太好。", "剛剛有說話嗎？"] },
     { id: "pie", name: "年終畫餅大師", title: "未來展望", emoji: "🥧", tone: "#fcd34d", desc: "今年的年終是明年的你，聽起來很有展望。", quotes: ["共體時艱，明年一定更好。", "公司不會虧待大家的。"] },
+    { id: "thermostat", name: "冷氣遙控器管理員", title: "26 度之亂", emoji: "❄️", tone: "#7dd3fc", desc: "把冷氣遙控器當傳家寶，辦公室永遠介於悶熱與冰庫之間。", quotes: ["26 度很舒適啊。", "怕冷不會多穿一件嗎？"] },
+    { id: "leave", name: "請假卡關專員", title: "共體時艱", emoji: "📝", tone: "#c4b5fd", desc: "你的特休永遠少一天，他的流程永遠多一關。", quotes: ["這個要再簽核喔。", "人力吃緊，先共體時艱。"] },
   ];
 
   const QUOTES = [
@@ -251,8 +254,12 @@
     return cachedDayModifier;
   }
 
+  function getCompanyPoolSize() {
+    return state.resignCount >= COMPANY_UNLOCK_RESIGNS ? COMPANIES.length : COMPANY_UNLOCK_RESIGNS;
+  }
+
   function getCompany(index = state.resignCount + state.rageQuitCount) {
-    const safeIndex = Math.abs(Math.floor(toNumber(index))) % COMPANIES.length;
+    const safeIndex = Math.abs(Math.floor(toNumber(index))) % getCompanyPoolSize();
     return COMPANIES[safeIndex];
   }
 
@@ -273,15 +280,6 @@
 
   function isNightTime(hour, minute) {
     return (hour >= 18 && (hour > 18 || minute >= 30)) || hour < 6;
-  }
-
-  function getTimeLabel(hour, weekday = "") {
-    if (weekday === "Sat" || weekday === "Sun") return "週末值班中";
-    if (hour === 12) return "午休斷電中";
-    if (hour >= 18) return "無薪加班地獄";
-    if (hour < 6) return "深夜加班地獄";
-    if (hour < 9) return "通勤厭世中";
-    return "勉強上班中";
   }
 
   function freshToday() {
@@ -423,7 +421,7 @@
 
   const state = loadState();
 
-  let activeCompanyIndex = (state.resignCount + state.rageQuitCount) % COMPANIES.length;
+  let activeCompanyIndex = (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
   let incomeCarry = 0;
   let caffeineUntil = 0;
   let caffeineWord = "加班";
@@ -467,7 +465,6 @@
     stage: $("stage"),
     clockDate: $("clockDate"),
     clockTime: $("clockTime"),
-    timeChip: $("timeChip"),
     sign: $("sign"),
     signZh: $("signZh"),
     signEn: $("signEn"),
@@ -760,10 +757,7 @@
     dom.clockTime.textContent = clockTimeFormatter.format(now);
     dom.clockDate.textContent = clockDateFormatter.format(now).replace(/\s+/g, "");
     const { hour, minute } = getTaipeiParts(now);
-    const { weekday, weekend } = getTaipeiDateInfo(now);
-    dom.timeChip.textContent = getTimeLabel(hour, weekday);
     const night = isNightTime(hour, minute);
-    dom.timeChip.dataset.tone = night ? "night" : weekend ? "weekend" : "normal";
     dom.dayChip.dataset.night = night ? "true" : "false";
     dom.phone.classList.toggle("is-night", night);
     document.body.classList.toggle("is-night", night);
@@ -1940,6 +1934,10 @@
     if (!pendingResign) return;
     resignOpen = true;
     dom.certificateTitle.textContent = pendingResign.type === "rage" ? "情緒性裸辭診斷書" : "光榮離職證明書";
+    dom.rehireButton.textContent =
+      pendingResign.type === "rage"
+        ? "存款見底，去新公司報到"
+        : "財富自由失敗，去新公司報到（賠償金永久 +20%）";
     dom.resignModal.hidden = false;
     try {
       await document.fonts.ready;
@@ -1977,7 +1975,7 @@
     resignOpen = false;
     resignBusy = false;
     pendingResign = null;
-    activeCompanyIndex = (state.resignCount + state.rageQuitCount) % COMPANIES.length;
+    activeCompanyIndex = (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
     incomeCarry = 0;
 
     renderAll();
