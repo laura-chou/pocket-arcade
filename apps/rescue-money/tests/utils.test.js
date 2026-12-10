@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createSubmissionId, escapeHtml, getBasePath, getLocalItem, isValidPlayerName, isValidScore, isValidSubmissionId, moneyFormat, PLAYER_MAX_LENGTH, randInt, randNumber, randNumberWithMin, setLocalItem, toAmount } from "../js/utils.js";
+import { createSubmissionId, escapeHtml, getBasePath, getLocalItem, isValidPlayerName, isValidScore, isValidSubmissionId, moneyFormat, normalizePlayerName, PLAYER_MAX_LENGTH, randInt, randNumber, randNumberWithMin, setLocalItem, toAmount } from "../js/utils.js";
 
 test("escapeHtml escapes markup and quotes", () => {
   assert.equal(
@@ -133,4 +133,12 @@ test("submission ids are generated in the accepted format", () => {
 test("local storage helpers degrade gracefully without a browser window", () => {
   assert.equal(getLocalItem("missing"), null);
   assert.doesNotThrow(() => setLocalItem("missing", "value"));
+});
+
+test("normalizePlayerName trims a valid name and rejects an unusable one", () => {
+  assert.equal(normalizePlayerName("  laura  "), "laura");
+  assert.equal(normalizePlayerName("aaa bbb"), "aaa bbb");
+  for (const value of ["", "   ", null, undefined, "#laura", "x".repeat(PLAYER_MAX_LENGTH + 1)]) {
+    assert.equal(normalizePlayerName(value), "", String(value));
+  }
 });

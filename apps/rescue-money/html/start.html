@@ -55,7 +55,8 @@
   import { GAME_STATE, JACKPOT_BASE } from "../js/config.js";
   import { pathName, audioEffect, isSoundEnabled, randNumber, randNumberWithMin, restartGame,
     setParticles, setSoundEnabled, moneyFormat, redirectToHome, serverError, showDialog } from "../js/common.js";
-  import { getLocalItem, isValidPlayerName, parseMoney } from "../js/utils.js";
+  import { PLAYER_MAX_LENGTH, getLocalItem, normalizePlayerName, parseMoney, setLocalItem
+  } from "../js/utils.js";
   import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece
   } from "../js/start.js";
   import { getJackpotGrowth, isJackpotAvailable } from "../js/lotto.js";
@@ -143,9 +144,31 @@
     });
   };
 
-  const getPlayerName = () => {
-    const saved = getLocalItem("rescueMoneyPlayer");
-    return isValidPlayerName(saved) ? saved.trim() : "匿名";
+  const PLAYER_KEY = "rescueMoneyPlayer";
+  const PLAYER_HINT = "姓名需為 1-20 個字，僅限中英數、空白與 _ . ' -";
+
+  // The settle page that stores the name is only reached after the draw, so a
+  // first-time player would otherwise have their win recorded as 匿名.
+  const askPlayerName = async() => {
+    const saved = normalizePlayerName(getLocalItem(PLAYER_KEY));
+    const { value } = await showDialog({
+      title: "玩家名稱",
+      input: "text",
+      inputValue: saved,
+      inputPlaceholder: "請輸入姓名",
+      inputAttributes: { maxlength: PLAYER_MAX_LENGTH, autocomplete: "nickname" },
+      inputValidator: (input) => (normalizePlayerName(input) ? undefined : PLAYER_HINT),
+      confirmButtonText: "確定",
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      showCancelButton: false
+    });
+
+    const name = normalizePlayerName(value) || saved;
+    if (name) {
+      setLocalItem(PLAYER_KEY, name);
+    }
+    return name || "匿名";
   };
 
   const askLottoNumber = async (jackpot, ticketCount) => {
@@ -180,13 +203,13 @@
     });
   };
 
-  const drawOnServer = async (number) => {
+  const drawOnServer = async (number, player) => {
     const ticketResult = await createLotteryTicket();
     if (!ticketResult.ok || !ticketResult.data?.ticketId) {
       return { unavailable: true };
     }
 
-    const drawResult = await drawLottery(ticketResult.data.ticketId, number, getPlayerName());
+    const drawResult = await drawLottery(ticketResult.data.ticketId, number, player);
     if (!drawResult.ok || !drawResult.data) {
       return { failed: true };
     }
@@ -213,6 +236,7 @@
   const lottoAlert = async () => {
     const tickets = getLottoChance(lottoInfo);
     if (tickets.length > 0) {
+      const player = await askPlayerName();
       const jackpotResult = await getJackpot();
       const serverJackpot = parseMoney(jackpotResult.ok ? jackpotResult.data : JACKPOT_BASE);
       const fallbackJackpot = parseMoney(JACKPOT_BASE) ?? 0n;
@@ -241,7 +265,7 @@
         }
 
         const before = jackpot;
-        const serverResult = await drawOnServer(selectNumber);
+        const serverResult = await drawOnServer(selectNumber, player);
         if (serverResult.unavailable || serverResult.failed) {
           await showDialog({
             icon: "error",

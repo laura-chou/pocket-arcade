@@ -35,7 +35,8 @@
 <script type="module">
   import { getStoreItem, getSubmissionId, insertPlayer, setStoreItem } from "../js/store.js";
   import { pathName, audioEffect, moneyFormat, redirectToHome, restartGame, serverError, showDialog } from "../js/common.js";
-  import { getLocalItem, isValidPlayerName, isValidScore, setLocalItem } from "../js/utils.js";
+  import { getLocalItem, isValidPlayerName, isValidScore, normalizePlayerName, setLocalItem
+  } from "../js/utils.js";
 
   const prefersReducedMotion = () =>
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -80,10 +81,10 @@
   let isSending = false;
 
   const readScore = () => {
-    const name = $("#name").val().trim();
+    const name = normalizePlayerName($("#name").val());
     const wallet = getStoreItem("wallet");
 
-    if (!isValidPlayerName(name)) {
+    if (!name) {
       $("#name").addClass("error");
       showDialog({
         text: "姓名需為 1-20 個字，僅限中英數、空白與 _ . ' -",
