@@ -3380,7 +3380,7 @@ a:focus-visible {
     overflow-wrap: anywhere;
   }
 
-  .phone.is-closed .employee-area { width: min(64%, 260px); }
+  .phone.is-closed .employee-area { width: min(52%, 200px); }
 }
 
 @media (max-width: 370px) {

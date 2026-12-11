@@ -959,7 +959,7 @@
     const key = getDayKey();
     if (key === renderedDayKey) return;
     renderedDayKey = key;
-    dom.signSubtitle.textContent = isDeepNight() ? "夢裡都在幫老闆賺錢" : day.signText;
+    dom.signSubtitle.textContent = isDeepNight() ? "大門鎖了但你的筆電還沒關" : day.signText;
     dom.posterNote.textContent = WEEKDAY_NOTES[day.weekdayIndex] || WEEKDAY_NOTES[0];
     dom.dayChip.hidden = false;
     dom.dayChip.textContent = day.shortLabel || (day.weekend ? "週末" : "平日");
@@ -1024,7 +1024,7 @@
     const closed = isDeepNight();
     const mood = closed ? "closed" : value >= 70 ? "high" : value >= 30 ? "mid" : "low";
     const copy = closed
-      ? ["公司已打烊", "CLOSED", "公司已打烊，夢裡都在幫老闆賺錢"]
+      ? ["公司已打烊", "CLOSED", "公司已打烊，大門鎖了但你的筆電還沒關"]
       : {
           high: ["勉強在職中", "ON DUTY", "勉強在職中，ON DUTY"],
           mid: ["靈魂已離線", "AFK", "靈魂已離線，AFK"],
@@ -1033,7 +1033,7 @@
     dom.sign.dataset.mood = mood;
     dom.signZh.textContent = copy[0];
     dom.signEn.textContent = copy[1];
-    dom.signSubtitle.textContent = closed ? "夢裡都在幫老闆賺錢" : getDayModifier().signText;
+    dom.signSubtitle.textContent = closed ? "大門鎖了但你的筆電還沒關" : getDayModifier().signText;
     dom.sign.setAttribute("aria-label", copy[2]);
   }
 
