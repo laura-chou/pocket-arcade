@@ -574,6 +574,10 @@
     coffeeCost: $("coffeeCost"),
     patButton: $("patButton"),
     reportButton: $("reportButton"),
+    deskReportButton: $("deskReportButton"),
+    deskFileStack: $("deskFileStack"),
+    deskCalendar: $("deskCalendar"),
+    calendarCountdown: $("calendarCountdown"),
     toast: $("toast"),
     liveRegion: $("liveRegion"),
     reportModal: $("reportModal"),
@@ -581,6 +585,7 @@
     reportStats: $("reportStats"),
     reportItems: $("reportItems"),
     reportCompany: $("reportCompany"),
+    reportLifetime: $("reportLifetime"),
     reportDayNote: $("reportDayNote"),
     collectionCount: $("collectionCount"),
     collectionGrid: $("collectionGrid"),
@@ -842,7 +847,30 @@
     dom.phone.classList.toggle("is-afternoon", afternoon);
     dom.phone.classList.toggle("is-sunset", sunset);
     document.body.classList.toggle("is-night", night);
+    renderDeskCalendar(now);
     renderDayTheme();
+  }
+
+  function renderDeskCalendar(now = new Date()) {
+    if (!dom.calendarCountdown || !dom.deskCalendar) return;
+    const { weekday } = getTaipeiDateInfo(now);
+    const weekdayIndex = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekday);
+    let label = "週末值班中";
+    let friday = false;
+    if (weekdayIndex >= 1 && weekdayIndex <= 4) {
+      label = `距離週五還有 ${5 - weekdayIndex} 天`;
+    } else if (weekdayIndex === 5) {
+      label = "今天就是週五 ♥";
+      friday = true;
+    }
+    dom.calendarCountdown.textContent = label;
+    dom.deskCalendar.classList.toggle("is-friday", friday);
+  }
+
+  function renderDeskProgress() {
+    if (!dom.deskFileStack) return;
+    const level = state.lifetime.dodged >= 30 ? 3 : state.lifetime.dodged >= 10 ? 2 : 1;
+    dom.deskFileStack.dataset.level = String(level);
   }
 
   function renderCoins() {
@@ -954,6 +982,7 @@
     renderCompany();
     renderMute();
     renderCoffeeChip();
+    renderDeskProgress();
   }
 
   function addCoins(amount, source = "other") {
@@ -1365,6 +1394,7 @@
     addCoins(reward, "sky");
     state.today.dodged += 1;
     state.lifetime.dodged += 1;
+    renderDeskProgress();
     Sound.splat();
     floatText(`+$${formatNumber(reward)}`, cx, cy);
     const messages = {
@@ -1424,15 +1454,14 @@
       ["今日閃避雷包", formatNumber(state.today.served), "人次"],
       ["空襲攔截數", formatNumber(state.today.dodged), "個"],
       ["老闆突襲獎金", `$${formatNumber(state.today.bossEarned)}`, "元"],
-      ["累計精神賠償金", `$${formatNumber(state.lifetime.earned)}`, "元", true],
       ["光榮離職", formatNumber(state.resignCount), "次"],
       ["情緒性裸辭", formatNumber(state.rageQuitCount), "次"],
     ];
 
     dom.reportStats.innerHTML = stats
       .map(
-        ([label, value, unit, wide]) =>
-          `<div class="stat-card${wide ? " stat-card-wide" : ""}"><span class="stat-label">${label}</span><strong class="stat-value">${value}<small>${unit}</small></strong></div>`,
+        ([label, value, unit]) =>
+          `<div class="stat-card"><span class="stat-label">${label}</span><strong class="stat-value">${value}<small>${unit}</small></strong></div>`,
       )
       .join("");
 
@@ -1450,6 +1479,10 @@
     }
 
     if (dom.reportCompany) dom.reportCompany.textContent = `${company.short} · ${company.name}`;
+    if (dom.reportLifetime) {
+      dom.reportLifetime.textContent = `累計賠償：$${formatNumber(state.lifetime.earned)} 元`;
+      dom.reportLifetime.title = `累計精神賠償金：$${formatNumber(state.lifetime.earned)} 元`;
+    }
     if (dom.reportDayNote) {
       dom.reportDayNote.textContent = `${day.label ? `今日加成：${day.label}` : "今日無加成"}｜老闆突襲：閃避 ${state.today.bossDodged}・對視 ${state.today.bossStared}・被抓 ${state.today.bossCaught}`;
     }
@@ -1769,10 +1802,10 @@
     const ctx = canvas.getContext("2d");
     const isRage = data.type === "rage";
     const company = data.companyBefore || getCompany(activeCompanyIndex);
-    const title = isRage ? "情緒性裸辭診斷書" : "光榮離職證明書";
+    const title = "離職證明";
     const subtitle = isRage
-      ? "非自願，但非常甘願。經本人與理智線共同確認。"
-      : "自願性離職，經本人反覆確認（其實沒有）。";
+      ? "情緒性裸辭 · 非自願，但非常甘願。"
+      : "光榮離職 · 自願性離職。";
     const stampText = isRage ? "精神崩潰・強制休養" : "老子不幹了・核准";
 
     ctx.clearRect(0, 0, W, H);
@@ -1871,7 +1904,7 @@
     ctx.fillStyle = "#1d4ed8";
     setCanvasFont(ctx, 44, 700);
     ctx.textAlign = "center";
-    ctx.fillText("社畜本人", 0, 0);
+    ctx.fillText("社畜", 0, 0);
     ctx.restore();
 
     ctx.save();
@@ -2033,7 +2066,7 @@
   async function openCertificate() {
     if (!pendingResign) return;
     resignOpen = true;
-    dom.certificateTitle.textContent = pendingResign.type === "rage" ? "情緒性裸辭診斷書" : "光榮離職證明書";
+    dom.certificateTitle.textContent = "離職證明";
     dom.rehireButton.textContent =
       pendingResign.type === "rage"
         ? "存款見底，去新公司報到"
@@ -2314,6 +2347,7 @@
     dom.patButton.addEventListener("click", patEmployee);
     dom.employeeButton.addEventListener("click", patEmployee);
     dom.reportButton.addEventListener("click", openReport);
+    dom.deskReportButton.addEventListener("click", openReport);
     dom.reportClose.addEventListener("click", closeReport);
     dom.reportModal.querySelector(".modal-backdrop")?.addEventListener("click", closeReport);
     dom.makeReceiptButton.addEventListener("click", generateReceipt);

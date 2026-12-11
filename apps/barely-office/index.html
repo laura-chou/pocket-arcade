@@ -75,6 +75,9 @@
         <span class="window-frame"></span>
       </div>
 
+      <div class="wall-plant" aria-hidden="true"></div>
+      <div class="baseboard" aria-hidden="true"></div>
+
       <div class="wall-decor" aria-hidden="true">
         <div class="exit-sign">EXIT</div>
         <div class="whiteboard">
@@ -190,15 +193,24 @@
         </button>
       </div>
 
-      <div class="desk" aria-hidden="true">
-        <div class="desk-top"></div>
+      <div class="desk">
+        <div class="desk-top" aria-hidden="true"></div>
         <div class="desk-front">
-          <div class="desk-nameplate">
+          <div class="desk-file-stack" id="deskFileStack" data-level="1" aria-hidden="true">
+            <span class="file-sheet file-sheet-1"></span>
+            <span class="file-sheet file-sheet-2"></span>
+            <span class="file-sheet file-sheet-3"></span>
+          </div>
+          <div class="desk-calendar" id="deskCalendar" aria-label="本週倒數">
+            <span class="calendar-brand">THIS WEEK</span>
+            <strong id="calendarCountdown">距離週五還有 1 天</strong>
+          </div>
+          <div class="desk-nameplate" aria-hidden="true">
             <span class="nameplate-label">STAFF</span>
             <strong id="deskRankTitle">試用期免洗筷</strong>
           </div>
-          <div class="desk-paper"></div>
-          <div class="desk-cup">
+          <button class="desk-paper" id="deskReportButton" type="button" aria-label="開啟今日生存明細" title="開啟生存明細"></button>
+          <div class="desk-cup" aria-hidden="true">
             <svg viewBox="0 0 34 40" aria-hidden="true">
               <path d="M7 9 L27 9 L24 36 Q24 38 22 38 L12 38 Q10 38 10 36 Z" fill="#e2e8f0" stroke="#475569" stroke-width="1.6"/>
               <path d="M9 13 L25 13 L22.8 34 Q22.8 35.5 21.3 35.5 L12.7 35.5 Q11.2 35.5 11.2 34 Z" fill="#8b5a2b" opacity=".92"/>
@@ -210,7 +222,7 @@
               <rect x="12" y="7" width="10" height="1.2" fill="#cbd5e1"/>
             </svg>
           </div>
-          <div class="desk-plant"><i></i><i></i><i></i></div>
+          <div class="desk-plant" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
       </div>
 
@@ -266,12 +278,15 @@
       <div class="modal-backdrop" data-close="report"></div>
       <div class="modal-card report-card" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
         <header class="modal-head">
-          <div>
+          <div class="report-head-main">
             <p class="modal-kicker">TODAY'S SURVIVAL REPORT</p>
             <h2 id="reportTitle">今日生存明細</h2>
             <p class="modal-company" id="reportCompany"></p>
           </div>
-          <button class="modal-close" id="reportClose" type="button" aria-label="關閉生存明細">✕</button>
+          <div class="report-head-right">
+            <span class="report-lifetime" id="reportLifetime">累計賠償：$0 元</span>
+            <button class="modal-close" id="reportClose" type="button" aria-label="關閉生存明細">✕</button>
+          </div>
         </header>
         <div class="modal-body">
           <div class="stats-grid" id="reportStats"></div>
@@ -310,15 +325,15 @@
         <header class="modal-head">
           <div>
             <p class="modal-kicker">EXIT INTERVIEW COMPLETE</p>
-            <h2 id="certificateTitle">離職證明書</h2>
+            <h2 id="certificateTitle">離職證明</h2>
           </div>
         </header>
         <div class="modal-body">
           <div class="certificate-preview">
-            <canvas id="certificateCanvas" width="1200" height="2160" aria-label="離職證明書"></canvas>
+            <canvas id="certificateCanvas" width="1200" height="2160" aria-label="離職證明"></canvas>
           </div>
           <p class="certificate-note">已為你蓋好章。下載後，記得把勇氣也一起存起來。</p>
-          <a class="btn btn-primary" id="downloadCertificate" download>下載離職證明書 (JPG)</a>
+          <a class="btn btn-primary" id="downloadCertificate" download>下載離職證明 (JPG)</a>
           <button class="btn btn-rehire" id="rehireButton" type="button">財富自由失敗，去新公司報到（賠償金永久 +20%）</button>
         </div>
       </div>
