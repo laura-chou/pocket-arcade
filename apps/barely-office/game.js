@@ -899,7 +899,9 @@
     const hourValue = hour + minute / 60;
     const afternoon = !night && hourValue >= 13 && hourValue < 17;
     const sunset = !night && hourValue >= 17 && hourValue < 18.5;
+    const daypart = isDeepNight() ? "night" : hourValue < 11 ? "morning" : hourValue < 17 ? "noon" : "evening";
     dom.dayChip.dataset.night = night ? "true" : "false";
+    dom.phone.dataset.daypart = daypart;
     dom.phone.classList.toggle("is-night", night);
     dom.phone.classList.toggle("is-afternoon", afternoon);
     dom.phone.classList.toggle("is-sunset", sunset);
@@ -1572,7 +1574,7 @@
       ["今日精神賠償金", `$${formatNumber(state.today.earned)}`, "元"],
       ["今日閃避雷包", formatNumber(state.today.served), "人次"],
       ["空襲攔截數", formatNumber(state.today.dodged), "個"],
-      ["老闆突襲獎金", `$${formatNumber(state.today.bossEarned)}`, "元"],
+      ["突襲警報獎金", `$${formatNumber(state.today.bossEarned)}`, "元"],
       ["光榮離職", formatNumber(state.resignCount), "次"],
       ["情緒性裸辭", formatNumber(state.rageQuitCount), "次"],
     ];
@@ -1601,7 +1603,17 @@
 
     if (dom.reportCompany) dom.reportCompany.textContent = `${company.short} · ${company.name}`;
     if (dom.reportDayNote) {
-      dom.reportDayNote.textContent = `${day.label ? `今日加成：${day.label}` : "今日無加成"}｜老闆突襲：閃避 ${state.today.bossDodged}・對視 ${state.today.bossStared}・被抓 ${state.today.bossCaught}`;
+      const rank = getRank(state.resignCount);
+      const caffeineBoost = isCaffeine() ? 2 : 1;
+      const incomeMultiplier = rank.multiplier * day.coinMultiplier * caffeineBoost;
+      const multiplierParts = [`職稱 ×${rank.multiplier.toFixed(1)}`];
+      if (day.coinMultiplier !== 1) multiplierParts.push(`TGIF ×${day.coinMultiplier.toFixed(1)}`);
+      if (caffeineBoost !== 1) multiplierParts.push(`咖啡因 ×${caffeineBoost}`);
+      const dayNotes = [];
+      if (day.monday) dayNotes.push("星期一：理智消耗 ×1.15、拍肩回復 ×2");
+      if (day.monthEnd) dayNotes.push("月底：客人 +1 金幣機率 40%");
+      const note = `今日收入倍率：${multiplierParts.join(" × ")} = ×${incomeMultiplier.toFixed(1)}`;
+      dom.reportDayNote.textContent = dayNotes.length ? `${note}｜${dayNotes.join("｜")}` : note;
     }
 
     dom.collectionCount.textContent = `${unlockedCount} / ${CUSTOMERS.length}`;
@@ -1778,7 +1790,7 @@
       ["時間", clockTimeFormatter.format(now)],
       ["職稱 / 公司", `${rank.title} · ${company.short}`],
       ["收入加成", `x${rank.multiplier.toFixed(1)}`],
-      ["今日加成", day.label || "無"],
+      ["今日收入倍率", `x${(rank.multiplier * day.coinMultiplier * (isCaffeine() ? 2 : 1)).toFixed(1)}`],
       ["圖鑑進度", `${unlockedCount} / ${CUSTOMERS.length}`],
       ["今日緣分", `${state.today.customers.length} 位奇葩客人`],
       ["單號", serial],
@@ -1807,7 +1819,7 @@
       ["拍肩打氣", `x${state.today.pats}`, "$0"],
       ["閃避雷包", `x${state.today.served}`, `+$${formatNumber(state.today.customerEarned)}`],
       ["空襲攔截數", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
-      ["老闆突襲", `x${bossTotal}`, `+$${formatNumber(state.today.bossEarned)}`],
+      ["突襲警報", `x${bossTotal}`, `+$${formatNumber(state.today.bossEarned)}`],
       ["今日精神賠償金", "", `+$${formatNumber(state.today.earned)}`],
       ["咖啡因支出", "", `-$${formatNumber(state.today.coffees * COFFEE_COST)}`],
     ];
@@ -1967,7 +1979,7 @@
       ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
       ["雷包圖鑑進度", `${data.unlockedCount} / ${CUSTOMERS.length}`],
       ["永久精神賠償倍率", `x${data.multiplier.toFixed(1)}`],
-      ["老闆突襲生還", `閃避 ${data.bossDodged}・對視 ${data.bossStared}・被抓 ${data.bossCaught}`],
+      ["突襲警報生還", `閃避 ${data.bossDodged}・對視 ${data.bossStared}・被抓 ${data.bossCaught}`],
     ];
 
     let y = 585;

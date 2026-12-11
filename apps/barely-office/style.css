@@ -978,6 +978,7 @@ button, a { font-family: inherit; }
 .window-frame {
   position: absolute;
   inset: 0;
+  z-index: 4;
   pointer-events: none;
   background:
     linear-gradient(90deg, transparent calc(50% - 2px), var(--office-frame) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)),
@@ -987,6 +988,7 @@ button, a { font-family: inherit; }
 .window-sun,
 .window-moon {
   position: absolute;
+  z-index: 2;
   top: 14px;
   right: 18px;
   width: 20px;
@@ -1009,6 +1011,7 @@ button, a { font-family: inherit; }
 
 .window-stars {
   position: absolute;
+  z-index: 2;
   inset: 0;
   opacity: 0;
   background:
@@ -1019,6 +1022,7 @@ button, a { font-family: inherit; }
 
 .window-city {
   position: absolute;
+  z-index: 1;
   left: 0;
   right: 0;
   bottom: 0;
@@ -1030,6 +1034,51 @@ button, a { font-family: inherit; }
   opacity: 0.55;
   transition: opacity 0.8s ease;
 }
+
+.window-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.window-scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.window-scene .scene { display: none; }
+.window-scene .scene-far { fill: var(--office-city-1); opacity: 0.72; }
+.window-scene .scene-near { fill: var(--office-city-2); opacity: 0.92; }
+.window-scene .scene-accent { fill: var(--office-accent); opacity: 0.8; }
+.window-scene .scene-window { fill: #fef3c7; opacity: 0.55; }
+.window-scene .scene-line {
+  fill: none;
+  stroke: var(--office-accent);
+  stroke-width: 1.5;
+  opacity: 0.72;
+}
+
+.phone.company-0 .window-scene .scene-0,
+.phone.company-1 .window-scene .scene-1,
+.phone.company-2 .window-scene .scene-2,
+.phone.company-3 .window-scene .scene-3,
+.phone.company-4 .window-scene .scene-4,
+.phone.company-5 .window-scene .scene-5,
+.phone.company-6 .window-scene .scene-6,
+.phone.company-7 .window-scene .scene-7,
+.phone.company-8 .window-scene .scene-8,
+.phone.company-9 .window-scene .scene-9 {
+  display: block;
+}
+
+.phone[data-daypart="morning"] .window-scene { opacity: 0.94; }
+.phone[data-daypart="noon"] .window-scene { opacity: 1; filter: saturate(1.08) brightness(1.04); }
+.phone[data-daypart="evening"] .window-scene { opacity: 0.92; filter: sepia(0.18) brightness(0.92); }
+.phone[data-daypart="night"] .window-scene { opacity: 0.82; filter: brightness(0.62) saturate(0.72); }
+.phone[data-daypart="evening"] .window-scene .scene-window,
+.phone[data-daypart="night"] .window-scene .scene-window { opacity: 0.9; }
 
 .wall-plant {
   position: absolute;
@@ -1457,6 +1506,46 @@ button, a { font-family: inherit; }
   animation: none;
 }
 
+.employee.is-sleeping .eye-shadow { opacity: 0; }
+
+.employee.is-sleeping .face-text { opacity: 0; visibility: hidden; }
+
+.employee.is-sleeping .employee-head {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sleepHeadNod 5.4s ease-in-out infinite;
+}
+
+.employee.is-sleeping .employee-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sleepBreath 3.8s ease-in-out infinite;
+}
+
+.sleep-eyes {
+  opacity: 0;
+  fill: none;
+  stroke: #334155;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.employee.is-sleeping .sleep-eyes { opacity: 1; }
+
+.snot-bubble {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  fill: rgba(125, 211, 252, 0.58);
+  stroke: rgba(56, 189, 248, 0.8);
+  stroke-width: 1.5;
+}
+
+.employee.is-sleeping .snot-bubble {
+  opacity: 1;
+  animation: snotBreath 3.2s ease-in-out infinite;
+}
+
 .phone.is-closed .employee-area::after {
   content: "Zzz";
   position: absolute;
@@ -1771,7 +1860,7 @@ button, a { font-family: inherit; }
 .desk-calendar {
   position: absolute;
   left: 20px;
-  top: 30px;
+  top: -24px;
   z-index: 2;
   width: 82px;
   height: 48px;
@@ -1857,7 +1946,7 @@ button, a { font-family: inherit; }
 
 .desk-nameplate {
   position: absolute;
-  left: 108px;
+  left: 16px;
   bottom: 20px;
   display: flex;
   align-items: center;
@@ -2524,13 +2613,6 @@ button, a { font-family: inherit; }
 @media (max-width: 370px) {
   #calendarCountdown { font-size: 7px; }
   .mode-chip { left: auto; right: 12px; }
-  .desk-nameplate {
-    max-width: 88px;
-    padding: 3px 6px;
-    gap: 4px;
-    font-size: 7.5px;
-  }
-  .nameplate-label { font-size: 6px; letter-spacing: 0.08em; }
 }
 
 @media (max-width: 360px) {
@@ -2884,6 +2966,25 @@ button, a { font-family: inherit; }
 @keyframes breathe {
   0%, 100% { transform: translateY(0) scaleY(1); }
   50% { transform: translateY(-2px) scaleY(1.012); }
+}
+
+@keyframes sleepBreath {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-1.5px) scaleY(1.008); }
+}
+
+@keyframes sleepHeadNod {
+  0%, 32%, 100% { transform: rotate(-6deg) translateY(0); }
+  38% { transform: rotate(-3deg) translateY(4px); }
+  44% { transform: rotate(-6deg) translateY(0); }
+  58% { transform: rotate(-6deg) translateY(0); }
+  64% { transform: rotate(-2deg) translateY(5px); }
+  70% { transform: rotate(-6deg) translateY(0); }
+}
+
+@keyframes snotBreath {
+  0%, 100% { transform: scale(0.7); opacity: 0.55; }
+  50% { transform: scale(1.12); opacity: 0.95; }
 }
 
 @keyframes sleepZ {
