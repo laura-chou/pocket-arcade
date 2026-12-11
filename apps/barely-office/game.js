@@ -562,15 +562,22 @@
       merged.lifetime.customerEarned = merged.lifetime.earned;
     }
 
-    if (merged.dayKey !== getDayKey()) {
-      merged.dayKey = getDayKey();
+    const currentDayKey = getDayKey();
+    const dayChanged = Boolean(merged.dayKey) && merged.dayKey !== currentDayKey;
+    if (merged.dayKey !== currentDayKey) {
+      merged.dayKey = currentDayKey;
       merged.today = freshToday();
+      if (dayChanged) merged.energy = 100;
+    } else if (isDeepNight() && getTaipeiParts().hour < 8) {
+      merged.energy = 100;
     }
 
     return merged;
   }
 
   const state = loadState();
+
+  let sanityRefillDayKey = state.dayKey;
 
   let activeCompanyIndex =
     state.companyIndex >= 0
@@ -1023,6 +1030,14 @@
     renderResign();
   }
 
+  function renderSleepControls() {
+    const sleeping = isDeepNight();
+    for (const button of [dom.coffeeButton, dom.patButton, dom.employeeButton]) {
+      button.disabled = sleeping;
+      button.setAttribute("aria-disabled", String(sleeping));
+    }
+  }
+
   function renderRank() {
     const rank = getRank(state.resignCount);
     const multiplier = `x${rank.multiplier.toFixed(1)}`;
@@ -1105,6 +1120,7 @@
     renderMute();
     renderCoffeeChip();
     renderDeskProgress();
+    renderSleepControls();
   }
 
   function addCoins(amount, source = "other") {
@@ -1153,7 +1169,7 @@
   }
 
   function patEmployee() {
-    if (resignBusy || reportOpen || collectionOpen || resignOpen) return;
+    if (resignBusy || reportOpen || collectionOpen || resignOpen || isDeepNight()) return;
     dom.employeeButton.classList.remove("pat");
     void dom.employeeButton.offsetWidth;
     dom.employeeButton.classList.add("pat");
@@ -1189,7 +1205,7 @@
   }
 
   function drinkCoffee() {
-    if (resignBusy || reportOpen || collectionOpen || resignOpen) return;
+    if (resignBusy || reportOpen || collectionOpen || resignOpen || isDeepNight()) return;
     if (!spendCoins(COFFEE_COST)) {
       Sound.error();
       showToast(`還差 $${formatNumber(COFFEE_COST - state.coins)}，先去收點精神賠償金。`, 2600);
@@ -1247,6 +1263,17 @@
     queueSave();
   }
 
+  function syncMidnightSanity(now = new Date()) {
+    const key = getDayKey(now);
+    if (sanityRefillDayKey === key) return;
+    sanityRefillDayKey = key;
+    state.energy = 100;
+    zeroAnnounced = false;
+    renderSanity();
+    queueSave();
+    if (isDeepNight(now)) showToast("00:00 了，理智補滿，繼續睡。", 2800);
+  }
+
   function syncDeepNight(now = new Date()) {
     const closed = isDeepNight(now);
     const previous = deepNightActive;
@@ -1277,18 +1304,18 @@
         activeCustomer = null;
       }
     } else if (previous === true) {
-      state.energy = 100;
       zeroAnnounced = false;
       renderSanity();
       if (!customerTimer && !activeCustomer) scheduleCustomer(1200);
       if (!skyTimer) scheduleSky(1600);
       if (!bossOpen && !bossTimer) scheduleBoss(randInt(BOSS_MIN_MS, BOSS_MAX_MS));
-      showToast("08:00 了，理智補滿。", 2800);
+      showToast("08:00 了，該醒了。", 2800);
     }
 
     refreshFace();
     renderResign();
     renderSignMood(Math.round(state.energy));
+    renderSleepControls();
   }
 
   function onSanityZero() {
@@ -1303,6 +1330,7 @@
 
   function tick() {
     ensureDay();
+    syncMidnightSanity();
     syncDeepNight();
     renderClock();
     const now = Date.now();
@@ -2636,6 +2664,7 @@
     dom.coffeeButton.addEventListener("click", drinkCoffee);
     dom.patButton.addEventListener("click", patEmployee);
     dom.employeeButton.addEventListener("click", patEmployee);
+    dom.deskFileStack.addEventListener("click", openCollection);
     dom.reportButton.addEventListener("click", openReport);
     dom.deskReportButton.addEventListener("click", openReport);
     dom.reportClose.addEventListener("click", closeReport);

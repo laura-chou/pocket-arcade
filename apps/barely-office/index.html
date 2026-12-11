@@ -19,7 +19,12 @@
           <span class="clock-zone">台灣時間</span>
         </div>
         <div class="top-actions">
-          <button class="mute-button collection-button" id="collectionButton" type="button" aria-label="開啟職場圖鑑" title="職場圖鑑">圖鑑</button>
+          <button class="mute-button collection-button" id="collectionButton" type="button" aria-label="開啟職場圖鑑" title="職場圖鑑">
+            <svg class="collection-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z"/>
+              <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v17h4.5A2.5 2.5 0 0 1 20 22V5.5Z"/>
+            </svg>
+          </button>
           <button class="mute-button" id="muteButton" type="button" aria-pressed="false" aria-label="切換音效">🔊</button>
         </div>
       </div>
@@ -309,7 +314,7 @@
       <div class="desk">
         <div class="desk-top" aria-hidden="true"></div>
         <div class="desk-front">
-          <div class="desk-file-stack" id="deskFileStack" data-level="1" aria-hidden="true">
+          <button class="desk-file-stack" id="deskFileStack" type="button" data-level="1" aria-label="開啟職場圖鑑" title="開啟職場圖鑑">
             <span class="file-sheet file-sheet-1">
               <span class="file-paper"></span>
               <span class="file-front"><span class="file-tab"></span></span>
@@ -322,7 +327,7 @@
               <span class="file-paper"></span>
               <span class="file-front"><span class="file-tab"></span></span>
             </span>
-          </div>
+          </button>
           <div class="desk-calendar" id="deskCalendar" aria-label="本週倒數">
             <span class="calendar-rings" aria-hidden="true"><i></i><i></i></span>
             <span class="calendar-stand" aria-hidden="true"></span>
