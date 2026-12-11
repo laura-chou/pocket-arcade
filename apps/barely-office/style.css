@@ -2765,6 +2765,18 @@ button, a { font-family: inherit; }
   line-height: 1.5;
 }
 
+.report-mult-total {
+  display: inline-block;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  vertical-align: -1px;
+}
+
+.report-mult-source { font-weight: 800; }
+
 .modal-close {
   display: grid;
   place-items: center;
@@ -3368,6 +3380,13 @@ a:focus-visible {
   .coin-layer { bottom: 88px; }
   .stage-tip { display: none; }
   .mode-chip { bottom: 108px; }
+}
+
+@media (max-width: 899px) {
+  .sleeping-employee-svg {
+    transform: scale(1.2);
+    transform-origin: 50% 100%;
+  }
 }
 
 @media (max-width: 370px) {

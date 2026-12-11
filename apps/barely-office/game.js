@@ -1693,8 +1693,12 @@
       const dayNotes = [];
       if (day.monday) dayNotes.push("星期一：理智消耗 ×1.15、拍肩回復 ×2");
       if (day.monthEnd) dayNotes.push("月底：客人 +1 金幣機率 40%");
-      const note = `今日收入倍率：${multiplierParts.join(" × ")} = ×${incomeMultiplier.toFixed(1)}`;
-      dom.reportDayNote.textContent = dayNotes.length ? `${note}｜${dayNotes.join("｜")}` : note;
+      const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(1)}</strong>`;
+      const note =
+        multiplierParts.length === 1
+          ? `今日收入倍率：${total}<span class="report-mult-source">（職稱加成）</span>`
+          : `今日收入倍率：${multiplierParts.join(" × ")} = ${total}`;
+      dom.reportDayNote.innerHTML = dayNotes.length ? `${note}｜${dayNotes.join("｜")}` : note;
     }
   }
 
