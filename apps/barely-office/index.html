@@ -19,6 +19,7 @@
           <span class="clock-zone">台灣時間</span>
         </div>
         <div class="top-actions">
+          <button class="mute-button collection-button" id="collectionButton" type="button" aria-label="開啟職場圖鑑" title="職場圖鑑">圖鑑</button>
           <button class="mute-button" id="muteButton" type="button" aria-pressed="false" aria-label="切換音效">🔊</button>
         </div>
       </div>
@@ -432,14 +433,51 @@
             <a class="btn btn-download" id="downloadReceipt" download hidden>下載收據 JPG</a>
           </section>
 
-          <section class="collection-section">
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="collectionModal" hidden>
+      <div class="modal-backdrop" data-close="collection"></div>
+      <div class="modal-card collection-modal-card" role="dialog" aria-modal="true" aria-labelledby="collectionTitle">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">OFFICE ENCYCLOPEDIA</p>
+            <h2 id="collectionTitle">職場圖鑑</h2>
+            <p class="modal-company" id="collectionProgress">雷包 0 / 20 · 公司 0 / 10 · 職稱 0 / 10</p>
+          </div>
+          <div class="report-head-right">
+            <button class="modal-close" id="collectionClose" type="button" aria-label="關閉職場圖鑑">✕</button>
+          </div>
+        </header>
+        <div class="collection-tabs" role="tablist" aria-label="圖鑑分類">
+          <button class="collection-tab is-active" id="collectionTabCustomers" type="button" role="tab" aria-selected="true" aria-controls="collectionPanelCustomers" data-collection-tab="customers">雷包 <span id="collectionCustomerTabCount">0/20</span></button>
+          <button class="collection-tab" id="collectionTabCompanies" type="button" role="tab" aria-selected="false" aria-controls="collectionPanelCompanies" data-collection-tab="companies">公司 <span id="collectionCompanyTabCount">0/10</span></button>
+          <button class="collection-tab" id="collectionTabRanks" type="button" role="tab" aria-selected="false" aria-controls="collectionPanelRanks" data-collection-tab="ranks">職稱 <span id="collectionRankTabCount">0/10</span></button>
+        </div>
+        <div class="modal-body collection-body">
+          <p class="section-note">遇過、入職過、升遷過，才會解鎖。</p>
+          <section class="collection-panel is-active" id="collectionPanelCustomers" role="tabpanel" aria-labelledby="collectionTabCustomers">
             <div class="section-head">
               <h3>雷包圖鑑</h3>
-              <span id="collectionCount">0 / 20</span>
+              <span id="collectionCustomerCount">0 / 20</span>
             </div>
-            <div class="customer-grid" id="collectionGrid"></div>
+            <div class="customer-grid" id="collectionCustomerGrid"></div>
           </section>
-
+          <section class="collection-panel" id="collectionPanelCompanies" role="tabpanel" aria-labelledby="collectionTabCompanies" hidden>
+            <div class="section-head">
+              <h3>公司圖鑑</h3>
+              <span id="collectionCompanyCount">0 / 10</span>
+            </div>
+            <div class="customer-grid" id="collectionCompanyGrid"></div>
+          </section>
+          <section class="collection-panel" id="collectionPanelRanks" role="tabpanel" aria-labelledby="collectionTabRanks" hidden>
+            <div class="section-head">
+              <h3>職稱圖鑑</h3>
+              <span id="collectionRankCount">0 / 10</span>
+            </div>
+            <div class="customer-grid" id="collectionRankGrid"></div>
+          </section>
         </div>
       </div>
     </div>

@@ -127,7 +127,7 @@
     { className: "company-6", short: "G 公司", name: "佛系金融", motto: "功德無量", kpi: "KPI：用愛發電" },
     { className: "company-7", short: "H 公司", name: "狼性電商", motto: "擁抱變化", kpi: "KPI：凌晨回訊息" },
     { className: "company-8", short: "I 公司", name: "家族控股", motto: "老闆不會虧待你", kpi: "KPI：明年一定調薪" },
-    { className: "company-9", short: "J 公司", name: "你自己的工作室", motto: "終於自己當老闆", kpi: "KPI：努力壓榨自己" },
+    { className: "company-9", short: "J 公司", name: "自己的工作室", motto: "終於自己當老闆", kpi: "KPI：努力壓榨自己" },
   ];
 
   const BOSS_SCENARIOS = [
@@ -341,6 +341,15 @@
     return COMPANIES[safeIndex];
   }
 
+  function markCompanyVisit(index) {
+    state.companyVisits[index] = (state.companyVisits[index] || 0) + 1;
+  }
+
+  function markRankSeen(index) {
+    const safeIndex = Math.min(Math.max(0, Math.floor(toNumber(index))), RANKS.length - 1);
+    state.rankSeen[safeIndex] = true;
+  }
+
   function addCompanyCustomers(index) {
     for (const customer of CUSTOMERS.filter((item) => item.company === index)) {
       if (!state.customerPool.includes(customer.id)) state.customerPool.push(customer.id);
@@ -458,6 +467,28 @@
     return [...new Set(raw.filter((id) => validCustomerIds.has(id)))];
   }
 
+  function sanitizeCompanyVisits(raw) {
+    const output = {};
+    if (!raw || typeof raw !== "object") return output;
+    for (const [key, value] of Object.entries(raw)) {
+      const index = Number(key);
+      if (Number.isInteger(index) && index >= 0 && index < COMPANIES.length) {
+        output[index] = clampInt(value, 0, 99999);
+      }
+    }
+    return output;
+  }
+
+  function sanitizeRankSeen(raw) {
+    const output = {};
+    if (!raw || typeof raw !== "object") return output;
+    for (const [key, value] of Object.entries(raw)) {
+      const index = Number(key);
+      if (Number.isInteger(index) && index >= 0 && index < RANKS.length && value) output[index] = true;
+    }
+    return output;
+  }
+
   function loadState() {
     let saved = null;
     try {
@@ -474,6 +505,8 @@
       energy: clamp(toNumber(source.energy ?? 72), 0, 100),
       unlocked: sanitizeUnlocked(source.unlocked),
       visits: sanitizeVisits(source.visits),
+      companyVisits: sanitizeCompanyVisits(source.companyVisits),
+      rankSeen: sanitizeRankSeen(source.rankSeen),
       muted: Boolean(source.muted),
       dayKey: typeof source.dayKey === "string" ? source.dayKey : "",
       today: {
@@ -544,6 +577,15 @@
       ? Math.min(state.companyIndex, getCompanyPoolSize() - 1)
       : (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
   state.companyIndex = activeCompanyIndex;
+  state.companyVisits[activeCompanyIndex] = Math.max(1, state.companyVisits[activeCompanyIndex] || 0);
+  for (const customer of CUSTOMERS) {
+    if (state.unlocked[customer.id]) {
+      state.companyVisits[customer.company] = Math.max(1, state.companyVisits[customer.company] || 0);
+    }
+  }
+  for (let index = 0; index <= Math.min(state.resignCount, RANKS.length - 1); index += 1) {
+    state.rankSeen[index] = true;
+  }
   for (const id of Object.keys(state.unlocked)) {
     if (!state.customerPool.includes(id)) state.customerPool.push(id);
   }
@@ -576,6 +618,7 @@
   let resignTimers = [];
   let modalReturnFocus = null;
   let reportOpen = false;
+  let collectionOpen = false;
   let resignOpen = false;
   let resignBusy = false;
   let bossOpen = false;
@@ -631,6 +674,7 @@
     patButton: $("patButton"),
     reportButton: $("reportButton"),
     deskReportButton: $("deskReportButton"),
+    collectionButton: $("collectionButton"),
     deskFileStack: $("deskFileStack"),
     deskCalendar: $("deskCalendar"),
     calendarCountdown: $("calendarCountdown"),
@@ -642,8 +686,18 @@
     reportItems: $("reportItems"),
     reportCompany: $("reportCompany"),
     reportDayNote: $("reportDayNote"),
-    collectionCount: $("collectionCount"),
-    collectionGrid: $("collectionGrid"),
+    collectionModal: $("collectionModal"),
+    collectionClose: $("collectionClose"),
+    collectionProgress: $("collectionProgress"),
+    collectionCustomerTabCount: $("collectionCustomerTabCount"),
+    collectionCompanyTabCount: $("collectionCompanyTabCount"),
+    collectionRankTabCount: $("collectionRankTabCount"),
+    collectionCustomerCount: $("collectionCustomerCount"),
+    collectionCompanyCount: $("collectionCompanyCount"),
+    collectionRankCount: $("collectionRankCount"),
+    collectionCustomerGrid: $("collectionCustomerGrid"),
+    collectionCompanyGrid: $("collectionCompanyGrid"),
+    collectionRankGrid: $("collectionRankGrid"),
     receiptPreview: $("receiptPreview"),
     receiptEmpty: $("receiptEmpty"),
     receiptImage: $("receiptImage"),
@@ -681,7 +735,7 @@
   }
 
   function isPaused() {
-    return document.hidden || reportOpen || resignOpen || bossOpen || !dom.resignScene.hidden;
+    return document.hidden || reportOpen || collectionOpen || resignOpen || bossOpen || !dom.resignScene.hidden;
   }
 
   function getMultiplier() {
@@ -1099,7 +1153,7 @@
   }
 
   function patEmployee() {
-    if (resignBusy || reportOpen || resignOpen) return;
+    if (resignBusy || reportOpen || collectionOpen || resignOpen) return;
     dom.employeeButton.classList.remove("pat");
     void dom.employeeButton.offsetWidth;
     dom.employeeButton.classList.add("pat");
@@ -1135,7 +1189,7 @@
   }
 
   function drinkCoffee() {
-    if (resignBusy || reportOpen || resignOpen) return;
+    if (resignBusy || reportOpen || collectionOpen || resignOpen) return;
     if (!spendCoins(COFFEE_COST)) {
       Sound.error();
       showToast(`還差 $${formatNumber(COFFEE_COST - state.coins)}，先去收點精神賠償金。`, 2600);
@@ -1293,7 +1347,7 @@
   }
 
   function bringCustomer() {
-    if (document.hidden || reportOpen || resignOpen || bossOpen || !dom.resignScene.hidden) {
+    if (document.hidden || reportOpen || collectionOpen || resignOpen || bossOpen || !dom.resignScene.hidden) {
       scheduleCustomer(1800);
       return;
     }
@@ -1470,7 +1524,7 @@
   }
 
   function spawnSkyObject() {
-    if (document.hidden || reportOpen || resignOpen || bossOpen || !dom.resignScene.hidden) {
+    if (document.hidden || reportOpen || collectionOpen || resignOpen || bossOpen || !dom.resignScene.hidden) {
       scheduleSky(2200);
       return;
     }
@@ -1545,7 +1599,7 @@
   }
 
   function openReport() {
-    if (resignBusy || reportOpen || bossOpen) return;
+    if (resignBusy || reportOpen || collectionOpen || bossOpen) return;
     modalReturnFocus = document.activeElement;
     reportOpen = true;
     renderReport();
@@ -1567,7 +1621,6 @@
   }
 
   function renderReport() {
-    const unlockedCount = Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length;
     const company = getCompany(activeCompanyIndex);
     const day = getDayModifier();
     const stats = [
@@ -1615,15 +1668,81 @@
       const note = `今日收入倍率：${multiplierParts.join(" × ")} = ×${incomeMultiplier.toFixed(1)}`;
       dom.reportDayNote.textContent = dayNotes.length ? `${note}｜${dayNotes.join("｜")}` : note;
     }
+  }
 
-    dom.collectionCount.textContent = `${unlockedCount} / ${CUSTOMERS.length}`;
-    dom.collectionGrid.innerHTML = CUSTOMERS.map((customer) => {
-      const unlocked = Boolean(state.unlocked[customer.id]);
-      if (!unlocked) {
-        return `<article class="customer-card locked"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒遇見的職場雷包。繼續上班，總會遇到。</p></article>`;
+  function openCollection() {
+    if (resignBusy || collectionOpen || reportOpen || resignOpen || bossOpen || !dom.resignScene.hidden) return;
+    modalReturnFocus = document.activeElement;
+    collectionOpen = true;
+    renderCollection();
+    dom.collectionModal.hidden = false;
+    const body = dom.collectionModal.querySelector(".modal-body");
+    if (body) body.scrollTop = 0;
+    Sound.click();
+    dom.collectionClose.focus();
+  }
+
+  function closeCollection() {
+    if (!collectionOpen) return;
+    collectionOpen = false;
+    dom.collectionModal.hidden = true;
+    Sound.click();
+    if (modalReturnFocus && typeof modalReturnFocus.focus === "function") modalReturnFocus.focus();
+    modalReturnFocus = null;
+  }
+
+  function switchCollectionTab(tab) {
+    const tabs = [...dom.collectionModal.querySelectorAll("[data-collection-tab]")];
+    if (!tabs.some((button) => button.dataset.collectionTab === tab)) return;
+    tabs.forEach((button) => {
+      const active = button.dataset.collectionTab === tab;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+    dom.collectionModal.querySelectorAll(".collection-panel").forEach((panel) => {
+      const active = panel.id === `collectionPanel${tab[0].toUpperCase()}${tab.slice(1)}`;
+      panel.classList.toggle("is-active", active);
+      panel.hidden = !active;
+    });
+    Sound.click();
+  }
+
+  function renderCollection() {
+    const unlockedCustomers = CUSTOMERS.filter((customer) => state.unlocked[customer.id]).length;
+    const seenCompanies = COMPANIES.filter((_, index) => (state.companyVisits[index] || 0) > 0).length;
+    const seenRanks = RANKS.filter((_, index) => state.rankSeen[index]).length;
+    const currentRankIndex = Math.min(state.resignCount, RANKS.length - 1);
+
+    dom.collectionProgress.textContent = `雷包 ${unlockedCustomers} / ${CUSTOMERS.length} · 公司 ${seenCompanies} / ${COMPANIES.length} · 職稱 ${seenRanks} / ${RANKS.length}`;
+    dom.collectionCustomerTabCount.textContent = `${unlockedCustomers}/${CUSTOMERS.length}`;
+    dom.collectionCompanyTabCount.textContent = `${seenCompanies}/${COMPANIES.length}`;
+    dom.collectionRankTabCount.textContent = `${seenRanks}/${RANKS.length}`;
+    dom.collectionCustomerCount.textContent = `${unlockedCustomers} / ${CUSTOMERS.length}`;
+    dom.collectionCompanyCount.textContent = `${seenCompanies} / ${COMPANIES.length}`;
+    dom.collectionRankCount.textContent = `${seenRanks} / ${RANKS.length}`;
+
+    dom.collectionCustomerGrid.innerHTML = CUSTOMERS.map((customer) => {
+      if (!state.unlocked[customer.id]) {
+        return `<article class="customer-card collection-card locked"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒遇見的職場雷包。繼續上班，總會遇到。</p></article>`;
       }
       const visits = state.visits[customer.id] || 0;
-      return `<article class="customer-card"><div class="customer-card-top"><span class="customer-card-emoji">${customer.emoji}</span><span class="customer-card-name">${customer.name}</span></div><p class="customer-card-desc">${customer.title} — ${customer.desc}</p><span class="customer-card-visits">受害 ${formatNumber(visits)} 次</span></article>`;
+      return `<article class="customer-card collection-card"><div class="customer-card-top"><span class="customer-card-emoji">${customer.emoji}</span><span class="customer-card-name">${customer.name}</span></div><p class="customer-card-desc">${customer.title} — ${customer.desc}</p><span class="customer-card-visits">受害 ${formatNumber(visits)} 次</span></article>`;
+    }).join("");
+
+    dom.collectionCompanyGrid.innerHTML = COMPANIES.map((company, index) => {
+      const visits = state.companyVisits[index] || 0;
+      if (!visits) {
+        return `<article class="customer-card collection-card locked"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒入職的公司。換幾次工作，總會輪到。</p></article>`;
+      }
+      const current = index === activeCompanyIndex;
+      return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}"><div class="customer-card-top"><span class="customer-card-emoji">🏢</span><span class="customer-card-name">${company.short} · ${company.name}</span></div><p class="customer-card-desc">${company.motto} · ${company.kpi}</p><span class="customer-card-visits">${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次</span></article>`;
+    }).join("");
+
+    dom.collectionRankGrid.innerHTML = RANKS.map((rank, index) => {
+      if (!state.rankSeen[index]) {
+        return `<article class="customer-card collection-card locked"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒解鎖的職稱。再離職幾次，就會看見。</p></article>`;
+      }
+      return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}"><div class="customer-card-top"><span class="customer-card-emoji">🏷️</span><span class="customer-card-name">${rank.title}</span></div><p class="customer-card-desc">收入加成 ×${rank.multiplier.toFixed(1)} — ${rank.comment}</p><span class="customer-card-visits">${index === currentRankIndex ? "目前職稱" : "已解鎖"}</span></article>`;
     }).join("");
   }
 
@@ -2078,7 +2197,7 @@
   }
 
   function startResign(type) {
-    if (resignBusy || reportOpen || resignOpen || bossOpen) return;
+    if (resignBusy || reportOpen || collectionOpen || resignOpen || bossOpen) return;
     if (type === "glory" && state.coins < getResignThreshold(state.resignCount)) {
       showToast(`還差 $${formatNumber(getResignThreshold(state.resignCount) - state.coins)}，先別衝動。`, 2600);
       return;
@@ -2093,6 +2212,7 @@
       state.rageQuitCount += 1;
       state.lifetime.rageQuits += 1;
     }
+    markRankSeen(state.resignCount);
 
     const rankBefore = getRank(type === "glory" ? Math.max(0, state.resignCount - 1) : state.resignCount);
     const rankAfter = getRank(state.resignCount);
@@ -2247,6 +2367,8 @@
         : (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
     state.companyIndex = activeCompanyIndex;
     addCompanyCustomers(activeCompanyIndex);
+    markCompanyVisit(activeCompanyIndex);
+    markRankSeen(state.resignCount);
     lastCustomerId = "";
     incomeCarry = 0;
 
@@ -2267,7 +2389,7 @@
   function ensureDay() {
     const key = getDayKey();
     if (state.dayKey === key) return;
-    if (reportOpen || resignOpen || bossOpen || !dom.resignScene.hidden) return;
+    if (reportOpen || collectionOpen || resignOpen || bossOpen || !dom.resignScene.hidden) return;
     state.dayKey = key;
     state.today = freshToday();
     incomeCarry = 0;
@@ -2295,7 +2417,7 @@
   function maybeStartBoss() {
     if (bossOpen) return;
     if (isDeepNight()) return;
-    if (document.hidden || reportOpen || resignOpen || !dom.resignScene.hidden) {
+    if (document.hidden || reportOpen || collectionOpen || resignOpen || !dom.resignScene.hidden) {
       scheduleBoss(10000);
       return;
     }
@@ -2341,7 +2463,7 @@
   }
 
   function startBoss() {
-    if (bossOpen || isDeepNight() || document.hidden || reportOpen || resignOpen || !dom.resignScene.hidden) return;
+    if (bossOpen || isDeepNight() || document.hidden || reportOpen || collectionOpen || resignOpen || !dom.resignScene.hidden) return;
     bossOpen = true;
     bossResolved = false;
     bossReturnFocus = document.activeElement;
@@ -2476,14 +2598,19 @@
         return;
       }
     }
+    if (event.key === "Escape" && collectionOpen) {
+      event.preventDefault();
+      closeCollection();
+      return;
+    }
     if (event.key === "Escape" && reportOpen) {
       event.preventDefault();
       closeReport();
       return;
     }
-    if (event.key !== "Tab" || (!reportOpen && !resignOpen && !bossOpen)) return;
+    if (event.key !== "Tab" || (!reportOpen && !collectionOpen && !resignOpen && !bossOpen)) return;
 
-    const modal = bossOpen ? dom.bossRaid : reportOpen ? dom.reportModal : dom.resignModal;
+    const modal = bossOpen ? dom.bossRaid : reportOpen ? dom.reportModal : collectionOpen ? dom.collectionModal : dom.resignModal;
     const focusable = [...modal.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')].filter(
       (element) => element.offsetParent !== null,
     );
@@ -2513,6 +2640,12 @@
     dom.deskReportButton.addEventListener("click", openReport);
     dom.reportClose.addEventListener("click", closeReport);
     dom.reportModal.querySelector(".modal-backdrop")?.addEventListener("click", closeReport);
+    dom.collectionButton.addEventListener("click", openCollection);
+    dom.collectionClose.addEventListener("click", closeCollection);
+    dom.collectionModal.querySelector(".modal-backdrop")?.addEventListener("click", closeCollection);
+    dom.collectionModal.querySelectorAll("[data-collection-tab]").forEach((button) => {
+      button.addEventListener("click", () => switchCollectionTab(button.dataset.collectionTab));
+    });
     dom.makeReceiptButton.addEventListener("click", generateReceipt);
     dom.downloadReceipt.addEventListener("click", () => Sound.click());
     dom.downloadCertificate.addEventListener("click", () => Sound.click());
@@ -2557,10 +2690,10 @@
     const returning = state.lifetime.earned > 0 || Object.keys(state.unlocked).length > 0;
     const company = getCompany(activeCompanyIndex);
     window.setTimeout(() => {
-      if (!reportOpen && !resignOpen && !bossOpen && !isDeepNight()) showEmployeeBubble("今天也……勉強上班吧。", 2800);
+      if (!reportOpen && !collectionOpen && !resignOpen && !bossOpen && !isDeepNight()) showEmployeeBubble("今天也……勉強上班吧。", 2800);
     }, 600);
     window.setTimeout(() => {
-      if (!reportOpen && !resignOpen && !bossOpen && !isDeepNight()) {
+      if (!reportOpen && !collectionOpen && !resignOpen && !bossOpen && !isDeepNight()) {
         showToast(
           returning
             ? `歡迎加入新公司，${getRank(state.resignCount).title}。`
