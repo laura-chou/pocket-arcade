@@ -579,6 +579,7 @@
     reportModal: $("reportModal"),
     reportClose: $("reportClose"),
     reportStats: $("reportStats"),
+    reportItems: $("reportItems"),
     reportCompany: $("reportCompany"),
     reportDayNote: $("reportDayNote"),
     collectionCount: $("collectionCount"),
@@ -1413,15 +1414,10 @@
     const unlockedCount = Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length;
     const company = getCompany(activeCompanyIndex);
     const day = getDayModifier();
-    const bossTotal = state.today.bossDodged + state.today.bossStared + state.today.bossCaught;
     const stats = [
       ["今日精神賠償金", `$${formatNumber(state.today.earned)}`, "元"],
       ["今日閃避雷包", formatNumber(state.today.served), "人次"],
-      ["拍肩打氣", formatNumber(state.today.pats), "次"],
-      ["特大杯冰美式", formatNumber(state.today.coffees), "杯"],
       ["空襲攔截數", formatNumber(state.today.dodged), "個"],
-      ["老闆突襲", formatNumber(bossTotal), "次"],
-      ["成功閃避老闆", formatNumber(state.today.bossDodged), "次"],
       ["老闆突襲獎金", `$${formatNumber(state.today.bossEarned)}`, "元"],
       ["累計精神賠償金", `$${formatNumber(state.lifetime.earned)}`, "元"],
       ["光榮離職", formatNumber(state.resignCount), "次"],
@@ -1434,6 +1430,19 @@
           `<div class="stat-card"><span class="stat-label">${label}</span><strong class="stat-value">${value}<small>${unit}</small></strong></div>`,
       )
       .join("");
+
+    if (dom.reportItems) {
+      const items = [
+        ["🥤", "特大杯冰美式", state.today.coffees, "杯"],
+        ["🫳", "拍肩打氣", state.today.pats, "次"],
+      ];
+      dom.reportItems.innerHTML = items
+        .map(
+          ([icon, label, value, unit]) =>
+            `<span class="report-item" title="${label}" aria-label="${label} ${formatNumber(value)} ${unit}"><span class="report-item-icon" aria-hidden="true">${icon}</span><strong>${formatNumber(value)}</strong><small>${unit}</small></span>`,
+        )
+        .join("");
+    }
 
     if (dom.reportCompany) dom.reportCompany.textContent = `${company.short} · ${company.name}`;
     if (dom.reportDayNote) {

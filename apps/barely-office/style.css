@@ -478,7 +478,6 @@ button, a { font-family: inherit; }
   flex-direction: column;
   align-items: center;
   gap: 1px;
-  padding-right: 88px;
 }
 
 .sign-dot {
@@ -633,19 +632,25 @@ button, a { font-family: inherit; }
 
 .sign-day-chip {
   top: 50%;
-  right: 9px;
+  right: -14px;
   max-width: 30%;
   padding: 2px 6px;
-  transform: translateY(-50%) rotate(2deg);
+  transform: translateY(-50%) rotate(-4deg);
   font-size: 7px;
+  animation: signTagSway 3.8s ease-in-out infinite;
+}
+
+@keyframes signTagSway {
+  0%, 100% { transform: translateY(-50%) rotate(-4deg); }
+  50% { transform: translateY(calc(-50% - 2px)) rotate(-2.2deg); }
 }
 
 @media (max-width: 370px) {
-  .sign-day-chip { right: 5px; max-width: 34%; padding: 1px 4px; font-size: 5.5px; }
+  .sign-day-chip { right: -18px; max-width: 34%; padding: 1px 4px; font-size: 5.5px; }
 }
 
 @media (min-width: 900px) {
-  .sign-day-chip { right: 16px; padding: 3px 8px; font-size: 8px; }
+  .sign-day-chip { right: -16px; padding: 3px 8px; font-size: 8px; }
 }
 
 .sign-tape {
@@ -1045,31 +1050,72 @@ button, a { font-family: inherit; }
   width: 146px;
   height: 72px;
   transform: rotate(-1deg);
-  padding: 7px 8px;
-  border: 5px solid var(--office-frame);
-  border-radius: 4px;
-  background: var(--office-paper);
-  color: var(--office-paper-ink);
+  padding: 8px 9px;
+  border: 5px solid #5b3a24;
+  border-radius: 3px;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(89, 56, 26, 0.22) 0 1px, transparent 1.5px) 0 0 / 7px 7px,
+    radial-gradient(circle at 70% 65%, rgba(255, 255, 255, 0.14) 0 1px, transparent 1.4px) 0 0 / 9px 9px,
+    linear-gradient(135deg, #d7b17c, #b9844f);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: #3f2d1c;
   font-size: 8px;
   line-height: 1.25;
-  box-shadow: 0 5px 12px rgba(30, 41, 59, 0.12);
-  transition: background 0.8s ease, border-color 0.8s ease, color 0.8s ease;
+  box-shadow:
+    inset 0 0 0 2px #8b5e34,
+    0 7px 14px rgba(30, 41, 59, 0.16);
+  transition: filter 0.8s ease;
+}
+
+.whiteboard::before {
+  content: "";
+  position: absolute;
+  inset: 5px 7px;
+  z-index: 0;
+  transform: rotate(-0.7deg);
+  border: 1px solid #d8c7a5;
+  background: #fffaf0;
+  box-shadow: 0 2px 4px rgba(30, 41, 59, 0.12);
+}
+
+.whiteboard::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  z-index: 2;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%);
+  border: 1px solid #991b1b;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fca5a5, #dc2626 60%, #991b1b);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+}
+
+.whiteboard > * {
+  position: relative;
+  z-index: 1;
 }
 
 .whiteboard span {
   display: block;
-  color: var(--office-paper-muted);
-  font-size: 7px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
+  color: #7c3f16;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
 }
 
 .whiteboard strong {
   display: block;
   margin-top: 1px;
-  color: var(--office-kpi);
-  font-size: 14px;
+  color: #b91c1c;
+  font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 17px;
   font-weight: 900;
+  letter-spacing: -0.02em;
   line-height: 1.05;
   white-space: nowrap;
 }
@@ -1077,15 +1123,19 @@ button, a { font-family: inherit; }
 .whiteboard small {
   display: block;
   margin-top: 1px;
-  color: var(--office-paper-muted);
-  font-size: 8px;
+  color: #374151;
+  font-family: var(--font);
+  font-size: 10.5px;
+  font-style: italic;
   font-weight: 700;
+  letter-spacing: 0.03em;
+  transform: rotate(-0.6deg);
 }
 
 .poster {
   position: absolute;
   top: 126px;
-  right: 20px;
+  right: 34px;
   width: 48px;
   padding: 5px 4px;
   transform: rotate(6deg);
@@ -2080,6 +2130,45 @@ button, a { font-family: inherit; }
   letter-spacing: 0.06em;
 }
 
+.report-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.report-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.report-item-icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.report-item strong {
+  color: #0f172a;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.report-item small {
+  color: #64748b;
+  font-size: 8px;
+  font-weight: 700;
+}
+
 .report-day-note {
   margin: 7px 0 0;
   padding: 6px 9px;
@@ -2547,9 +2636,10 @@ a:focus-visible {
 
   .employee-area { bottom: 102px; width: min(72%, 340px); }
   .employee-bubble { bottom: 250px; }
-  .whiteboard { top: 30px; width: 168px; height: 80px; }
-  .whiteboard strong { font-size: 16px; }
-  .whiteboard small { font-size: 8.5px; }
+  .whiteboard { top: 10px; width: 168px; height: 80px; }
+  .whiteboard span { font-size: 8.5px; }
+  .whiteboard strong { font-size: 18px; }
+  .whiteboard small { font-size: 11px; }
   .customer { right: 10px; bottom: 26px; width: 176px; }
   .customer-bubble { width: 176px; font-size: 10px; }
   .customer-name { max-width: 164px; }
@@ -2592,9 +2682,10 @@ a:focus-visible {
   .sign-zh { font-size: 22px; }
   .employee-area { width: min(45%, 170px); }
   .whiteboard { top: 40px; height: 58px; }
-  .whiteboard strong { font-size: 12px; }
-  .whiteboard small { font-size: 7px; }
-  .poster { top: 116px; right: 14px; width: 44px; font-size: 7px; }
+  .whiteboard span { font-size: 7px; }
+  .whiteboard strong { font-size: 13px; }
+  .whiteboard small { font-size: 8.5px; }
+  .poster { top: 116px; right: 28px; width: 44px; font-size: 7px; }
   .desk { height: 88px; }
   .coin-layer { bottom: 88px; }
   .stage-tip { display: none; }
@@ -2639,6 +2730,10 @@ a:focus-visible {
 }
 @media (min-width: 900px) and (max-height: 760px) {
   .employee-area { width: min(42%, 170px); }
+  .employee-bubble { bottom: 170px; }
+}
+@media (min-width: 900px) and (max-height: 660px) {
+  .employee-bubble { bottom: 198px; }
 }
 @media (min-width: 900px) and (max-height: 700px) {
   .employee-area { width: min(32%, 140px); }
@@ -2662,7 +2757,7 @@ a:focus-visible {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
-  .employee-float { animation: none; }
+  .employee-float, .sign-day-chip { animation: none; }
   .phone.is-boss .sign { animation: none; border-color: #ef4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.4); }
   .boss-card { animation: none; }
 }
