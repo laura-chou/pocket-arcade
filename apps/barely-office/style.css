@@ -3383,7 +3383,7 @@ a:focus-visible {
 }
 
 @media (max-width: 899px) {
-  .phone.is-closed .employee-area { width: min(68%, 280px); }
+  .phone.is-closed .employee-area { width: min(48%, 200px); }
   .sleeping-employee-svg {
     transform: scale(1.2);
     transform-origin: 50% 100%;
