@@ -632,11 +632,14 @@ button, a { font-family: inherit; }
 
 .sign-day-chip {
   top: 50%;
-  right: -14px;
-  max-width: 30%;
+  right: 2%;
+  max-width: 16%;
   padding: 2px 6px;
   transform: translateY(-50%) rotate(-4deg);
   font-size: 7px;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
   animation: signTagSway 3.8s ease-in-out infinite;
 }
 
@@ -646,11 +649,11 @@ button, a { font-family: inherit; }
 }
 
 @media (max-width: 370px) {
-  .sign-day-chip { right: -18px; max-width: 34%; padding: 1px 4px; font-size: 5.5px; }
+  .sign-day-chip { right: 2%; max-width: 14%; padding: 1px 4px; font-size: 5.5px; }
 }
 
 @media (min-width: 900px) {
-  .sign-day-chip { right: -16px; padding: 3px 8px; font-size: 8px; }
+  .sign-day-chip { right: 2%; max-width: 26%; padding: 3px 8px; font-size: 8px; white-space: nowrap; }
 }
 
 .sign-tape {
@@ -963,6 +966,7 @@ button, a { font-family: inherit; }
 .window-sun {
   background: radial-gradient(circle, #fef3c7, #fbbf24);
   box-shadow: 0 0 18px rgba(251, 191, 36, 0.7);
+  transition: top 0.8s ease, right 0.8s ease, background 0.8s ease, box-shadow 0.8s ease;
 }
 
 .window-moon {
@@ -995,6 +999,34 @@ button, a { font-family: inherit; }
   opacity: 0.55;
   transition: opacity 0.8s ease;
 }
+
+.phone.is-afternoon:not(.is-night) .window {
+  background: linear-gradient(180deg, #fde68a 0%, #fcd34d 38%, #fb923c 72%, #f8fafc 100%);
+}
+
+.phone.is-afternoon:not(.is-night) .window-sun {
+  top: 42px;
+  right: 24px;
+  background: radial-gradient(circle, #fffbeb, #f59e0b);
+  box-shadow: 0 0 26px rgba(245, 158, 11, 0.75);
+}
+
+.phone.is-afternoon:not(.is-night) .window-city { opacity: 0.65; filter: sepia(0.15); }
+
+.phone.is-sunset:not(.is-night) .window {
+  background: linear-gradient(180deg, #fb923c 0%, #f97316 35%, #be123c 72%, #1e293b 100%);
+}
+
+.phone.is-sunset:not(.is-night) .window-sun {
+  top: 68px;
+  right: 28px;
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(circle, #fef3c7, #f97316 58%, #b91c1c);
+  box-shadow: 0 0 30px rgba(249, 115, 22, 0.8);
+}
+
+.phone.is-sunset:not(.is-night) .window-city { opacity: 0.8; filter: sepia(0.25); }
 
 .is-night .window {
   border-color: #475569;
@@ -1047,10 +1079,12 @@ button, a { font-family: inherit; }
   position: absolute;
   top: 42px;
   left: 158px;
-  width: 146px;
-  height: 72px;
+  width: 120px;
+  height: 70px;
   transform: rotate(-1deg);
   padding: 8px 9px;
+  text-align: center;
+  line-height: 10px;
   border: 5px solid #5b3a24;
   border-radius: 3px;
   background:
@@ -2224,6 +2258,7 @@ button, a { font-family: inherit; }
 .stat-label { color: var(--muted); font-size: 8px; font-weight: 700; }
 .stat-value { display: block; margin-top: 1px; color: var(--ink); font-size: 15px; font-weight: 900; line-height: 1.15; }
 .stat-value small { margin-left: 2px; color: var(--muted); font-size: 8px; font-weight: 700; }
+.stat-card-wide { grid-column: 1 / -1; }
 
 .section-head {
   display: flex;
@@ -2636,7 +2671,7 @@ a:focus-visible {
 
   .employee-area { bottom: 102px; width: min(72%, 340px); }
   .employee-bubble { bottom: 250px; }
-  .whiteboard { top: 10px; width: 168px; height: 80px; }
+  .whiteboard { top: 10px; width: 168px; height: 80px; padding: 0 20px; text-align: center; line-height: 20px; }
   .whiteboard span { font-size: 8.5px; }
   .whiteboard strong { font-size: 18px; }
   .whiteboard small { font-size: 11px; }
@@ -2681,7 +2716,7 @@ a:focus-visible {
   }
   .sign-zh { font-size: 22px; }
   .employee-area { width: min(45%, 170px); }
-  .whiteboard { top: 40px; height: 58px; }
+  .whiteboard { top: 40px; height: 70px; }
   .whiteboard span { font-size: 7px; }
   .whiteboard strong { font-size: 13px; }
   .whiteboard small { font-size: 8.5px; }

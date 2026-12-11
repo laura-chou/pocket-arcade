@@ -834,8 +834,13 @@
     dom.clockDate.textContent = clockDateFormatter.format(now).replace(/\s+/g, "");
     const { hour, minute } = getTaipeiParts(now);
     const night = isNightTime(hour, minute);
+    const hourValue = hour + minute / 60;
+    const afternoon = !night && hourValue >= 13 && hourValue < 17;
+    const sunset = !night && hourValue >= 17 && hourValue < 18.5;
     dom.dayChip.dataset.night = night ? "true" : "false";
     dom.phone.classList.toggle("is-night", night);
+    dom.phone.classList.toggle("is-afternoon", afternoon);
+    dom.phone.classList.toggle("is-sunset", sunset);
     document.body.classList.toggle("is-night", night);
     renderDayTheme();
   }
@@ -1419,15 +1424,15 @@
       ["今日閃避雷包", formatNumber(state.today.served), "人次"],
       ["空襲攔截數", formatNumber(state.today.dodged), "個"],
       ["老闆突襲獎金", `$${formatNumber(state.today.bossEarned)}`, "元"],
-      ["累計精神賠償金", `$${formatNumber(state.lifetime.earned)}`, "元"],
+      ["累計精神賠償金", `$${formatNumber(state.lifetime.earned)}`, "元", true],
       ["光榮離職", formatNumber(state.resignCount), "次"],
       ["情緒性裸辭", formatNumber(state.rageQuitCount), "次"],
     ];
 
     dom.reportStats.innerHTML = stats
       .map(
-        ([label, value, unit]) =>
-          `<div class="stat-card"><span class="stat-label">${label}</span><strong class="stat-value">${value}<small>${unit}</small></strong></div>`,
+        ([label, value, unit, wide]) =>
+          `<div class="stat-card${wide ? " stat-card-wide" : ""}"><span class="stat-label">${label}</span><strong class="stat-value">${value}<small>${unit}</small></strong></div>`,
       )
       .join("");
 
@@ -1471,12 +1476,12 @@
       canvas.height = 2160;
       const ctx = canvas.getContext("2d");
       drawReceipt(ctx, canvas);
-      const url = canvas.toDataURL("image/png");
+      const url = canvas.toDataURL("image/jpeg", 0.92);
       dom.receiptImage.src = url;
       dom.receiptImage.hidden = false;
       dom.receiptEmpty.hidden = true;
       dom.downloadReceipt.href = url;
-      dom.downloadReceipt.download = `barely-office-receipt-${getDayKey().replace(/-/g, "")}.png`;
+      dom.downloadReceipt.download = `barely-office-receipt-${getDayKey().replace(/-/g, "")}.jpg`;
       dom.downloadReceipt.hidden = false;
       dom.receiptPreview.scrollTop = 0;
       dom.makeReceiptButton.textContent = "重新生成收據";
@@ -2031,9 +2036,9 @@
       /* canvas will fall back to system fonts */
     }
     drawCertificate(dom.certificateCanvas, pendingResign);
-    const url = dom.certificateCanvas.toDataURL("image/png");
+    const url = dom.certificateCanvas.toDataURL("image/jpeg", 0.95);
     dom.downloadCertificate.href = url;
-    dom.downloadCertificate.download = `barely-office-resign-${getDayKey().replace(/-/g, "")}.png`;
+    dom.downloadCertificate.download = `barely-office-resign-${getDayKey().replace(/-/g, "")}.jpg`;
     const body = dom.resignModal.querySelector(".modal-body");
     if (body) body.scrollTop = 0;
     dom.rehireButton.focus();
