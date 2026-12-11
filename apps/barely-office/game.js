@@ -1866,12 +1866,21 @@
     ctx.fillText("HR 橡皮章", 750, 1490);
 
     ctx.save();
-    ctx.translate(910, 1450);
+    ctx.translate(325, 1414);
+    ctx.rotate(-0.08);
+    ctx.fillStyle = "#1d4ed8";
+    setCanvasFont(ctx, 44, 700);
+    ctx.textAlign = "center";
+    ctx.fillText("社畜本人", 0, 0);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(760, 1385);
     ctx.rotate(-0.18);
     ctx.strokeStyle = "#dc2626";
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.arc(0, 0, 100, 0, Math.PI * 2);
+    ctx.arc(0, 0, 95, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = "#dc2626";
     setCanvasFont(ctx, 32, 900);
@@ -2030,6 +2039,7 @@
         ? "存款見底，去新公司報到"
         : "財富自由失敗，去新公司報到（賠償金永久 +20%）";
     dom.resignModal.hidden = false;
+    drawCertificate(dom.certificateCanvas, pendingResign);
     try {
       await document.fonts.ready;
     } catch {
