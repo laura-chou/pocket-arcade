@@ -1011,31 +1011,11 @@ button, a { font-family: inherit; }
   opacity: 0.34;
 }
 
-.wall-plant::before {
-  content: "";
-  position: absolute;
-  left: 18px;
-  bottom: 0;
-  width: 24px;
-  height: 28px;
-  border-radius: 3px 3px 8px 8px;
-  background: #8a7458;
-}
-
-.wall-plant::after {
-  content: "";
-  position: absolute;
-  left: 4px;
-  bottom: 20px;
-  width: 50px;
-  height: 70px;
-  background:
-    radial-gradient(ellipse at 28% 78%, #64765d 0 23%, transparent 24%),
-    radial-gradient(ellipse at 72% 70%, #5b6f57 0 25%, transparent 26%),
-    radial-gradient(ellipse at 45% 48%, #6b7a5f 0 24%, transparent 25%),
-    radial-gradient(ellipse at 24% 35%, #4b5d3f 0 20%, transparent 21%),
-    radial-gradient(ellipse at 68% 28%, #596b52 0 21%, transparent 22%);
-  transform: rotate(-3deg);
+.wall-plant svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 .baseboard {
@@ -1246,6 +1226,15 @@ button, a { font-family: inherit; }
 }
 
 .phone.company-3.is-night .night-overlay { opacity: 0.5; }
+
+.is-night .desk-file-stack {
+  filter: brightness(0.72) saturate(0.8) drop-shadow(0 4px 4px rgba(15, 23, 42, 0.12));
+}
+
+.is-night .desk-calendar,
+.is-night .desk-paper {
+  filter: brightness(0.78) saturate(0.8);
+}
 
 /* ---------- sky objects ---------- */
 .sky-layer {
@@ -1557,7 +1546,7 @@ button, a { font-family: inherit; }
 
 .desk-file-stack {
   position: absolute;
-  right: 76px;
+  right: 100px;
   top: -48px;
   z-index: 1;
   width: 84px;
@@ -1591,6 +1580,17 @@ button, a { font-family: inherit; }
   background: #ead9b9;
 }
 
+.file-sheet::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 8px;
+  bottom: 5px;
+  height: 2px;
+  background: rgba(122, 93, 58, 0.35);
+  box-shadow: 0 4px 0 rgba(122, 93, 58, 0.24);
+}
+
 .file-sheet-1 { bottom: 0; transform: rotate(-2deg); }
 .file-sheet-2 { bottom: 15px; transform: rotate(2deg) translateX(3px); }
 .file-sheet-3 { bottom: 30px; transform: rotate(-1deg) translateX(-2px); }
@@ -1606,8 +1606,8 @@ button, a { font-family: inherit; }
   left: 112px;
   top: -38px;
   z-index: 2;
-  width: 68px;
-  padding: 3px 4px 4px;
+  width: 72px;
+  padding: 3px 5px 4px;
   transform: rotate(-1.5deg);
   border: 1px solid var(--office-frame);
   border-radius: 4px;
@@ -1623,7 +1623,7 @@ button, a { font-family: inherit; }
   border-radius: 2px;
   background: #b91c1c;
   color: #fff;
-  font-size: 5px;
+  font-size: 6px;
   font-weight: 900;
   letter-spacing: 0.12em;
   line-height: 1.2;
@@ -1633,7 +1633,7 @@ button, a { font-family: inherit; }
   display: block;
   margin-top: 2px;
   color: #334155;
-  font-size: 7px;
+  font-size: 7.5px;
   font-weight: 900;
   line-height: 1.2;
   white-space: nowrap;
@@ -2095,14 +2095,14 @@ button, a { font-family: inherit; }
   left: 50%;
   top: 8px;
   z-index: 60;
-  max-width: 86%;
-  padding: 7px 13px;
+  max-width: 94%;
+  padding: 5px 10px;
   transform: translate(-50%, -8px);
   border: 1px solid #475569;
   border-radius: 999px;
   background: #1e293b;
   color: #f8fafc;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   line-height: 1.4;
   text-align: center;
@@ -2342,6 +2342,11 @@ button, a { font-family: inherit; }
   line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-width: 370px) {
+  .desk-calendar { left: 64px; top: -78px; width: 68px; }
+  #calendarCountdown { font-size: 7px; }
 }
 
 @media (max-width: 360px) {
@@ -2854,7 +2859,7 @@ a:focus-visible {
 
   .employee-area { bottom: 102px; width: min(72%, 340px); }
   .employee-bubble { bottom: 250px; }
-  .whiteboard { top: 10px; width: 168px; height: 80px; padding: 0 20px; text-align: center; line-height: 20px; }
+  .whiteboard { top: 30px; width: 168px; height: 80px; padding: 0 20px; text-align: center; line-height: 20px; }
   .whiteboard span { font-size: 8.5px; }
   .whiteboard strong { font-size: 18px; }
   .whiteboard small { font-size: 11px; }
@@ -2887,7 +2892,7 @@ a:focus-visible {
   .action { min-height: 56px; }
   .action-icon { font-size: 18px; }
   .action-label { font-size: 9px; }
-  .toast { top: 6px; }
+  .toast { top: 2px; max-width: 94%; font-size: 9px; padding: 5px 10px; }
   .stage-tip, .mode-chip { bottom: 100px; }
 }
 
@@ -2978,4 +2983,14 @@ a:focus-visible {
   .employee-float, .sign-day-chip { animation: none; }
   .phone.is-boss .sign { animation: none; border-color: #ef4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.4); }
   .boss-card { animation: none; }
+}
+
+/* Short portrait screens: keep the employee bubble below the whiteboard. */
+@media (min-width: 371px) and (max-width: 899px) and (max-height: 700px) {
+  .employee-bubble { bottom: 120px; }
+}
+
+/* Keep the desktop bubble clear of the whiteboard at medium heights. */
+@media (min-width: 900px) and (min-height: 781px) and (max-height: 840px) {
+  .employee-bubble { bottom: 242px; }
 }

@@ -2067,10 +2067,12 @@
     if (!pendingResign) return;
     resignOpen = true;
     dom.certificateTitle.textContent = "離職證明";
+    const multiplier = pendingResign.multiplier.toFixed(1);
     dom.rehireButton.textContent =
       pendingResign.type === "rage"
         ? "存款見底，去新公司報到"
-        : "財富自由失敗，去新公司報到（賠償金永久 +20%）";
+        : `財富自由失敗，去新公司報到（收入加成 x${multiplier}）`;
+    dom.resignModal.dataset.resignType = pendingResign.type;
     dom.resignModal.hidden = false;
     drawCertificate(dom.certificateCanvas, pendingResign);
     try {
