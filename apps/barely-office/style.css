@@ -1521,7 +1521,7 @@ button, a { font-family: inherit; }
 .phone.is-closed .mode-chip,
 .phone.is-closed .stage-tip { display: none; }
 
-.sleeping-employee {
+.desk-laptop {
   position: absolute;
   left: 0;
   right: 0;
@@ -1533,40 +1533,27 @@ button, a { font-family: inherit; }
   transition: opacity 0.25s ease;
 }
 
-.sleeping-employee-svg {
+.desk-laptop-svg {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
-  filter: drop-shadow(0 16px 18px rgba(15, 23, 42, 0.16));
+  filter: drop-shadow(0 14px 18px rgba(2, 6, 23, 0.48));
 }
 
-.phone.is-closed .sleeping-employee {
+.phone.is-closed .desk-laptop {
   opacity: 1;
   visibility: visible;
 }
 
-.phone.is-closed .sleeping-employee-svg {
-  filter: drop-shadow(0 14px 18px rgba(2, 6, 23, 0.5)) brightness(0.78);
-}
-
-.sleeping-employee .sleep-eyes { opacity: 1; }
-
-.sleeping-employee .snot-bubble {
-  opacity: 1;
-  animation: snotBreath 3.2s ease-in-out infinite;
-}
-
-.sleep-breathe {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: sleepBreath 3.8s ease-in-out infinite;
-}
-
-.sleep-cheek {
+.laptop-spinner {
   transform-box: fill-box;
   transform-origin: center;
-  animation: cheekSquash 3.8s ease-in-out infinite;
+  animation: laptopSpin 1.8s linear infinite;
+}
+
+@keyframes laptopSpin {
+  to { transform: rotate(360deg); }
 }
 
 .employee.is-sleeping .eye-shadow { opacity: 0; }
@@ -1607,23 +1594,6 @@ button, a { font-family: inherit; }
 .employee.is-sleeping .snot-bubble {
   opacity: 1;
   animation: snotBreath 3.2s ease-in-out infinite;
-}
-
-.phone.is-closed .employee-area::after {
-  content: "Zzz";
-  position: absolute;
-  top: 15%;
-  right: 8%;
-  z-index: 14;
-  color: #f8fafc;
-  font-family: "Trebuchet MS", Arial, sans-serif;
-  font-size: 14px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-shadow: 0 2px 8px rgba(2, 6, 23, 0.8);
-  transform: rotate(-8deg);
-  animation: sleepZ 2.4s ease-in-out infinite;
-  pointer-events: none;
 }
 
 .employee-button:hover .employee { filter: drop-shadow(0 16px 18px rgba(15, 23, 42, 0.2)) brightness(1.02); }
@@ -3137,11 +3107,6 @@ button, a { font-family: inherit; }
   50% { transform: translateY(-1.5px) scaleY(1.008); }
 }
 
-@keyframes cheekSquash {
-  0%, 100% { transform: scaleY(1); opacity: 0.28; }
-  50% { transform: scaleY(0.72); opacity: 0.42; }
-}
-
 @keyframes sleepHeadNod {
   0%, 32%, 100% { transform: rotate(-6deg) translateY(0); }
   38% { transform: rotate(-3deg) translateY(4px); }
@@ -3154,11 +3119,6 @@ button, a { font-family: inherit; }
 @keyframes snotBreath {
   0%, 100% { transform: scale(0.7); opacity: 0.55; }
   50% { transform: scale(1.12); opacity: 0.95; }
-}
-
-@keyframes sleepZ {
-  0%, 100% { opacity: 0.45; transform: translateY(0) rotate(-8deg) scale(0.94); }
-  50% { opacity: 0.9; transform: translateY(-7px) rotate(-4deg) scale(1.04); }
 }
 
 @keyframes patBounce {
@@ -3420,11 +3380,7 @@ a:focus-visible {
     overflow-wrap: anywhere;
   }
 
-  .phone.is-closed .employee-area { width: min(48%, 200px); }
-  .sleeping-employee-svg {
-    transform: scale(1.2);
-    transform-origin: 50% 100%;
-  }
+  .phone.is-closed .employee-area { width: min(64%, 260px); }
 }
 
 @media (max-width: 370px) {
