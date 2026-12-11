@@ -130,6 +130,54 @@
     { className: "company-9", short: "J 公司", name: "你自己的工作室", motto: "終於自己當老闆", kpi: "KPI：努力壓榨自己" },
   ];
 
+  const BOSS_SCENARIOS = [
+    {
+      id: "clockout",
+      title: "距離下班剩 3 分鐘，主管走過來！",
+      desc: "倒數結束前，選一個求生姿勢。",
+      soft: { role: "穩健派", action: "假裝正在接重要電話", reward: 45, energy: 8 },
+      hard: { role: "硬漢派", action: "準點關機背背包閃人", reward: 90, energy: -15 },
+    },
+    {
+      id: "dinner",
+      title: "HR 正在詢問今晚聚餐要不要參加！",
+      desc: "倒數結束前，選一個推辭藉口。",
+      soft: { role: "穩健派", action: "微笑說家裡水管爆了", reward: 45, energy: 8 },
+      hard: { role: "硬漢派", action: "直言沒加班費我不去", reward: 90, energy: -15 },
+    },
+    {
+      id: "groupchat",
+      title: "雷包同事在群組 @你 幫忙收尾！",
+      desc: "倒數結束前，選一個回應招式。",
+      soft: { role: "穩健派", action: "禮貌回覆晚點再看", reward: 45, energy: 8 },
+      hard: { role: "硬漢派", action: "截圖證據直接甩回去", reward: 90, energy: -15 },
+    },
+  ];
+
+  const J_BOSS_SCENARIOS = [
+    {
+      id: "resignation",
+      title: "員工拿著辭呈靠近你的辦公室！",
+      desc: "倒數結束前，選一個留才話術。",
+      soft: { role: "穩健派", action: "畫一張超大願景餅", reward: 45, energy: 8 },
+      hard: { role: "硬漢派", action: "直接批准讓他走", reward: 90, energy: -15, note: "省下薪水但自己要加班" },
+    },
+    {
+      id: "inspection",
+      title: "勞動局稽查員已經到一樓大廳！",
+      desc: "倒數結束前，選一個應對姿勢。",
+      soft: { role: "穩健防守派", action: "火速藏好AB打卡表", reward: 45, energy: 8 },
+      hard: { role: "硬漢正面剛", action: "硬拗這叫責任制彈性", reward: 90, energy: -15 },
+    },
+    {
+      id: "database",
+      title: "雷包員工把正式資料庫刪了！",
+      desc: "倒數結束前，選一個危機處理。",
+      soft: { role: "穩健派", action: "微笑說沒事重做就好", reward: 45, energy: 8 },
+      hard: { role: "硬漢派", action: "當場開噴扣年終", reward: 90, energy: -15 },
+    },
+  ];
+
   const WEEKDAY_NOTES = [
     "明天\n記得\n帶面具",
     "開會\n記得\n閉嘴",
@@ -538,6 +586,8 @@
   let bossDeadline = 0;
   let bossDuration = BOSS_WINDOW_MS;
   let bossReturnFocus = null;
+  let activeBossScenario = null;
+  let lastBossScenarioId = "";
   let lastInteractionAt = Date.now();
 
   const dom = {
@@ -612,12 +662,18 @@
     resignFlash: $("resignFlash"),
     confettiLayer: $("confettiLayer"),
     bossRaid: $("bossRaid"),
+    bossTitle: $("bossTitle"),
+    bossDesc: $("bossDesc"),
+    bossSoftRole: $("bossSoftRole"),
+    bossHardRole: $("bossHardRole"),
+    bossSoftAction: $("bossSoftAction"),
+    bossHardAction: $("bossHardAction"),
+    bossSoftReward: $("bossSoftReward"),
+    bossHardReward: $("bossHardReward"),
     bossTime: $("bossTime"),
     bossBar: $("bossBar"),
     bossExcel: $("bossExcel"),
     bossStare: $("bossStare"),
-    bossExcelReward: $("bossExcelReward"),
-    bossStareReward: $("bossStareReward"),
   };
 
   function isCaffeine() {
@@ -640,10 +696,6 @@
     const whole = Math.floor(total);
     incomeCarry = total - whole;
     return Math.max(1, whole);
-  }
-
-  function getBossReward(base) {
-    return Math.round(base * (getDayModifier().friday ? FRIDAY_INCOME_MULTIPLIER : 1));
   }
 
   function queueSave() {
@@ -2231,7 +2283,6 @@
   function maybeStartBoss() {
     if (bossOpen) return;
     if (isDeepNight()) return;
-    if (activeCompanyIndex === COMPANIES.length - 1) return;
     if (document.hidden || reportOpen || resignOpen || !dom.resignScene.hidden) {
       scheduleBoss(10000);
       return;
@@ -2251,8 +2302,34 @@
     startBoss();
   }
 
+  function bossEnergyLabel(value) {
+    return `理智 ${value > 0 ? "+" : ""}${value}`;
+  }
+
+  function bossRewardLabel(choice) {
+    return `+$${choice.reward} · ${bossEnergyLabel(choice.energy)}${choice.note ? `（${choice.note}）` : ""}`;
+  }
+
+  function bossAriaLabel(choice) {
+    const energy = choice.energy > 0 ? `理智加 ${choice.energy}` : `理智減 ${Math.abs(choice.energy)}`;
+    return `${choice.role}：${choice.action}，獲得 $${choice.reward}，${energy}${choice.note ? `，${choice.note}` : ""}`;
+  }
+
+  function renderBossScenario(scenario) {
+    dom.bossTitle.textContent = scenario.title;
+    dom.bossDesc.textContent = scenario.desc;
+    dom.bossSoftRole.textContent = scenario.soft.role;
+    dom.bossHardRole.textContent = scenario.hard.role;
+    dom.bossSoftAction.textContent = scenario.soft.action;
+    dom.bossHardAction.textContent = scenario.hard.action;
+    dom.bossSoftReward.textContent = bossRewardLabel(scenario.soft);
+    dom.bossHardReward.textContent = bossRewardLabel(scenario.hard);
+    dom.bossExcel.setAttribute("aria-label", bossAriaLabel(scenario.soft));
+    dom.bossStare.setAttribute("aria-label", bossAriaLabel(scenario.hard));
+  }
+
   function startBoss() {
-    if (bossOpen || isDeepNight() || activeCompanyIndex === COMPANIES.length - 1 || document.hidden || reportOpen || resignOpen || !dom.resignScene.hidden) return;
+    if (bossOpen || isDeepNight() || document.hidden || reportOpen || resignOpen || !dom.resignScene.hidden) return;
     bossOpen = true;
     bossResolved = false;
     bossReturnFocus = document.activeElement;
@@ -2260,19 +2337,19 @@
     bossDuration = reducedMotion ? 6000 : BOSS_WINDOW_MS;
     bossDeadline = Date.now() + bossDuration;
 
-    const excelReward = getBossReward(30);
-    const stareReward = getBossReward(60);
-    dom.bossExcelReward.textContent = `+$${excelReward} · 理智 +8`;
-    dom.bossStareReward.textContent = `+$${stareReward} · 理智 -15`;
-    dom.bossExcel.setAttribute("aria-label", `秒切 Excel 假裝很忙，獲得 $${excelReward}，理智加 8`);
-    dom.bossStare.setAttribute("aria-label", `直接對視擺爛，獲得 $${stareReward}，理智減 15`);
+    const pool = activeCompanyIndex === COMPANIES.length - 1 ? J_BOSS_SCENARIOS : BOSS_SCENARIOS;
+    const candidates = pool.length > 1 ? pool.filter((scenario) => scenario.id !== lastBossScenarioId) : pool;
+    const scenario = pick(candidates);
+    lastBossScenarioId = scenario.id;
+    activeBossScenario = scenario;
+    renderBossScenario(scenario);
     dom.bossTime.textContent = `${Math.ceil(bossDuration / 1000)}s`;
     dom.bossBar.style.width = "100%";
     dom.bossRaid.hidden = false;
     dom.phone.classList.add("is-boss");
     dom.bossExcel.focus();
     Sound.bossAlert();
-    announce("老闆正在靠近你的座位，快點選擇。");
+    announce(`${scenario.title} ${scenario.desc}`);
 
     bossCountdownTimer = window.setInterval(updateBossCountdown, 100);
     bossTimeout = window.setTimeout(() => resolveBoss("caught"), bossDuration);
@@ -2307,27 +2384,27 @@
     let energyDelta = 0;
     let message = "";
     let face = "社畜";
-    if (action === "excel") {
-      reward = getBossReward(30);
-      energyDelta = 8;
-      state.today.bossDodged += 1;
-      state.lifetime.bossDodged += 1;
-      message = `你秒切 Excel，假裝很忙。老闆點點頭走了，+$${formatNumber(reward)}、理智 +8。`;
-      face = "心虛";
-      Sound.bossGood();
-    } else if (action === "stare") {
-      reward = getBossReward(60);
-      energyDelta = -15;
-      state.today.bossStared += 1;
-      state.lifetime.bossStared += 1;
-      message = `你直接對視擺爛。老闆愣了三秒，+$${formatNumber(reward)}、理智 -15。`;
-      face = "挑釁";
+    if (action === "excel" || action === "stare") {
+      const choice = action === "excel" ? activeBossScenario.soft : activeBossScenario.hard;
+      reward = choice.reward;
+      energyDelta = choice.energy;
+      if (action === "excel") {
+        state.today.bossDodged += 1;
+        state.lifetime.bossDodged += 1;
+      } else {
+        state.today.bossStared += 1;
+        state.lifetime.bossStared += 1;
+      }
+      const outcome = choice.energy > 0 ? "危機暫時解除" : "場面有點僵";
+      const note = choice.note ? `，${choice.note}` : "";
+      message = `你${choice.action}${note}。${outcome}，+$${formatNumber(reward)}、${bossEnergyLabel(choice.energy)}。`;
+      face = action === "excel" ? "心虛" : "挑釁";
       Sound.bossGood();
     } else {
       energyDelta = -10;
       state.today.bossCaught += 1;
       state.lifetime.bossCaught += 1;
-      message = "你來一下。老闆抓到你來不及切畫面，理智 -10。";
+      message = "你來不及反應，被逮個正著，理智 -10。";
       face = "被抓";
       Sound.bossBad();
     }
@@ -2346,6 +2423,7 @@
 
   function closeBoss() {
     bossOpen = false;
+    activeBossScenario = null;
     dom.bossRaid.hidden = true;
     dom.phone.classList.remove("is-boss");
     dom.bossBar.style.width = "100%";
@@ -2357,6 +2435,7 @@
   function cancelBoss() {
     if (!bossOpen) return;
     bossOpen = false;
+    activeBossScenario = null;
     bossResolved = true;
     window.clearTimeout(bossTimeout);
     window.clearInterval(bossCountdownTimer);

@@ -1646,8 +1646,8 @@ button, a { font-family: inherit; }
 
 .desk-file-stack {
   position: absolute;
-  right: 100px;
-  top: -48px;
+  right: 22px;
+  top: -8px;
   z-index: 1;
   width: 84px;
   height: 64px;
@@ -1770,8 +1770,8 @@ button, a { font-family: inherit; }
 
 .desk-calendar {
   position: absolute;
-  left: 10px;
-  top: -45px;
+  left: 20px;
+  top: 30px;
   z-index: 2;
   width: 82px;
   height: 48px;
@@ -1857,8 +1857,8 @@ button, a { font-family: inherit; }
 
 .desk-nameplate {
   position: absolute;
-  left: 16px;
-  top: 24px;
+  left: 108px;
+  bottom: 20px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1885,8 +1885,8 @@ button, a { font-family: inherit; }
 
 .desk-paper {
   position: absolute;
-  right: 22px;
-  top: -8px;
+  right: 100px;
+  top: -48px;
   z-index: 3;
   width: 44px;
   height: 26px;
@@ -1918,8 +1918,8 @@ button, a { font-family: inherit; }
 
 .desk-cup {
   position: absolute;
-  left: 96px;
-  top: -24px;
+  left: 150px;
+  top: -20px;
   width: 30px;
   height: 36px;
   filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.16));
@@ -1931,32 +1931,6 @@ button, a { font-family: inherit; }
   height: 100%;
   overflow: visible;
 }
-
-.desk-plant {
-  position: absolute;
-  right: 78px;
-  top: -23px;
-  z-index: 4;
-  width: 22px;
-  height: 18px;
-  border-radius: 3px 3px 8px 8px;
-  background: #b45309;
-}
-
-.desk-plant i {
-  position: absolute;
-  bottom: 13px;
-  left: 4px;
-  width: 7px;
-  height: 16px;
-  border-radius: 50% 50% 0 50%;
-  background: #22c55e;
-  transform-origin: bottom center;
-}
-
-.desk-plant i:nth-child(1) { transform: rotate(-24deg); background: #16a34a; }
-.desk-plant i:nth-child(2) { left: 8px; height: 20px; transform: rotate(2deg); }
-.desk-plant i:nth-child(3) { left: 12px; transform: rotate(26deg); background: #4ade80; }
 
 /* ---------- customer ---------- */
 .customer-layer {
@@ -2214,7 +2188,7 @@ button, a { font-family: inherit; }
 
 .mode-chip {
   position: absolute;
-  left: 12px;
+  left: 150px;
   bottom: 112px;
   z-index: 10;
   padding: 4px 8px;
@@ -2443,6 +2417,15 @@ button, a { font-family: inherit; }
   color: #7f1d1d;
 }
 
+.boss-choice-role {
+  margin-bottom: 1px;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  opacity: 0.78;
+}
+
 .boss-choice strong { font-size: 11px; font-weight: 900; line-height: 1.2; }
 .boss-choice small { margin-top: 2px; font-size: 8px; font-weight: 700; line-height: 1.3; }
 
@@ -2539,9 +2522,15 @@ button, a { font-family: inherit; }
 }
 
 @media (max-width: 370px) {
-  .desk-calendar { left: 8px; top: -44px; width: 74px; }
   #calendarCountdown { font-size: 7px; }
-  .desk-cup { left: 86px; }
+  .mode-chip { left: auto; right: 12px; }
+  .desk-nameplate {
+    max-width: 88px;
+    padding: 3px 6px;
+    gap: 4px;
+    font-size: 7.5px;
+  }
+  .nameplate-label { font-size: 6px; letter-spacing: 0.08em; }
 }
 
 @media (max-width: 360px) {
