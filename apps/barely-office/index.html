@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#eef2f6">
-  <meta name="description" content="勉強在職中：一款台灣辦公室社畜厭世風格的網頁紓壓放置遊戲。">
+  <meta name="description" content="勉強在職中：一款台灣辦公室社畜厭世風格的網頁紓壓遊戲。">
   <title>勉強在職中｜Barely Working – Office Edition</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e293b'/%3E%3Crect x='12' y='16' width='40' height='26' rx='3' fill='%2338bdf8'/%3E%3Crect x='18' y='48' width='28' height='4' rx='2' fill='%23cbd5e1'/%3E%3Ctext x='32' y='36' font-size='14' font-weight='700' text-anchor='middle' fill='%23f8fafc'%3E社畜%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
@@ -35,6 +35,7 @@
           </h1>
           <p id="signSubtitle">與其開會，不如直接下班。</p>
         </div>
+        <span class="sign-badge sign-day-chip" id="dayChip" hidden></span>
       </div>
 
       <div class="hud">
@@ -57,7 +58,6 @@
             <span class="rank-label">收入加成</span>
             <span class="rank-multiplier" id="rankMultiplier">x1.0</span>
           </span>
-          <span class="sign-badge" id="dayChip" hidden></span>
         </div>
         <button class="resign-button" id="resignButton" type="button" disabled>離職申請書（還差 $300）</button>
         <button class="rage-button" id="rageButton" type="button" hidden>💥 理智斷線！情緒性裸辭</button>
@@ -81,7 +81,6 @@
           <span id="whiteboardKicker">歡迎加入新公司</span>
           <strong id="whiteboardRank">試用期免洗筷</strong>
           <small id="whiteboardMotto">我們是大家庭</small>
-          <i></i><i></i><i></i>
         </div>
         <div class="poster" id="posterNote">明天<br>記得<br>帶面具</div>
       </div>
@@ -199,7 +198,18 @@
             <strong id="deskRankTitle">試用期免洗筷</strong>
           </div>
           <div class="desk-paper"></div>
-          <div class="desk-mug"><span></span></div>
+          <div class="desk-cup">
+            <svg viewBox="0 0 34 40" aria-hidden="true">
+              <path d="M7 9 L27 9 L24 36 Q24 38 22 38 L12 38 Q10 38 10 36 Z" fill="#e2e8f0" stroke="#475569" stroke-width="1.6"/>
+              <path d="M9 13 L25 13 L22.8 34 Q22.8 35.5 21.3 35.5 L12.7 35.5 Q11.2 35.5 11.2 34 Z" fill="#8b5a2b" opacity=".92"/>
+              <rect x="12" y="16" width="5" height="5" rx="1" fill="#f8fafc" opacity=".85" transform="rotate(12 14.5 18.5)"/>
+              <rect x="18" y="20" width="4.5" height="4.5" rx="1" fill="#f8fafc" opacity=".8" transform="rotate(-18 20.25 22.25)"/>
+              <rect x="13" y="24" width="4" height="4" rx="1" fill="#f8fafc" opacity=".7" transform="rotate(24 15 26)"/>
+              <rect x="5" y="6" width="24" height="5" rx="2" fill="#f8fafc" stroke="#475569" stroke-width="1.2"/>
+              <path d="M20 1 L18 7" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+              <rect x="12" y="7" width="10" height="1.2" fill="#cbd5e1"/>
+            </svg>
+          </div>
           <div class="desk-plant"><i></i><i></i><i></i></div>
         </div>
       </div>
@@ -214,7 +224,7 @@
 
     <footer class="controls">
       <button class="action action-coffee" id="coffeeButton" type="button">
-        <span class="action-icon" aria-hidden="true">☕</span>
+        <span class="action-icon" aria-hidden="true">🥤</span>
         <span class="action-label">灌特大杯冰美式</span>
         <span class="action-cost" id="coffeeCost">-$10</span>
       </button>

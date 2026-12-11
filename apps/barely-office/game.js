@@ -18,7 +18,7 @@
   const CUSTOMER_STAY_MS = 3000;
   const CUSTOMER_MIN = 5000;
   const CUSTOMER_MAX = 8000;
-  const MAX_COINS = 14;
+  const MAX_COINS = 15;
   const MAX_SKY = 2;
   const COMPANY_UNLOCK_RESIGNS = 9;
 
@@ -44,6 +44,25 @@
     { id: "exboss", company: 9, name: "前老闆", title: "回來幫忙一下", emoji: "👔", tone: "#fca5a5", desc: "你已經離職了，他還是覺得你欠公司一份情。", quotes: ["這個你以前做的，順手改一下。", "公司現在很缺人，回來幫個忙嘛。"] },
     { id: "freeloader", company: 9, name: "免費仔客戶", title: "順便做一下", emoji: "🫠", tone: "#fcd34d", desc: "預算沒有，需求很多，最常說先做一版看看。", quotes: ["這個很簡單，應該不用收錢吧？", "先做一版，喜歡再談。"] },
   ];
+
+  const GENERAL_COIN_WEIGHTS = [70, 25, 5];
+  const HOME_COIN_WEIGHTS = [0, 55, 45];
+  CUSTOMERS.forEach((customer) => {
+    customer.coinWeights = [...GENERAL_COIN_WEIGHTS];
+    customer.homeCoinWeights = [...HOME_COIN_WEIGHTS];
+  });
+
+  const J_STUDIO_IDS = new Set([
+    "pm529",
+    "areyoufree",
+    "simple",
+    "scope",
+    "friday",
+    "remote",
+    "pie",
+    "exboss",
+    "freeloader",
+  ]);
 
   const QUOTES = [
     "薪水是精神賠償費，不是勞動報酬。",
@@ -138,9 +157,9 @@
       html: `<span class="sky-object-inner"><span class="sky-card meeting"><span>會議邀請</span><strong>緊急</strong><small>今天 17:59</small></span></span>`,
     },
     {
-      id: "teams",
-      label: "Teams 未讀紅點，點擊假裝沒看到",
-      html: `<span class="sky-object-inner"><span class="sky-card teams"><span class="teams-icon">T</span><span class="teams-dot">99+</span><small>Teams</small></span></span>`,
+      id: "slack",
+      label: "Slack 未讀紅點，點擊假裝沒看到",
+      html: `<span class="sky-object-inner"><span class="sky-card slack"><span class="slack-icon">#</span><span class="slack-dot">99+</span><small>Slack</small></span></span>`,
     },
   ];
 
@@ -274,9 +293,37 @@
     return COMPANIES[safeIndex];
   }
 
+  function addCompanyCustomers(index) {
+    for (const customer of CUSTOMERS.filter((item) => item.company === index)) {
+      if (!state.customerPool.includes(customer.id)) state.customerPool.push(customer.id);
+    }
+  }
+
   function getCompanyCustomers() {
-    const pool = CUSTOMERS.filter((customer) => customer.company === activeCompanyIndex);
-    return pool.length ? pool : CUSTOMERS;
+    const unlockedPool = CUSTOMERS.filter((customer) => state.customerPool.includes(customer.id));
+    const pool =
+      activeCompanyIndex === COMPANIES.length - 1
+        ? unlockedPool.filter((customer) => customer.company === COMPANIES.length - 1 || J_STUDIO_IDS.has(customer.id))
+        : unlockedPool.filter((customer) => customer.company !== COMPANIES.length - 1);
+    if (pool.length) return pool;
+    const fallback = CUSTOMERS.filter((customer) => customer.company === activeCompanyIndex);
+    return fallback.length ? fallback : CUSTOMERS;
+  }
+
+  function getCustomerCoinWeights(customer) {
+    const atHome = customer.company === activeCompanyIndex;
+    return (atHome ? customer.homeCoinWeights : customer.coinWeights) || GENERAL_COIN_WEIGHTS;
+  }
+
+  function rollCustomerCoins(customer) {
+    const weights = getCustomerCoinWeights(customer);
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    let roll = Math.random() * total;
+    for (let index = 0; index < weights.length; index += 1) {
+      roll -= weights[index];
+      if (roll < 0) return index + 1;
+    }
+    return 1;
   }
 
   function getRank(count) {
@@ -410,6 +457,7 @@
       resignCount: clampInt(source.resignCount ?? 0, 0, 999),
       rageQuitCount: clampInt(source.rageQuitCount ?? 0, 0, 9999),
       companyIndex: clampInt(source.companyIndex ?? -1, -1, COMPANIES.length - 1),
+      customerPool: sanitizeCustomerList(source.customerPool),
     };
 
     if (!source.lifetime) {
@@ -443,6 +491,10 @@
       ? Math.min(state.companyIndex, getCompanyPoolSize() - 1)
       : (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
   state.companyIndex = activeCompanyIndex;
+  for (const id of Object.keys(state.unlocked)) {
+    if (!state.customerPool.includes(id)) state.customerPool.push(id);
+  }
+  addCompanyCustomers(activeCompanyIndex);
 
   let incomeCarry = 0;
   let caffeineUntil = 0;
@@ -1148,7 +1200,7 @@
       element.classList.add("out");
       window.setTimeout(() => element.remove(), 780);
     }
-    let count = randInt(1, 3);
+    let count = rollCustomerCoins(activeCustomer);
     const day = getDayModifier();
     if (day.extraCoinChance && Math.random() < day.extraCoinChance) count += 1;
     spawnCoins(count);
@@ -1312,7 +1364,7 @@
     const messages = {
       pie: "大餅已完美閃避",
       meeting: "會議邀請已讀亂回",
-      teams: "Teams 紅點已清除",
+      slack: "Slack 紅點已清除",
     };
     showToast(`${messages[button.dataset.kind] || "紅點已清除"}，+$${formatNumber(reward)} 精神賠償金。`, 2600);
     button.classList.add("poof");
@@ -1395,7 +1447,7 @@
         return `<article class="customer-card locked"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒遇見的職場雷包。繼續上班，總會遇到。</p></article>`;
       }
       const visits = state.visits[customer.id] || 0;
-      return `<article class="customer-card"><div class="customer-card-top"><span class="customer-card-emoji">${customer.emoji}</span><span class="customer-card-name">${customer.name}</span></div><p class="customer-card-desc">${customer.title} — ${customer.desc}</p><span class="customer-card-visits">來店 ${formatNumber(visits)} 次</span></article>`;
+      return `<article class="customer-card"><div class="customer-card-top"><span class="customer-card-emoji">${customer.emoji}</span><span class="customer-card-name">${customer.name}</span></div><p class="customer-card-desc">${customer.title} — ${customer.desc}</p><span class="customer-card-visits">受害 ${formatNumber(visits)} 次</span></article>`;
     }).join("");
   }
 
@@ -1857,20 +1909,21 @@
       state.lifetime.rageQuits += 1;
     }
 
+    const rankBefore = getRank(type === "glory" ? Math.max(0, state.resignCount - 1) : state.resignCount);
     const rankAfter = getRank(state.resignCount);
     pendingResign = {
       type,
       amount: state.coins,
       resignCount: state.resignCount,
       rageQuitCount: state.rageQuitCount,
-      rank: rankAfter,
+      rank: rankBefore,
       multiplier: rankAfter.multiplier,
       unlockedCount: Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length,
       companyBefore: getCompany(activeCompanyIndex),
       bossDodged: state.today.bossDodged,
       bossStared: state.today.bossStared,
       bossCaught: state.today.bossCaught,
-      comment: type === "glory" ? rankAfter.comment : pick(RAGE_COMMENTS),
+      comment: type === "glory" ? rankBefore.comment : pick(RAGE_COMMENTS),
       date: new Date(),
       serial: `BW-${getDayKey().replace(/-/g, "")}-${randInt(1000, 9999)}`,
     };
@@ -2005,6 +2058,7 @@
         ? COMPANIES.length - 1
         : (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
     state.companyIndex = activeCompanyIndex;
+    addCompanyCustomers(activeCompanyIndex);
     lastCustomerId = "";
     incomeCarry = 0;
 
