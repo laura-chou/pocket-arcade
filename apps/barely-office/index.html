@@ -206,13 +206,26 @@
         <div class="desk-top" aria-hidden="true"></div>
         <div class="desk-front">
           <div class="desk-file-stack" id="deskFileStack" data-level="1" aria-hidden="true">
-            <span class="file-sheet file-sheet-1"></span>
-            <span class="file-sheet file-sheet-2"></span>
-            <span class="file-sheet file-sheet-3"></span>
+            <span class="file-sheet file-sheet-1">
+              <span class="file-paper"></span>
+              <span class="file-front"><span class="file-tab"></span></span>
+            </span>
+            <span class="file-sheet file-sheet-2">
+              <span class="file-paper"></span>
+              <span class="file-front"><span class="file-tab"></span></span>
+            </span>
+            <span class="file-sheet file-sheet-3">
+              <span class="file-paper"></span>
+              <span class="file-front"><span class="file-tab"></span></span>
+            </span>
           </div>
           <div class="desk-calendar" id="deskCalendar" aria-label="本週倒數">
-            <span class="calendar-brand">THIS WEEK</span>
-            <strong id="calendarCountdown">距離週五還有 1 天</strong>
+            <span class="calendar-rings" aria-hidden="true"><i></i><i></i></span>
+            <span class="calendar-stand" aria-hidden="true"></span>
+            <span class="calendar-page">
+              <span class="calendar-brand">THIS WEEK</span>
+              <strong id="calendarCountdown">距離週五還有 1 天</strong>
+            </span>
           </div>
           <div class="desk-nameplate" aria-hidden="true">
             <span class="nameplate-label">STAFF</span>
@@ -293,13 +306,12 @@
             <p class="modal-company" id="reportCompany"></p>
           </div>
           <div class="report-head-right">
-            <span class="report-lifetime" id="reportLifetime">累計賠償：$0 元</span>
             <button class="modal-close" id="reportClose" type="button" aria-label="關閉生存明細">✕</button>
           </div>
         </header>
         <div class="modal-body">
           <div class="stats-grid" id="reportStats"></div>
-          <div class="report-items" id="reportItems" aria-label="道具使用次數"></div>
+          <div class="report-items" id="reportItems" aria-label="道具使用次數與累計賠償"></div>
           <p class="report-day-note" id="reportDayNote"></p>
 
           <section class="receipt-section">

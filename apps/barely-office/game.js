@@ -345,6 +345,11 @@
     return (hour >= 18 && (hour > 18 || minute >= 30)) || hour < 6;
   }
 
+  function isDeepNight(date = new Date()) {
+    const { hour } = getTaipeiParts(date);
+    return hour >= 23 || hour < 8;
+  }
+
   function freshToday() {
     return {
       earned: 0,
@@ -518,6 +523,7 @@
   let saveTimer = null;
   let tickCount = 0;
   let lastTickAt = Date.now();
+  let deepNightActive = null;
   let zeroAnnounced = false;
   let resignTimers = [];
   let modalReturnFocus = null;
@@ -585,7 +591,6 @@
     reportStats: $("reportStats"),
     reportItems: $("reportItems"),
     reportCompany: $("reportCompany"),
-    reportLifetime: $("reportLifetime"),
     reportDayNote: $("reportDayNote"),
     collectionCount: $("collectionCount"),
     collectionGrid: $("collectionGrid"),
@@ -822,7 +827,7 @@
     const key = getDayKey();
     if (key === renderedDayKey) return;
     renderedDayKey = key;
-    dom.signSubtitle.textContent = day.signText;
+    dom.signSubtitle.textContent = isDeepNight() ? "夢裡都在幫老闆賺錢" : day.signText;
     dom.posterNote.textContent = WEEKDAY_NOTES[day.weekdayIndex] || WEEKDAY_NOTES[0];
     dom.dayChip.hidden = false;
     dom.dayChip.textContent = day.shortLabel || (day.weekend ? "週末" : "平日");
@@ -882,16 +887,19 @@
   }
 
   function renderSignMood(value) {
-    const mood = value >= 70 ? "high" : value >= 30 ? "mid" : "low";
-    if (dom.sign.dataset.mood === mood) return;
-    const copy = {
-      high: ["勉強在職中", "ON DUTY", "勉強在職中，ON DUTY"],
-      mid: ["靈魂已離線", "AFK", "靈魂已離線，AFK"],
-      low: ["理智斷線中", "CRITICAL", "理智斷線中，CRITICAL"],
-    }[mood];
+    const closed = isDeepNight();
+    const mood = closed ? "closed" : value >= 70 ? "high" : value >= 30 ? "mid" : "low";
+    const copy = closed
+      ? ["公司已打烊", "CLOSED", "公司已打烊，夢裡都在幫老闆賺錢"]
+      : {
+          high: ["勉強在職中", "ON DUTY", "勉強在職中，ON DUTY"],
+          mid: ["靈魂已離線", "AFK", "靈魂已離線，AFK"],
+          low: ["理智斷線中", "CRITICAL", "理智斷線中，CRITICAL"],
+        }[mood];
     dom.sign.dataset.mood = mood;
     dom.signZh.textContent = copy[0];
     dom.signEn.textContent = copy[1];
+    dom.signSubtitle.textContent = closed ? "夢裡都在幫老闆賺錢" : getDayModifier().signText;
     dom.sign.setAttribute("aria-label", copy[2]);
   }
 
@@ -902,7 +910,7 @@
     dom.sanity.setAttribute("aria-valuenow", String(value));
     dom.sanity.dataset.level = value >= 70 ? "high" : value >= 30 ? "mid" : "low";
     renderSignMood(value);
-    dom.rageButton.hidden = state.energy > 0;
+    dom.rageButton.hidden = state.energy > 0 || isDeepNight();
     refreshFace();
     renderResign();
   }
@@ -930,11 +938,13 @@
     const ready = diff <= 0;
     dom.resignButton.disabled = !ready;
     dom.resignButton.classList.toggle("ready", ready);
-    dom.resignButton.textContent = ready ? "🔥 我不幹了！" : `離職申請書（還差 $${formatNumber(diff)}）`;
+    dom.resignButton.innerHTML = ready
+      ? '<span class="resign-fire" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2c1.4 4.1-.5 5.5-1.6 7.1-1 1.4-1.3 2.7-.4 4.1.9-1.8 2.4-2.8 3.6-4.4 2 2.2 3.4 4.4 3.4 7.2A5 5 0 0 1 12 21a5 5 0 0 1-5-5c0-3.2 2-5.2 3.2-7.2C11.4 6.8 12.4 4.5 12 2Z" fill="#fb923c"/><path d="M12 10c.8 2-.2 2.7-.8 3.7-.6.9-.8 1.6-.2 2.5.5-1 1.3-1.5 1.9-2.4 1 1.2 1.7 2.4 1.7 3.9a3 3 0 0 1-6 0c0-1.7 1.1-2.8 1.8-3.9.7-1.1 1.4-2.2 1.6-3.8Z" fill="#fbbf24"/></svg></span><span>我不幹了！</span>'
+      : `離職申請書（還差 $${formatNumber(diff)}）`;
     dom.resignButton.title = ready
       ? `已存到 $${formatNumber(threshold)}，可以光榮離職`
       : `第 ${state.resignCount + 1} 次離職需要 $${formatNumber(threshold)}`;
-    dom.rageButton.hidden = state.energy > 0;
+    dom.rageButton.hidden = state.energy > 0 || isDeepNight();
   }
 
   function renderMute() {
@@ -956,15 +966,19 @@
     const caffeine = isCaffeine();
     const pat = !caffeine && !isFree && patUntil > Date.now();
     const bossFace = !isFree && bossFaceUntil > Date.now();
+    const sleeping = isDeepNight();
     dom.employee.classList.toggle("is-low", state.energy < 30);
     dom.employee.classList.toggle("is-caffeine", caffeine);
     dom.employee.classList.toggle("is-pat", pat);
     dom.employee.classList.toggle("is-free", isFree);
+    dom.employee.classList.toggle("is-sleeping", sleeping);
 
     if (isFree) {
       dom.faceText.textContent = freeWord || "自由";
     } else if (bossFace) {
       dom.faceText.textContent = bossFaceWord;
+    } else if (sleeping) {
+      dom.faceText.textContent = "…";
     } else if (caffeine) {
       dom.faceText.textContent = caffeineWord;
     } else if (pat) {
@@ -1125,6 +1139,50 @@
     queueSave();
   }
 
+  function syncDeepNight(now = new Date()) {
+    const closed = isDeepNight(now);
+    const previous = deepNightActive;
+    if (closed === previous) return;
+    deepNightActive = closed;
+    dom.phone.classList.toggle("is-closed", closed);
+    document.body.classList.toggle("is-closed", closed);
+
+    if (closed) {
+      if (bossTimer) {
+        window.clearTimeout(bossTimer);
+        bossTimer = null;
+      }
+      cancelBoss();
+      if (skyTimer) {
+        window.clearTimeout(skyTimer);
+        skyTimer = null;
+      }
+      dom.skyLayer.innerHTML = "";
+      if (customerTimer) {
+        window.clearTimeout(customerTimer);
+        customerTimer = null;
+      }
+      if (activeCustomer) {
+        window.clearTimeout(customerLeaveTimer);
+        customerLeaveTimer = null;
+        dom.customerLayer.innerHTML = "";
+        activeCustomer = null;
+      }
+    } else if (previous === true) {
+      state.energy = 100;
+      zeroAnnounced = false;
+      renderSanity();
+      if (!customerTimer && !activeCustomer) scheduleCustomer(1200);
+      if (!skyTimer) scheduleSky(1600);
+      if (!bossOpen && !bossTimer) scheduleBoss(randInt(BOSS_MIN_MS, BOSS_MAX_MS));
+      showToast("08:00 了，理智補滿。", 2800);
+    }
+
+    refreshFace();
+    renderResign();
+    renderSignMood(Math.round(state.energy));
+  }
+
   function onSanityZero() {
     if (zeroAnnounced) return;
     zeroAnnounced = true;
@@ -1137,12 +1195,13 @@
 
   function tick() {
     ensureDay();
+    syncDeepNight();
     renderClock();
     const now = Date.now();
     const delta = Math.min(2, (now - lastTickAt) / 1000);
     lastTickAt = now;
 
-    if (!isPaused() && state.energy > 0) {
+    if (!isPaused() && !isDeepNight() && state.energy > 0) {
       const previous = state.energy;
       const drain = ENERGY_DRAIN * getDayModifier().energyDrainMultiplier;
       state.energy = Math.max(0, state.energy - drain * delta);
@@ -1182,6 +1241,10 @@
   function bringCustomer() {
     if (document.hidden || reportOpen || resignOpen || bossOpen || !dom.resignScene.hidden) {
       scheduleCustomer(1800);
+      return;
+    }
+    if (isDeepNight()) {
+      scheduleCustomer(30000);
       return;
     }
     if (activeCustomer) {
@@ -1357,6 +1420,10 @@
       scheduleSky(2200);
       return;
     }
+    if (isDeepNight()) {
+      scheduleSky(30000);
+      return;
+    }
     if (dom.skyLayer.children.length >= MAX_SKY) {
       scheduleSky(1800);
       return;
@@ -1470,19 +1537,17 @@
         ["🥤", "特大杯冰美式", state.today.coffees, "杯"],
         ["🫳", "拍肩打氣", state.today.pats, "次"],
       ];
-      dom.reportItems.innerHTML = items
-        .map(
-          ([icon, label, value, unit]) =>
-            `<span class="report-item" title="${label}" aria-label="${label} ${formatNumber(value)} ${unit}"><span class="report-item-icon" aria-hidden="true">${icon}</span><strong>${formatNumber(value)}</strong><small>${unit}</small></span>`,
-        )
-        .join("");
+      const lifetimeItem = `<span class="report-item report-item-lifetime" title="累計精神賠償金：$${formatNumber(state.lifetime.earned)} 元" aria-label="累計賠償 $${formatNumber(state.lifetime.earned)} 元"><span class="report-item-icon" aria-hidden="true">💰</span><span class="report-item-label">累計賠償</span><strong>$${formatNumber(state.lifetime.earned)}</strong><small>元</small></span>`;
+      dom.reportItems.innerHTML =
+        items
+          .map(
+            ([icon, label, value, unit]) =>
+              `<span class="report-item" title="${label}" aria-label="${label} ${formatNumber(value)} ${unit}"><span class="report-item-icon" aria-hidden="true">${icon}</span><strong>${formatNumber(value)}</strong><small>${unit}</small></span>`,
+          )
+          .join("") + lifetimeItem;
     }
 
     if (dom.reportCompany) dom.reportCompany.textContent = `${company.short} · ${company.name}`;
-    if (dom.reportLifetime) {
-      dom.reportLifetime.textContent = `累計賠償：$${formatNumber(state.lifetime.earned)} 元`;
-      dom.reportLifetime.title = `累計精神賠償金：$${formatNumber(state.lifetime.earned)} 元`;
-    }
     if (dom.reportDayNote) {
       dom.reportDayNote.textContent = `${day.label ? `今日加成：${day.label}` : "今日無加成"}｜老闆突襲：閃避 ${state.today.bossDodged}・對視 ${state.today.bossStared}・被抓 ${state.today.bossCaught}`;
     }
@@ -2125,8 +2190,10 @@
     refreshFace();
     const company = getCompany(activeCompanyIndex);
     Sound.tone({ freq: 523, to: 784, type: "triangle", dur: 0.22, vol: 0.08 });
-    showToast(`新公司報到：${company.short} · ${company.name}｜${getRank(state.resignCount).title}`, 3600);
-    showEmployeeBubble(`歡迎加入新公司。${company.motto}，這次應該……會不一樣吧？`, 4200);
+    if (!isDeepNight()) {
+      showToast(`新公司報到：${company.short} · ${company.name}｜${getRank(state.resignCount).title}`, 3600);
+      showEmployeeBubble(`歡迎加入新公司。${company.motto}，這次應該……會不一樣吧？`, 4200);
+    }
     scheduleCustomer(2200);
     scheduleSky(2600);
     scheduleBoss(randInt(BOSS_MIN_MS, BOSS_MAX_MS));
@@ -2149,7 +2216,7 @@
       dom.makeReceiptButton.textContent = "生成今日精神賠償收據";
     }
     renderDayTheme();
-    showToast("新的一天，繼續勉強。", 2600);
+    if (!isDeepNight()) showToast("新的一天，繼續勉強。", 2600);
     queueSave();
   }
 
@@ -2163,6 +2230,8 @@
 
   function maybeStartBoss() {
     if (bossOpen) return;
+    if (isDeepNight()) return;
+    if (activeCompanyIndex === COMPANIES.length - 1) return;
     if (document.hidden || reportOpen || resignOpen || !dom.resignScene.hidden) {
       scheduleBoss(10000);
       return;
@@ -2183,7 +2252,7 @@
   }
 
   function startBoss() {
-    if (bossOpen || document.hidden || reportOpen || resignOpen || !dom.resignScene.hidden) return;
+    if (bossOpen || isDeepNight() || activeCompanyIndex === COMPANIES.length - 1 || document.hidden || reportOpen || resignOpen || !dom.resignScene.hidden) return;
     bossOpen = true;
     bossResolved = false;
     bossReturnFocus = document.activeElement;
@@ -2342,6 +2411,7 @@
   function init() {
     ensureDay();
     renderAll();
+    syncDeepNight();
     setupAudioUnlock();
     setupCoinCollection();
 
@@ -2396,10 +2466,10 @@
     const returning = state.lifetime.earned > 0 || Object.keys(state.unlocked).length > 0;
     const company = getCompany(activeCompanyIndex);
     window.setTimeout(() => {
-      if (!reportOpen && !resignOpen && !bossOpen) showEmployeeBubble("今天也……勉強上班吧。", 2800);
+      if (!reportOpen && !resignOpen && !bossOpen && !isDeepNight()) showEmployeeBubble("今天也……勉強上班吧。", 2800);
     }, 600);
     window.setTimeout(() => {
-      if (!reportOpen && !resignOpen && !bossOpen) {
+      if (!reportOpen && !resignOpen && !bossOpen && !isDeepNight()) {
         showToast(
           returning
             ? `歡迎加入新公司，${getRank(state.resignCount).title}。`
