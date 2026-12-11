@@ -23,26 +23,26 @@
   const COMPANY_UNLOCK_RESIGNS = 9;
 
   const CUSTOMERS = [
-    { id: "parachute", company: 0, name: "空降主管", title: "只會說辛苦了", emoji: "🧑‍💼", tone: "#94a3b8", desc: "空降第一天就帶來全新組織圖，還有你的加班。", quotes: ["辛苦了，這個今天下班前給我。", "我相信你可以，因為我不想做。"] },
-    { id: "pm529", company: 0, name: "急件 PM", title: "5:29 發需求", emoji: "🧑‍💻", tone: "#f59e0b", desc: "總在下午五點二十九分發現明天早上要交。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。"] },
-    { id: "copier", company: 1, name: "影印機殺手", title: "卡紙裝死", emoji: "🖨️", tone: "#a3a3a3", desc: "影印機卡紙時，他會熟練地轉身離開。", quotes: ["不是我用的喔。", "這台本來就壞了吧。"] },
-    { id: "director", company: 1, name: "無結論總監", title: "會議永動機", emoji: "🧑‍⚖️", tone: "#818cf8", desc: "開會兩小時，結論是下次再開會。", quotes: ["我們再對齊一下。", "這題先 parking lot。"] },
-    { id: "groupbuy", company: 2, name: "團購慣犯", title: "飲料錢忘了轉", emoji: "🧋", tone: "#f9a8d4", desc: "永遠記得喝，永遠忘記轉帳。", quotes: ["下次一起給你。", "我以為我轉了？"] },
-    { id: "keyboard", company: 2, name: "拆彈鄰座", title: "鍵盤爆破手", emoji: "⌨️", tone: "#64748b", desc: "敲鍵盤的氣勢，像在拆一顆倒數中的炸彈。", quotes: ["不好意思，機械軸。", "我這樣比較有生產力。"] },
-    { id: "areyoufree", company: 3, name: "你現在有空嗎", title: "一句話開啟加班", emoji: "🧑‍💻", tone: "#38bdf8", desc: "問你有沒有空，但永遠不說什麼事。", quotes: ["你現在有空嗎？", "方便耽誤你一分鐘嗎？（一小時後）"] },
-    { id: "simple", company: 3, name: "這個很簡單吧", title: "客戶名言製造機", emoji: "🧑‍💼", tone: "#fbbf24", desc: "在他眼裡，所有需求都只是加一個按鈕。", quotes: ["這個很簡單吧？", "不用改太多，先做個雛形就好。"] },
-    { id: "read", company: 4, name: "已讀不回主管", title: "訊息黑洞", emoji: "📱", tone: "#60a5fa", desc: "你的訊息已送達，他的靈魂未讀。", quotes: ["我看到再說。", "這件事我不是講過了嗎？"] },
-    { id: "weekly", company: 4, name: "週報產生器", title: "複製貼上大師", emoji: "📊", tone: "#34d399", desc: "每週五下午開始搜尋上週的週報。", quotes: ["這週就先沿用上週格式。", "進度：持續推進。"] },
-    { id: "clock", company: 5, name: "加班打卡達人", title: "最後一盞燈", emoji: "🕘", tone: "#fb923c", desc: "不是工作做不完，是回家也沒事做。", quotes: ["你先走，我留下來關燈。", "加班是一種生活態度。"] },
-    { id: "meeting", company: 5, name: "會議室佔用仔", title: "預約到明年", emoji: "🚪", tone: "#a78bfa", desc: "會議室永遠被他借走，裡面卻只有他一個人。", quotes: ["這間我借到六點。", "我們在腦力激盪。"] },
-    { id: "scope", company: 6, name: "需求變更女王", title: "昨天的不算", emoji: "🔁", tone: "#f472b6", desc: "唯一不變的，就是需求每天都在變。", quotes: ["這個方向再調整一下。", "客戶昨天不是這樣說的嗎？"] },
-    { id: "duty", company: 6, name: "責任制傳教士", title: "下班是一種罪", emoji: "📜", tone: "#facc15", desc: "他相信責任制可以治百病，尤其是你的準時下班。", quotes: ["我們是責任制喔。", "做完才能走，這就是專業。"] },
-    { id: "gossip", company: 7, name: "茶水間站長", title: "八卦情報中心", emoji: "☕", tone: "#2dd4bf", desc: "公司所有消息，都比正式公告早三天到他耳裡。", quotes: ["你聽說了嗎？", "這件事我只跟你說。"] },
-    { id: "friday", company: 7, name: "下班前丟包俠", title: "五分鐘極限", emoji: "🎒", tone: "#f87171", desc: "總在下班前五分鐘，想起一件很重要的事。", quotes: ["還好你還在。", "這個今天一定要處理。"] },
-    { id: "remote", company: 8, name: "遠端消失術師", title: "訊號不良", emoji: "🏠", tone: "#93c5fd", desc: "視訊會議永遠斷線，但遊戲上線時間很穩定。", quotes: ["我這邊訊號不太好。", "剛剛有說話嗎？"] },
-    { id: "pie", company: 8, name: "年終畫餅大師", title: "未來展望", emoji: "🥧", tone: "#fcd34d", desc: "今年的年終是明年的你，聽起來很有展望。", quotes: ["共體時艱，明年一定更好。", "公司不會虧待大家的。"] },
-    { id: "exboss", company: 9, name: "前老闆", title: "回來幫忙一下", emoji: "👔", tone: "#fca5a5", desc: "你已經離職了，他還是覺得你欠公司一份情。", quotes: ["這個你以前做的，順手改一下。", "公司現在很缺人，回來幫個忙嘛。"] },
-    { id: "freeloader", company: 9, name: "免費仔客戶", title: "順便做一下", emoji: "🫠", tone: "#fcd34d", desc: "預算沒有，需求很多，最常說先做一版看看。", quotes: ["這個很簡單，應該不用收錢吧？", "先做一版，喜歡再談。"] },
+    { id: "parachute", company: 0, name: "空降主管", title: "PPT 戰神", emoji: "🪂", tone: "#94a3b8", desc: "不懂業務但很懂畫組織圖，第一天就帶來全新的加班制度。", quotes: ["我不懂技術，但我懂管理。", "辛苦了，這個今天下班前給我。"] },
+    { id: "pm529", company: 0, name: "急件 PM", title: "5:29 壓線魔人", emoji: "💣", tone: "#f59e0b", desc: "每天下午五點二十九分，都會準時發現明天早上要交的急件。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。"] },
+    { id: "copier", company: 1, name: "影印機殺手", title: "卡紙裝死王", emoji: "🖨️", tone: "#a3a3a3", desc: "影印機卡紙或缺紙時，他會用最優雅的步伐轉身離開。", quotes: ["咦？我剛印的時候還好好的。", "這台本來就壞了吧。"] },
+    { id: "director", company: 1, name: "無結論總監", title: "對齊永動機", emoji: "🌀", tone: "#818cf8", desc: "開會兩小時講了八百個英文單字，唯一結論是下次再開會。", quotes: ["我們來對齊一下顆粒度。", "這題我們會後再 Sync。"] },
+    { id: "groupbuy", company: 2, name: "團購慣犯", title: "飲料錢失憶症", emoji: "🧋", tone: "#f9a8d4", desc: "永遠記得加一跟吸管要粗的，永遠忘記轉帳這件事。", quotes: ["下次一起給你，我記著呢！", "咦？我以為我轉了？"] },
+    { id: "keyboard", company: 2, name: "拆彈鄰座", title: "青軸重砲手", emoji: "⌨️", tone: "#64748b", desc: "敲鍵盤的力道與氣勢，像在拆除一顆剩三秒引爆的炸彈。", quotes: ["不好意思，這把紅軸算安靜了。", "我這樣敲比較有生產力。"] },
+    { id: "areyoufree", company: 3, name: "有空嗎專員", title: "廢話起手式", emoji: "💬", tone: "#38bdf8", desc: "私訊永遠只傳「在嗎」，等你回覆後才開始打三百字長文。", quotes: ["你現在有空嗎？", "方便耽誤你一分鐘嗎？（一小時後）"] },
+    { id: "vague", company: 3, name: "通靈許願池", title: "要那種感覺", emoji: "🔮", tone: "#fbbf24", desc: "說不出具體要什麼，但你做出來的每一版他都說「感覺不對」。", quotes: ["我要那種低調又奢華的感覺。", "你先做幾版讓我感覺一下。"] },
+    { id: "read", company: 4, name: "已讀不回主管", title: "訊息黑洞", emoji: "👻", tone: "#60a5fa", desc: "你的急件訊息已送達，但他的靈魂永遠處於未讀狀態。", quotes: ["我看到再說。", "這件事我不是早就講過了嗎？"] },
+    { id: "weekly", company: 4, name: "週報產生器", title: "Ctrl+V 大師", emoji: "📊", tone: "#34d399", desc: "每週五下午四點開始考古，複製上週的週報改個日期就交差。", quotes: ["這週進度：持續推進中。", "細節我們下週再展開。"] },
+    { id: "clock", company: 5, name: "加班表演家", title: "最後一盞燈", emoji: "🦉", tone: "#fb923c", desc: "白天都在逛網拍，晚上六點準時開始敲鍵盤演給老闆看。", quotes: ["你先走，我留下來關燈。", "沒事，我習慣晚點回家。"] },
+    { id: "meeting", company: 5, name: "會議室霸主", title: "預約到明年", emoji: "🚪", tone: "#a78bfa", desc: "唯一有窗戶的會議室永遠被他借走，走過去看卻只有他一個人在睡覺。", quotes: ["這間我借到六點喔。", "我在裡面進行一個腦力激盪。"] },
+    { id: "scope", company: 6, name: "變更女王", title: "昨天的不算", emoji: "🔁", tone: "#f472b6", desc: "唯一不變的真理，就是她昨天剛簽核的需求今天又要改。", quotes: ["這個方向我們再微調一下。", "我覺得還是第一版比較好耶。"] },
+    { id: "duty", company: 6, name: "責任制傳教士", title: "下班是原罪", emoji: "📜", tone: "#facc15", desc: "深信責任制可以治百病，尤其是你準時下班的壞習慣。", quotes: ["我們是責任制喔，要有彈性。", "事情做完才能走，這叫專業。"] },
+    { id: "gossip", company: 7, name: "茶水間站長", title: "人形廣播電台", emoji: "☕", tone: "#2dd4bf", desc: "全公司誰要離職、誰在曖昧，都比人資公告早三天傳到他耳裡。", quotes: ["這件事我只跟你說，別傳出去。", "我也是聽別人說的啦！"] },
+    { id: "taichi", company: 7, name: "太極宗師", title: "全自動甩鍋機", emoji: "☯️", tone: "#f87171", desc: "出事時推得比誰都乾淨，領功勞時站得比誰都前面。", quotes: ["這塊當初不是我負責的喔。", "我以為你有跟他們確認過？"] },
+    { id: "remote", company: 8, name: "遠端消失術師", title: "訊號永遠不良", emoji: "🏠", tone: "#93c5fd", desc: "視訊會議永遠麥克風壞掉，但 Steam 遊戲上線時間非常穩定。", quotes: ["喂？我這邊訊號不太好……", "不好意思，剛剛有人說話嗎？"] },
+    { id: "glass", company: 8, name: "玻璃心同事", title: "被害妄想症", emoji: "🫧", tone: "#f9a8d4", desc: "只是請他補個資料，他卻覺得全世界都在針對他。", quotes: ["好，都是我的錯可以了吧？", "你講話一定要這麼大聲嗎？"] },
+    { id: "exboss", company: 9, name: "幽靈前老闆", title: "情勒召喚師", emoji: "🧟", tone: "#fca5a5", desc: "你都離職半年了，他還是覺得你欠公司一份免費售後服務。", quotes: ["這個你以前做的，順手改一下。", "當初我也滿照顧你的吧？"] },
+    { id: "freeloader", company: 9, name: "免費仔客戶", title: "順便做一下", emoji: "🫠", tone: "#fcd34d", desc: "預算掛零但夢想很大，最喜歡用「以後長期合作」當作貨幣。", quotes: ["這個很簡單，應該不用收錢吧？", "先做一版看看，喜歡再談預算。"] },
   ];
 
   const GENERAL_COIN_WEIGHTS = [70, 25, 5];
@@ -55,14 +55,20 @@
   const J_STUDIO_IDS = new Set([
     "pm529",
     "areyoufree",
-    "simple",
+    "vague",
     "scope",
-    "friday",
+    "taichi",
     "remote",
-    "pie",
+    "glass",
     "exboss",
     "freeloader",
   ]);
+
+  const CUSTOMER_ID_ALIASES = {
+    simple: "vague",
+    friday: "taichi",
+    pie: "glass",
+  };
 
   const QUOTES = [
     "薪水是精神賠償費，不是勞動報酬。",
@@ -444,10 +450,15 @@
 
   const validCustomerIds = new Set(CUSTOMERS.map((customer) => customer.id));
 
+  function normalizeCustomerId(id) {
+    return CUSTOMER_ID_ALIASES[id] || id;
+  }
+
   function sanitizeUnlocked(raw) {
     const output = {};
     if (!raw || typeof raw !== "object") return output;
-    for (const [key, value] of Object.entries(raw)) {
+    for (const [rawKey, value] of Object.entries(raw)) {
+      const key = normalizeCustomerId(rawKey);
       if (validCustomerIds.has(key) && value) output[key] = true;
     }
     return output;
@@ -456,7 +467,8 @@
   function sanitizeVisits(raw) {
     const output = {};
     if (!raw || typeof raw !== "object") return output;
-    for (const [key, value] of Object.entries(raw)) {
+    for (const [rawKey, value] of Object.entries(raw)) {
+      const key = normalizeCustomerId(rawKey);
       if (validCustomerIds.has(key)) output[key] = clampInt(value, 0, 99999);
     }
     return output;
@@ -464,7 +476,7 @@
 
   function sanitizeCustomerList(raw) {
     if (!Array.isArray(raw)) return [];
-    return [...new Set(raw.filter((id) => validCustomerIds.has(id)))];
+    return [...new Set(raw.map(normalizeCustomerId).filter((id) => validCustomerIds.has(id)))];
   }
 
   function sanitizeCompanyVisits(raw) {
