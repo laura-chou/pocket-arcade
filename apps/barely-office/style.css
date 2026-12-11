@@ -1484,11 +1484,14 @@ button, a { font-family: inherit; }
     linear-gradient(180deg, transparent 0 18px, #1e293b 18px 100%);
 }
 
-.phone.is-closed .employee-float {
-  animation: none;
-  transform: translateY(78px) rotate(13deg) scale(0.98);
-  transform-origin: 50% 100%;
-  transition: transform 0.45s ease;
+.phone.is-closed .employee-area {
+  z-index: 7;
+  pointer-events: none;
+}
+
+.phone.is-closed .employee-button {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .phone.is-closed .employee {
@@ -1514,7 +1517,56 @@ button, a { font-family: inherit; }
   visibility: hidden;
 }
 
-.phone.is-closed .mode-chip { display: none; }
+.phone.is-closed .mode-chip,
+.phone.is-closed .stage-tip { display: none; }
+
+.sleeping-employee {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.sleeping-employee-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 16px 18px rgba(15, 23, 42, 0.16));
+}
+
+.phone.is-closed .sleeping-employee {
+  opacity: 1;
+  visibility: visible;
+}
+
+.phone.is-closed .sleeping-employee-svg {
+  filter: drop-shadow(0 14px 18px rgba(2, 6, 23, 0.5)) brightness(0.78);
+}
+
+.sleeping-employee .sleep-eyes { opacity: 1; }
+
+.sleeping-employee .snot-bubble {
+  opacity: 1;
+  animation: snotBreath 3.2s ease-in-out infinite;
+}
+
+.sleep-breathe {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sleepBreath 3.8s ease-in-out infinite;
+}
+
+.sleep-cheek {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cheekSquash 3.8s ease-in-out infinite;
+}
 
 .employee.is-sleeping .eye-shadow { opacity: 0; }
 
@@ -1763,6 +1815,7 @@ button, a { font-family: inherit; }
 }
 
 .desk-file-stack:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+.desk-file-stack:hover { filter: brightness(1.03) drop-shadow(0 4px 4px rgba(15, 23, 42, 0.12)); }
 
 .file-sheet {
   --folder: #b9d6e8;
@@ -2737,7 +2790,7 @@ button, a { font-family: inherit; }
   border-radius: 50%;
 }
 
-.collection-icon { display: block; width: 14px; height: 14px; }
+.collection-icon { display: block; font-size: 15px; line-height: 1; }
 
 .collection-tabs {
   display: grid;
@@ -3066,6 +3119,11 @@ button, a { font-family: inherit; }
 @keyframes sleepBreath {
   0%, 100% { transform: translateY(0) scaleY(1); }
   50% { transform: translateY(-1.5px) scaleY(1.008); }
+}
+
+@keyframes cheekSquash {
+  0%, 100% { transform: scaleY(1); opacity: 0.28; }
+  50% { transform: scaleY(0.72); opacity: 0.42; }
 }
 
 @keyframes sleepHeadNod {

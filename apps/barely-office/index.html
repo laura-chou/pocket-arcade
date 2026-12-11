@@ -20,10 +20,7 @@
         </div>
         <div class="top-actions">
           <button class="mute-button collection-button" id="collectionButton" type="button" aria-label="開啟職場圖鑑" title="職場圖鑑">
-            <svg class="collection-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z"/>
-              <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v17h4.5A2.5 2.5 0 0 1 20 22V5.5Z"/>
-            </svg>
+            <span class="collection-icon" aria-hidden="true">🗂️</span>
           </button>
           <button class="mute-button" id="muteButton" type="button" aria-pressed="false" aria-label="切換音效">🔊</button>
         </div>
@@ -52,8 +49,8 @@
             <span class="wallet-value"><span id="coinCount">30</span><small>元</small></span>
           </div>
         </div>
-        <div class="sanity" id="sanity" role="progressbar" aria-label="社畜理智線" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72">
-          <div class="sanity-head"><span>社畜理智線</span><span id="sanityText">72%</span></div>
+        <div class="sanity" id="sanity" role="progressbar" aria-label="理智線" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72">
+          <div class="sanity-head"><span>理智線</span><span id="sanityText">72%</span></div>
           <div class="battery"><span class="battery-fill" id="sanityFill"></span></div>
         </div>
       </div>
@@ -309,6 +306,40 @@
             </svg>
           </div>
         </button>
+        <div class="sleeping-employee" aria-hidden="true">
+          <svg class="sleeping-employee-svg" viewBox="0 0 360 340" focusable="false">
+            <path class="sleep-shoulders sleep-breathe" d="M118 332 C124 302 150 284 190 284 C230 284 256 302 262 332 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="3"/>
+            <g class="sleep-arms">
+              <path d="M132 312 C162 320 204 324 228 326" stroke="#dbe4ee" stroke="#94a3b8" stroke-width="22" stroke-linecap="round" fill="none"/>
+              <path d="M238 312 C208 322 166 326 142 328" stroke="#dbe4ee" stroke="#94a3b8" stroke-width="22" stroke-linecap="round" fill="none"/>
+              <ellipse cx="228" cy="326" rx="11" ry="8" fill="#e7c6ae" stroke="#c9a58d" stroke-width="2"/>
+              <ellipse cx="142" cy="328" rx="11" ry="8" fill="#e7c6ae" stroke="#c9a58d" stroke-width="2"/>
+            </g>
+            <g class="sleep-breathe">
+              <g transform="translate(115 50)">
+                <g class="sleep-head" transform="rotate(-38 180 326)">
+                  <rect x="160" y="176" width="40" height="30" rx="10" fill="#e7c6ae"/>
+                  <ellipse cx="120" cy="132" rx="11" ry="17" fill="#e7c6ae" stroke="#c9a58d" stroke-width="2"/>
+                  <ellipse cx="240" cy="132" rx="11" ry="17" fill="#e7c6ae" stroke="#c9a58d" stroke-width="2"/>
+                  <path d="M180 58 C226 58 248 92 246 134 C244 176 220 196 180 196 C140 196 116 176 114 134 C112 92 134 58 180 58 Z" fill="#e7c6ae" stroke="#c9a58d" stroke-width="3"/>
+                  <path d="M112 126 C110 82 136 52 180 52 C224 52 250 82 248 126 C238 100 218 88 200 92 C188 76 160 76 150 92 C130 88 120 102 112 126 Z" fill="#27272a"/>
+                  <path d="M118 118 C124 88 148 70 180 70 C212 70 236 88 242 118 C228 104 212 98 198 102 C188 88 172 88 162 102 C148 98 132 104 118 118 Z" fill="#3f3f46"/>
+                  <path d="M166 54 Q160 36 148 32" stroke="#27272a" stroke-width="4" stroke-linecap="round" fill="none"/>
+                  <path d="M196 54 Q204 34 218 30" stroke="#27272a" stroke-width="4" stroke-linecap="round" fill="none"/>
+                  <g class="sleep-eyes" aria-hidden="true">
+                    <path d="M132 124 Q148 138 164 124"/>
+                    <path d="M196 124 Q212 138 228 124"/>
+                  </g>
+                  <g class="snot-bubble" aria-hidden="true">
+                    <path d="M194 142 Q197 143 199 144"/>
+                    <ellipse cx="204" cy="142" rx="6.5" ry="5.5"/>
+                  </g>
+                  <ellipse class="sleep-cheek" cx="150" cy="160" rx="18" ry="8" fill="#d9a98e" opacity=".35"/>
+                </g>
+              </g>
+            </g>
+          </svg>
+        </div>
       </div>
 
       <div class="desk">
