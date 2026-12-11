@@ -1261,7 +1261,8 @@ button, a { font-family: inherit; }
   font-weight: 900;
   letter-spacing: -0.02em;
   line-height: 1.05;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .whiteboard small {
@@ -2876,6 +2877,9 @@ button, a { font-family: inherit; }
 }
 
 .stat-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
   padding: 7px 9px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -3382,7 +3386,40 @@ a:focus-visible {
   .mode-chip { bottom: 108px; }
 }
 
+@media (min-width: 900px) {
+  .whiteboard {
+    height: auto;
+    min-height: 80px;
+  }
+}
+
 @media (max-width: 899px) {
+  .whiteboard {
+    height: auto;
+    min-height: 70px;
+    padding: 3px 8px;
+  }
+
+  .whiteboard span {
+    font-size: 6.5px;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    overflow-wrap: anywhere;
+  }
+
+  .whiteboard strong {
+    font-size: clamp(10px, 2.4vw, 13px);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .whiteboard small {
+    font-size: 8.5px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
   .phone.is-closed .employee-area { width: min(48%, 200px); }
   .sleeping-employee-svg {
     transform: scale(1.2);

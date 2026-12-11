@@ -308,7 +308,17 @@
         </button>
         <div class="sleeping-employee" aria-hidden="true">
           <svg class="sleeping-employee-svg" viewBox="0 0 360 340" focusable="false">
-            <path class="sleep-shoulders sleep-breathe" d="M118 332 C124 302 150 284 190 284 C230 284 256 302 262 332 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="3"/>
+            <defs>
+              <linearGradient id="sleepShirtGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#e2e8f0"/>
+                <stop offset="1" stop-color="#cbd5e1"/>
+              </linearGradient>
+            </defs>
+            <g class="sleep-breathe">
+              <path d="M100 332 C106 304 132 286 180 286 C228 286 254 304 260 332 Z" fill="url(#sleepShirtGrad)" stroke="#94a3b8" stroke-width="3"/>
+              <path d="M228 286 C268 290 310 308 330 334 L294 338 C284 322 264 308 236 300 Z" fill="url(#sleepShirtGrad)" stroke="#94a3b8" stroke-width="3"/>
+              <path d="M246 298 C272 308 296 322 308 336" fill="none" stroke="#94a3b8" stroke-width="2" opacity=".35"/>
+            </g>
             <g class="sleep-arms">
               <path d="M132 312 C162 320 204 324 228 326" stroke="#dbe4ee" stroke="#94a3b8" stroke-width="22" stroke-linecap="round" fill="none"/>
               <path d="M238 312 C208 322 166 326 142 328" stroke="#dbe4ee" stroke="#94a3b8" stroke-width="22" stroke-linecap="round" fill="none"/>
