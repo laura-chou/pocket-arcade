@@ -783,7 +783,6 @@
     customerLayer: $("customerLayer"),
     coinLayer: $("coinLayer"),
     hearts: $("hearts"),
-    stageTip: $("stageTip"),
     modeChip: $("modeChip"),
     modeTime: $("modeTime"),
     coffeeButton: $("coffeeButton"),
@@ -2874,10 +2873,9 @@
       face = action === "excel" ? "心虛" : "挑釁";
       Sound.bossGood();
     } else {
-      energyDelta = -10;
       state.today.bossCaught += 1;
       state.lifetime.bossCaught += 1;
-      message = "你來不及反應，被逮個正著，理智 -10。";
+      message = "你來不及反應，這次獎金飛了。理智沒有受損。";
       face = "被抓";
       Sound.bossBad();
     }
@@ -3054,7 +3052,6 @@
         );
       }
     }, 1000);
-    window.setTimeout(() => dom.stageTip.classList.add("hide"), 14000);
   }
 
   init();

@@ -110,6 +110,7 @@ button, a { font-family: inherit; }
 }
 
 .phone {
+  --desk-height: 104px;
   position: relative;
   width: min(420px, 100%);
   height: clamp(640px, calc(100vh - 24px), 900px);
@@ -1071,14 +1072,18 @@ button, a { font-family: inherit; }
 .phone[data-daypart="night"] .window-scene .scene-window { opacity: 0.9; }
 
 .wall-plant {
+  --plant-leaf-1: #6f8a72;
+  --plant-leaf-2: #55705c;
+  --plant-leaf-3: var(--office-accent);
+  --plant-pot: #8a7458;
   position: absolute;
   left: 14px;
-  bottom: 140px;
-  z-index: 1;
+  bottom: var(--desk-height);
+  z-index: 7;
   width: 58px;
   height: 96px;
   pointer-events: none;
-  opacity: 0.45;
+  opacity: 0.55;
 }
 
 .wall-plant svg {
@@ -1087,6 +1092,18 @@ button, a { font-family: inherit; }
   height: 100%;
   overflow: visible;
 }
+
+.wall-plant .plant-variant { display: none; }
+.phone.company-0 .plant-variant-0,
+.phone.company-4 .plant-variant-0,
+.phone.company-8 .plant-variant-0,
+.phone.company-1 .plant-variant-1,
+.phone.company-5 .plant-variant-1,
+.phone.company-9 .plant-variant-1,
+.phone.company-2 .plant-variant-2,
+.phone.company-6 .plant-variant-2,
+.phone.company-3 .plant-variant-3,
+.phone.company-7 .plant-variant-3 { display: block; }
 
 .baseboard {
   position: absolute;
@@ -1508,8 +1525,7 @@ button, a { font-family: inherit; }
   visibility: hidden;
 }
 
-.phone.is-closed .mode-chip,
-.phone.is-closed .stage-tip { display: none; }
+.phone.is-closed .mode-chip { display: none; }
 
 .desk-laptop {
   position: absolute;
@@ -1964,7 +1980,7 @@ button, a { font-family: inherit; }
 
 #calendarCountdown {
   display: block;
-  margin-top: 2px;
+  margin-top: 5px;
   color: #334155;
   font-size: 7.5px;
   font-weight: 900;
@@ -2288,30 +2304,9 @@ button, a { font-family: inherit; }
   filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.12));
 }
 
-.stage-tip {
-  position: absolute;
-  left: 12px;
-  bottom: 112px;
-  z-index: 5;
-  max-width: 66%;
-  padding: 4px 8px;
-  pointer-events: none;
-  border: 1px solid rgba(148, 163, 184, 0.7);
-  border-radius: 999px;
-  background: rgba(248, 250, 252, 0.86);
-  color: #64748b;
-  font-size: 8px;
-  font-weight: 700;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
-  backdrop-filter: blur(4px);
-  transition: opacity 0.5s ease;
-}
-
-.stage-tip.hide { opacity: 0; }
-
 .mode-chip {
   position: absolute;
-  left: 150px;
+  left: 130px;
   bottom: 112px;
   z-index: 10;
   padding: 4px 8px;
@@ -2656,7 +2651,6 @@ button, a { font-family: inherit; }
 
 @media (max-width: 370px) {
   #calendarCountdown { font-size: 7px; }
-  .mode-chip { left: auto; right: 12px; }
 }
 
 @media (max-width: 360px) {
@@ -3289,7 +3283,7 @@ a:focus-visible {
   .customer-name { max-width: 164px; }
   .desk { height: 112px; }
   .coin-layer { bottom: 112px; }
-  .stage-tip, .mode-chip { bottom: 120px; }
+  .mode-chip { bottom: 120px; }
 
   .controls { gap: 10px; padding: 12px 16px 16px; }
   .action { min-height: 70px; }
@@ -3299,6 +3293,7 @@ a:focus-visible {
 }
 
 @media (max-height: 780px) {
+  .phone { --desk-height: 92px; }
   .status { padding: 8px 12px 6px; }
   .sign { margin: 5px 1px 6px; padding: 6px 10px 5px; }
   .sign-zh { font-size: 22px; }
@@ -3314,11 +3309,12 @@ a:focus-visible {
   .action-icon { font-size: 18px; }
   .action-label { font-size: 9px; }
   .toast { top: 2px; max-width: 94%; font-size: 9px; padding: 5px 10px; }
-  .stage-tip, .mode-chip { bottom: 100px; }
+  .mode-chip { bottom: 100px; }
 }
 
 @media (max-height: 700px) {
   .phone {
+    --desk-height: 88px;
     height: calc(100vh - 12px);
     height: calc(100dvh - 12px);
     min-height: 600px;
@@ -3332,11 +3328,11 @@ a:focus-visible {
   .poster { top: 116px; right: 28px; width: 44px; font-size: 7px; }
   .desk { height: 88px; }
   .coin-layer { bottom: 88px; }
-  .stage-tip { display: none; }
   .mode-chip { bottom: 108px; }
 }
 
 @media (min-width: 900px) {
+  .phone { --desk-height: 112px; }
   .whiteboard {
     height: auto;
     min-height: 80px;
@@ -3344,6 +3340,9 @@ a:focus-visible {
 }
 
 @media (max-width: 899px) {
+  .mode-chip { left: 90px; }
+  .desk-cup { left: 120px; top: -25px; }
+  .employee-button { transform: scale(1.08); transform-origin: 50% 100%; }
   .whiteboard {
     height: auto;
     min-height: 70px;
@@ -3458,9 +3457,8 @@ a:focus-visible {
 @media (min-width: 500px) {
   .wall-plant {
     left: 18px;
-    bottom: 150px;
     width: 66px;
     height: 108px;
-    opacity: 0.5;
+    opacity: 0.55;
   }
 }

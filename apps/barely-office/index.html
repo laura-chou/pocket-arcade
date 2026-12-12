@@ -174,13 +174,39 @@
       </div>
 
       <div class="wall-plant" aria-hidden="true">
-        <svg viewBox="0 0 70 110" role="presentation">
-          <path d="M35 104V54M34 82C22 76 13 62 15 48M36 78C48 70 56 57 54 43M35 66C25 56 23 44 30 33M36 60C45 50 48 38 44 27" fill="none" stroke="#5b6f57" stroke-width="3" stroke-linecap="round"/>
-          <path d="M34 82C17 78 7 65 10 49C25 50 35 65 34 82Z" fill="#64765d"/>
-          <path d="M36 78C52 72 61 59 58 44C43 47 34 62 36 78Z" fill="#5b6f57"/>
-          <path d="M35 65C23 58 18 45 24 33C37 37 42 51 35 65Z" fill="#6b7a5f"/>
-          <path d="M36 59C47 53 52 41 47 29C35 33 31 47 36 59Z" fill="#596b52"/>
-          <path d="M24 93H47L44 108H27Z" fill="#8a7458"/>
+        <svg class="plant-variant plant-variant-0" viewBox="0 0 70 110" role="presentation">
+          <path d="M35 104V54M34 82C22 76 13 62 15 48M36 78C48 70 56 57 54 43M35 66C25 56 23 44 30 33M36 60C45 50 48 38 44 27" fill="none" stroke="var(--plant-leaf-2)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M34 82C17 78 7 65 10 49C25 50 35 65 34 82Z" fill="var(--plant-leaf-1)"/>
+          <path d="M36 78C52 72 61 59 58 44C43 47 34 62 36 78Z" fill="var(--plant-leaf-2)"/>
+          <path d="M35 65C23 58 18 45 24 33C37 37 42 51 35 65Z" fill="var(--plant-leaf-1)"/>
+          <path d="M36 59C47 53 52 41 47 29C35 33 31 47 36 59Z" fill="var(--plant-leaf-2)"/>
+          <path d="M24 93H47L44 108H27Z" fill="var(--plant-pot)"/>
+        </svg>
+        <svg class="plant-variant plant-variant-1" viewBox="0 0 70 110" role="presentation">
+          <path d="M35 104V36" stroke="var(--plant-leaf-2)" stroke-width="2" stroke-linecap="round"/>
+          <rect x="29" y="34" width="12" height="70" rx="6" fill="var(--plant-leaf-1)"/>
+          <rect x="18" y="46" width="12" height="24" rx="6" fill="var(--plant-leaf-2)"/>
+          <rect x="40" y="58" width="12" height="26" rx="6" fill="var(--plant-leaf-2)"/>
+          <path d="M22 58V50M46 70V60" stroke="var(--plant-leaf-3)" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M24 93H47L44 108H27Z" fill="var(--plant-pot)"/>
+        </svg>
+        <svg class="plant-variant plant-variant-2" viewBox="0 0 70 110" role="presentation">
+          <path d="M25 104V20M37 104V12M49 104V26" stroke="var(--plant-leaf-2)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M25 38C18 34 14 26 18 18C25 24 28 32 25 38Z" fill="var(--plant-leaf-1)"/>
+          <path d="M37 30C30 26 27 18 31 10C38 16 41 24 37 30Z" fill="var(--plant-leaf-1)"/>
+          <path d="M49 44C42 40 38 32 42 24C49 30 52 38 49 44Z" fill="var(--plant-leaf-1)"/>
+          <path d="M37 56C30 52 26 44 30 36C37 42 40 50 37 56Z" fill="var(--plant-leaf-2)"/>
+          <path d="M25 70C18 66 14 58 18 50C25 56 28 64 25 70Z" fill="var(--plant-leaf-2)"/>
+          <path d="M49 76C42 72 38 64 42 56C49 62 52 70 49 76Z" fill="var(--plant-leaf-2)"/>
+          <path d="M24 93H47L44 108H27Z" fill="var(--plant-pot)"/>
+        </svg>
+        <svg class="plant-variant plant-variant-3" viewBox="0 0 70 110" role="presentation">
+          <path d="M35 104V42" stroke="var(--plant-leaf-2)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M35 74C20 70 10 56 14 40C30 44 40 60 35 74Z" fill="var(--plant-leaf-1)"/>
+          <path d="M35 62C50 58 60 44 56 28C40 32 30 48 35 62Z" fill="var(--plant-leaf-2)"/>
+          <path d="M35 86C22 82 14 70 18 56C31 60 38 74 35 86Z" fill="var(--plant-leaf-1)"/>
+          <path d="M35 78C48 74 56 62 52 48C39 52 32 66 35 78Z" fill="var(--plant-leaf-2)"/>
+          <path d="M24 93H47L44 108H27Z" fill="var(--plant-pot)"/>
         </svg>
       </div>
       <div class="baseboard" aria-hidden="true"></div>
@@ -391,7 +417,6 @@
       <div class="customer-layer" id="customerLayer" aria-live="polite"></div>
       <div class="coin-layer" id="coinLayer"></div>
       <div class="hearts" id="hearts" aria-hidden="true"></div>
-      <div class="stage-tip" id="stageTip">紅點滑過就收 · 天上飛的 +10</div>
       <div class="mode-chip" id="modeChip" hidden>咖啡因超載 <span id="modeTime">10s</span></div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </main>
@@ -432,7 +457,7 @@
             <small id="bossHardReward">+$90 · 理智 -15</small>
           </button>
         </div>
-        <p class="boss-hint">沒按到：理智 -10</p>
+        <p class="boss-hint">沒按到：不扣理智、沒有獎金</p>
       </section>
     </div>
 
