@@ -607,8 +607,8 @@
     const lifetimeSource = source.lifetime && typeof source.lifetime === "object" ? source.lifetime : {};
 
     const merged = {
-      coins: clampInt(source.coins ?? 30, 0, 99999999),
-      energy: clamp(toNumber(source.energy ?? 72), 0, 100),
+      coins: clampInt(source.coins ?? 0, 0, 99999999),
+      energy: clamp(toNumber(source.energy ?? 100), 0, 100),
       unlocked: sanitizeUnlocked(source.unlocked),
       visits: sanitizeVisits(source.visits),
       companyVisits: sanitizeCompanyVisits(source.companyVisits),
