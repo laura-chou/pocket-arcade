@@ -1430,7 +1430,7 @@ button, a { font-family: inherit; }
 .employee-area {
   position: absolute;
   left: 50%;
-  bottom: 92px;
+  bottom: 76px;
   z-index: 4;
   width: min(76%, 310px);
   transform: translateX(-50%);
@@ -3274,8 +3274,8 @@ a:focus-visible {
   .wallet-value { font-size: 20px; }
   .sanity-head { font-size: 10px; }
 
-  .employee-area { bottom: 102px; width: min(72%, 340px); }
-  .employee-bubble { bottom: 238px; }
+  .employee-area { bottom: 86px; width: min(72%, 340px); }
+  .employee-bubble { bottom: 228px; }
   .whiteboard { top: 30px; width: 168px; height: 80px; padding: 0 20px; text-align: center; line-height: 20px; }
   .whiteboard span { font-size: 8.5px; }
   .whiteboard strong { font-size: 18px; }
@@ -3302,7 +3302,7 @@ a:focus-visible {
   .hud { gap: 6px; }
   .wallet { padding: 4px 7px; }
   .wallet-value { font-size: 16px; }
-  .employee-area { bottom: 84px; width: min(72%, 288px); }
+  .employee-area { bottom: 68px; width: min(72%, 288px); }
   .employee-bubble { bottom: 228px; }
   .desk { height: 92px; }
   .coin-layer { bottom: 92px; }
