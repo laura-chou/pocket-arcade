@@ -309,36 +309,36 @@
         <div class="desk-laptop" aria-hidden="true">
           <svg class="desk-laptop-svg" viewBox="0 0 360 340" focusable="false">
             <defs>
-              <linearGradient id="laptopBackGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#0f172a"/>
-                <stop offset=".55" stop-color="#1e3a8a"/>
-                <stop offset="1" stop-color="#0891b2"/>
-              </linearGradient>
               <radialGradient id="laptopHalo" cx="50%" cy="50%" r="50%">
-                <stop offset="0" stop-color="#f8fafc" stop-opacity=".38"/>
+                <stop offset="0" stop-color="#f8fafc" stop-opacity=".3"/>
                 <stop offset="1" stop-color="#f8fafc" stop-opacity="0"/>
               </radialGradient>
               <filter id="laptopGlow" x="-80%" y="-80%" width="260%" height="260%">
-                <feGaussianBlur stdDeviation="5" result="blur"/>
+                <feGaussianBlur stdDeviation="4" result="blur"/>
                 <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
               </filter>
             </defs>
             <ellipse cx="180" cy="332" rx="132" ry="8" fill="#020617" opacity=".38"/>
-            <rect x="58" y="316" width="244" height="20" rx="7" fill="#475569" stroke="#0f172a" stroke-width="2"/>
-            <rect x="74" y="304" width="212" height="12" rx="5" fill="#94a3b8"/>
-            <rect x="90" y="196" width="180" height="108" rx="9" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
-            <rect x="100" y="206" width="160" height="88" rx="5" fill="url(#laptopBackGrad)" opacity=".72"/>
-            <path d="M108 214 H160 L120 286 H100 Z" fill="#f8fafc" opacity=".035"/>
-            <path d="M100 202 H260" stroke="#64748b" stroke-width="2" stroke-linecap="round" opacity=".55"/>
-            <path d="M74 316 H286" stroke="#64748b" stroke-width="1.5" opacity=".45"/>
-            <circle cx="180" cy="250" r="34" fill="url(#laptopHalo)"/>
-            <circle cx="180" cy="250" r="24" fill="none" stroke="#cbd5e1" stroke-width="1.5" opacity=".18"/>
-            <g class="laptop-spinner" filter="url(#laptopGlow)">
-              <circle cx="180" cy="250" r="24" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" stroke-dasharray="84 67" opacity=".9"/>
+            <g class="office-chair">
+              <rect x="152" y="82" width="56" height="26" rx="13" fill="#475569" stroke="#0f172a" stroke-width="3"/>
+              <path d="M136 112 Q136 96 180 96 Q224 96 224 112 L220 238 Q220 250 208 250 L152 250 Q140 250 140 238 Z" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+              <path d="M150 124 Q150 112 180 112 Q210 112 210 124 L207 220 Q207 230 198 230 L162 230 Q153 230 153 220 Z" fill="#475569" opacity=".38"/>
+              <path d="M166 132 H194 M166 148 H194 M166 164 H194" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" opacity=".18"/>
+              <rect x="70" y="246" width="28" height="12" rx="6" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+              <rect x="262" y="246" width="28" height="12" rx="6" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+              <rect x="112" y="258" width="136" height="20" rx="10" fill="#475569" stroke="#0f172a" stroke-width="2"/>
             </g>
-            <rect x="90" y="298" width="180" height="6" fill="#0f172a" opacity=".8"/>
-            <rect x="76" y="332" width="18" height="5" rx="2" fill="#020617" opacity=".7"/>
-            <rect x="266" y="332" width="18" height="5" rx="2" fill="#020617" opacity=".7"/>
+            <g class="laptop night-laptop" transform="translate(180 340) scale(1.5) translate(-180 -340) translate(0 21)">
+              <rect x="98" y="300" width="164" height="16" rx="6" fill="#475569"/>
+              <rect x="108" y="292" width="144" height="10" rx="4" fill="#94a3b8"/>
+              <rect x="120" y="232" width="120" height="70" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+              <rect x="126" y="238" width="108" height="58" rx="3" fill="#020617"/>
+              <circle cx="180" cy="267" r="16" fill="url(#laptopHalo)"/>
+              <circle cx="180" cy="267" r="12" fill="none" stroke="#cbd5e1" stroke-width="1" opacity=".2"/>
+              <g class="laptop-spinner" filter="url(#laptopGlow)">
+                <circle cx="180" cy="267" r="12" fill="none" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="42 34" opacity=".9"/>
+              </g>
+            </g>
           </svg>
         </div>
       </div>
@@ -524,7 +524,7 @@
       <div class="modal-card certificate-card" role="dialog" aria-modal="true" aria-labelledby="certificateTitle">
         <header class="modal-head">
           <div>
-            <p class="modal-kicker">EXIT INTERVIEW COMPLETE</p>
+            <p class="modal-kicker" id="certificateKicker">EXIT INTERVIEW COMPLETE</p>
             <h2 id="certificateTitle">離職證明</h2>
           </div>
         </header>
@@ -532,7 +532,7 @@
           <div class="certificate-preview">
             <canvas id="certificateCanvas" width="1200" height="2160" aria-label="離職證明"></canvas>
           </div>
-          <p class="certificate-note">已為你蓋好章。下載後，記得把勇氣也一起存起來。</p>
+          <p class="certificate-note" id="certificateNote">已為你蓋好章。下載後，記得把勇氣也一起存起來。</p>
           <a class="btn btn-primary" id="downloadCertificate" download>下載離職證明 (JPG)</a>
           <button class="btn btn-rehire" id="rehireButton" type="button">財富自由失敗，去新公司報到（收入加成 x1.0）</button>
         </div>
@@ -541,9 +541,9 @@
 
     <div class="resign-scene" id="resignScene" hidden aria-hidden="true">
       <div class="resign-paper" id="resignPaper">
-        <span class="resign-kicker">EMPLOYEE EXIT FORM</span>
+        <span class="resign-kicker" id="resignPaperKicker">EMPLOYEE EXIT FORM</span>
         <h2 id="resignPaperTitle">離職申請書</h2>
-        <p>本人 <strong id="resignPaperRank">試用期免洗筷</strong>，因個人職涯規劃（以及真的受不了），申請離職。</p>
+        <p>本人 <strong id="resignPaperRank">試用期免洗筷</strong><span id="resignPaperReason">，因個人職涯規劃（以及真的受不了），申請離職。</span></p>
         <div class="resign-stamp" id="resignStamp">【老子不幹了・核准】</div>
         <span class="resign-paper-line"></span>
         <small>日期：<span id="resignPaperDate"></span></small>

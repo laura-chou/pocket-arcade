@@ -21,6 +21,7 @@
   const MAX_COINS = 15;
   const MAX_SKY = 2;
   const COMPANY_UNLOCK_RESIGNS = 9;
+  const RETIRE_THRESHOLD = 1000000;
 
   const CUSTOMERS = [
     { id: "parachute", company: 0, name: "空降主管", title: "PPT 戰神", emoji: "🪂", tone: "#94a3b8", desc: "不懂業務但很懂畫組織圖，第一天就帶來全新的加班制度。", quotes: ["我不懂技術，但我懂管理。", "辛苦了，這個今天下班前給我。"] },
@@ -143,29 +144,82 @@
     { className: "company-9", short: "J 公司", name: "自己的工作室", motto: "終於自己當老闆", kpi: "KPI：努力壓榨自己" },
   ];
 
-  const BOSS_SCENARIOS = [
-    {
-      id: "clockout",
-      title: "距離下班剩 3 分鐘，主管走過來！",
-      desc: "倒數結束前，選一個求生姿勢。",
-      soft: { role: "穩健派", action: "假裝正在接重要電話", reward: 45, energy: 8 },
-      hard: { role: "硬漢派", action: "準點關機背背包閃人", reward: 90, energy: -15 },
-    },
-    {
-      id: "dinner",
-      title: "HR 正在詢問今晚聚餐要不要參加！",
-      desc: "倒數結束前，選一個推辭藉口。",
-      soft: { role: "穩健派", action: "微笑說家裡水管爆了", reward: 45, energy: 8 },
-      hard: { role: "硬漢派", action: "直言沒加班費我不去", reward: 90, energy: -15 },
-    },
-    {
-      id: "groupchat",
-      title: "雷包同事在群組 @你 幫忙收尾！",
-      desc: "倒數結束前，選一個回應招式。",
-      soft: { role: "穩健派", action: "禮貌回覆晚點再看", reward: 45, energy: 8 },
-      hard: { role: "硬漢派", action: "截圖證據直接甩回去", reward: 90, energy: -15 },
-    },
-  ];
+  const RANDOM_EVENTS = {
+    weekday: [
+      {
+        id: "emp_wd_slacking",
+        title: "正在摸魚時，主管突然出現在你背後！",
+        desc: "倒數結束前，選一個切換手速。",
+        soft: { role: "穩健派", action: "瞬間切回 Excel 假裝在核對報表", reward: 45, energy: 8 },
+        hard: { role: "硬漢派", action: "淡定說這是在幫公司做競品市場調查", reward: 90, energy: -15 },
+      },
+      {
+        id: "emp_wd_potluck",
+        title: "福委會發起每人自掏腰包 500 元幫主管慶生！",
+        desc: "倒數結束前，選一個合群程度。",
+        soft: { role: "穩健派", action: "默默轉帳五百元當作花錢消災", reward: 45, energy: 8 },
+        hard: { role: "硬漢派", action: "回覆「我最近吃土，精神上祝福主管生日快樂」", reward: 90, energy: -15 },
+      },
+      {
+        id: "urgent_meeting",
+        title: "PM 突然發起一個「簡單對齊一下」的會議！",
+        desc: "倒數結束前，選一個應對態度。",
+        soft: { role: "穩健派", action: "帶筆記本進去瘋狂點頭", reward: 45, energy: 8 },
+        hard: { role: "硬漢派", action: "直接問這件事不能打字嗎", reward: 90, energy: -15 },
+      },
+      {
+        id: "groupchat",
+        title: "雷包同事在群組 @你 幫忙收尾！",
+        desc: "倒數結束前，選一個回應招式。",
+        soft: { role: "穩健派", action: "禮貌回覆晚點再看", reward: 45, energy: 8 },
+        hard: { role: "硬漢派", action: "截圖證據直接甩回去", reward: 90, energy: -15 },
+      },
+      {
+        id: "emp_wd_credit_steal",
+        title: "開會時，隔壁部門主管把你的提案講成他的功勞！",
+        desc: "倒數結束前，選一個反擊力道。",
+        soft: { role: "穩健派", action: "會後私下把原始檔案寄給大老闆看", reward: 45, energy: 8 },
+        hard: { role: "硬漢派", action: "當場舉手發問「這跟我上週給你的版本一樣嗎？」", reward: 90, energy: -15 },
+      },
+    ],
+    weekend: [
+      {
+        id: "weekend_msg",
+        title: "在群組收到「在嗎？」的奪命連環敲！",
+        desc: "倒數結束前，選一個反應速度。",
+        soft: { role: "穩健派", action: "裝作沒看到等週一再回", reward: 45, energy: 8 },
+        hard: { role: "硬漢派", action: "貼出勞基法加班費計算公式", reward: 90, energy: -15 },
+      },
+      {
+        id: "emp_we_teambuilding",
+        title: "部門群組突然投票「下週六自願參加淨灘團建活動」！",
+        desc: "倒數結束前，選一個表態方式。",
+        soft: { role: "穩健派", action: "立刻投票說那天剛好有事", reward: 45, energy: 8 },
+        hard: { role: "硬漢派", action: "在群組詢問「請問算雙倍加班費還是補休？」", reward: 90, energy: -15 },
+      },
+      {
+        id: "emp_we_ot_blame",
+        title: "被拉進緊急群組，行銷部把出包責任全推給你們組！",
+        desc: "倒數結束前，選一個甩鍋防禦。",
+        soft: { role: "穩健派", action: "禮貌回覆「我們週一上班會再仔細核對流程」", reward: 45, energy: 8 },
+        hard: { role: "硬漢派", action: "直接把週五他們自己確認簽核的紀錄截圖置頂公告", reward: 90, energy: -15 },
+      },
+      {
+        id: "emp_we_boss_idea",
+        title: "老闆在群組丟了一篇長文連結並標記全員「大家有空看看，很有啟發」！",
+        desc: "倒數結束前，選一個捧場姿勢。",
+        soft: { role: "穩健派", action: "連點都沒點開就先回一排「謝謝老闆分享！受用無窮」", reward: 45, energy: 8 },
+        hard: { role: "硬漢派", action: "反問「請問這篇的重點跟我們下季調薪有關嗎？」", reward: 90, energy: -15 },
+      },
+      {
+        id: "emp_we_survey",
+        title: "福委會在群組催促「請大家今天內填完員工旅遊意願調查表」！",
+        desc: "倒數結束前，選一個填寫方式。",
+        soft: { role: "穩健派", action: "隨便勾選「不參加」然後默默潛水", reward: 45, energy: 8 },
+        hard: { role: "硬漢派", action: "在備註欄填寫「可以把旅遊補助直接折現發薪水嗎？」", reward: 90, energy: -15 },
+      },
+    ],
+  };
 
   const J_BOSS_SCENARIOS = [
     {
@@ -189,6 +243,20 @@
       soft: { role: "穩健派", action: "微笑說沒事重做就好", reward: 45, energy: 8 },
       hard: { role: "硬漢派", action: "當場開噴扣年終", reward: 90, energy: -15 },
     },
+    {
+      id: "office_ac",
+      title: "下午兩點全辦公室冷氣突然壞掉，員工躁動中！",
+      desc: "倒數結束前，選一個降溫對策。",
+      soft: { role: "穩健派", action: "全體請喝十元麥香紅茶並宣導心靜自然涼", reward: 45, energy: 8 },
+      hard: { role: "硬漢派", action: "宣布大家現在就當作免費在做三溫暖排毒", reward: 90, energy: -15 },
+    },
+    {
+      id: "black_heart_post",
+      title: "匿名靠北版出現爆料 J 公司的爆紅黑特文！",
+      desc: "倒數結束前，選一個公關手段。",
+      soft: { role: "穩健派", action: "派人資假裝成路人留言洗地護航", reward: 45, energy: 8 },
+      hard: { role: "硬漢派", action: "全公司發信警告抓到爆料者直接法務見", reward: 90, energy: -15 },
+    },
   ];
 
   const WEEKDAY_NOTES = [
@@ -199,6 +267,16 @@
     "裝忙\n眉頭\n皺緊",
     "力拼\n準時\n下班",
     "群組\n一律\n沒看到",
+  ];
+
+  const BOSS_WEEKDAY_NOTES = [
+    "早會\n記得\n畫大餅",
+    "成本\n還能\n再砍半",
+    "加班\n是種\n福報啊",
+    "晚上\n又要\n陪客戶",
+    "下班\n前再\n改一版",
+    "看看\n誰在\n偷懶中",
+    "群組\n標記\n所有人",
   ];
 
   const SKY_TYPES = [
@@ -354,6 +432,14 @@
     return COMPANIES[safeIndex];
   }
 
+  function isFinalCompany() {
+    return activeCompanyIndex === COMPANIES.length - 1;
+  }
+
+  function isUnpaidLeaveToday() {
+    return Boolean(state.today.unpaidLeave);
+  }
+
   function markCompanyVisit(index) {
     state.companyVisits[index] = (state.companyVisits[index] || 0) + 1;
   }
@@ -434,6 +520,7 @@
       bossStared: 0,
       bossCaught: 0,
       customers: [],
+      unpaidLeave: false,
     };
   }
 
@@ -542,6 +629,7 @@
         bossStared: clampInt(todaySource.bossStared, 0, 999999),
         bossCaught: clampInt(todaySource.bossCaught, 0, 999999),
         customers: sanitizeCustomerList(todaySource.customers),
+        unpaidLeave: Boolean(todaySource.unpaidLeave),
       },
       lifetime: {
         ...freshLifetime(),
@@ -563,6 +651,8 @@
       rageQuitCount: clampInt(source.rageQuitCount ?? 0, 0, 9999),
       companyIndex: clampInt(source.companyIndex ?? -1, -1, COMPANIES.length - 1),
       customerPool: sanitizeCustomerList(source.customerPool),
+      retired: Boolean(source.retired),
+      retiredAt: typeof source.retiredAt === "string" ? source.retiredAt : "",
     };
 
     if (!source.lifetime) {
@@ -643,6 +733,7 @@
   let zeroAnnounced = false;
   let resignTimers = [];
   let modalReturnFocus = null;
+  let resetting = false;
   let reportOpen = false;
   let collectionOpen = false;
   let resignOpen = false;
@@ -730,13 +821,17 @@
     makeReceiptButton: $("makeReceiptButton"),
     downloadReceipt: $("downloadReceipt"),
     resignModal: $("resignModal"),
+    certificateKicker: $("certificateKicker"),
     certificateTitle: $("certificateTitle"),
+    certificateNote: $("certificateNote"),
     certificateCanvas: $("certificateCanvas"),
     downloadCertificate: $("downloadCertificate"),
     rehireButton: $("rehireButton"),
     resignScene: $("resignScene"),
+    resignPaperKicker: $("resignPaperKicker"),
     resignPaperTitle: $("resignPaperTitle"),
     resignPaperRank: $("resignPaperRank"),
+    resignPaperReason: $("resignPaperReason"),
     resignStamp: $("resignStamp"),
     resignPaperDate: $("resignPaperDate"),
     resignFlash: $("resignFlash"),
@@ -787,6 +882,7 @@
   }
 
   function persist() {
+    if (resetting) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     } catch {
@@ -956,11 +1052,12 @@
 
   function renderDayTheme() {
     const day = getDayModifier();
-    const key = getDayKey();
+    const key = `${getDayKey()}:${activeCompanyIndex}`;
     if (key === renderedDayKey) return;
     renderedDayKey = key;
     dom.signSubtitle.textContent = isDeepNight() ? "大門鎖了但你的筆電還沒關" : day.signText;
-    dom.posterNote.textContent = WEEKDAY_NOTES[day.weekdayIndex] || WEEKDAY_NOTES[0];
+    const notes = isFinalCompany() ? BOSS_WEEKDAY_NOTES : WEEKDAY_NOTES;
+    dom.posterNote.textContent = notes[day.weekdayIndex] || notes[0];
     dom.dayChip.hidden = false;
     dom.dayChip.textContent = day.shortLabel || (day.weekend ? "週末" : "平日");
     dom.dayChip.title = day.label || (day.weekend ? "週末值班" : "平日勉強中");
@@ -1075,18 +1172,37 @@
   }
 
   function renderResign() {
-    const threshold = getResignThreshold(state.resignCount);
+    const atFinalCompany = isFinalCompany();
+    const threshold = atFinalCompany ? RETIRE_THRESHOLD : getResignThreshold(state.resignCount);
     const diff = Math.max(0, threshold - state.coins);
     const ready = diff <= 0;
+    const ragePriority = state.energy <= 0 && !isDeepNight();
+    dom.resignButton.hidden = ragePriority;
     dom.resignButton.disabled = !ready;
     dom.resignButton.classList.toggle("ready", ready);
-    dom.resignButton.innerHTML = ready
-      ? '<span class="resign-fire" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2c1.4 4.1-.5 5.5-1.6 7.1-1 1.4-1.3 2.7-.4 4.1.9-1.8 2.4-2.8 3.6-4.4 2 2.2 3.4 4.4 3.4 7.2A5 5 0 0 1 12 21a5 5 0 0 1-5-5c0-3.2 2-5.2 3.2-7.2C11.4 6.8 12.4 4.5 12 2Z" fill="#fb923c"/><path d="M12 10c.8 2-.2 2.7-.8 3.7-.6.9-.8 1.6-.2 2.5.5-1 1.3-1.5 1.9-2.4 1 1.2 1.7 2.4 1.7 3.9a3 3 0 0 1-6 0c0-1.7 1.1-2.8 1.8-3.9.7-1.1 1.4-2.2 1.6-3.8Z" fill="#fbbf24"/></svg></span><span>我不幹了！</span>'
-      : `離職申請書（還差 $${formatNumber(diff)}）`;
-    dom.resignButton.title = ready
-      ? `已存到 $${formatNumber(threshold)}，可以光榮離職`
-      : `第 ${state.resignCount + 1} 次離職需要 $${formatNumber(threshold)}`;
-    dom.rageButton.hidden = state.energy > 0 || isDeepNight();
+    if (atFinalCompany) {
+      dom.resignButton.innerHTML = ready
+        ? '<span>退休！</span>'
+        : `退休申請書（還差 $${formatNumber(diff)}）`;
+      dom.resignButton.title = ready
+        ? `已存到 $${formatNumber(threshold)}，可以退休`
+        : `退休需要 $${formatNumber(threshold)}`;
+    } else {
+      dom.resignButton.innerHTML = ready
+        ? '<span class="resign-fire" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2c1.4 4.1-.5 5.5-1.6 7.1-1 1.4-1.3 2.7-.4 4.1.9-1.8 2.4-2.8 3.6-4.4 2 2.2 3.4 4.4 3.4 7.2A5 5 0 0 1 12 21a5 5 0 0 1-5-5c0-3.2 2-5.2 3.2-7.2C11.4 6.8 12.4 4.5 12 2Z" fill="#fb923c"/><path d="M12 10c.8 2-.2 2.7-.8 3.7-.6.9-.8 1.6-.2 2.5.5-1 1.3-1.5 1.9-2.4 1 1.2 1.7 2.4 1.7 3.9a3 3 0 0 1-6 0c0-1.7 1.1-2.8 1.8-3.9.7-1.1 1.4-2.2 1.6-3.8Z" fill="#fbbf24"/></svg></span><span>我不幹了！</span>'
+        : `離職申請書（還差 $${formatNumber(diff)}）`;
+      dom.resignButton.title = ready
+        ? `已存到 $${formatNumber(threshold)}，可以光榮離職`
+        : `第 ${state.resignCount + 1} 次離職需要 $${formatNumber(threshold)}`;
+    }
+    dom.rageButton.hidden = !ragePriority;
+    if (atFinalCompany) {
+      dom.rageButton.innerHTML = '<span>今日放無薪假</span>';
+      dom.rageButton.title = "理智線歸零，今天剩下的收入停止";
+    } else {
+      dom.rageButton.innerHTML = "理智斷線！情緒性裸辭";
+      dom.rageButton.title = "理智線歸零，情緒性裸辭";
+    }
   }
 
   function renderMute() {
@@ -1143,6 +1259,7 @@
   }
 
   function addCoins(amount, source = "other") {
+    if (isUnpaidLeaveToday()) return 0;
     const value = Math.max(0, Math.round(toNumber(amount)));
     if (!value) return 0;
     state.coins += value;
@@ -1341,8 +1458,13 @@
     if (zeroAnnounced) return;
     zeroAnnounced = true;
     Sound.error();
-    showToast("理智線歸零。可以情緒性裸辭，或灌杯咖啡續命。", 4200);
-    showEmployeeBubble("我……還……好……", 4000);
+    if (isFinalCompany()) {
+      showToast("理智線歸零。今天可以放無薪假，或灌杯咖啡續命。", 4200);
+      showEmployeeBubble("老闆……先……休……一天……", 4000);
+    } else {
+      showToast("理智線歸零。可以情緒性裸辭，或灌杯咖啡續命。", 4200);
+      showEmployeeBubble("我……還……好……", 4000);
+    }
     spawnHearts(2);
     queueSave();
   }
@@ -1394,6 +1516,7 @@
   }
 
   function bringCustomer() {
+    if (isUnpaidLeaveToday()) return;
     if (document.hidden || reportOpen || collectionOpen || resignOpen || bossOpen || !dom.resignScene.hidden) {
       scheduleCustomer(1800);
       return;
@@ -1571,6 +1694,7 @@
   }
 
   function spawnSkyObject() {
+    if (isUnpaidLeaveToday()) return;
     if (document.hidden || reportOpen || collectionOpen || resignOpen || bossOpen || !dom.resignScene.hidden) {
       scheduleSky(2200);
       return;
@@ -1675,9 +1799,13 @@
       ["今日閃避雷包", formatNumber(state.today.served), "人次"],
       ["空襲攔截數", formatNumber(state.today.dodged), "個"],
       ["突襲警報獎金", `$${formatNumber(state.today.bossEarned)}`, "元"],
-      ["光榮離職", formatNumber(state.resignCount), "次"],
-      ["情緒性裸辭", formatNumber(state.rageQuitCount), "次"],
     ];
+    if (!isFinalCompany()) {
+      stats.push(
+        ["光榮離職", formatNumber(state.resignCount), "次"],
+        ["情緒性裸辭", formatNumber(state.rageQuitCount), "次"],
+      );
+    }
 
     dom.reportStats.innerHTML = stats
       .map(
@@ -2100,12 +2228,19 @@
     const H = canvas.height;
     const ctx = canvas.getContext("2d");
     const isRage = data.type === "rage";
+    const isRetire = data.type === "retire";
     const company = data.companyBefore || getCompany(activeCompanyIndex);
-    const title = "離職證明";
-    const subtitle = isRage
-      ? "情緒性裸辭 · 非自願，但非常甘願。"
-      : "光榮離職 · 自願性離職。";
-    const stampText = isRage ? "精神崩潰・強制休養" : "老子不幹了・核准";
+    const title = isRetire ? "退休證明" : "離職證明";
+    const subtitle = isRetire
+      ? "功成身退 · 本輪工作室營運結束。"
+      : isRage
+        ? "情緒性裸辭 · 非自願，但非常甘願。"
+        : "光榮離職 · 自願性離職。";
+    const stampText = isRetire
+      ? "功成身退・核准"
+      : isRage
+        ? "精神崩潰・強制休養"
+        : "老子不幹了・核准";
 
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#fffdf5";
@@ -2139,18 +2274,27 @@
     ctx.textAlign = "left";
     ctx.fillStyle = "#1e293b";
     setCanvasFont(ctx, 34, 700);
-    ctx.fillText(`茲證明 ${company.name} 員工`, 150, 500);
+    ctx.fillText(`茲證明 ${company.name} ${isRetire ? "老闆" : "員工"}`, 150, 500);
 
     const totalResigns = data.resignCount + data.rageQuitCount;
-    const lines = [
-      ["職稱", data.rank.title],
-      ["累計離職次數", `${totalResigns} 次`],
-      ["光榮離職 / 情緒性裸辭", `${data.resignCount} / ${data.rageQuitCount} 次`],
-      ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
-      ["雷包圖鑑進度", `${data.unlockedCount} / ${CUSTOMERS.length}`],
-      ["永久精神賠償倍率", `x${data.multiplier.toFixed(1)}`],
-      ["突襲警報生還", `閃避 ${data.bossDodged}・對視 ${data.bossStared}・被抓 ${data.bossCaught}`],
-    ];
+    const lines = isRetire
+      ? [
+          ["最終職稱", data.rank.title],
+          ["工作室", company.name],
+          ["最終存款", `NT$ ${formatNumber(data.amount)}`],
+          ["雷包圖鑑進度", `${data.unlockedCount} / ${CUSTOMERS.length}`],
+          ["突襲警報生還", `閃避 ${data.bossDodged}・對視 ${data.bossStared}・被抓 ${data.bossCaught}`],
+          ["退休日期", formatDateTW(data.date)],
+        ]
+      : [
+          ["職稱", data.rank.title],
+          ["累計離職次數", `${totalResigns} 次`],
+          ["光榮離職 / 情緒性裸辭", `${data.resignCount} / ${data.rageQuitCount} 次`],
+          ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
+          ["雷包圖鑑進度", `${data.unlockedCount} / ${CUSTOMERS.length}`],
+          ["永久精神賠償倍率", `x${data.multiplier.toFixed(1)}`],
+          ["突襲警報生還", `閃避 ${data.bossDodged}・對視 ${data.bossStared}・被抓 ${data.bossCaught}`],
+        ];
 
     let y = 585;
     for (const [label, value] of lines) {
@@ -2176,7 +2320,7 @@
     ctx.textAlign = "left";
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 800);
-    ctx.fillText(isRage ? "理智線遺言" : "專屬厭世評語", 172, 1088);
+    ctx.fillText(isRetire ? "退休感言" : isRage ? "理智線遺言" : "專屬厭世評語", 172, 1088);
     ctx.fillStyle = "#1e293b";
     setCanvasFont(ctx, 30, 700);
     wrapText(ctx, data.comment, 172, 1142, W - 344, 48, 3);
@@ -2217,7 +2361,7 @@
     ctx.fillStyle = "#dc2626";
     setCanvasFont(ctx, 32, 900);
     ctx.textAlign = "center";
-    ctx.fillText(isRage ? "休養" : "核准", 0, -6);
+    ctx.fillText(isRetire ? "退休" : isRage ? "休養" : "核准", 0, -6);
     setCanvasFont(ctx, 20, 700);
     ctx.fillText("HR", 0, 34);
     ctx.restore();
@@ -2241,13 +2385,116 @@
 
     ctx.fillStyle = "#1e293b";
     setCanvasFont(ctx, 26, 900);
-    ctx.fillText(isRage ? "先休息，世界不會因此停止運轉。" : "祝你下一份工作，至少準時下班。", W / 2, 2010);
+    ctx.fillText(
+      isRetire
+        ? "這次不是離職，是畢業。"
+        : isRage
+          ? "先休息，世界不會因此停止運轉。"
+          : "祝你下一份工作，至少準時下班。",
+      W / 2,
+      2010,
+    );
     ctx.fillStyle = "#94a3b8";
     setCanvasFont(ctx, 18, 700);
-    ctx.fillText("本證明僅供心靈離職使用，實際勞健保請洽 HR。", W / 2, 2055);
+    ctx.fillText(
+      isRetire
+        ? "本證明僅供心靈退休使用，實際勞健保請洽 HR。"
+        : "本證明僅供心靈離職使用，實際勞健保請洽 HR。",
+      W / 2,
+      2055,
+    );
+  }
+
+  function stopLiveEvents() {
+    if (bossTimer) {
+      window.clearTimeout(bossTimer);
+      bossTimer = null;
+    }
+    cancelBoss();
+    if (skyTimer) {
+      window.clearTimeout(skyTimer);
+      skyTimer = null;
+    }
+    dom.skyLayer.innerHTML = "";
+    if (customerTimer) {
+      window.clearTimeout(customerTimer);
+      customerTimer = null;
+    }
+    if (activeCustomer) {
+      window.clearTimeout(customerLeaveTimer);
+      customerLeaveTimer = null;
+      dom.customerLayer.innerHTML = "";
+      activeCustomer = null;
+    }
+  }
+
+  function startUnpaidLeave() {
+    if (resignBusy || reportOpen || collectionOpen || resignOpen || bossOpen || isDeepNight()) return;
+    if (!isFinalCompany() || state.energy > 0 || isUnpaidLeaveToday()) return;
+    state.today.unpaidLeave = true;
+    state.energy = 100;
+    zeroAnnounced = false;
+    stopLiveEvents();
+    renderSanity();
+    renderResign();
+    queueSave();
+    Sound.bossBad();
+    showToast("今日放無薪假。今天剩下的收入歸零，最起碼理智線回來了。", 4200);
+    showEmployeeBubble("今天不營業。員工放假，老闆也放假。", 4200);
+  }
+
+  function getRetirementData() {
+    const retiredAt = state.retiredAt ? new Date(state.retiredAt) : new Date();
+    return {
+      type: "retire",
+      amount: state.coins,
+      resignCount: state.resignCount,
+      rageQuitCount: state.rageQuitCount,
+      rank: getRank(state.resignCount),
+      multiplier: getRank(state.resignCount).multiplier,
+      unlockedCount: Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length,
+      companyBefore: getCompany(COMPANIES.length - 1),
+      bossDodged: state.today.bossDodged,
+      bossStared: state.today.bossStared,
+      bossCaught: state.today.bossCaught,
+      comment: "這次不是離職，是畢業。",
+      date: retiredAt,
+      serial: `BW-${getDayKey(retiredAt).replace(/-/g, "")}-${randInt(1000, 9999)}`,
+    };
+  }
+
+  function startRetirement() {
+    if (resignBusy || reportOpen || collectionOpen || resignOpen || bossOpen || isDeepNight()) return;
+    if (!isFinalCompany() || state.retired || state.energy <= 0) return;
+    if (state.coins < RETIRE_THRESHOLD) {
+      showToast(`還差 $${formatNumber(RETIRE_THRESHOLD - state.coins)}，退休金還沒存夠。`, 3000);
+      return;
+    }
+
+    resignBusy = true;
+    state.retired = true;
+    state.retiredAt = new Date().toISOString();
+    pendingResign = getRetirementData();
+    isFree = true;
+    freeWord = "退休";
+    caffeineUntil = 0;
+    if (caffeineWordTimer) {
+      window.clearInterval(caffeineWordTimer);
+      caffeineWordTimer = null;
+    }
+    stopLiveEvents();
+    dom.employee.classList.remove("is-caffeine", "is-pat");
+    dom.modeChip.hidden = true;
+    refreshFace();
+    renderRank();
+    renderResign();
+    queueSave();
+    runResignScene("retire");
   }
 
   function startResign(type) {
+    if (isFinalCompany()) return;
+    if (type === "glory" && state.energy <= 0) return;
     if (resignBusy || reportOpen || collectionOpen || resignOpen || bossOpen) return;
     if (type === "glory" && state.coins < getResignThreshold(state.resignCount)) {
       showToast(`還差 $${formatNumber(getResignThreshold(state.resignCount) - state.coins)}，先別衝動。`, 2600);
@@ -2304,14 +2551,27 @@
     resignTimers.forEach((timer) => window.clearTimeout(timer));
     resignTimers = [];
 
+    const isRetire = type === "retire";
     const rankBefore = getRank(type === "glory" ? Math.max(0, state.resignCount - 1) : state.resignCount);
     dom.resignScene.hidden = false;
     dom.resignScene.setAttribute("aria-hidden", "false");
     dom.resignScene.classList.remove("show", "stamped", "flash");
-    dom.resignPaperTitle.textContent = type === "glory" ? "離職申請書" : "情緒性崩潰通報單";
+    dom.resignPaperKicker.textContent = isRetire ? "RETIREMENT FORM" : "EMPLOYEE EXIT FORM";
+    dom.resignPaperTitle.textContent = isRetire
+      ? "退休申請書"
+      : type === "glory"
+        ? "離職申請書"
+        : "情緒性崩潰通報單";
     dom.resignPaperRank.textContent = rankBefore.title;
-    dom.resignStamp.textContent = type === "glory" ? "【老子不幹了・核准】" : "【精神崩潰・強制休養】";
-    dom.resignFlash.textContent = freeWord;
+    dom.resignPaperReason.textContent = isRetire
+      ? "，正式結束本輪工作室營運，申請退休。"
+      : "，因個人職涯規劃（以及真的受不了），申請離職。";
+    dom.resignStamp.textContent = isRetire
+      ? "【功成身退・核准】"
+      : type === "glory"
+        ? "【老子不幹了・核准】"
+        : "【精神崩潰・強制休養】";
+    dom.resignFlash.textContent = isRetire ? "退休" : freeWord;
     dom.resignPaperDate.textContent = formatDateTW(new Date());
     dom.confettiLayer.innerHTML = "";
 
@@ -2365,13 +2625,20 @@
 
   async function openCertificate() {
     if (!pendingResign) return;
+    const isRetire = pendingResign.type === "retire";
     resignOpen = true;
-    dom.certificateTitle.textContent = "離職證明";
+    dom.certificateKicker.textContent = isRetire ? "RETIREMENT COMPLETE" : "EXIT INTERVIEW COMPLETE";
+    dom.certificateTitle.textContent = isRetire ? "退休證明" : "離職證明";
+    dom.certificateNote.textContent = isRetire
+      ? "這次不是離職，是畢業。下載後，記得把自由也一起存起來。"
+      : "已為你蓋好章。下載後，記得把勇氣也一起存起來。";
     const multiplier = pendingResign.multiplier.toFixed(1);
-    dom.rehireButton.textContent =
-      pendingResign.type === "rage"
+    dom.rehireButton.textContent = isRetire
+      ? "重新開始"
+      : pendingResign.type === "rage"
         ? "存款見底，去新公司報到"
         : `財富自由失敗，去新公司報到（收入加成 x${multiplier}）`;
+    dom.downloadCertificate.textContent = isRetire ? "下載退休證明 (JPG)" : "下載離職證明 (JPG)";
     dom.resignModal.dataset.resignType = pendingResign.type;
     dom.resignModal.hidden = false;
     drawCertificate(dom.certificateCanvas, pendingResign);
@@ -2383,14 +2650,32 @@
     drawCertificate(dom.certificateCanvas, pendingResign);
     const url = dom.certificateCanvas.toDataURL("image/jpeg", 0.95);
     dom.downloadCertificate.href = url;
-    dom.downloadCertificate.download = `barely-office-resign-${getDayKey().replace(/-/g, "")}.jpg`;
+    dom.downloadCertificate.download = `barely-office-${isRetire ? "retire" : "resign"}-${getDayKey().replace(/-/g, "")}.jpg`;
     const body = dom.resignModal.querySelector(".modal-body");
     if (body) body.scrollTop = 0;
     dom.rehireButton.focus();
   }
 
+  function restartGame() {
+    resetting = true;
+    if (saveTimer) {
+      window.clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch {
+      /* localStorage can be unavailable */
+    }
+    window.location.reload();
+  }
+
   function rehire() {
     if (!pendingResign) return;
+    if (pendingResign.type === "retire") {
+      restartGame();
+      return;
+    }
     const resignType = pendingResign.type;
     cancelBoss();
     state.coins = 0;
@@ -2438,6 +2723,7 @@
   }
 
   function ensureDay() {
+    if (state.retired) return;
     const key = getDayKey();
     if (state.dayKey === key) return;
     if (reportOpen || collectionOpen || resignOpen || bossOpen || !dom.resignScene.hidden) return;
@@ -2467,7 +2753,7 @@
 
   function maybeStartBoss() {
     if (bossOpen) return;
-    if (isDeepNight()) return;
+    if (isDeepNight() || isUnpaidLeaveToday()) return;
     if (document.hidden || reportOpen || collectionOpen || resignOpen || !dom.resignScene.hidden) {
       scheduleBoss(10000);
       return;
@@ -2522,7 +2808,9 @@
     bossDuration = reducedMotion ? 6000 : BOSS_WINDOW_MS;
     bossDeadline = Date.now() + bossDuration;
 
-    const pool = activeCompanyIndex === COMPANIES.length - 1 ? J_BOSS_SCENARIOS : BOSS_SCENARIOS;
+    const pool = isFinalCompany()
+      ? J_BOSS_SCENARIOS
+      : RANDOM_EVENTS[getDayModifier().weekend ? "weekend" : "weekday"];
     const candidates = pool.length > 1 ? pool.filter((scenario) => scenario.id !== lastBossScenarioId) : pool;
     const scenario = pick(candidates);
     lastBossScenarioId = scenario.id;
@@ -2702,8 +2990,14 @@
     dom.downloadReceipt.addEventListener("click", () => Sound.click());
     dom.downloadCertificate.addEventListener("click", () => Sound.click());
     dom.rehireButton.addEventListener("click", rehire);
-    dom.resignButton.addEventListener("click", () => startResign("glory"));
-    dom.rageButton.addEventListener("click", () => startResign("rage"));
+    dom.resignButton.addEventListener("click", () => {
+      if (isFinalCompany()) startRetirement();
+      else startResign("glory");
+    });
+    dom.rageButton.addEventListener("click", () => {
+      if (isFinalCompany()) startUnpaidLeave();
+      else startResign("rage");
+    });
     dom.bossExcel.addEventListener("click", () => resolveBoss("excel"));
     dom.bossStare.addEventListener("click", () => resolveBoss("stare"));
     dom.muteButton.addEventListener("click", () => {
@@ -2714,6 +3008,12 @@
       showToast(state.muted ? "音效已關閉。" : "音效已開啟。", 1600);
       queueSave();
     });
+
+    if (state.retired) {
+      pendingResign = getRetirementData();
+      openCertificate();
+      return;
+    }
 
     document.addEventListener("keydown", handleKeydown);
     document.addEventListener("visibilitychange", () => {
@@ -2742,10 +3042,10 @@
     const returning = state.lifetime.earned > 0 || Object.keys(state.unlocked).length > 0;
     const company = getCompany(activeCompanyIndex);
     window.setTimeout(() => {
-      if (!reportOpen && !collectionOpen && !resignOpen && !bossOpen && !isDeepNight()) showEmployeeBubble("今天也……勉強上班吧。", 2800);
+      if (!reportOpen && !collectionOpen && !resignOpen && !bossOpen && !isDeepNight() && !isUnpaidLeaveToday()) showEmployeeBubble("今天也……勉強上班吧。", 2800);
     }, 600);
     window.setTimeout(() => {
-      if (!reportOpen && !collectionOpen && !resignOpen && !bossOpen && !isDeepNight()) {
+      if (!reportOpen && !collectionOpen && !resignOpen && !bossOpen && !isDeepNight() && !isUnpaidLeaveToday()) {
         showToast(
           returning
             ? `歡迎加入新公司，${getRank(state.resignCount).title}。`
