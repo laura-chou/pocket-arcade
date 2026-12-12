@@ -1176,7 +1176,7 @@
     const diff = Math.max(0, threshold - state.coins);
     const ready = diff <= 0;
     const ragePriority = state.energy <= 0 && !isDeepNight();
-    dom.resignButton.hidden = ragePriority;
+    dom.resignButton.hidden = false;
     dom.resignButton.disabled = !ready;
     dom.resignButton.classList.toggle("ready", ready);
     if (atFinalCompany) {

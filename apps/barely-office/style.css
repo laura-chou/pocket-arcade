@@ -1321,7 +1321,8 @@ button, a { font-family: inherit; }
 }
 
 .is-night .desk-calendar,
-.is-night .desk-paper {
+.is-night .desk-paper,
+.is-night .desk-nameplate {
   filter: brightness(0.78) saturate(0.8);
 }
 
@@ -3274,7 +3275,7 @@ a:focus-visible {
   .sanity-head { font-size: 10px; }
 
   .employee-area { bottom: 102px; width: min(72%, 340px); }
-  .employee-bubble { bottom: 250px; }
+  .employee-bubble { bottom: 238px; }
   .whiteboard { top: 30px; width: 168px; height: 80px; padding: 0 20px; text-align: center; line-height: 20px; }
   .whiteboard span { font-size: 8.5px; }
   .whiteboard strong { font-size: 18px; }
