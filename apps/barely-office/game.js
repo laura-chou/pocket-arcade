@@ -2877,7 +2877,7 @@
       state.today.bossCaught += 1;
       state.lifetime.bossCaught += 1;
       message = "你來不及反應，這次獎金飛了。理智沒有受損。";
-      face = "被抓";
+      face = "錯過";
       Sound.bossBad();
     }
 
