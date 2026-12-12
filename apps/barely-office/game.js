@@ -1793,11 +1793,12 @@
   function renderReport() {
     const company = getCompany(activeCompanyIndex);
     const day = getDayModifier();
+    const bossSuccess = state.today.bossDodged + state.today.bossStared;
     const stats = [
       ["今日精神賠償金", `$${formatNumber(state.today.earned)}`, "元"],
       ["今日閃避雷包", formatNumber(state.today.served), "人次"],
       ["空襲攔截數", formatNumber(state.today.dodged), "個"],
-      ["突襲警報獎金", `$${formatNumber(state.today.bossEarned)}`, "元"],
+      ["今日職場事件", `成功 ${bossSuccess}／錯過 ${state.today.bossCaught}`, "次"],
     ];
     if (!isFinalCompany()) {
       stats.push(
@@ -2041,7 +2042,7 @@
     const unlockedCount = Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length;
     const serial = `BW-${getDayKey().replace(/-/g, "")}-${randInt(1000, 9999)}`;
     const net = state.today.earned - state.today.coffees * COFFEE_COST;
-    const bossTotal = state.today.bossDodged + state.today.bossStared + state.today.bossCaught;
+    const bossSuccess = state.today.bossDodged + state.today.bossStared;
 
     ctx.clearRect(0, 0, W, H);
     ctx.save();
@@ -2116,7 +2117,7 @@
       ["拍肩打氣", `x${state.today.pats}`, "$0"],
       ["閃避雷包", `x${state.today.served}`, `+$${formatNumber(state.today.customerEarned)}`],
       ["空襲攔截數", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
-      ["突襲警報", `x${bossTotal}`, `+$${formatNumber(state.today.bossEarned)}`],
+      ["職場事件", `成功 ${bossSuccess}・錯過 ${state.today.bossCaught}`, `+$${formatNumber(state.today.bossEarned)}`],
       ["今日精神賠償金", "", `+$${formatNumber(state.today.earned)}`],
       ["咖啡因支出", "", `-$${formatNumber(state.today.coffees * COFFEE_COST)}`],
     ];
@@ -2282,7 +2283,7 @@
           ["工作室", company.name],
           ["最終存款", `NT$ ${formatNumber(data.amount)}`],
           ["雷包圖鑑進度", `${data.unlockedCount} / ${CUSTOMERS.length}`],
-          ["突襲警報生還", `閃避 ${data.bossDodged}・對視 ${data.bossStared}・被抓 ${data.bossCaught}`],
+          ["職場事件紀錄", `成功 ${data.bossDodged + data.bossStared} 次・錯過 ${data.bossCaught} 次`],
           ["退休日期", formatDateTW(data.date)],
         ]
       : [
@@ -2292,7 +2293,7 @@
           ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
           ["雷包圖鑑進度", `${data.unlockedCount} / ${CUSTOMERS.length}`],
           ["永久精神賠償倍率（下一輪）", `x${data.multiplier.toFixed(1)}`],
-          ["突襲警報生還", `閃避 ${data.bossDodged}・對視 ${data.bossStared}・被抓 ${data.bossCaught}`],
+          ["職場事件紀錄", `成功 ${data.bossDodged + data.bossStared} 次・錯過 ${data.bossCaught} 次`],
         ];
 
     let y = 585;
@@ -2453,9 +2454,9 @@
       multiplier: getRank(state.resignCount).multiplier,
       unlockedCount: Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length,
       companyBefore: getCompany(COMPANIES.length - 1),
-      bossDodged: state.today.bossDodged,
-      bossStared: state.today.bossStared,
-      bossCaught: state.today.bossCaught,
+      bossDodged: state.lifetime.bossDodged,
+      bossStared: state.lifetime.bossStared,
+      bossCaught: state.lifetime.bossCaught,
       comment: "這次不是離職，是畢業。",
       date: retiredAt,
       serial: `BW-${getDayKey(retiredAt).replace(/-/g, "")}-${randInt(1000, 9999)}`,
@@ -2522,9 +2523,9 @@
       multiplier: rankAfter.multiplier,
       unlockedCount: Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length,
       companyBefore: getCompany(activeCompanyIndex),
-      bossDodged: state.today.bossDodged,
-      bossStared: state.today.bossStared,
-      bossCaught: state.today.bossCaught,
+      bossDodged: state.lifetime.bossDodged,
+      bossStared: state.lifetime.bossStared,
+      bossCaught: state.lifetime.bossCaught,
       comment: type === "glory" ? rankBefore.comment : pick(RAGE_COMMENTS),
       date: new Date(),
       serial: `BW-${getDayKey().replace(/-/g, "")}-${randInt(1000, 9999)}`,
