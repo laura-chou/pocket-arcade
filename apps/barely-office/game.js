@@ -773,6 +773,7 @@
     rankChip: $("rankChip"),
     rankMultiplier: $("rankMultiplier"),
     deskRankTitle: $("deskRankTitle"),
+    deskCoffeeFill: $("deskCoffeeFill"),
     resignButton: $("resignButton"),
     rageButton: $("rageButton"),
     employee: $("employee"),
@@ -1139,6 +1140,8 @@
     dom.sanityText.textContent = `${value}%`;
     dom.sanity.setAttribute("aria-valuenow", String(value));
     dom.sanity.dataset.level = value >= 70 ? "high" : value >= 30 ? "mid" : "low";
+    const coffeeDrop = (1 - clamp(state.energy, 0, 100) / 100) * 24;
+    dom.deskCoffeeFill?.setAttribute("transform", `translate(0 ${coffeeDrop.toFixed(1)})`);
     renderSignMood(value);
     dom.rageButton.hidden = state.energy > 0 || isDeepNight();
     refreshFace();
