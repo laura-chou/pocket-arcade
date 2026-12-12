@@ -1077,7 +1077,7 @@ button, a { font-family: inherit; }
   --plant-leaf-3: var(--office-accent);
   --plant-pot: #8a7458;
   position: absolute;
-  left: 14px;
+  right: 14px;
   bottom: var(--desk-height);
   z-index: 7;
   width: 58px;
@@ -3333,6 +3333,7 @@ a:focus-visible {
 
 @media (min-width: 900px) {
   .phone { --desk-height: 112px; }
+  .baseboard { bottom: 140px; }
   .whiteboard {
     height: auto;
     min-height: 80px;
@@ -3456,7 +3457,7 @@ a:focus-visible {
 /* Desktop cards have a taller desk; lift the wall plant so it is fully visible. */
 @media (min-width: 500px) {
   .wall-plant {
-    left: 18px;
+    right: 18px;
     width: 66px;
     height: 108px;
     opacity: 0.55;
