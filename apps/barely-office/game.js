@@ -2197,7 +2197,7 @@
 
     ctx.fillStyle = "#1f2937";
     setCanvasFont(ctx, 28, 900);
-    ctx.fillText("謝謝光臨，明天也勉強營業中。", W / 2, 1900);
+    ctx.fillText("辛苦了，明天也勉強在職中。", W / 2, 1900);
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 700);
     ctx.fillText("本收據僅供心靈報帳使用，無法抵稅。", W / 2, 1950);
