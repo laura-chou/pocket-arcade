@@ -2292,7 +2292,7 @@
           ["光榮離職 / 情緒性裸辭", `${data.resignCount} / ${data.rageQuitCount} 次`],
           ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
           ["雷包圖鑑進度", `${data.unlockedCount} / ${CUSTOMERS.length}`],
-          ["永久精神賠償倍率", `x${data.multiplier.toFixed(1)}`],
+          ["永久精神賠償倍率（下一輪）", `x${data.multiplier.toFixed(1)}`],
           ["突襲警報生還", `閃避 ${data.bossDodged}・對視 ${data.bossStared}・被抓 ${data.bossCaught}`],
         ];
 
