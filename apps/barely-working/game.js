@@ -768,7 +768,7 @@ import {
 
   function detailTargetFromEvent(event) {
     const target = event.target instanceof Element ? event.target.closest("[data-detail]") : null;
-    return target;
+    return target?.closest(".boss-card") ? null : target;
   }
 
   function handleDetailPointerOver(event) {
@@ -1315,21 +1315,31 @@ import {
       target.download.hidden = true;
       target.download.removeAttribute("href");
       target.button.textContent = getReceiptButtonLabel();
+      target.preview.classList.remove("has-receipt");
       target.preview.scrollTop = 0;
     }
   }
 
-  function fitDesktopEventStat() {
-    const value = dom.desktopReportStats?.querySelector(".stat-card-event .stat-value");
+  function fitEventStat(container) {
+    const value = container?.querySelector(".stat-card-event .stat-value");
     if (!value) return;
     value.style.fontSize = "";
     value.style.whiteSpace = "nowrap";
     let size = parseFloat(getComputedStyle(value).fontSize) || 21;
-    while (value.scrollWidth > value.clientWidth + 0.5 && size > 9) {
-      size = Math.max(9, size - 0.5);
+    while (value.scrollWidth > value.clientWidth + 0.5 && size > 8) {
+      size = Math.max(8, size - 0.5);
       value.style.fontSize = `${size}px`;
     }
     if (value.scrollWidth > value.clientWidth + 0.5) value.style.whiteSpace = "normal";
+  }
+
+  function fitDesktopEventStat() {
+    fitEventStat(dom.desktopReportStats);
+  }
+
+  function fitReportEventStat() {
+    if (!dom.reportModal || dom.reportModal.hidden) return;
+    fitEventStat(dom.reportStats);
   }
 
   function renderDesktopSidebar() {
@@ -2044,6 +2054,7 @@ import {
     reportOpen = true;
     renderReport();
     dom.reportModal.hidden = false;
+    fitReportEventStat();
     const body = dom.reportModal.querySelector(".modal-body");
     if (body) body.scrollTop = 0;
     if (dom.receiptPreview) dom.receiptPreview.scrollTop = 0;
@@ -2246,6 +2257,7 @@ import {
       const note = `今日收入倍率：${rankPart} × ${dayPart}${officePart}${finalPart} = ${total}`;
       dom.reportDayNote.innerHTML = dayNotes.length ? `${note}｜${dayNotes.join("｜")}` : note;
     }
+    fitReportEventStat();
   }
 
   function openCollection() {
@@ -2353,6 +2365,7 @@ import {
         target.download.href = url;
         target.download.download = filename;
         target.download.hidden = false;
+        target.preview.classList.add("has-receipt");
         target.preview.scrollTop = 0;
         target.button.textContent = "重新生成收據";
       }
@@ -2784,24 +2797,28 @@ import {
     setCanvasFont(ctx, 30, 700);
     wrapText(ctx, data.comment, 172, 1142, W - 344, 48, 3);
 
+    const signEmployeeX = W / 2 - 200;
+    const signCompanyX = W / 2 + 200;
+    const signLineHalf = 160;
+
     ctx.strokeStyle = "#94a3b8";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(150, 1450);
-    ctx.lineTo(500, 1450);
+    ctx.moveTo(signEmployeeX - signLineHalf, 1450);
+    ctx.lineTo(signEmployeeX + signLineHalf, 1450);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(620, 1450);
-    ctx.lineTo(880, 1450);
+    ctx.moveTo(signCompanyX - signLineHalf, 1450);
+    ctx.lineTo(signCompanyX + signLineHalf, 1450);
     ctx.stroke();
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 20, 700);
     ctx.textAlign = "center";
-    ctx.fillText(isRetire ? "負責人簽章" : "員工簽章", 325, 1490);
-    ctx.fillText("公司章", 750, 1490);
+    ctx.fillText(isRetire ? "負責人簽章" : "員工簽章", signEmployeeX, 1490);
+    ctx.fillText("公司章", signCompanyX, 1490);
 
     ctx.save();
-    ctx.translate(325, 1414);
+    ctx.translate(signEmployeeX, 1414);
     ctx.rotate(-0.08);
     ctx.fillStyle = "#1d4ed8";
     setCanvasFont(ctx, 44, 700);
@@ -2809,7 +2826,7 @@ import {
     ctx.fillText(isRetire ? "資方" : "社畜", 0, 0);
     ctx.restore();
 
-    drawRetireCompanyStamp(ctx, 760, 1360, company.name);
+    drawRetireCompanyStamp(ctx, signCompanyX, 1360, company.name);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#64748b";
@@ -3491,6 +3508,7 @@ import {
     dom.bossCountdown.setAttribute("aria-valuenow", "100");
     dom.bossRaid.hidden = false;
     dom.phone.classList.add("is-boss");
+    hideDetail();
     dom.bossExcel.focus();
     Sound.bossAlert();
     announce(`${scenario.title} ${scenario.desc}`);
@@ -3797,6 +3815,7 @@ import {
     window.addEventListener("resize", () => {
       hideDetail();
       scheduleDesktopSidebar();
+      fitReportEventStat();
     });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {

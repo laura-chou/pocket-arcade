@@ -210,11 +210,25 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
         const modal = await page.evaluate(() => {
           const card = document.querySelector("#reportModal .modal-card").getBoundingClientRect();
           const body = document.querySelector("#reportModal .modal-body");
-          return { top: card.top, bottom: card.bottom, viewport: innerHeight, overflowY: getComputedStyle(body).overflowY };
+          const eventValue = document.querySelector("#reportStats .stat-card-event .stat-value");
+          const eventRect = eventValue.getBoundingClientRect();
+          return {
+            top: card.top,
+            bottom: card.bottom,
+            viewport: innerHeight,
+            overflowY: getComputedStyle(body).overflowY,
+            eventFont: parseFloat(getComputedStyle(eventValue).fontSize),
+            eventHeight: eventRect.height,
+            eventLineHeight: parseFloat(getComputedStyle(eventValue).lineHeight),
+            eventWhiteSpace: getComputedStyle(eventValue).whiteSpace,
+          };
         });
         assert.ok(modal.top >= 0);
         assert.ok(modal.bottom <= modal.viewport);
         assert.equal(modal.overflowY, "auto");
+        assert.equal(modal.eventWhiteSpace, "nowrap");
+        assert.ok(modal.eventFont >= 8);
+        assert.ok(Math.abs(modal.eventHeight - modal.eventLineHeight) < 2);
         const generate = await page.locator("#makeReceiptButton").boundingBox();
         assert.ok(generate.y >= 0);
         assert.ok(generate.y + generate.height <= modal.viewport);
@@ -426,6 +440,13 @@ test("barely-working rehire clears stale coins", { skip: !hasChromium }, async (
       assert.equal(await page.locator("#coinLayer .coin").first().getAttribute("data-company"), "0");
 
       await page.locator("#resignButton").click({ force: true });
+      await page.waitForTimeout(900);
+      const stampCenter = await page.evaluate(() => {
+        const paper = document.querySelector("#resignPaper").getBoundingClientRect();
+        const stamp = document.querySelector("#resignStamp").getBoundingClientRect();
+        return { paper: paper.left + paper.width / 2, stamp: stamp.left + stamp.width / 2 };
+      });
+      assert.ok(Math.abs(stampCenter.paper - stampCenter.stamp) < 4, "resign stamp should be centered in the paper");
       await page.locator("#rehireButton").waitFor({ state: "visible", timeout: 6000 });
       await page.locator("#rehireButton").click();
       await page.waitForTimeout(300);
@@ -850,6 +871,12 @@ test("barely-working 900px desktop breakpoint", { skip: !hasChromium }, async ()
       assert.equal(layout.controlsColumns, 2);
       assert.equal(layout.overflowX, 0);
 
+      await page.evaluate(() => window.__barelyDebug.startBoss());
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#detailTooltip").isVisible(), false, "boss choices should not open the detail tooltip over the event card");
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(150);
+
       await page.evaluate(() => window.__barelyDebug.setBossCounts(100, 100));
       await page.waitForTimeout(150);
       const eventValue = await page.evaluate(() => {
@@ -861,14 +888,68 @@ test("barely-working 900px desktop breakpoint", { skip: !hasChromium }, async ()
       assert.ok(eventValue.fontSize >= 9);
       assert.ok(Math.abs(eventValue.height - eventValue.lineHeight) < 2);
 
+      await page.keyboard.press("r");
+      await page.waitForTimeout(150);
+      const modalEventValue = await page.evaluate(() => {
+        const value = document.querySelector("#reportStats .stat-card-event .stat-value");
+        const rect = value.getBoundingClientRect();
+        return { fontSize: parseFloat(getComputedStyle(value).fontSize), whiteSpace: getComputedStyle(value).whiteSpace, height: rect.height, lineHeight: parseFloat(getComputedStyle(value).lineHeight) };
+      });
+      assert.equal(modalEventValue.whiteSpace, "nowrap");
+      assert.ok(modalEventValue.fontSize >= 8);
+      assert.ok(Math.abs(modalEventValue.height - modalEventValue.lineHeight) < 2);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(100);
+
       await page.locator("#desktopMakeReceiptButton").click();
       await page.waitForTimeout(600);
       assert.equal(await page.locator("#desktopReceiptImage").isVisible(), true);
       assert.equal(await page.locator("#desktopDownloadReceipt").isVisible(), true);
+      const receiptFooter = await page.evaluate(() => {
+        const sidebar = document.querySelector("#desktopSidebar").getBoundingClientRect();
+        const download = document.querySelector("#desktopDownloadReceipt").getBoundingClientRect();
+        return { sidebarBottom: sidebar.bottom, downloadBottom: download.bottom };
+      });
+      assert.ok(receiptFooter.downloadBottom <= receiptFooter.sidebarBottom + 1, "desktop receipt download should stay inside the sidebar");
       assert.equal(await page.locator("#reportModal").isVisible(), false);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working short desktop keeps calendar clear of nameplate", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    for (const viewport of [{ width: 1200, height: 600 }, { width: 900, height: 600 }]) {
+      const { context, page, errors } = await openPage(browser, baseUrl, viewport);
+      try {
+        await page.locator("#startButton").click();
+        await page.waitForTimeout(200);
+        const spacing = await page.evaluate(() => {
+          const calendar = document.querySelector(".desk-calendar").getBoundingClientRect();
+          const nameplate = document.querySelector(".desk-nameplate").getBoundingClientRect();
+          return { gap: nameplate.top - calendar.bottom };
+        });
+        assert.ok(spacing.gap >= 4, `calendar and nameplate should not overlap (gap ${spacing.gap})`);
+        const receipt = await page.evaluate(() => {
+          const sidebar = document.querySelector("#desktopSidebar").getBoundingClientRect();
+          const button = document.querySelector("#desktopMakeReceiptButton").getBoundingClientRect();
+          return { sidebarTop: sidebar.top, sidebarBottom: sidebar.bottom, buttonTop: button.top, buttonBottom: button.bottom };
+        });
+        assert.ok(receipt.buttonTop >= receipt.sidebarTop && receipt.buttonBottom <= receipt.sidebarBottom, "short desktop should surface the receipt controls without scrolling");
+        assert.deepEqual(errors, []);
+      } finally {
+        await context.close();
+      }
     }
   } finally {
     await browser.close();
