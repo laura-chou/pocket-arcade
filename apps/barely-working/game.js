@@ -6,6 +6,10 @@ import {
   MOTIVATION_BOOSTED_HEAL,
   FRIDAY_INCOME_MULTIPLIER,
   MONDAY_INCOME_MULTIPLIER,
+  FINAL_COMPANY_INCOME_MULTIPLIER,
+  FINAL_CUSTOMER_INCOME_MULTIPLIER,
+  FINAL_SKY_INCOME_MULTIPLIER,
+  FINAL_BOSS_INCOME_MULTIPLIER,
   WEEKDAY_DRAIN_INTERVAL_MS,
   MONDAY_DRAIN_INTERVAL_MS,
   BOSS_MIN_MS,
@@ -712,8 +716,14 @@ import {
     return isFinalCompany() ? getOfficeLevelInfo().multiplier : 1;
   }
 
-  function getIncomeMultiplier() {
-    return getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier();
+  function getIncomeMultiplier(source = "other") {
+    let sourceMultiplier = 1;
+    if (isFinalCompany()) {
+      if (source === "customer") sourceMultiplier = FINAL_CUSTOMER_INCOME_MULTIPLIER;
+      else if (source === "sky") sourceMultiplier = FINAL_SKY_INCOME_MULTIPLIER;
+      else if (source === "boss") sourceMultiplier = FINAL_BOSS_INCOME_MULTIPLIER;
+    }
+    return getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? FINAL_COMPANY_INCOME_MULTIPLIER : 1) * sourceMultiplier;
   }
 
   function getRetireTarget() {
@@ -721,13 +731,13 @@ import {
     return Math.max(0, RETIRE_THRESHOLD - discount);
   }
 
-  function getIncomePreview(base) {
-    const exact = base * getIncomeMultiplier();
+  function getIncomePreview(base, source = "other") {
+    const exact = base * getIncomeMultiplier(source);
     return Math.max(1, Math.floor(incomeCarry + exact));
   }
 
-  function getIncome(base) {
-    const exact = base * getIncomeMultiplier();
+  function getIncome(base, source = "other") {
+    const exact = base * getIncomeMultiplier(source);
     const total = incomeCarry + exact;
     const whole = Math.floor(total);
     incomeCarry = total - whole;
@@ -1145,13 +1155,14 @@ import {
     const rank = getRank(state.resignCount);
     const day = getDayModifier();
     const office = getOfficeMultiplier();
-    const total = rank.multiplier * day.coinMultiplier * office;
+    const total = getIncomeMultiplier();
     const dayLabel = day.friday ? "TGIF" : day.monday ? "MON" : day.weekend ? "週末" : "平日";
     const officePart = office > 1 ? `・裝潢 ×${office.toFixed(2)}` : "";
+    const finalPart = isFinalCompany() ? `・J 公司 ×${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)}` : "";
     dom.deskRankTitle.textContent = rank.title;
     dom.rankMultiplier.textContent = `x${total.toFixed(2)}`;
-    dom.rankChip.title = `${rank.title}：${rank.comment}｜今日收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}・${dayLabel}${officePart}）`;
-    dom.rankChip.setAttribute("aria-label", `今日收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}`);
+    dom.rankChip.title = `${rank.title}：${rank.comment}｜今日收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}・${dayLabel}${officePart}${finalPart}）`;
+    dom.rankChip.setAttribute("aria-label", `今日收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，J 公司 ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} 倍` : ""}`);
   }
 
   function renderCompany() {
@@ -1634,7 +1645,7 @@ import {
       if (dom.coinLayer.children.length >= MAX_COINS) {
         dom.coinLayer.firstElementChild?.remove();
       }
-      const value = getIncome(1);
+      const value = getIncome(1, "customer");
       const coin = document.createElement("button");
       coin.type = "button";
       coin.className = "coin";
@@ -1806,7 +1817,7 @@ import {
     const cy = rect.top + rect.height / 2;
     spawnPoof(cx, cy);
 
-    const reward = getIncome(10);
+    const reward = getIncome(10, "sky");
     addCoins(reward, "sky");
     state.today.dodged += 1;
     state.lifetime.dodged += 1;
@@ -2040,16 +2051,18 @@ import {
     if (dom.reportDayNote) {
       const rank = getRank(state.resignCount);
       const office = getOfficeMultiplier();
-      const incomeMultiplier = rank.multiplier * day.coinMultiplier * office;
+      const incomeMultiplier = getIncomeMultiplier();
       const dayLabel = day.friday ? "TGIF" : day.monday ? "MON" : day.weekend ? "週末" : "平日";
       const rankPart = `${rank.multiplier.toFixed(2)} <span class="report-mult-source">(職稱)</span>`;
       const dayPart = `${day.coinMultiplier.toFixed(2)} <span class="report-mult-source">(${dayLabel})</span>`;
       const officePart = office > 1 ? ` × ${office.toFixed(2)} <span class="report-mult-source">(裝潢)</span>` : "";
+      const finalPart = isFinalCompany() ? ` × ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} <span class="report-mult-source">(J 公司)</span>` : "";
       const dayNotes = [];
-      if (day.monday) dayNotes.push("星期一：自我激勵 +4");
-      if (day.weekend) dayNotes.push("週末：自我激勵 +4");
+      if (day.monday) dayNotes.push(`星期一：自我激勵 +${day.motivationHeal}`);
+      if (day.weekend) dayNotes.push(`週末：自我激勵 +${day.motivationHeal}`);
+      if (isFinalCompany()) dayNotes.push(`J 來源：顧客 ×${FINAL_CUSTOMER_INCOME_MULTIPLIER.toFixed(2)}・天空 ×${FINAL_SKY_INCOME_MULTIPLIER.toFixed(2)}・Boss ×${FINAL_BOSS_INCOME_MULTIPLIER.toFixed(2)}`);
       const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(2)}</strong>`;
-      const note = `今日收入倍率：${rankPart} × ${dayPart}${officePart} = ${total}`;
+      const note = `今日收入倍率：${rankPart} × ${dayPart}${officePart}${finalPart} = ${total}`;
       dom.reportDayNote.innerHTML = dayNotes.length ? `${note}｜${dayNotes.join("｜")}` : note;
     }
   }
@@ -2131,7 +2144,7 @@ import {
       if (!state.rankSeen[index]) {
         return `<article class="customer-card collection-card locked"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒解鎖的職稱。再離職幾次，就會看見。</p></article>`;
       }
-      return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${rank.title}</span></div><p class="customer-card-desc">職稱加成 ×${rank.multiplier.toFixed(1)} — ${rank.comment}</p><span class="customer-card-visits">${index === currentRankIndex ? "目前職稱" : "已解鎖"}</span></article>`;
+      return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${rank.title}</span></div><p class="customer-card-desc">職稱加成 ×${rank.multiplier.toFixed(2)} — ${rank.comment}</p><span class="customer-card-visits">${index === currentRankIndex ? "目前職稱" : "已解鎖"}</span></article>`;
     }).join("");
   }
 
@@ -2300,6 +2313,9 @@ import {
       ["今日收入倍率", `x${getIncomeMultiplier().toFixed(2)}`],
       ["單號", serial],
     ];
+    if (isFinalCompany()) {
+      info.push(["J 來源倍率", `顧客 x${FINAL_CUSTOMER_INCOME_MULTIPLIER.toFixed(2)} / 天空 x${FINAL_SKY_INCOME_MULTIPLIER.toFixed(2)} / Boss x${FINAL_BOSS_INCOME_MULTIPLIER.toFixed(2)}`]);
+    }
     for (const [label, value] of info) {
       ctx.textAlign = "left";
       ctx.fillStyle = "#64748b";
@@ -2366,11 +2382,7 @@ import {
     ctx.fillStyle = "#92400e";
     setCanvasFont(ctx, 20, 700);
     const netSource = isFinalCompany() ? "今日營業收入" : "今日精神賠償";
-    ctx.fillText(
-      `= ${netSource} $${formatNumber(state.today.earned)} − 大冰美 $${formatNumber(coffeeSpend)}`,
-      margin + 28,
-      1176,
-    );
+    ctx.fillText(`= ${netSource} − 大冰美`, margin + 28, 1176);
 
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#cbd5e1";
@@ -3247,18 +3259,19 @@ import {
   function bossRewardLabel(choice) {
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
-      return `${success}% +$${formatNumber(getIncomePreview(choice.reward))} / ${100 - success}% $${formatNumber(choice.failReward || 0)} · ${bossEnergyLabel(choice.energy)}${choice.note ? `（${choice.note}）` : ""}`;
+      const failEnergy = bossEnergyLabel(choice.failEnergy ?? choice.energy);
+      return `${success}% +$${formatNumber(getIncomePreview(choice.reward, "boss"))} / ${100 - success}% $${formatNumber(choice.failReward || 0)} · 成功${bossEnergyLabel(choice.energy)} / 失敗${failEnergy}${choice.note ? `（${choice.note}）` : ""}`;
     }
-    return `+$${formatNumber(getIncomePreview(choice.reward))} · ${bossEnergyLabel(choice.energy)}${choice.note ? `（${choice.note}）` : ""}`;
+    return `+$${formatNumber(getIncomePreview(choice.reward, "boss"))} · ${bossEnergyLabel(choice.energy)}${choice.note ? `（${choice.note}）` : ""}`;
   }
 
   function bossAriaLabel(choice) {
-    const energy = choice.energy > 0 ? `理智加 ${choice.energy}` : `理智減 ${Math.abs(choice.energy)}`;
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
-      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(getIncomePreview(choice.reward))}，${100 - success}% 機率獲得 $${formatNumber(choice.failReward || 0)}，${energy}${choice.note ? `，${choice.note}` : ""}`;
+      const failEnergy = bossEnergyLabel(choice.failEnergy ?? choice.energy);
+      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}，${100 - success}% 機率獲得 $${formatNumber(choice.failReward || 0)}，成功${bossEnergyLabel(choice.energy)}，失敗${failEnergy}${choice.note ? `，${choice.note}` : ""}`;
     }
-    return `${choice.role}：${choice.action}，獲得 $${formatNumber(getIncomePreview(choice.reward))}，${energy}${choice.note ? `，${choice.note}` : ""}`;
+    return `${choice.role}：${choice.action}，獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}，${bossEnergyLabel(choice.energy)}${choice.note ? `，${choice.note}` : ""}`;
   }
 
   function renderBossScenario(scenario) {
@@ -3338,8 +3351,8 @@ import {
       const choice = action === "excel" ? activeBossScenario.soft : activeBossScenario.hard;
       const success = choice.chance == null || Math.random() < choice.chance;
       const baseReward = success ? choice.reward : (choice.failReward || 0);
-      reward = baseReward ? getIncome(baseReward) : 0;
-      energyDelta = choice.energy;
+      reward = baseReward ? getIncome(baseReward, "boss") : 0;
+      energyDelta = success ? choice.energy : (choice.failEnergy ?? choice.energy);
       if (action === "excel") {
         state.today.bossDodged += 1;
         state.lifetime.bossDodged += 1;
@@ -3351,7 +3364,7 @@ import {
         ? success ? "賭對了，場面暫時壓住" : "賭輸了，場面有點僵"
         : "危機暫時解除";
       const note = choice.note ? `，${choice.note}` : "";
-      message = `你${choice.action}${note}。${outcome}，${reward ? `+$${formatNumber(reward)}` : "$0"}、${bossEnergyLabel(choice.energy)}。`;
+      message = `你${choice.action}${note}。${outcome}，${reward ? `+$${formatNumber(reward)}` : "$0"}、${bossEnergyLabel(energyDelta)}。`;
       face = action === "excel" ? "心虛" : success ? "挑釁" : "錯過";
       if (success) Sound.bossGood();
       else Sound.bossBad();

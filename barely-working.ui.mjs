@@ -548,7 +548,7 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       assert.equal(await page.locator("#officeRetireTargetFrom").innerText(), "$600,000");
       assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$575,000");
       assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $25,000）");
-      assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$20,000（目前 \$0，還差 \$20,000）/);
+      assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$20,000（目前 \$[\d,]+，還差 \$[\d,]+）/);
       assert.equal(await page.locator("#officeUpgrade").innerText(), "升級（花費 $20,000）");
       assert.equal(await page.locator("#officeMax").isVisible(), false);
       assert.equal(await page.locator("#officeUpgrade").isDisabled(), true);
@@ -558,7 +558,7 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       }));
       assert.equal(disabledStyle.cursor, "not-allowed");
       assert.ok(Number(disabledStyle.opacity) < 1);
-      assert.match(await page.locator("#officeBlocked").innerText(), /營業額還差 \$20,000/);
+      assert.match(await page.locator("#officeBlocked").innerText(), /營業額還差 \$[\d,]+/);
 
       await page.keyboard.press("Escape");
       await page.waitForTimeout(120);
@@ -588,18 +588,18 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       await page.evaluate(() => setGameOffice(4, 200000));
       await page.waitForTimeout(100);
       assert.equal(await page.locator("#officeRetireTarget").innerText(), "$500,000");
-      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$300,000");
-      assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $200,000）");
+      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$270,000");
+      assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $230,000）");
       assert.equal(await page.locator("#officeUpgrade").innerText(), "升級（花費 $120,000）");
       assert.match(await page.locator("#officeCondition").innerText(), /已達成 ✓/);
 
       await page.evaluate(() => setGameOffice(5, 200000));
       await page.waitForTimeout(100);
-      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$300,000");
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$270,000");
       assert.equal(await page.locator("#officeNextBlockTitle").innerText(), "退休效益");
       assert.equal(await page.locator("#officeNextDetails").isVisible(), false);
       assert.match(await page.locator("#officeMax").innerText(), /已達最高等級 Lv5/);
-      assert.match(await page.locator("#officeMax").innerText(), /目前退休門檻 \$300,000/);
+      assert.match(await page.locator("#officeMax").innerText(), /目前退休門檻 \$270,000/);
       assert.equal(await page.locator("#officeFooter").isVisible(), false);
       await page.locator("#officeClose").click();
 
@@ -613,8 +613,8 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       assert.match(await page.locator("#reportStats").innerText(), /已處理/);
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /圖鑑/);
       assert.equal(await page.locator("#reportModal .receipt-section .section-note").count(), 0);
-      assert.match(await page.locator("#reportDayNote").innerText(), /今日收入倍率：1\.00 \(職稱\) × 1\.20 \(MON\) × 1\.80 \(裝潢\) = ×2\.16/);
-      assert.equal(await page.locator("#rankMultiplier").innerText(), "x2.16");
+      assert.match(await page.locator("#reportDayNote").innerText(), /今日收入倍率：1\.00 \(職稱\) × 1\.20 \(MON\) × 1\.80 \(裝潢\) × 2\.40 \(J 公司\) = ×5\.18/);
+      assert.equal(await page.locator("#rankMultiplier").innerText(), "x5.18");
       assert.match(await page.locator("#rankChip").getAttribute("title"), /裝潢 ×1\.80/);
       await page.locator("#reportClose").click();
       await page.evaluate(() => setGameTime("2026-12-10T04:00:00Z"));
@@ -624,11 +624,14 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#collectionCustomerTabLabel").innerText(), "員工");
       assert.equal(await page.locator("#collectionCustomerTitle").innerText(), "員工圖鑑");
+      await page.locator("#collectionTabRanks").click();
+      await page.waitForTimeout(100);
+      assert.match(await page.locator("#collectionRankGrid").innerText(), /職稱加成 ×1\.00/);
       await page.locator("#collectionClose").click();
 
       await page.evaluate(() => { setGameOffice(1, 0); window.__barelyDebug.startBoss(); });
       await page.waitForTimeout(200);
-      assert.match(await page.locator("#bossHardReward").innerText(), /70% \+\$64 \/ 30% \$0 · 理智 \+8/);
+      assert.match(await page.locator("#bossHardReward").innerText(), /70% \+\$154 \/ 30% \$0 · 成功理智 \+8 \/ 失敗理智 -8/);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
 

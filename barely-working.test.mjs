@@ -22,10 +22,17 @@ import {
   RANKS,
   RANDOM_EVENTS,
   J_BOSS_SCENARIOS,
+  MOTIVATION_BASE_HEAL,
+  MOTIVATION_BOOSTED_HEAL,
+  PAT_HEAL_COOLDOWN_MS,
+  FINAL_COMPANY_INCOME_MULTIPLIER,
+  FINAL_CUSTOMER_INCOME_MULTIPLIER,
+  FINAL_SKY_INCOME_MULTIPLIER,
+  FINAL_BOSS_INCOME_MULTIPLIER,
 } from "./apps/barely-working/game-data.js";
 
 test("離職門檻依次數遞增", () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 8].map(getResignThreshold), [300, 800, 2000, 3500, 6125, 57446]);
+  assert.deepEqual([0, 1, 2, 3, 4, 8].map(getResignThreshold), [300, 800, 2000, 3300, 5445, 40358]);
 });
 
 test("職稱依離職次數提升並在最後一階封頂", () => {
@@ -81,7 +88,7 @@ test("J 公司佈置為 5 級，費用、收入倍率與退休減免遞增", () 
   assert.equal(OFFICE_LEVELS.length, 5);
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.cost), [0, 20000, 40000, 70000, 120000]);
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.multiplier), [1, 1.15, 1.3, 1.5, 1.8]);
-  assert.deepEqual(OFFICE_LEVELS.map((level) => level.retireDiscount || 0), [0, 25000, 50000, 100000, 300000]);
+  assert.deepEqual(OFFICE_LEVELS.map((level) => level.retireDiscount || 0), [0, 25000, 50000, 100000, 330000]);
   for (let index = 1; index < OFFICE_LEVELS.length; index += 1) {
     assert.ok(OFFICE_LEVELS[index].revenue > 0);
     assert.ok(OFFICE_LEVELS[index].multiplier > OFFICE_LEVELS[index - 1].multiplier);
@@ -91,6 +98,13 @@ test("J 公司佈置為 5 級，費用、收入倍率與退休減免遞增", () 
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
 });
 
+test("J 公司收入倍率是 2.4，顧客權重較高", () => {
+  assert.equal(FINAL_COMPANY_INCOME_MULTIPLIER, 2.4);
+  assert.equal(FINAL_CUSTOMER_INCOME_MULTIPLIER, 2);
+  assert.equal(FINAL_SKY_INCOME_MULTIPLIER, 0.85);
+  assert.equal(FINAL_BOSS_INCOME_MULTIPLIER, 0.92);
+});
+
 test("工讀生從 E 公司解鎖，J 升級為 20 秒", () => {
   assert.equal(INTERN_UNLOCK_COMPANY_INDEX, 4);
   assert.equal(COMPANIES[INTERN_UNLOCK_COMPANY_INDEX].short, "E 公司");
@@ -98,27 +112,34 @@ test("工讀生從 E 公司解鎖，J 升級為 20 秒", () => {
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
 });
 
-test("Lv4 到 Lv5 的退休規劃是 12 萬換 20 萬減免", () => {
+test("Lv4 到 Lv5 的退休規劃是 12 萬換 33 萬減免", () => {
   const lv4 = OFFICE_LEVELS[3];
   const lv5 = OFFICE_LEVELS[4];
   const lv4Target = RETIRE_THRESHOLD - (lv4.retireDiscount || 0);
   const lv5Target = RETIRE_THRESHOLD - (lv5.retireDiscount || 0);
   assert.equal(lv4Target, 500000);
-  assert.equal(lv5Target, 300000);
+  assert.equal(lv5Target, 270000);
   assert.equal(lv5.cost, 120000);
   assert.equal(OFFICE_LEVELS.reduce((sum, level) => sum + level.cost, 0), 250000);
 });
 
-test("硬漢派事件是 70% 成功、30% 失敗，理智不扣", () => {
+test("硬漢派事件是 70% 成功、30% 失敗，失敗扣 8 理智", () => {
   const scenarios = [...RANDOM_EVENTS.weekday, ...RANDOM_EVENTS.weekend, ...J_BOSS_SCENARIOS];
   for (const scenario of scenarios) {
     assert.equal(scenario.soft.reward, 45);
-    assert.equal(scenario.soft.energy, 8);
-    assert.equal(scenario.hard.reward, 64);
+    assert.equal(scenario.soft.energy, 4);
+    assert.equal(scenario.hard.reward, 70);
     assert.equal(scenario.hard.energy, 8);
+    assert.equal(scenario.hard.failEnergy, -8);
     assert.equal(scenario.hard.chance, 0.7);
     assert.equal(scenario.hard.failReward, 0);
   }
+});
+
+test("平日自我激勵 +2、冷卻 20 秒，週一與週末 +4", () => {
+  assert.equal(MOTIVATION_BASE_HEAL, 2);
+  assert.equal(MOTIVATION_BOOSTED_HEAL, 4);
+  assert.equal(PAT_HEAL_COOLDOWN_MS, 20000);
 });
 
 test("emoji SVG assets 都是有效檔案", async () => {

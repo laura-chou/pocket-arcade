@@ -1,11 +1,15 @@
 // Static content and balance data for Barely Working.
 export const COFFEE_COST = 10;
 export const COFFEE_GAIN = 30;
-export const PAT_HEAL_COOLDOWN_MS = 12000;
-export const MOTIVATION_BASE_HEAL = 4;
+export const PAT_HEAL_COOLDOWN_MS = 20000;
+export const MOTIVATION_BASE_HEAL = 2;
 export const MOTIVATION_BOOSTED_HEAL = 4;
 export const FRIDAY_INCOME_MULTIPLIER = 1.5;
 export const MONDAY_INCOME_MULTIPLIER = 1.2;
+export const FINAL_COMPANY_INCOME_MULTIPLIER = 2.4;
+export const FINAL_CUSTOMER_INCOME_MULTIPLIER = 2;
+export const FINAL_SKY_INCOME_MULTIPLIER = 0.85;
+export const FINAL_BOSS_INCOME_MULTIPLIER = 0.92;
 export const WEEKDAY_DRAIN_INTERVAL_MS = 6000;
 export const MONDAY_DRAIN_INTERVAL_MS = 5000;
 export const BOSS_MIN_MS = 45000;
@@ -181,7 +185,7 @@ export const OFFICE_LEVELS = [
   { level: 2, name: "北歐植栽風", theme: "鼠尾草綠牆 × 軟木佈告欄 × 龜背芋", multiplier: 1.15, cost: 20000, revenue: 20000, retireDiscount: 25000 },
   { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", multiplier: 1.3, cost: 40000, revenue: 60000, retireDiscount: 50000 },
   { level: 4, name: "科技未來城", theme: "冰川霧藍牆 × 磨砂玻璃板 × 仙人掌", multiplier: 1.5, cost: 70000, revenue: 120000, retireDiscount: 100000, colors: { wall: "#DCE6F2", boardBg: "#FFFFFF", boardBorder: "#0284C7", accent: "#528B66" } },
-  { level: 5, name: "白金輕奢風", theme: "暖白石紋牆 × 黑金框公告欄 × 琴葉榕", multiplier: 1.8, cost: 120000, revenue: 200000, retireDiscount: 300000, colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
+  { level: 5, name: "白金輕奢風", theme: "暖白石紋牆 × 黑金框公告欄 × 琴葉榕", multiplier: 1.8, cost: 120000, revenue: 200000, retireDiscount: 330000, colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
 ];
 
 export const RANDOM_EVENTS = {
@@ -190,36 +194,36 @@ export const RANDOM_EVENTS = {
         id: "emp_wd_slacking",
         title: "正在摸魚時，主管突然出現在你背後！",
         desc: "倒數結束前，選一個切換手速。",
-        soft: { role: "穩健派", action: "瞬間切回 Excel 假裝在核對報表", reward: 45, energy: 8 },
-        hard: { role: "硬漢派", action: "淡定說這是在幫公司做競品市場調查", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+        soft: { role: "穩健派", action: "瞬間切回 Excel 假裝在核對報表", reward: 45, energy: 4 },
+        hard: { role: "硬漢派", action: "淡定說這是在幫公司做競品市場調查", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_potluck",
         title: "福委會發起每人自掏腰包 500 元幫主管慶生！",
         desc: "倒數結束前，選一個合群程度。",
-        soft: { role: "穩健派", action: "默默轉帳五百元當作花錢消災", reward: 45, energy: 8 },
-        hard: { role: "硬漢派", action: "回覆「我最近吃土，精神上祝福主管生日快樂」", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+        soft: { role: "穩健派", action: "默默轉帳五百元當作花錢消災", reward: 45, energy: 4 },
+        hard: { role: "硬漢派", action: "回覆「我最近吃土，精神上祝福主管生日快樂」", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
       },
       {
         id: "urgent_meeting",
         title: "PM 突然發起一個「簡單對齊一下」的會議！",
         desc: "倒數結束前，選一個應對態度。",
-        soft: { role: "穩健派", action: "帶筆記本進去瘋狂點頭", reward: 45, energy: 8 },
-        hard: { role: "硬漢派", action: "直接問這件事不能打字嗎", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+        soft: { role: "穩健派", action: "帶筆記本進去瘋狂點頭", reward: 45, energy: 4 },
+        hard: { role: "硬漢派", action: "直接問這件事不能打字嗎", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
       },
       {
         id: "groupchat",
         title: "雷包同事在群組 @你 幫忙收尾！",
         desc: "倒數結束前，選一個回應招式。",
-        soft: { role: "穩健派", action: "禮貌回覆晚點再看", reward: 45, energy: 8 },
-        hard: { role: "硬漢派", action: "截圖證據直接甩回去", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+        soft: { role: "穩健派", action: "禮貌回覆晚點再看", reward: 45, energy: 4 },
+        hard: { role: "硬漢派", action: "截圖證據直接甩回去", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_credit_steal",
         title: "開會時，隔壁部門主管把你的提案講成他的功勞！",
         desc: "倒數結束前，選一個反擊力道。",
-        soft: { role: "穩健派", action: "會後私下把原始檔案寄給大老闆看", reward: 45, energy: 8 },
-        hard: { role: "硬漢派", action: "當場舉手發問「這跟我上週給你的版本一樣嗎？」", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+        soft: { role: "穩健派", action: "會後私下把原始檔案寄給大老闆看", reward: 45, energy: 4 },
+        hard: { role: "硬漢派", action: "當場舉手發問「這跟我上週給你的版本一樣嗎？」", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
       },
     ],
     weekend: [
@@ -227,36 +231,36 @@ export const RANDOM_EVENTS = {
         id: "weekend_msg",
         title: "在群組收到「在嗎？」的奪命連環敲！",
         desc: "倒數結束前，選一個反應速度。",
-        soft: { role: "穩健派", action: "裝作沒看到等週一再回", reward: 45, energy: 8 },
-        hard: { role: "硬漢派", action: "貼出勞基法加班費計算公式", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+        soft: { role: "穩健派", action: "裝作沒看到等週一再回", reward: 45, energy: 4 },
+        hard: { role: "硬漢派", action: "貼出勞基法加班費計算公式", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_teambuilding",
         title: "部門群組突然投票「下週六自願參加淨灘團建活動」！",
         desc: "倒數結束前，選一個表態方式。",
-        soft: { role: "穩健派", action: "立刻投票說那天剛好有事", reward: 45, energy: 8 },
-        hard: { role: "硬漢派", action: "在群組詢問「請問算雙倍加班費還是補休？」", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+        soft: { role: "穩健派", action: "立刻投票說那天剛好有事", reward: 45, energy: 4 },
+        hard: { role: "硬漢派", action: "在群組詢問「請問算雙倍加班費還是補休？」", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_ot_blame",
         title: "被拉進緊急群組，行銷部把出包責任全推給你們組！",
         desc: "倒數結束前，選一個甩鍋防禦。",
-        soft: { role: "穩健派", action: "禮貌回覆「我們週一上班會再仔細核對流程」", reward: 45, energy: 8 },
-        hard: { role: "硬漢派", action: "直接把週五他們自己確認簽核的紀錄截圖置頂公告", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+        soft: { role: "穩健派", action: "禮貌回覆「我們週一上班會再仔細核對流程」", reward: 45, energy: 4 },
+        hard: { role: "硬漢派", action: "直接把週五他們自己確認簽核的紀錄截圖置頂公告", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_boss_idea",
         title: "老闆在群組丟了一篇長文連結並標記全員「大家有空看看，很有啟發」！",
         desc: "倒數結束前，選一個捧場姿勢。",
-        soft: { role: "穩健派", action: "連點都沒點開就先回一排「謝謝老闆分享！受用無窮」", reward: 45, energy: 8 },
-        hard: { role: "硬漢派", action: "反問「請問這篇的重點跟我們下季調薪有關嗎？」", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+        soft: { role: "穩健派", action: "連點都沒點開就先回一排「謝謝老闆分享！受用無窮」", reward: 45, energy: 4 },
+        hard: { role: "硬漢派", action: "反問「請問這篇的重點跟我們下季調薪有關嗎？」", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_survey",
         title: "福委會在群組催促「請大家今天內填完員工旅遊意願調查表」！",
         desc: "倒數結束前，選一個填寫方式。",
-        soft: { role: "穩健派", action: "隨便勾選「不參加」然後默默潛水", reward: 45, energy: 8 },
-        hard: { role: "硬漢派", action: "在備註欄填寫「可以把旅遊補助直接折現發薪水嗎？」", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+        soft: { role: "穩健派", action: "隨便勾選「不參加」然後默默潛水", reward: 45, energy: 4 },
+        hard: { role: "硬漢派", action: "在備註欄填寫「可以把旅遊補助直接折現發薪水嗎？」", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
       },
     ],
   };
@@ -266,36 +270,36 @@ export const J_BOSS_SCENARIOS = [
       id: "resignation",
       title: "員工拿著辭呈靠近你的辦公室！",
       desc: "倒數結束前，選一個留才話術。",
-      soft: { role: "穩健派", action: "畫一張超大願景餅", reward: 45, energy: 8 },
-      hard: { role: "硬漢派", action: "直接批准讓他走", reward: 64, energy: 8, chance: 0.7, failReward: 0, note: "省下薪水但自己要加班" },
+      soft: { role: "穩健派", action: "畫一張超大願景餅", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "直接批准讓他走", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0, note: "省下薪水但自己要加班" },
     },
     {
       id: "inspection",
       title: "勞動局稽查員已經到一樓大廳！",
       desc: "倒數結束前，選一個應對姿勢。",
-      soft: { role: "穩健防守派", action: "火速藏好AB打卡表", reward: 45, energy: 8 },
-      hard: { role: "硬漢正面剛", action: "硬拗這叫責任制彈性", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+      soft: { role: "穩健防守派", action: "火速藏好AB打卡表", reward: 45, energy: 4 },
+      hard: { role: "硬漢正面剛", action: "硬拗這叫責任制彈性", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
     },
     {
       id: "database",
       title: "雷包員工把正式資料庫刪了！",
       desc: "倒數結束前，選一個危機處理。",
-      soft: { role: "穩健派", action: "微笑說沒事重做就好", reward: 45, energy: 8 },
-      hard: { role: "硬漢派", action: "當場開噴扣年終", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+      soft: { role: "穩健派", action: "微笑說沒事重做就好", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "當場開噴扣年終", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
     },
     {
       id: "office_ac",
       title: "下午兩點全辦公室冷氣突然壞掉，員工躁動中！",
       desc: "倒數結束前，選一個降溫對策。",
-      soft: { role: "穩健派", action: "全體請喝十元麥香紅茶並宣導心靜自然涼", reward: 45, energy: 8 },
-      hard: { role: "硬漢派", action: "宣布大家現在就當作免費在做三溫暖排毒", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+      soft: { role: "穩健派", action: "全體請喝十元麥香紅茶並宣導心靜自然涼", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "宣布大家現在就當作免費在做三溫暖排毒", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
     },
     {
       id: "black_heart_post",
       title: "匿名靠北版出現爆料 J 公司的爆紅黑特文！",
       desc: "倒數結束前，選一個公關手段。",
-      soft: { role: "穩健派", action: "派人資假裝成路人留言洗地護航", reward: 45, energy: 8 },
-      hard: { role: "硬漢派", action: "全公司發信警告抓到爆料者直接法務見", reward: 64, energy: 8, chance: 0.7, failReward: 0 },
+      soft: { role: "穩健派", action: "派人資假裝成路人留言洗地護航", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "全公司發信警告抓到爆料者直接法務見", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
     },
   ];
 
