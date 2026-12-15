@@ -18,11 +18,11 @@ export const CUSTOMER_MAX = 8000;
 export const MAX_COINS = 15;
 export const MAX_SKY = 2;
 export const COMPANY_UNLOCK_RESIGNS = 9;
-export const RETIRE_THRESHOLD = 1000000;
+export const RETIRE_THRESHOLD = 600000;
 
 export const CUSTOMERS = [
     { id: "parachute", company: 0, name: "空降主管", title: "PPT 戰神", emoji: "🪂", tone: "#94a3b8", desc: "不懂業務但很懂畫組織圖，第一天就帶來全新的加班制度。", quotes: ["我不懂技術，但我懂管理。", "辛苦了，這個今天下班前給我。"] },
-    { id: "pm529", company: 0, name: "急件 PM", title: "5:29 壓線魔人", emoji: "💣", tone: "#f59e0b", desc: "每天下午五點二十九分，都會準時發現明天早上要交的急件。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。"] },
+    { id: "pm459", company: 0, name: "急件 PM", title: "4:59 壓線魔人", emoji: "💣", tone: "#f59e0b", desc: "每天下午四點五十九分，都會準時發現明天早上要交的急件。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。"] },
     { id: "copier", company: 1, name: "影印機殺手", title: "卡紙裝死王", emoji: "🖨️", tone: "#a3a3a3", desc: "影印機卡紙或缺紙時，他會用最優雅的步伐轉身離開。", quotes: ["咦？我剛印的時候還好好的。", "這台本來就壞了吧。"] },
     { id: "director", company: 1, name: "無結論總監", title: "對齊永動機", emoji: "🌀", tone: "#818cf8", desc: "開會兩小時講了八百個英文單字，唯一結論是下次再開會。", quotes: ["我們來對齊一下顆粒度。", "這題我們會後再 Sync。"] },
     { id: "groupbuy", company: 2, name: "團購慣犯", title: "飲料錢失憶症", emoji: "🧋", tone: "#f9a8d4", desc: "永遠記得加一跟吸管要粗的，永遠忘記轉帳這件事。", quotes: ["下次一起給你，我記著呢！", "咦？我以為我轉了？"] },
@@ -40,7 +40,7 @@ export const CUSTOMERS = [
     { id: "remote", company: 8, name: "遠端消失術師", title: "訊號永遠不良", emoji: "🏠", tone: "#93c5fd", desc: "視訊會議永遠麥克風壞掉，但 Steam 遊戲上線時間非常穩定。", quotes: ["喂？我這邊訊號不太好……", "不好意思，剛剛有人說話嗎？"] },
     { id: "glass", company: 8, name: "玻璃心同事", title: "被害妄想症", emoji: "🫧", tone: "#f9a8d4", desc: "只是請他補個資料，他卻覺得全世界都在針對他。", quotes: ["好，都是我的錯可以了吧？", "你講話一定要這麼大聲嗎？"] },
     { id: "exboss", company: 9, name: "前老闆工讀生", title: "情勒召喚師", emoji: "🧟", tone: "#fca5a5", desc: "以前是你老闆，現在是你的員工，但還是覺得你欠他一份免費售後服務。", quotes: ["這個你以前做的，順手改一下。", "當初我也滿照顧你的吧？"] },
-    { id: "freeloader", company: 9, name: "免費仔員工", title: "順便做一下", emoji: "🫠", tone: "#fcd34d", desc: "把公司當免費資源，最喜歡用「以後一起努力」當作加薪的替代品。", quotes: ["這個很簡單，應該不用加薪吧？", "先做一版看看，喜歡再談獎金。"] },
+    { id: "freeloader", company: 9, name: "免費仔員工", title: "順便做一下", emoji: "🫠", tone: "#fcd34d", desc: "把公司當免費資源，最喜歡用「以後一起努力」當作努力工作的替代品。", quotes: ["公司冷氣這麼涼，我多待一小時順便幫行動電源充電。", "這個專案太簡單了，交給新人練手就好，我負責精神支持！"] },
   ];
 
 export const GENERAL_COIN_WEIGHTS = [70, 25, 5];
@@ -51,7 +51,7 @@ export const HOME_COIN_WEIGHTS = [0, 55, 45];
   });
 
 export const J_STUDIO_IDS = new Set([
-    "pm529",
+    "pm459",
     "areyoufree",
     "vague",
     "scope",
@@ -66,6 +66,7 @@ export const CUSTOMER_ID_ALIASES = {
     simple: "vague",
     friday: "taichi",
     pie: "glass",
+    pm529: "pm459",
   };
 
 export const QUOTES = [
@@ -172,13 +173,15 @@ export const COMPANIES = [
   ];
 
 export const AUTO_COLLECT_INTERVAL_MS = 20000;
+export const INTERN_UNLOCK_COMPANY_INDEX = 4;
+export const INTERN_COLLECT_INTERVAL_MS = 60000;
 
 export const OFFICE_LEVELS = [
-  { level: 1, name: "基本工作室", multiplier: 1, cost: 0, revenue: 0, items: [] },
-  { level: 2, name: "綠意角落", multiplier: 1.1, cost: 20000, revenue: 20000, items: ["植栽", "白板", "小燈"] },
-  { level: 3, name: "咖啡書房", multiplier: 1.22, cost: 40000, revenue: 60000, items: ["咖啡吧台", "書架"] },
-  { level: 4, name: "員工區", multiplier: 1.36, cost: 70000, revenue: 120000, items: ["員工座位", "沙發"] },
-  { level: 5, name: "老闆辦公室", multiplier: 1.6, cost: 120000, revenue: 200000, items: ["獎盃牆", "老闆桌", "招牌"] },
+  { level: 1, name: "極簡出租屋", theme: "冷灰牆 × 白板黑框 × 塑膠盆栽", multiplier: 1, cost: 0, revenue: 0 },
+  { level: 2, name: "北歐植栽風", theme: "鼠尾草綠牆 × 軟木佈告欄 × 龜背芋", multiplier: 1.15, cost: 20000, revenue: 20000, retireDiscount: 25000 },
+  { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", multiplier: 1.3, cost: 40000, revenue: 60000, retireDiscount: 50000 },
+  { level: 4, name: "科技未來城", theme: "冰川霧藍牆 × 磨砂玻璃板 × 仙人掌", multiplier: 1.5, cost: 70000, revenue: 120000, retireDiscount: 100000, colors: { wall: "#DCE6F2", boardBg: "#FFFFFF", boardBorder: "#0284C7", accent: "#528B66" } },
+  { level: 5, name: "白金輕奢風", theme: "暖白石紋牆 × 黑金框公告欄 × 琴葉榕", multiplier: 1.8, cost: 120000, revenue: 200000, retireDiscount: 300000, colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
 ];
 
 export const RANDOM_EVENTS = {
@@ -352,8 +355,8 @@ export const BOSS_SKY_TYPES = [
     },
     {
       id: "daily_meeting",
-      label: "五點半準備下班，點擊召開同步會議",
-      html: `<span class="sky-object-inner"><span class="sky-card meeting"><span>17:30</span><strong>順便開個會</strong><small>很快十分鐘就好</small></span></span>`,
+      label: "五點準備下班，點擊召開同步會議",
+      html: `<span class="sky-object-inner"><span class="sky-card meeting"><span>17:00</span><strong>順便開個會</strong><small>很快十分鐘就好</small></span></span>`,
     },
     {
       id: "slack",

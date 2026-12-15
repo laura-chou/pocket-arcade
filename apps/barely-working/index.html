@@ -25,7 +25,7 @@
               <path d="M3 9h18"/>
             </svg>
           </button>
-          <button class="mute-button office-button" id="officeButton" type="button" aria-label="佈置辦公室" title="佈置辦公室" hidden>
+          <button class="mute-button office-button" id="officeButton" type="button" aria-label="裝潢辦公室" title="裝潢辦公室" hidden>
             <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/>
               <path d="M3 13a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v5H3Z"/>
@@ -82,6 +82,13 @@
         <div class="today-chip" id="todayChip" title="">
           <span class="today-label">今日加成</span>
           <span class="today-text" id="todayText">平日 · 收入×1.0</span>
+        </div>
+        <div class="auto-chip" id="autoChip" title="工讀生收幣：每 60 秒收走桌上金幣" hidden>
+          <span aria-hidden="true">🪙</span>
+          <span class="auto-chip-full" id="autoChipFull">工讀生收幣 60s</span>
+          <span class="auto-chip-short" id="autoChipShort">工讀生 60s</span>
+          <span class="auto-chip-sep" aria-hidden="true">·</span>
+          <span class="auto-chip-countdown" id="autoChipCountdown">1:00</span>
         </div>
       </div>
 
@@ -254,6 +261,20 @@
           <path d="M35 78C48 74 56 62 52 48C39 52 32 66 35 78Z" fill="var(--plant-leaf-2)"/>
           <path d="M24 93H47L44 108H27Z" fill="var(--plant-pot)"/>
         </svg>
+        <svg class="plant-variant plant-variant-4" viewBox="0 0 70 110" role="none">
+          <path d="M35 104V36" stroke="var(--plant-leaf-2)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M35 54C19 54 10 42 13 28C29 31 38 41 35 54Z" fill="var(--plant-leaf-1)"/>
+          <path d="M35 72C51 72 60 60 57 46C41 49 32 59 35 72Z" fill="var(--plant-leaf-2)"/>
+          <path d="M35 90C19 90 10 78 13 64C29 67 38 77 35 90Z" fill="var(--plant-leaf-1)"/>
+          <path d="M24 93H47L44 108H27Z" fill="var(--plant-pot)"/>
+        </svg>
+        <svg class="plant-variant plant-variant-5" viewBox="0 0 70 110" role="none">
+          <rect x="30" y="26" width="12" height="70" rx="6" fill="var(--plant-leaf-1)"/>
+          <path d="M30 60H19V46" stroke="var(--plant-leaf-1)" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <path d="M42 72H53V56" stroke="var(--plant-leaf-2)" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <path d="M36 26V96" stroke="var(--plant-leaf-2)" stroke-width="1.6" stroke-dasharray="2 3"/>
+          <path d="M24 93H47L44 108H27Z" fill="var(--plant-pot)"/>
+        </svg>
       </div>
       <div class="baseboard" aria-hidden="true"></div>
 
@@ -267,65 +288,6 @@
         <div class="poster" id="posterNote">明天<br>記得<br>帶面具</div>
       </div>
 
-      <div class="office-decor" aria-hidden="true">
-        <svg class="office-decor-item decor-plant" viewBox="0 0 60 96" role="none">
-          <path d="M30 82V40M29 62C19 57 13 46 16 35M31 58C41 51 46 40 43 30M30 48C23 40 22 31 28 23M31 44C38 37 40 28 36 20" fill="none" stroke="var(--plant-leaf-2)" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M29 62C15 59 8 48 11 36C24 38 31 50 29 62Z" fill="var(--plant-leaf-1)"/>
-          <path d="M31 58C45 53 51 42 48 30C35 34 28 46 31 58Z" fill="var(--plant-leaf-2)"/>
-          <path d="M30 48C20 43 17 33 22 24C33 28 36 39 30 48Z" fill="var(--plant-leaf-1)"/>
-          <path d="M20 78H40L37 94H23Z" fill="var(--plant-pot)"/>
-        </svg>
-        <svg class="office-decor-item decor-lamp" viewBox="0 0 54 92" role="none">
-          <path d="M27 76V38M27 76H13M27 76H41" fill="none" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
-          <path d="M15 38H39L34 20H20Z" fill="#fbbf24" opacity=".92"/>
-          <circle cx="27" cy="38" r="7" fill="#fef3c7" opacity=".8"/>
-        </svg>
-        <svg class="office-decor-item decor-coffee" viewBox="0 0 90 74" role="none">
-          <rect x="8" y="8" width="74" height="18" rx="5" fill="#475569"/>
-          <rect x="18" y="28" width="54" height="30" rx="6" fill="#94a3b8"/>
-          <rect x="28" y="34" width="34" height="16" rx="4" fill="#1e293b"/>
-          <rect x="35" y="52" width="20" height="8" rx="3" fill="#f8fafc"/>
-          <path d="M40 52V44H50V52" fill="none" stroke="#f8fafc" stroke-width="2"/>
-        </svg>
-        <svg class="office-decor-item decor-books" viewBox="0 0 86 94" role="none">
-          <rect x="8" y="10" width="70" height="74" rx="4" fill="#8a6b4d"/>
-          <path d="M14 36H72M14 62H72M14 10V84M72 10V84" stroke="#5f4732" stroke-width="3"/>
-          <rect x="18" y="18" width="10" height="18" rx="2" fill="#f59e0b"/>
-          <rect x="30" y="20" width="9" height="16" rx="2" fill="#38bdf8"/>
-          <rect x="42" y="16" width="11" height="20" rx="2" fill="#f472b6"/>
-          <rect x="18" y="44" width="12" height="18" rx="2" fill="#22c55e"/>
-          <rect x="32" y="42" width="9" height="20" rx="2" fill="#e2e8f0"/>
-          <rect x="44" y="46" width="11" height="16" rx="2" fill="#fbbf24"/>
-          <rect x="18" y="70" width="10" height="14" rx="2" fill="#38bdf8"/>
-          <rect x="30" y="68" width="12" height="16" rx="2" fill="#f472b6"/>
-        </svg>
-        <svg class="office-decor-item decor-sofa" viewBox="0 0 120 74" role="none">
-          <rect x="12" y="24" width="96" height="30" rx="12" fill="#64748b"/>
-          <rect x="4" y="38" width="18" height="22" rx="8" fill="#475569"/>
-          <rect x="98" y="38" width="18" height="22" rx="8" fill="#475569"/>
-          <rect x="18" y="16" width="38" height="24" rx="8" fill="#94a3b8"/>
-          <rect x="64" y="16" width="38" height="24" rx="8" fill="#94a3b8"/>
-          <path d="M24 60V68M96 60V68" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
-        </svg>
-        <svg class="office-decor-item decor-desk" viewBox="0 0 130 72" role="none">
-          <rect x="8" y="20" width="114" height="14" rx="4" fill="#8a6b4d"/>
-          <path d="M20 34V64M110 34V64" stroke="#5f4732" stroke-width="6" stroke-linecap="round"/>
-          <rect x="38" y="8" width="38" height="24" rx="3" fill="#1e293b"/>
-          <rect x="43" y="12" width="28" height="16" rx="2" fill="#38bdf8" opacity=".55"/>
-          <rect x="84" y="10" width="18" height="12" rx="2" fill="#f8fafc"/>
-        </svg>
-        <svg class="office-decor-item decor-trophy" viewBox="0 0 54 86" role="none">
-          <path d="M16 14H38V32C38 44 30 50 27 50C24 50 16 44 16 32Z" fill="#fbbf24"/>
-          <path d="M16 20H8V28C8 36 14 40 19 40M38 20H46V28C46 36 40 40 35 40" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
-          <path d="M27 50V64M18 72H36M22 64H32" stroke="#b45309" stroke-width="4" stroke-linecap="round"/>
-          <rect x="16" y="72" width="22" height="8" rx="3" fill="#8a6b4d"/>
-        </svg>
-        <svg class="office-decor-item decor-sign" viewBox="0 0 112 48" role="none">
-          <rect x="6" y="8" width="100" height="28" rx="5" fill="#1e293b"/>
-          <path d="M18 22H94" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
-          <path d="M26 15V29M42 15V29M58 15V29M74 15V29M90 15V29" stroke="#f8fafc" stroke-width="2" opacity=".5"/>
-        </svg>
-      </div>
 
       <div class="sky-layer" id="skyLayer"></div>
 
@@ -687,7 +649,6 @@
               <h3 id="receiptTitle">精神賠償收據</h3>
               <span>1200 × 2160 JPG</span>
             </div>
-            <p class="section-note">熱感應紙風格 · 可下載 JPG · 預覽可上下滑動</p>
             <div class="receipt-preview" id="receiptPreview">
               <div class="receipt-empty" id="receiptEmpty">還沒生成收據。<br>按下面按鈕，把今天的委屈印出來。</div>
               <img id="receiptImage" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="今日社畜生存明細與精神賠償收據" hidden>
@@ -807,39 +768,37 @@
         <div class="modal-card office-card" role="dialog" aria-modal="true" aria-labelledby="officeTitle" aria-describedby="officeSummary">
           <div class="modal-head">
             <div>
-              <p class="modal-kicker">STUDIO DECOR</p>
-              <h2 id="officeTitle">佈置辦公室</h2>
+              <p class="modal-kicker">STUDIO STYLE</p>
+              <h2 id="officeTitle">裝潢辦公室</h2>
             </div>
-            <button class="modal-close" id="officeClose" type="button" aria-label="關閉佈置辦公室">
+            <button class="modal-close" id="officeClose" type="button" aria-label="關閉裝潢辦公室">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
             </button>
           </div>
           <div class="modal-body office-body">
-            <div class="office-preview" id="officePreview" aria-hidden="true">
-              <span class="office-preview-desk"></span>
-              <span class="office-preview-plant"></span>
-              <span class="office-preview-lamp"></span>
-              <span class="office-preview-coffee"></span>
-              <span class="office-preview-books"></span>
-              <span class="office-preview-sofa"></span>
-              <span class="office-preview-trophy"></span>
-            </div>
             <div class="office-summary" id="officeSummary">
-              <p>目前等級：<strong id="officeCurrent">Lv1 基本工作室</strong></p>
+              <p class="office-block-title">目前工作室</p>
+              <p>目前等級：<strong id="officeCurrent">Lv1 極簡出租屋</strong></p>
+              <p>目前風格：<strong id="officeCurrentTheme">冷灰牆 × 白板黑框 × 塑膠盆栽</strong></p>
               <p>收入倍率：<strong id="officeMultiplier">×1.00</strong></p>
-              <p>自動回收：<strong>每 20 秒收走桌面金幣</strong></p>
+              <p>目前退休門檻：<strong id="officeRetireTarget">$600,000</strong></p>
               <p>工作室累計營業額：<strong id="officeRevenue">$0</strong></p>
             </div>
             <div class="office-next" id="officeNext">
-              <p class="office-next-title">下一級：<strong id="officeNextName">Lv2 綠意角落</strong></p>
-              <p>新增：<span id="officeNextItems">植栽、白板、小燈</span></p>
-              <p>收入：<strong id="officeNextMultiplier">×1.10</strong></p>
-              <p>費用：<strong id="officeNextCost">$20,000</strong></p>
-              <p>營業額條件：<strong id="officeNextRevenue">$20,000</strong></p>
-              <button class="btn btn-primary" id="officeUpgrade" type="button">升級</button>
-              <p class="office-blocked" id="officeBlocked" hidden></p>
+              <p class="office-block-title" id="officeNextBlockTitle">升級預覽</p>
+              <div id="officeNextDetails">
+                <p class="office-next-title">下一級：<strong id="officeNextName">Lv2</strong></p>
+                <p class="office-theme-hint" id="officeNextTheme">北歐植栽風</p>
+                <p class="office-arrow-line">收入倍率：<strong id="officeMultiplierFrom">×1.00</strong> <span class="office-arrow" aria-hidden="true">➔</span> <strong id="officeNextMultiplier">×1.15</strong></p>
+                <p class="office-arrow-line">退休門檻：<strong id="officeRetireTargetFrom">$600,000</strong> <span class="office-arrow" aria-hidden="true">➔</span> <strong id="officeNextRetireTarget">$575,000</strong> <span class="office-retire-saving" id="officeRetireSaving">（省下 $25,000）</span></p>
+                <p class="office-condition" id="officeCondition">解鎖條件：累計營業額 $20,000（目前 $0，還差 $20,000）</p>
+              </div>
+              <p class="office-max" id="officeMax" hidden>已達最高等級 Lv5，這間工作室已經很有老闆的樣子了。</p>
             </div>
-            <p class="office-max" id="officeMax" hidden>已達最高等級 Lv5，這間工作室已經很有老闆的樣子了。</p>
+          </div>
+          <div class="modal-footer office-footer" id="officeFooter">
+            <button class="btn btn-primary" id="officeUpgrade" type="button">升級（花費 $20,000）</button>
+            <p class="office-blocked" id="officeBlocked" hidden></p>
           </div>
         </div>
       </div>
@@ -895,16 +854,57 @@
       <div class="modal-card studio-card" role="dialog" aria-modal="true" aria-labelledby="studioTitle">
         <div class="modal-head">
           <div>
-            <p class="modal-kicker">START YOUR STUDIO</p>
+            <p class="modal-kicker" id="studioKicker">START YOUR STUDIO</p>
             <h2 id="studioTitle">成立工作室</h2>
           </div>
         </div>
         <div class="modal-body studio-body">
-          <p class="studio-prompt">幫你的工作室取個名字</p>
-          <label class="studio-label" for="studioNameInput">工作室名稱</label>
-          <input class="studio-input" id="studioNameInput" type="text" maxlength="6" value="無名工作室" autocomplete="off" spellcheck="false">
-          <p class="studio-help">最多 6 個字</p>
-          <button class="btn btn-primary" id="startStudioButton" type="button">開始營業</button>
+          <div id="studioNameStep">
+            <p class="studio-prompt">幫你的工作室取個名字</p>
+            <label class="studio-label" for="studioNameInput">工作室名稱</label>
+            <input class="studio-input" id="studioNameInput" type="text" maxlength="6" value="無名工作室" autocomplete="off" spellcheck="false">
+            <p class="studio-help">最多 6 個字</p>
+          </div>
+          <div class="studio-open-step" id="studioOpenStep" hidden>
+            <p class="studio-open-name" id="studioOpenName">無名工作室</p>
+            <p class="studio-open-lead">你的工作室開始營運了。</p>
+            <div class="studio-tips">
+              <div class="studio-tip">
+                <span class="studio-tip-icon" aria-hidden="true">🧑‍💼</span>
+                <div>
+                  <strong>工讀生升級</strong>
+                  <p>每 20 秒收走桌上金幣。</p>
+                </div>
+              </div>
+              <div class="studio-tip">
+                <span class="studio-tip-icon" aria-hidden="true">🛋</span>
+                <div>
+                  <strong>辦公室裝潢</strong>
+                  <p>進工作室後，點右上角沙發圖示就能裝潢；提升收入倍率，也會降低退休門檻。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="startStudioButton" type="button">下一步</button>
+          <button class="studio-back" id="studioBackButton" type="button" hidden>上一步</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="internModal" hidden>
+      <div class="modal-backdrop"></div>
+      <div class="modal-card intern-card" role="dialog" aria-modal="true" aria-labelledby="internTitle" aria-describedby="internBody">
+        <div class="modal-head">
+          <div>
+            <p class="modal-kicker">NEW HIRE</p>
+            <h2 id="internTitle">公司有工讀生</h2>
+          </div>
+        </div>
+        <div class="modal-body">
+          <p class="intern-body" id="internBody">從現在開始，工讀生每 60 秒會幫你收走桌上的金幣。</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" id="internClose" type="button">知道了</button>
         </div>
       </div>
     </div>

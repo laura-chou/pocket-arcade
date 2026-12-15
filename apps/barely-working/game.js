@@ -21,6 +21,8 @@ import {
   RETIRE_THRESHOLD,
   OFFICE_LEVELS,
   AUTO_COLLECT_INTERVAL_MS,
+  INTERN_UNLOCK_COMPANY_INDEX,
+  INTERN_COLLECT_INTERVAL_MS,
   CUSTOMERS,
   GENERAL_COIN_WEIGHTS,
   HOME_COIN_WEIGHTS,
@@ -364,6 +366,8 @@ import {
       startingCapital: clampInt(source.startingCapital ?? 0, 0, 99999999),
       officeLevel: clampInt(source.officeLevel ?? 1, 1, OFFICE_LEVELS.length),
       officeEarned: clampInt(source.officeEarned ?? 0, 0, 999999999),
+      internHintSeen: Boolean(source.internHintSeen),
+      officeHintSeen: Boolean(source.officeHintSeen),
       today: {
         ...freshToday(),
         earned: clampInt(todaySource.earned, 0, 99999999),
@@ -504,9 +508,12 @@ import {
   let resignOpen = false;
   let resignBusy = false;
   let studioOpen = false;
+  let studioStep = 1;
   let officeOpen = false;
+  let internOpen = false;
   let clockedOut = false;
   let lastAutoCollectAt = 0;
+  let lastInternCollectAt = 0;
   let unpaidLeaveOpen = false;
   let rageConfirmOpen = false;
   let startScreenOpen = false;
@@ -533,6 +540,10 @@ import {
     signSubtitle: $("signSubtitle"),
     todayChip: $("todayChip"),
     todayText: $("todayText"),
+    autoChip: $("autoChip"),
+    autoChipFull: $("autoChipFull"),
+    autoChipShort: $("autoChipShort"),
+    autoChipCountdown: $("autoChipCountdown"),
     posterNote: $("posterNote"),
     whiteboardKicker: $("whiteboardKicker"),
     whiteboardRank: $("whiteboardRank"),
@@ -627,25 +638,39 @@ import {
     officeModal: $("officeModal"),
     officeClose: $("officeClose"),
     officeCurrent: $("officeCurrent"),
+    officeCurrentTheme: $("officeCurrentTheme"),
     officeMultiplier: $("officeMultiplier"),
     officeRevenue: $("officeRevenue"),
-    officeNext: $("officeNext"),
+    officeRetireTarget: $("officeRetireTarget"),
+    officeNextBlockTitle: $("officeNextBlockTitle"),
+    officeNextDetails: $("officeNextDetails"),
     officeNextName: $("officeNextName"),
-    officeNextItems: $("officeNextItems"),
+    officeNextTheme: $("officeNextTheme"),
+    officeMultiplierFrom: $("officeMultiplierFrom"),
     officeNextMultiplier: $("officeNextMultiplier"),
-    officeNextCost: $("officeNextCost"),
-    officeNextRevenue: $("officeNextRevenue"),
+    officeRetireTargetFrom: $("officeRetireTargetFrom"),
+    officeNextRetireTarget: $("officeNextRetireTarget"),
+    officeRetireSaving: $("officeRetireSaving"),
+    officeCondition: $("officeCondition"),
     officeUpgrade: $("officeUpgrade"),
     officeBlocked: $("officeBlocked"),
     officeMax: $("officeMax"),
-    officePreview: $("officePreview"),
+    officeFooter: $("officeFooter"),
     closedCard: $("closedCard"),
     closedCountdown: $("closedCountdown"),
     clockOutButton: $("clockOutButton"),
     clockOutStamp: $("clockoutStamp"),
     studioModal: $("studioModal"),
+    studioKicker: $("studioKicker"),
+    studioTitle: $("studioTitle"),
+    studioNameStep: $("studioNameStep"),
+    studioOpenStep: $("studioOpenStep"),
+    studioOpenName: $("studioOpenName"),
     studioNameInput: $("studioNameInput"),
     startStudioButton: $("startStudioButton"),
+    studioBackButton: $("studioBackButton"),
+    internModal: $("internModal"),
+    internClose: $("internClose"),
     resignScene: $("resignScene"),
     resignPaperKicker: $("resignPaperKicker"),
     resignPaperTitle: $("resignPaperTitle"),
@@ -672,7 +697,7 @@ import {
   };
 
   function isPaused() {
-    return document.hidden || reportOpen || collectionOpen || officeOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden;
+    return document.hidden || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden;
   }
 
   function getMultiplier() {
@@ -687,14 +712,22 @@ import {
     return isFinalCompany() ? getOfficeLevelInfo().multiplier : 1;
   }
 
+  function getIncomeMultiplier() {
+    return getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier();
+  }
+
+  function getRetireTarget() {
+    const discount = isFinalCompany() ? getOfficeLevelInfo().retireDiscount || 0 : 0;
+    return Math.max(0, RETIRE_THRESHOLD - discount);
+  }
+
   function getIncomePreview(base) {
-    const exact = base * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier();
+    const exact = base * getIncomeMultiplier();
     return Math.max(1, Math.floor(incomeCarry + exact));
   }
 
   function getIncome(base) {
-    const dayBoost = getDayModifier().coinMultiplier;
-    const exact = base * getMultiplier() * dayBoost * getOfficeMultiplier();
+    const exact = base * getIncomeMultiplier();
     const total = incomeCarry + exact;
     const whole = Math.floor(total);
     incomeCarry = total - whole;
@@ -1111,12 +1144,14 @@ import {
   function renderRank() {
     const rank = getRank(state.resignCount);
     const day = getDayModifier();
-    const total = rank.multiplier * day.coinMultiplier;
+    const office = getOfficeMultiplier();
+    const total = rank.multiplier * day.coinMultiplier * office;
     const dayLabel = day.friday ? "TGIF" : day.monday ? "MON" : day.weekend ? "週末" : "平日";
+    const officePart = office > 1 ? `・裝潢 ×${office.toFixed(2)}` : "";
     dom.deskRankTitle.textContent = rank.title;
-    dom.rankMultiplier.textContent = `x${total.toFixed(1)}`;
-    dom.rankChip.title = `${rank.title}：${rank.comment}｜今日收入加成 ×${total.toFixed(1)}（職稱 ×${rank.multiplier.toFixed(1)}・${dayLabel}）`;
-    dom.rankChip.setAttribute("aria-label", `今日收入加成 ${total.toFixed(1)} 倍，職稱 ${rank.title}`);
+    dom.rankMultiplier.textContent = `x${total.toFixed(2)}`;
+    dom.rankChip.title = `${rank.title}：${rank.comment}｜今日收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}・${dayLabel}${officePart}）`;
+    dom.rankChip.setAttribute("aria-label", `今日收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}`);
   }
 
   function renderCompany() {
@@ -1144,7 +1179,7 @@ import {
 
   function renderResign() {
     const atFinalCompany = isFinalCompany();
-    const threshold = atFinalCompany ? RETIRE_THRESHOLD : getResignThreshold(state.resignCount);
+    const threshold = atFinalCompany ? getRetireTarget() : getResignThreshold(state.resignCount);
     const diff = Math.max(0, threshold - state.coins);
     const ready = diff <= 0;
     const away = isUnpaidLeaveToday();
@@ -1247,6 +1282,7 @@ import {
     renderSleepControls();
     renderClosedCard();
     renderOffice();
+    renderInternChip();
   }
 
   function addCoins(amount, source = "other") {
@@ -1443,7 +1479,7 @@ import {
     zeroAnnounced = true;
     sanityDrainAccumulator = 0;
     Sound.error();
-    const threshold = isFinalCompany() ? RETIRE_THRESHOLD : getResignThreshold(state.resignCount);
+    const threshold = isFinalCompany() ? getRetireTarget() : getResignThreshold(state.resignCount);
     const canAffordExit = state.coins >= threshold;
     if (isFinalCompany()) {
       showToast(
@@ -1485,9 +1521,14 @@ import {
     if (state.energy > 0) zeroAnnounced = false;
 
     if (isFinalCompany() && !isPaused() && !isDeepNight() && state.energy > 0 && now - lastAutoCollectAt >= AUTO_COLLECT_INTERVAL_MS) {
-      collectAllCoins();
+      collectAllCoins("intern");
       lastAutoCollectAt = now;
     }
+    if (!isFinalCompany() && activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX && !isPaused() && !isDeepNight() && !isUnpaidLeaveToday() && state.energy > 0 && now - lastInternCollectAt >= INTERN_COLLECT_INTERVAL_MS) {
+      collectAllCoins("intern");
+      lastInternCollectAt = now;
+    }
+    renderInternChip();
 
     tickCount += 1;
     if (tickCount % 6 === 0) queueSave();
@@ -1628,7 +1669,7 @@ import {
     window.setTimeout(() => element.remove(), 300);
   }
 
-  function collectAllCoins() {
+  function collectAllCoins(source = "studio") {
     const coins = [...dom.coinLayer.querySelectorAll('.coin:not([data-collected="1"])')];
     if (!coins.length) return;
     let total = 0;
@@ -1639,7 +1680,8 @@ import {
     if (total > 0) {
       Sound.coin();
       const rect = dom.wallet.getBoundingClientRect();
-      floatText(`+$${formatNumber(total)}`, rect.left + rect.width / 2, rect.top - 8);
+      const label = source === "intern" ? `工讀生 +$${formatNumber(total)}` : `+$${formatNumber(total)}`;
+      floatText(label, rect.left + rect.width / 2, rect.top - 8);
     }
   }
 
@@ -1839,22 +1881,41 @@ import {
       return;
     }
     for (const level of OFFICE_LEVELS) dom.phone.classList.toggle(`office-level-${level.level}`, level.level === current.level);
-    dom.officeButton.title = `佈置辦公室：Lv${current.level} ${current.name}`;
+    const currentTarget = getRetireTarget();
+    dom.officeButton.title = `裝潢辦公室：Lv${current.level} ${current.name}`;
     dom.officeCurrent.textContent = `Lv${current.level} ${current.name}`;
+    dom.officeCurrentTheme.textContent = current.theme;
     dom.officeMultiplier.textContent = formatOfficeMultiplier(current.multiplier);
+    dom.officeRetireTarget.textContent = `$${formatNumber(currentTarget)}`;
     dom.officeRevenue.textContent = `$${formatNumber(state.officeEarned)}`;
-    dom.officePreview.dataset.level = String(current.level);
-    dom.officeNext.hidden = !next;
+    dom.officeNextDetails.hidden = !next;
     dom.officeMax.hidden = Boolean(next);
-    if (!next) return;
-    dom.officeNextName.textContent = `Lv${next.level} ${next.name}`;
-    dom.officeNextItems.textContent = next.items.join("、");
+    dom.officeFooter.hidden = !next;
+    if (!next) {
+      dom.officeNextBlockTitle.textContent = "退休效益";
+      dom.officeMax.textContent = `已達最高等級 Lv${current.level}。目前退休門檻 $${formatNumber(currentTarget)}，這間工作室已經很有老闆的樣子了。`;
+      dom.officeBlocked.hidden = true;
+      return;
+    }
+    dom.officeNextBlockTitle.textContent = "升級預覽";
+    const nextTarget = Math.max(0, RETIRE_THRESHOLD - (next.retireDiscount || 0));
+    const saving = Math.max(0, currentTarget - nextTarget);
+    dom.officeNextName.textContent = `Lv${next.level}`;
+    dom.officeNextTheme.textContent = next.name;
+    dom.officeMultiplierFrom.textContent = formatOfficeMultiplier(current.multiplier);
     dom.officeNextMultiplier.textContent = formatOfficeMultiplier(next.multiplier);
-    dom.officeNextCost.textContent = `$${formatNumber(next.cost)}`;
-    dom.officeNextRevenue.textContent = `$${formatNumber(next.revenue)}`;
+    dom.officeRetireTargetFrom.textContent = `$${formatNumber(currentTarget)}`;
+    dom.officeNextRetireTarget.textContent = `$${formatNumber(nextTarget)}`;
+    dom.officeRetireSaving.textContent = `（省下 $${formatNumber(saving)}）`;
     const revenueGap = Math.max(0, next.revenue - state.officeEarned);
+    dom.officeCondition.classList.toggle("is-met", revenueGap === 0);
+    dom.officeCondition.textContent =
+      revenueGap === 0
+        ? `解鎖條件：累計營業額 $${formatNumber(next.revenue)}（已達成 ✓）`
+        : `解鎖條件：累計營業額 $${formatNumber(next.revenue)}（目前 $${formatNumber(state.officeEarned)}，還差 $${formatNumber(revenueGap)}）`;
     const coinGap = Math.max(0, next.cost - state.coins);
     const canUpgrade = revenueGap === 0 && coinGap === 0;
+    dom.officeUpgrade.textContent = `升級（花費 $${formatNumber(next.cost)}）`;
     dom.officeUpgrade.disabled = !canUpgrade;
     dom.officeBlocked.hidden = canUpgrade;
     if (!canUpgrade) {
@@ -1865,8 +1926,26 @@ import {
     }
   }
 
+  function renderInternChip() {
+    const finalCompany = isFinalCompany();
+    const internActive = finalCompany || (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX && activeCompanyIndex < COMPANIES.length - 1);
+    dom.autoChip.hidden = !internActive;
+    if (!internActive) return;
+    const interval = finalCompany ? AUTO_COLLECT_INTERVAL_MS : INTERN_COLLECT_INTERVAL_MS;
+    const lastCollected = finalCompany ? lastAutoCollectAt : lastInternCollectAt;
+    const remaining = Math.max(0, Math.ceil((interval - (Date.now() - lastCollected)) / 1000));
+    const countdown = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
+    const seconds = finalCompany ? 20 : 60;
+    dom.autoChipFull.textContent = `工讀生收幣 ${seconds}s`;
+    dom.autoChipShort.textContent = `工讀生 ${seconds}s`;
+    dom.autoChipCountdown.textContent = countdown;
+    const label = `工讀生收幣：每 ${seconds} 秒收走桌上金幣`;
+    dom.autoChip.title = label;
+    dom.autoChip.setAttribute("aria-label", `${label}，下次 ${countdown}`);
+  }
+
   function openOffice() {
-    if (!isFinalCompany() || resignBusy || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen) return;
+    if (!isFinalCompany() || resignBusy || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen) return;
     modalReturnFocus = document.activeElement;
     officeOpen = true;
     renderOffice();
@@ -1898,14 +1977,21 @@ import {
       showToast(`費用還差 $${formatNumber(next.cost - state.coins)}。`, 2400);
       return;
     }
+    const targetBefore = getRetireTarget();
     state.officeLevel = next.level;
+    const targetAfter = getRetireTarget();
     renderAll();
     Sound.tone({ freq: 523, to: 880, type: "triangle", dur: 0.28, vol: 0.08 });
-    const message = `辦公室升級：Lv${next.level} ${next.name}，收入 ${formatOfficeMultiplier(next.multiplier)}。`;
+    const message = `辦公室升級：Lv${next.level} ${next.name}，收入 ${formatOfficeMultiplier(next.multiplier)}，退休門檻 $${formatNumber(targetBefore)} ➔ $${formatNumber(targetAfter)}。`;
     showToast(message, 3200);
     announce(message);
     queueSave();
   }
+
+  const REPORT_ITEM_ICONS = {
+    coffee: `<svg class="report-item-svg report-item-svg-coffee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 2.5L13 7"/><path d="M6 7h12"/><path d="M7 7v2h10V7"/><path d="M7.5 9l1.1 11.1a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9L16.5 9"/><path d="M8 13h8"/><rect x="9.2" y="15.2" width="2.5" height="2.5" rx="0.4" transform="rotate(-12 9.2 15.2)"/><rect x="12.5" y="15.8" width="2.5" height="2.5" rx="0.4" transform="rotate(14 12.5 15.8)"/></svg>`,
+    pat: `<svg class="report-item-svg report-item-svg-pat" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg>`,
+  };
 
   function renderReport() {
     const company = getCompany(activeCompanyIndex);
@@ -1915,7 +2001,7 @@ import {
     const stats = [
       [`今日${getMoneyLabel()}`, `$${formatNumber(state.today.earned)}`, "元"],
       [servedLabel, formatNumber(state.today.served), "人次"],
-      ["日常干擾事件處理數", formatNumber(state.today.dodged), "個"],
+      ["日常干擾處理數", formatNumber(state.today.dodged), "個"],
       ["今日職場事件", `已處理 ${bossHandled}／錯過 ${state.today.bossCaught}`, "次"],
     ];
     if (!isFinalCompany()) {
@@ -1934,8 +2020,8 @@ import {
 
     if (dom.reportItems) {
       const items = [
-        ["🥤", "大冰美", state.today.coffees, "杯"],
-        ["💬", "自我激勵", state.today.pats, "次"],
+        [REPORT_ITEM_ICONS.coffee, "大冰美", state.today.coffees, "杯"],
+        [REPORT_ITEM_ICONS.pat, "自我激勵", state.today.pats, "次"],
       ];
       const lifetimeLabel = isFinalCompany() ? "累計營業收入" : "累計精神賠償金";
       const lifetimeShort = isFinalCompany() ? "累計營收" : "累計賠償";
@@ -1953,15 +2039,17 @@ import {
     if (dom.reportCompany) dom.reportCompany.textContent = `${company.short} · ${company.name}`;
     if (dom.reportDayNote) {
       const rank = getRank(state.resignCount);
-      const incomeMultiplier = rank.multiplier * day.coinMultiplier;
+      const office = getOfficeMultiplier();
+      const incomeMultiplier = rank.multiplier * day.coinMultiplier * office;
       const dayLabel = day.friday ? "TGIF" : day.monday ? "MON" : day.weekend ? "週末" : "平日";
-      const rankPart = `${rank.multiplier.toFixed(1)} <span class="report-mult-source">(職稱)</span>`;
-      const dayPart = `${day.coinMultiplier.toFixed(1)} <span class="report-mult-source">(${dayLabel})</span>`;
+      const rankPart = `${rank.multiplier.toFixed(2)} <span class="report-mult-source">(職稱)</span>`;
+      const dayPart = `${day.coinMultiplier.toFixed(2)} <span class="report-mult-source">(${dayLabel})</span>`;
+      const officePart = office > 1 ? ` × ${office.toFixed(2)} <span class="report-mult-source">(裝潢)</span>` : "";
       const dayNotes = [];
       if (day.monday) dayNotes.push("星期一：自我激勵 +4");
       if (day.weekend) dayNotes.push("週末：自我激勵 +4");
-      const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(1)}</strong>`;
-      const note = `今日收入倍率：${rankPart} × ${dayPart} = ${total}`;
+      const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(2)}</strong>`;
+      const note = `今日收入倍率：${rankPart} × ${dayPart}${officePart} = ${total}`;
       dom.reportDayNote.innerHTML = dayNotes.length ? `${note}｜${dayNotes.join("｜")}` : note;
     }
   }
@@ -2161,9 +2249,9 @@ import {
     const rank = getRank(state.resignCount);
     const company = getCompany(activeCompanyIndex);
     const day = getDayModifier(now);
-    const unlockedCount = Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length;
     const serial = `BW-${getDayKey().replace(/-/g, "")}-${randInt(1000, 9999)}`;
-    const net = state.today.earned - state.today.coffees * COFFEE_COST;
+    const coffeeSpend = state.today.coffees * COFFEE_COST;
+    const net = state.today.earned - coffeeSpend;
     const bossHandled = state.today.bossDodged + state.today.bossStared;
 
     ctx.clearRect(0, 0, W, H);
@@ -2209,8 +2297,7 @@ import {
       ["日期", formatDateTW(now)],
       ["時間", clockTimeFormatter.format(now)],
       ["職稱 / 公司", `${rank.title} · ${company.short}`],
-      ["今日收入倍率", `x${(rank.multiplier * day.coinMultiplier).toFixed(1)}`],
-      ["圖鑑進度", `${unlockedCount} / ${CUSTOMERS.length}`],
+      ["今日收入倍率", `x${getIncomeMultiplier().toFixed(2)}`],
       ["單號", serial],
     ];
     for (const [label, value] of info) {
@@ -2237,7 +2324,7 @@ import {
       ["大冰美", `x${state.today.coffees}`, `-$${formatNumber(state.today.coffees * COFFEE_COST)}`],
       ["自我激勵", `x${state.today.pats}`, "$0"],
       [servedLabel, `x${state.today.served}`, `+$${formatNumber(state.today.customerEarned)}`],
-      ["日常干擾事件處理數", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
+      ["日常干擾處理數", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
       ["職場事件", `已處理 ${bossHandled}・錯過 ${state.today.bossCaught}`, `+$${formatNumber(state.today.bossEarned)}`],
       [`今日${getMoneyLabel()}`, "", `+$${formatNumber(state.today.earned)}`],
     ];
@@ -2265,16 +2352,25 @@ import {
     ctx.strokeStyle = "#b45309";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(margin, 1080, W - margin * 2, 92, 14);
+    ctx.roundRect(margin, 1080, W - margin * 2, 120, 14);
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = "left";
     ctx.fillStyle = "#78350f";
     setCanvasFont(ctx, 32, 900);
-    ctx.fillText("今日淨賠償", margin + 28, 1140);
+    ctx.fillText(isFinalCompany() ? "今日淨收入" : "今日淨賠償", margin + 28, 1140);
     ctx.textAlign = "right";
     setCanvasFont(ctx, 40, 900);
     ctx.fillText(`${net < 0 ? "-" : ""}$${formatNumber(Math.abs(net))}`, W - margin - 28, 1142);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#92400e";
+    setCanvasFont(ctx, 20, 700);
+    const netSource = isFinalCompany() ? "今日營業收入" : "今日精神賠償";
+    ctx.fillText(
+      `= ${netSource} $${formatNumber(state.today.earned)} − 大冰美 $${formatNumber(coffeeSpend)}`,
+      margin + 28,
+      1176,
+    );
 
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#cbd5e1";
@@ -2455,7 +2551,6 @@ import {
           ["累計離職次數", `${totalResigns} 次`],
           ["光榮離職 / 情緒性裸辭", `${data.resignCount} / ${data.rageQuitCount} 次`],
           ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
-          [isFinalCompany() ? "員工圖鑑進度" : "雷包圖鑑進度", `${data.unlockedCount} / ${CUSTOMERS.length}`],
           ["永久精神賠償倍率（下一輪）", `x${data.multiplier.toFixed(1)}`],
           ["職場事件紀錄", `已處理 ${data.bossDodged + data.bossStared} 次・錯過 ${data.bossCaught} 次`],
         ];
@@ -2725,8 +2820,9 @@ import {
   function startRetirement() {
     if (resignBusy || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || isDeepNight() || isUnpaidLeaveToday()) return;
     if (!isFinalCompany() || state.retired) return;
-    if (state.coins < RETIRE_THRESHOLD) {
-      showToast(`還差 $${formatNumber(RETIRE_THRESHOLD - state.coins)}，退休金還沒存夠。`, 3000);
+    const target = getRetireTarget();
+    if (state.coins < target) {
+      showToast(`還差 $${formatNumber(target - state.coins)}，退休金還沒存夠。`, 3000);
       return;
     }
 
@@ -2928,24 +3024,94 @@ import {
       : (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
   }
 
+  function renderStudioStep() {
+    const opening = studioStep === 2;
+    dom.studioKicker.textContent = opening ? "STUDIO OPEN" : "START YOUR STUDIO";
+    dom.studioTitle.textContent = opening ? "工作室開幕" : "成立工作室";
+    dom.studioNameStep.hidden = opening;
+    dom.studioOpenStep.hidden = !opening;
+    dom.studioBackButton.hidden = !opening;
+    dom.startStudioButton.textContent = opening ? "去上班" : "下一步";
+    if (opening) {
+      dom.studioOpenName.textContent = sanitizeStudioName(dom.studioNameInput.value) || "無名工作室";
+    }
+  }
+
+  function showOfficeHint() {
+    if (state.officeHintSeen) return;
+    state.officeHintSeen = true;
+    dom.officeButton.classList.add("is-hinting");
+    window.setTimeout(() => dom.officeButton.classList.remove("is-hinting"), 6200);
+    showToast("右上角沙發圖示可以裝潢辦公室", 4200, 2);
+    queueSave();
+  }
+
+  function openInternModal() {
+    if (internOpen || state.internHintSeen || isFinalCompany() || activeCompanyIndex < INTERN_UNLOCK_COMPANY_INDEX) return;
+    modalReturnFocus = document.activeElement;
+    internOpen = true;
+    state.internHintSeen = true;
+    dom.internModal.hidden = false;
+    Sound.click();
+    queueSave();
+    dom.internClose.focus();
+  }
+
+  function closeInternModal() {
+    if (!internOpen) return;
+    internOpen = false;
+    dom.internModal.hidden = true;
+    Sound.click();
+    if (modalReturnFocus && typeof modalReturnFocus.focus === "function") modalReturnFocus.focus();
+    modalReturnFocus = null;
+  }
+
   function openStudioModal() {
     if (!pendingResign) return;
     studioOpen = true;
+    studioStep = 1;
     resignOpen = true;
     dom.resignModal.hidden = true;
     dom.studioNameInput.value = state.studioName || "無名工作室";
+    renderStudioStep();
     dom.studioModal.hidden = false;
     dom.studioNameInput.focus();
     dom.studioNameInput.select();
   }
 
-  function startStudio() {
+  function advanceStudio() {
+    if (!studioOpen || !pendingResign) return;
+    const name = sanitizeStudioName(dom.studioNameInput.value);
+    dom.studioNameInput.value = name || "無名工作室";
+    studioStep = 2;
+    renderStudioStep();
+    dom.startStudioButton.focus();
+  }
+
+  function backToStudioName() {
+    if (!studioOpen) return;
+    studioStep = 1;
+    renderStudioStep();
+    dom.studioNameInput.focus();
+    dom.studioNameInput.select();
+  }
+
+  function confirmStudioStart() {
     if (!studioOpen || !pendingResign) return;
     const name = sanitizeStudioName(dom.studioNameInput.value);
     state.studioName = name || "無名工作室";
     studioOpen = false;
     dom.studioModal.hidden = true;
     finishRehire(COMPANIES.length - 1);
+  }
+
+  function handleStudioPrimary() {
+    if (!studioOpen) return;
+    if (studioStep === 1) {
+      advanceStudio();
+      return;
+    }
+    confirmStudioStart();
   }
 
   function rehire() {
@@ -2992,6 +3158,8 @@ import {
     pendingResign = null;
     activeCompanyIndex = nextCompanyIndex;
     state.companyIndex = activeCompanyIndex;
+    if (isFinalCompany()) lastAutoCollectAt = Date.now();
+    else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
     addCompanyCustomers(activeCompanyIndex);
     markCompanyVisit(activeCompanyIndex);
     markRankSeen(state.resignCount);
@@ -3003,13 +3171,15 @@ import {
     const company = getCompany(activeCompanyIndex);
     Sound.tone({ freq: 523, to: 784, type: "triangle", dur: 0.22, vol: 0.08 });
     if (!isDeepNight()) {
-      if (startsStudio) {
-        showToast(`工作室開幕：${company.name}｜自動回收已啟用（每 20 秒）`, 4200);
-      } else {
+      if (!startsStudio) {
         showToast(`新公司報到：${company.short} · ${company.name}｜${getRank(state.resignCount).title}`, 3600);
       }
       showEmployeeBubble("這次應該……會不一樣吧？", 4200);
     }
+    if (!startsStudio && activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX && !state.internHintSeen) {
+      window.setTimeout(openInternModal, 600);
+    }
+    if (startsStudio) showOfficeHint();
     scheduleCustomer(2200);
     scheduleSky(2600);
     scheduleBoss(randInt(BOSS_MIN_MS, BOSS_MAX_MS));
@@ -3263,6 +3433,11 @@ import {
       closeReport();
       return;
     }
+    if (event.key === "Escape" && internOpen) {
+      event.preventDefault();
+      closeInternModal();
+      return;
+    }
     if (event.key === "Escape" && unpaidLeaveOpen) {
       event.preventDefault();
       closeUnpaidLeaveModal();
@@ -3273,23 +3448,25 @@ import {
       closeRageConfirm();
       return;
     }
-    if (event.key !== "Tab" || (!reportOpen && !collectionOpen && !officeOpen && !resignOpen && !unpaidLeaveOpen && !rageConfirmOpen && !bossOpen)) return;
+    if (event.key !== "Tab" || (!reportOpen && !collectionOpen && !officeOpen && !internOpen && !resignOpen && !unpaidLeaveOpen && !rageConfirmOpen && !bossOpen)) return;
 
     const modal = bossOpen
       ? dom.bossRaid
       : studioOpen
         ? dom.studioModal
-        : unpaidLeaveOpen
-          ? dom.unpaidLeaveModal
-          : rageConfirmOpen
-            ? dom.rageConfirmModal
-            : reportOpen
-              ? dom.reportModal
-              : officeOpen
-                ? dom.officeModal
-                : collectionOpen
-                  ? dom.collectionModal
-                  : dom.resignModal;
+        : internOpen
+          ? dom.internModal
+          : unpaidLeaveOpen
+            ? dom.unpaidLeaveModal
+            : rageConfirmOpen
+              ? dom.rageConfirmModal
+              : reportOpen
+                ? dom.reportModal
+                : officeOpen
+                  ? dom.officeModal
+                  : collectionOpen
+                    ? dom.collectionModal
+                    : dom.resignModal;
     const focusable = [...modal.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(
       (element) => element.offsetParent !== null,
     );
@@ -3312,6 +3489,7 @@ import {
     setupAudioUnlock();
     setupCoinCollection();
     if (isFinalCompany()) lastAutoCollectAt = Date.now();
+    else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
 
     dom.coffeeButton.addEventListener("click", drinkCoffee);
     dom.patButton.addEventListener("click", patEmployee);
@@ -3341,11 +3519,14 @@ import {
     dom.downloadReceipt.addEventListener("click", () => Sound.click());
     dom.downloadCertificate.addEventListener("click", () => Sound.click());
     dom.rehireButton.addEventListener("click", rehire);
-    dom.startStudioButton.addEventListener("click", startStudio);
+    dom.startStudioButton.addEventListener("click", handleStudioPrimary);
+    dom.studioBackButton.addEventListener("click", backToStudioName);
+    dom.internClose.addEventListener("click", closeInternModal);
+    dom.internModal.querySelector(".modal-backdrop")?.addEventListener("click", closeInternModal);
     dom.studioNameInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
-        startStudio();
+        handleStudioPrimary();
       }
     });
     dom.resignButton.addEventListener("click", () => {
@@ -3462,6 +3643,7 @@ import {
       addCompanyCustomers(activeCompanyIndex);
       markCompanyVisit(activeCompanyIndex);
       if (isFinalCompany()) lastAutoCollectAt = Date.now();
+      else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
       renderedDayKey = "";
       renderAll();
       refreshFace();
@@ -3523,6 +3705,10 @@ import {
       setCompany,
       setResignCount,
       setOffice,
+      openInternModal,
+      closeInternModal,
+      showOfficeHint,
+      collectAllCoins,
       startBoss,
       toast: (text, duration, priority) => showToast(text, duration, priority),
       clearToasts,

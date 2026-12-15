@@ -166,6 +166,35 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
         assert.equal(layout.scrollHeight, layout.viewport);
         assert.equal(layout.overflowX, 0);
 
+        if (viewport.width <= 370) {
+          await page.evaluate(() => {
+            setGameCompany(9);
+            const bubble = document.querySelector("#employeeBubble");
+            bubble.textContent = "新的一天，深呼吸。";
+            bubble.classList.add("show");
+          });
+          await page.waitForTimeout(100);
+          const bubble = await page.evaluate(() => {
+            const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+            const phone = rect("#phone");
+            const speech = rect("#employeeBubble");
+            const desk = rect(".desk");
+            return {
+              phoneLeft: phone.left,
+              phoneRight: phone.right,
+              left: speech.left,
+              right: speech.right,
+              bottom: speech.bottom,
+              deskTop: desk.top,
+              zIndex: Number(getComputedStyle(document.querySelector("#employeeBubble")).zIndex),
+              deskZ: Number(getComputedStyle(document.querySelector(".desk")).zIndex),
+            };
+          });
+          assert.ok(bubble.bottom <= bubble.deskTop, "employee bubble should stay above the desk");
+          assert.ok(bubble.left >= bubble.phoneLeft && bubble.right <= bubble.phoneRight);
+          assert.ok(bubble.zIndex > bubble.deskZ);
+        }
+
         await page.evaluate(() => window.__barelyDebug.toast("短螢幕測試", 1000, 2));
         await page.waitForTimeout(100);
         const toast = await page.evaluate(() => {
@@ -413,6 +442,57 @@ test("barely-working rehire clears stale coins", { skip: !hasChromium }, async (
   }
 });
 
+test("barely-working intern unlock and auto-collect chip", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => { setGameTime("2026-12-10T04:00:00Z"); setGameCompany(0); });
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#autoChip").isVisible(), false);
+      await page.evaluate(() => window.__barelyDebug.openInternModal());
+      assert.equal(await page.locator("#internModal").isVisible(), false);
+
+      await page.evaluate(() => setGameCompany(4));
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#autoChip").isVisible(), true);
+      assert.equal(await page.locator("#autoChipFull").innerText(), "工讀生收幣 60s");
+      assert.match(await page.locator("#autoChipCountdown").innerText(), /^1:00$/);
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /每 60 秒/);
+
+      await page.evaluate(() => window.__barelyDebug.openInternModal());
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#internModal").isVisible(), true);
+      assert.equal(await page.locator("#internTitle").innerText(), "公司有工讀生");
+      assert.equal(await page.locator("#internBody").innerText(), "從現在開始，工讀生每 60 秒會幫你收走桌上的金幣。");
+      assert.equal(await page.locator("#internClose").innerText(), "知道了");
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().internHintSeen), true);
+      await page.locator("#internClose").click();
+      assert.equal(await page.locator("#internModal").isVisible(), false);
+
+      await page.evaluate(() => { setGameCoins(0); window.__barelyDebug.dropCoins(3); });
+      const before = await page.evaluate(() => window.__barelyDebug.getState().coins);
+      await page.evaluate(() => window.__barelyDebug.collectAllCoins("intern"));
+      await page.waitForTimeout(400);
+      const after = await page.evaluate(() => window.__barelyDebug.getState().coins);
+      assert.ok(after > before);
+      assert.equal(await page.locator("#coinLayer .coin").count(), 0);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working J company office, copy, and boss odds", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -442,12 +522,35 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       assert.equal(await page.locator("#toast").innerText(), "低優先");
       await page.evaluate(() => window.__barelyDebug.clearToasts());
 
+      assert.equal(await page.locator("#autoChip").isVisible(), true);
+      assert.equal(await page.locator("#autoChipFull").innerText(), "工讀生收幣 20s");
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /每 20 秒/);
+      const studioCopy = await page.evaluate(() => document.querySelector("#studioOpenStep").textContent);
+      assert.match(studioCopy, /工讀生升級/);
+      assert.match(studioCopy, /每 20 秒收走桌上金幣/);
+      assert.match(studioCopy, /右上角沙發圖示/);
+
+      await page.evaluate(() => window.__barelyDebug.showOfficeHint());
+      await page.waitForTimeout(100);
+      assert.match(await page.locator("#officeButton").getAttribute("class"), /is-hinting/);
+      assert.equal(await page.locator("#toast").innerText(), "右上角沙發圖示可以裝潢辦公室");
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().officeHintSeen), true);
+
       assert.equal(await page.locator("#officeButton").isVisible(), true);
       await page.locator("#officeButton").click();
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#officeModal").isVisible(), true);
-      assert.equal(await page.locator("#officeCurrent").innerText(), "Lv1 基本工作室");
-      assert.equal(await page.locator("#officeNextName").innerText(), "Lv2 綠意角落");
+      assert.equal(await page.locator("#officeCurrent").innerText(), "Lv1 極簡出租屋");
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$600,000");
+      assert.equal(await page.locator("#officeNextName").innerText(), "Lv2");
+      assert.equal(await page.locator("#officeMultiplierFrom").innerText(), "×1.00");
+      assert.equal(await page.locator("#officeNextMultiplier").innerText(), "×1.15");
+      assert.equal(await page.locator("#officeRetireTargetFrom").innerText(), "$600,000");
+      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$575,000");
+      assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $25,000）");
+      assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$20,000（目前 \$0，還差 \$20,000）/);
+      assert.equal(await page.locator("#officeUpgrade").innerText(), "升級（花費 $20,000）");
+      assert.equal(await page.locator("#officeMax").isVisible(), false);
       assert.equal(await page.locator("#officeUpgrade").isDisabled(), true);
       const disabledStyle = await page.locator("#officeUpgrade").evaluate((element) => ({
         cursor: getComputedStyle(element).cursor,
@@ -465,13 +568,39 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
 
       await page.evaluate(() => { setGameOffice(1, 20000); setGameCoins(30000); });
       await page.waitForTimeout(150);
+      assert.match(await page.locator("#officeCondition").innerText(), /已達成 ✓/);
       assert.equal(await page.locator("#officeUpgrade").isDisabled(), false);
       await page.locator("#officeUpgrade").click();
       await page.waitForTimeout(200);
-      assert.equal(await page.locator("#officeCurrent").innerText(), "Lv2 綠意角落");
-      assert.equal(await page.locator("#officeMultiplier").innerText(), "×1.10");
+      assert.equal(await page.locator("#officeCurrent").innerText(), "Lv2 北歐植栽風");
+      assert.equal(await page.locator("#officeMultiplier").innerText(), "×1.15");
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$575,000");
+      assert.equal(await page.locator("#officeNextName").innerText(), "Lv3");
+      assert.equal(await page.locator("#officeMultiplierFrom").innerText(), "×1.15");
+      assert.equal(await page.locator("#officeNextMultiplier").innerText(), "×1.30");
+      assert.equal(await page.locator("#officeRetireTargetFrom").innerText(), "$575,000");
+      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$550,000");
+      assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $25,000）");
+      assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$60,000（目前 \$20,000，還差 \$40,000）/);
       assert.match(await page.evaluate(() => document.querySelector("#phone").className), /office-level-2/);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().officeLevel), 2);
+
+      await page.evaluate(() => setGameOffice(4, 200000));
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$500,000");
+      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$300,000");
+      assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $200,000）");
+      assert.equal(await page.locator("#officeUpgrade").innerText(), "升級（花費 $120,000）");
+      assert.match(await page.locator("#officeCondition").innerText(), /已達成 ✓/);
+
+      await page.evaluate(() => setGameOffice(5, 200000));
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$300,000");
+      assert.equal(await page.locator("#officeNextBlockTitle").innerText(), "退休效益");
+      assert.equal(await page.locator("#officeNextDetails").isVisible(), false);
+      assert.match(await page.locator("#officeMax").innerText(), /已達最高等級 Lv5/);
+      assert.match(await page.locator("#officeMax").innerText(), /目前退休門檻 \$300,000/);
+      assert.equal(await page.locator("#officeFooter").isVisible(), false);
       await page.locator("#officeClose").click();
 
       assert.equal(await page.locator("#reportButtonLabel").innerText(), "今日營運明細");
@@ -480,9 +609,13 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#reportTitle").innerText(), "今日營運明細");
-      assert.match(await page.locator("#reportStats").innerText(), /日常干擾事件處理數/);
+      assert.match(await page.locator("#reportStats").innerText(), /日常干擾處理數/);
       assert.match(await page.locator("#reportStats").innerText(), /已處理/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /今日收入倍率：1\.0 \(職稱\) × 1\.2 \(MON\) = ×1\.2/);
+      assert.doesNotMatch(await page.locator("#reportStats").innerText(), /圖鑑/);
+      assert.equal(await page.locator("#reportModal .receipt-section .section-note").count(), 0);
+      assert.match(await page.locator("#reportDayNote").innerText(), /今日收入倍率：1\.00 \(職稱\) × 1\.20 \(MON\) × 1\.80 \(裝潢\) = ×2\.16/);
+      assert.equal(await page.locator("#rankMultiplier").innerText(), "x2.16");
+      assert.match(await page.locator("#rankChip").getAttribute("title"), /裝潢 ×1\.80/);
       await page.locator("#reportClose").click();
       await page.evaluate(() => setGameTime("2026-12-10T04:00:00Z"));
       await page.waitForTimeout(200);

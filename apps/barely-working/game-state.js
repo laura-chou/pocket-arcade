@@ -18,7 +18,7 @@ export function getResignThreshold(count) {
   if (safeCount === 0) return 300;
   if (safeCount === 1) return 800;
   if (safeCount === 2) return 2000;
-  return 2000 * Math.pow(2, safeCount - 2);
+  return Math.round(2000 * Math.pow(1.75, safeCount - 2));
 }
 
 export function createFreshToday() {

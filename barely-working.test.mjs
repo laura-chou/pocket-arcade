@@ -12,17 +12,20 @@ import {
 } from "./apps/barely-working/game-state.js";
 import {
   AUTO_COLLECT_INTERVAL_MS,
+  INTERN_UNLOCK_COMPANY_INDEX,
+  INTERN_COLLECT_INTERVAL_MS,
   BOSS_SKY_TYPES,
   COMPANIES,
   CUSTOMERS,
   OFFICE_LEVELS,
+  RETIRE_THRESHOLD,
   RANKS,
   RANDOM_EVENTS,
   J_BOSS_SCENARIOS,
 } from "./apps/barely-working/game-data.js";
 
 test("離職門檻依次數遞增", () => {
-  assert.deepEqual([0, 1, 2, 3, 4].map(getResignThreshold), [300, 800, 2000, 4000, 8000]);
+  assert.deepEqual([0, 1, 2, 3, 4, 8].map(getResignThreshold), [300, 800, 2000, 3500, 6125, 57446]);
 });
 
 test("職稱依離職次數提升並在最後一階封頂", () => {
@@ -57,28 +60,53 @@ test("公司、職稱與雷包資料彼此對應", () => {
   assert.equal(COMPANIES.length, 10);
   assert.equal(RANKS.length, 10);
   assert.ok(CUSTOMERS.every((customer) => customer.company >= 0 && customer.company < COMPANIES.length));
+  const pm = CUSTOMERS.find((customer) => customer.id === "pm459");
+  assert.equal(pm.title, "4:59 壓線魔人");
+  assert.match(pm.desc, /四點五十九分/);
+  assert.equal(CUSTOMERS.some((customer) => customer.id === "pm529"), false);
   assert.equal(formatNumber(1234567), "1,234,567");
 });
 
 test("Boss 日常干擾事件使用新版文案與事件 id", () => {
   assert.deepEqual(BOSS_SKY_TYPES.map((type) => type.id), ["raise", "daily_meeting", "slack"]);
   assert.match(BOSS_SKY_TYPES[0].label, /「共體時艱」畫大餅/);
-  assert.match(BOSS_SKY_TYPES[1].html, /17:30/);
+  assert.match(BOSS_SKY_TYPES[1].html, /17:00/);
   assert.match(BOSS_SKY_TYPES[1].html, /順便開個會/);
   assert.match(BOSS_SKY_TYPES[2].html, /已讀不回/);
   assert.match(BOSS_SKY_TYPES[2].html, /3 分鐘前/);
 });
 
-test("J 公司佈置為 5 級，費用與收入倍率遞增", () => {
+test("J 公司佈置為 5 級，費用、收入倍率與退休減免遞增", () => {
+  assert.equal(RETIRE_THRESHOLD, 600000);
   assert.equal(OFFICE_LEVELS.length, 5);
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.cost), [0, 20000, 40000, 70000, 120000]);
-  assert.deepEqual(OFFICE_LEVELS.map((level) => level.multiplier), [1, 1.1, 1.22, 1.36, 1.6]);
+  assert.deepEqual(OFFICE_LEVELS.map((level) => level.multiplier), [1, 1.15, 1.3, 1.5, 1.8]);
+  assert.deepEqual(OFFICE_LEVELS.map((level) => level.retireDiscount || 0), [0, 25000, 50000, 100000, 300000]);
   for (let index = 1; index < OFFICE_LEVELS.length; index += 1) {
     assert.ok(OFFICE_LEVELS[index].revenue > 0);
     assert.ok(OFFICE_LEVELS[index].multiplier > OFFICE_LEVELS[index - 1].multiplier);
     assert.ok(OFFICE_LEVELS[index].cost > OFFICE_LEVELS[index - 1].cost);
+    assert.ok((OFFICE_LEVELS[index].retireDiscount || 0) > (OFFICE_LEVELS[index - 1].retireDiscount || 0));
   }
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
+});
+
+test("工讀生從 E 公司解鎖，J 升級為 20 秒", () => {
+  assert.equal(INTERN_UNLOCK_COMPANY_INDEX, 4);
+  assert.equal(COMPANIES[INTERN_UNLOCK_COMPANY_INDEX].short, "E 公司");
+  assert.equal(INTERN_COLLECT_INTERVAL_MS, 60000);
+  assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
+});
+
+test("Lv4 到 Lv5 的退休規劃是 12 萬換 20 萬減免", () => {
+  const lv4 = OFFICE_LEVELS[3];
+  const lv5 = OFFICE_LEVELS[4];
+  const lv4Target = RETIRE_THRESHOLD - (lv4.retireDiscount || 0);
+  const lv5Target = RETIRE_THRESHOLD - (lv5.retireDiscount || 0);
+  assert.equal(lv4Target, 500000);
+  assert.equal(lv5Target, 300000);
+  assert.equal(lv5.cost, 120000);
+  assert.equal(OFFICE_LEVELS.reduce((sum, level) => sum + level.cost, 0), 250000);
 });
 
 test("硬漢派事件是 70% 成功、30% 失敗，理智不扣", () => {
