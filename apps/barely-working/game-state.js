@@ -39,19 +39,6 @@ export function createFreshToday() {
   };
 }
 
-export function createFreshWeek() {
-  return {
-    key: "",
-    earned: 0,
-    customerEarned: 0,
-    skyEarned: 0,
-    bossEarned: 0,
-    served: 0,
-    pats: 0,
-    coffees: 0,
-  };
-}
-
 export function createFreshLifetime() {
   return {
     earned: 0,

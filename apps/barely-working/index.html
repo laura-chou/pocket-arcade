@@ -88,8 +88,7 @@
       <div class="resign-bar">
         <button class="resign-button has-deficit" id="resignButton" type="button" disabled>
           <span class="resign-main"><span class="resign-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></svg></span> 提離職</span>
-          <span class="resign-sub">(還差 $300)</span>
-          <span class="resign-progress" aria-hidden="true"><span class="resign-progress-fill"></span></span>
+          <span class="resign-sub">0% · 還差 300</span>
         </button>
         <button class="rage-button" id="rageButton" type="button" hidden>
           <span class="resign-fire" aria-hidden="true">
@@ -607,11 +606,16 @@
 
     <footer class="controls">
       <button class="action action-coffee" id="coffeeButton" type="button">
-        <svg class="action-icon ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M5 8h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5Z"/>
-          <path d="M16 9h2a2 2 0 0 1 0 4h-2M7 4c0 1 1 1 1 2M11 4c0 1 1 1 1 2M15 4c0 1 1 1 1 2"/>
+        <svg class="action-icon ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M14.5 2.5L13 7" />
+          <path d="M6 7h12" />
+          <path d="M7 7v2h10V7" />
+          <path d="M7.5 9l1.1 11.1a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9L16.5 9" />
+          <path d="M8 13h8" />
+          <rect x="9.2" y="15.2" width="2.5" height="2.5" rx="0.4" transform="rotate(-12 9.2 15.2)" />
+          <rect x="12.5" y="15.8" width="2.5" height="2.5" rx="0.4" transform="rotate(14 12.5 15.8)" />
         </svg>
-        <span class="action-label">自費大冰美</span>
+        <span class="action-label" id="coffeeLabel">自費大冰美</span>
         <span class="action-cost" id="coffeeCost">-$10</span>
       </button>
       <button class="action action-pat" id="patButton" type="button">
@@ -789,7 +793,7 @@
           <div class="start-card-body">
             <span class="start-card-company" id="startCompany">A 公司 · 勉強科技</span>
             <strong class="start-card-rank" id="startRank">試用期免洗筷</strong>
-            <span class="start-card-hours" id="startHours">營業時間 08:00–23:00（台灣時間）</span>
+            <span class="start-card-hours" id="startHours">上班時間 08:00–23:00（台灣時間）</span>
             <span class="start-card-countdown" id="startCountdown" hidden></span>
             <span class="start-card-divider" aria-hidden="true"></span>
           </div>
@@ -822,15 +826,15 @@
             </div>
             <div class="office-summary" id="officeSummary">
               <p>目前等級：<strong id="officeCurrent">Lv1 基本工作室</strong></p>
-              <p>收入倍率：<strong id="officeMultiplier">×1.0</strong></p>
-              <p>自動撿幣：<strong>Lv1（每 10 秒自動收 1 枚）</strong></p>
+              <p>收入倍率：<strong id="officeMultiplier">×1.00</strong></p>
+              <p>自動回收：<strong>每 20 秒收走桌面金幣</strong></p>
               <p>工作室累計營業額：<strong id="officeRevenue">$0</strong></p>
             </div>
             <div class="office-next" id="officeNext">
               <p class="office-next-title">下一級：<strong id="officeNextName">Lv2 綠意角落</strong></p>
               <p>新增：<span id="officeNextItems">植栽、白板、小燈</span></p>
-              <p>收入：<strong id="officeNextMultiplier">×1.08</strong></p>
-              <p>費用：<strong id="officeNextCost">$30,000</strong></p>
+              <p>收入：<strong id="officeNextMultiplier">×1.10</strong></p>
+              <p>費用：<strong id="officeNextCost">$20,000</strong></p>
               <p>營業額條件：<strong id="officeNextRevenue">$20,000</strong></p>
               <button class="btn btn-primary" id="officeUpgrade" type="button">升級</button>
               <p class="office-blocked" id="officeBlocked" hidden></p>

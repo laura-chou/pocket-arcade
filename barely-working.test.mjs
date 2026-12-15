@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
 import {
   createFreshLifetime,
   createFreshToday,
-  createFreshWeek,
   formatNumber,
   getProgressRatio,
   getRank,
@@ -44,14 +44,11 @@ test("退休總額只計算目前存款，不重複加創業金", () => {
   assert.equal(getRetirementAmount(-10), 0);
 });
 
-test("新遊戲的今日、本週與累計狀態是乾淨的", () => {
+test("新遊戲的今日與累計狀態是乾淨的", () => {
   const today = createFreshToday();
-  const week = createFreshWeek();
   const lifetime = createFreshLifetime();
   assert.equal(today.earned, 0);
   assert.equal(today.unpaidLeave, false);
-  assert.equal(week.earned, 0);
-  assert.equal(week.served, 0);
   assert.equal(lifetime.earned, 0);
   assert.equal(lifetime.compensation, 0);
 });
@@ -74,15 +71,14 @@ test("Boss 日常干擾事件使用新版文案與事件 id", () => {
 
 test("J 公司佈置為 5 級，費用與收入倍率遞增", () => {
   assert.equal(OFFICE_LEVELS.length, 5);
-  assert.equal(OFFICE_LEVELS[0].multiplier, 1);
-  assert.equal(OFFICE_LEVELS[4].multiplier, 1.35);
+  assert.deepEqual(OFFICE_LEVELS.map((level) => level.cost), [0, 20000, 40000, 70000, 120000]);
+  assert.deepEqual(OFFICE_LEVELS.map((level) => level.multiplier), [1, 1.1, 1.22, 1.36, 1.6]);
   for (let index = 1; index < OFFICE_LEVELS.length; index += 1) {
-    assert.ok(OFFICE_LEVELS[index].cost > 0);
     assert.ok(OFFICE_LEVELS[index].revenue > 0);
     assert.ok(OFFICE_LEVELS[index].multiplier > OFFICE_LEVELS[index - 1].multiplier);
     assert.ok(OFFICE_LEVELS[index].cost > OFFICE_LEVELS[index - 1].cost);
   }
-  assert.equal(AUTO_COLLECT_INTERVAL_MS, 10000);
+  assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
 });
 
 test("硬漢派事件是 70% 成功、30% 失敗，理智不扣", () => {
@@ -94,5 +90,15 @@ test("硬漢派事件是 70% 成功、30% 失敗，理智不扣", () => {
     assert.equal(scenario.hard.energy, 8);
     assert.equal(scenario.hard.chance, 0.7);
     assert.equal(scenario.hard.failReward, 0);
+  }
+});
+
+test("emoji SVG assets 都是有效檔案", async () => {
+  const dir = new URL("./apps/barely-working/assets/emoji/", import.meta.url);
+  const files = (await readdir(dir)).filter((name) => name.endsWith(".svg"));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const content = await readFile(new URL(file, dir), "utf8");
+    assert.match(content, /<svg[\s>]/, `${file} 應該是有效的 SVG`);
   }
 });

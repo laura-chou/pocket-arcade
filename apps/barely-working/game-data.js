@@ -171,14 +171,14 @@ export const COMPANIES = [
     { className: "company-9", short: "J 公司", name: "自己的工作室", motto: "終於自己當老闆", kpi: "KPI：壓榨員工" },
   ];
 
-export const AUTO_COLLECT_INTERVAL_MS = 10000;
+export const AUTO_COLLECT_INTERVAL_MS = 20000;
 
 export const OFFICE_LEVELS = [
   { level: 1, name: "基本工作室", multiplier: 1, cost: 0, revenue: 0, items: [] },
-  { level: 2, name: "綠意角落", multiplier: 1.08, cost: 30000, revenue: 20000, items: ["植栽", "白板", "小燈"] },
-  { level: 3, name: "咖啡書房", multiplier: 1.16, cost: 60000, revenue: 60000, items: ["咖啡吧台", "書架"] },
-  { level: 4, name: "員工區", multiplier: 1.24, cost: 100000, revenue: 120000, items: ["員工座位", "沙發"] },
-  { level: 5, name: "老闆辦公室", multiplier: 1.35, cost: 160000, revenue: 200000, items: ["獎盃牆", "老闆桌", "招牌"] },
+  { level: 2, name: "綠意角落", multiplier: 1.1, cost: 20000, revenue: 20000, items: ["植栽", "白板", "小燈"] },
+  { level: 3, name: "咖啡書房", multiplier: 1.22, cost: 40000, revenue: 60000, items: ["咖啡吧台", "書架"] },
+  { level: 4, name: "員工區", multiplier: 1.36, cost: 70000, revenue: 120000, items: ["員工座位", "沙發"] },
+  { level: 5, name: "老闆辦公室", multiplier: 1.6, cost: 120000, revenue: 200000, items: ["獎盃牆", "老闆桌", "招牌"] },
 ];
 
 export const RANDOM_EVENTS = {

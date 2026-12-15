@@ -81,6 +81,7 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
         assert.equal(start.focused, true);
         assert.notEqual(start.outline, "none");
         assert.equal(start.overflowX, 0);
+        assert.equal(await page.locator("#startHours").innerText(), "上班時間 08:00–23:00（台灣時間）");
         assert.deepEqual(errors, []);
       } finally {
         await context.close();
@@ -91,6 +92,7 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(300);
+      assert.equal(await page.locator("#coffeeButton svg rect").count(), 2);
       await page.evaluate(() => { setGameTime("2026-12-10T02:00:00Z"); setGameCompany(3); });
       await page.waitForTimeout(1600);
       assert.match(await page.evaluate(() => getComputedStyle(document.querySelector(".window")).backgroundImage), /rgb\(191, 219, 254\)/);
@@ -113,9 +115,15 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
       await page.waitForTimeout(1600);
       assert.match(await page.evaluate(() => getComputedStyle(document.querySelector(".window")).backgroundImage), /rgb\(2, 6, 23\)/);
 
-      await page.evaluate(() => { setGameTime("2026-12-10T11:00:00Z"); setGameCoins(300); });
-      await page.waitForTimeout(1600);
+      await page.evaluate(() => { setGameTime("2026-12-10T11:00:00Z"); setGameCoins(150); });
+      await page.waitForTimeout(300);
+      assert.match(await page.locator("#resignButton").innerText(), /50% · 還差 150/);
+      assert.match(await page.locator("#resignButton").getAttribute("aria-label"), /提離職進度 50%/);
       assert.equal(await page.locator("#resignButton .resign-progress").count(), 0);
+
+      await page.evaluate(() => setGameCoins(300));
+      await page.waitForTimeout(300);
+      assert.match(await page.locator("#resignButton").innerText(), /光榮離職/);
 
       assert.deepEqual(errors, []);
     } finally {
@@ -197,7 +205,7 @@ test("barely-working report resets across midnight", { skip: !hasChromium }, asy
   }
 });
 
-test("barely-working weekly report and closed state", { skip: !hasChromium }, async () => {
+test("barely-working closed state and daily report", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -223,12 +231,18 @@ test("barely-working weekly report and closed state", { skip: !hasChromium }, as
         employeeVisible: getComputedStyle(document.querySelector("#employee")).visibility,
         cardHidden: document.querySelector("#closedCard").hidden,
         cardTitle: document.querySelector(".closed-title").textContent,
+        coffeeLabel: document.querySelector("#coffeeLabel").textContent,
+        coffeeCostHidden: document.querySelector("#coffeeCost").hidden,
+        hasWeek: "week" in window.__barelyDebug.getState(),
       }));
       assert.match(closed.phone, /is-closed/);
       assert.equal(closed.resignDisabled, true);
       assert.equal(closed.employeeVisible, "visible");
       assert.equal(closed.cardHidden, false);
       assert.equal(closed.cardTitle, "公司已下班");
+      assert.equal(closed.coffeeLabel, "08:00 開賣");
+      assert.equal(closed.coffeeCostHidden, true);
+      assert.equal(closed.hasWeek, false);
 
       await page.locator("#clockOutButton").click();
       await page.waitForTimeout(150);
@@ -243,17 +257,19 @@ test("barely-working weekly report and closed state", { skip: !hasChromium }, as
       await page.evaluate(() => setGameTime("2026-12-15T00:01:00Z"));
       await page.waitForTimeout(1200);
       assert.doesNotMatch(await page.evaluate(() => document.querySelector("#phone").className), /is-closed/);
+      assert.equal(await page.locator("#coffeeLabel").innerText(), "自費大冰美");
+      assert.equal(await page.locator("#coffeeCost").isVisible(), true);
 
       await page.evaluate(() => setGameTime("2026-12-15T03:00:00Z"));
       await page.waitForSelector(".sky-object", { timeout: 15000 });
       await page.evaluate(() => document.querySelector(".sky-object")?.click());
       await page.waitForTimeout(200);
-      const weekEarned = await page.evaluate(() => window.__barelyDebug.getState().week.earned);
-      assert.ok(weekEarned > 0);
+      const todayEarned = await page.evaluate(() => window.__barelyDebug.getState().today.earned);
+      assert.ok(todayEarned > 0);
 
       await page.locator("#reportButton").click();
       await page.waitForTimeout(200);
-      assert.match(await page.locator("#reportStats").innerText(), /本週累計收入/);
+      assert.doesNotMatch(await page.locator("#reportStats").innerText(), /本週累計收入|本週雷包來訪|本週員工來訪/);
       await page.locator("#reportClose").click();
 
       await page.evaluate(() => { setGameCompany(3); setGameEnergy(0); });
@@ -262,6 +278,44 @@ test("barely-working weekly report and closed state", { skip: !hasChromium }, as
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#rageConfirmModal").isVisible(), true);
       await page.locator("#rageConfirmCancel").click();
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working rehire clears stale coins", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        setGameTime("2026-12-10T04:00:00Z");
+        setGameCompany(0);
+        setGameCoins(300);
+        window.__barelyDebug.dropCoins(3);
+      });
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#coinLayer .coin").count(), 3);
+      assert.equal(await page.locator("#coinLayer .coin").first().getAttribute("data-company"), "0");
+
+      await page.locator("#resignButton").click({ force: true });
+      await page.locator("#rehireButton").waitFor({ state: "visible", timeout: 6000 });
+      await page.locator("#rehireButton").click();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator("#coinLayer .coin").count(), 0);
+      await page.waitForTimeout(1100);
+      assert.equal(await page.locator("#coinLayer .coin").count(), 0);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -290,6 +344,17 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       });
       await page.waitForTimeout(200);
 
+      await page.evaluate(() => {
+        window.__barelyDebug.clearToasts();
+        window.__barelyDebug.toast("低優先", 900, 0);
+        window.__barelyDebug.toast("高優先", 900, 2);
+      });
+      await page.waitForTimeout(120);
+      assert.equal(await page.locator("#toast").innerText(), "高優先");
+      await page.waitForTimeout(1000);
+      assert.equal(await page.locator("#toast").innerText(), "低優先");
+      await page.evaluate(() => window.__barelyDebug.clearToasts());
+
       assert.equal(await page.locator("#officeButton").isVisible(), true);
       await page.locator("#officeButton").click();
       await page.waitForTimeout(150);
@@ -297,6 +362,12 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       assert.equal(await page.locator("#officeCurrent").innerText(), "Lv1 基本工作室");
       assert.equal(await page.locator("#officeNextName").innerText(), "Lv2 綠意角落");
       assert.equal(await page.locator("#officeUpgrade").isDisabled(), true);
+      const disabledStyle = await page.locator("#officeUpgrade").evaluate((element) => ({
+        cursor: getComputedStyle(element).cursor,
+        opacity: getComputedStyle(element).opacity,
+      }));
+      assert.equal(disabledStyle.cursor, "not-allowed");
+      assert.ok(Number(disabledStyle.opacity) < 1);
       assert.match(await page.locator("#officeBlocked").innerText(), /營業額還差 \$20,000/);
 
       await page.keyboard.press("Escape");
@@ -311,17 +382,23 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       await page.locator("#officeUpgrade").click();
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#officeCurrent").innerText(), "Lv2 綠意角落");
-      assert.equal(await page.locator("#officeMultiplier").innerText(), "×1.08");
+      assert.equal(await page.locator("#officeMultiplier").innerText(), "×1.10");
       assert.match(await page.evaluate(() => document.querySelector("#phone").className), /office-level-2/);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().officeLevel), 2);
       await page.locator("#officeClose").click();
 
       assert.equal(await page.locator("#reportButtonLabel").innerText(), "今日營運明細");
+      await page.evaluate(() => setGameTime("2026-12-07T04:00:00Z"));
+      await page.waitForTimeout(300);
       await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#reportTitle").innerText(), "今日營運明細");
       assert.match(await page.locator("#reportStats").innerText(), /日常干擾事件處理數/);
+      assert.match(await page.locator("#reportStats").innerText(), /已處理/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /今日收入倍率：1\.0 \(職稱\) × 1\.2 \(MON\) = ×1\.2/);
       await page.locator("#reportClose").click();
+      await page.evaluate(() => setGameTime("2026-12-10T04:00:00Z"));
+      await page.waitForTimeout(200);
 
       await page.locator("#collectionButton").click();
       await page.waitForTimeout(150);

@@ -50,7 +50,6 @@ import {
   getRank,
   getResignThreshold,
   createFreshToday,
-  createFreshWeek,
   createFreshLifetime,
   getRetirementAmount,
   getProgressRatio,
@@ -130,13 +129,6 @@ import {
 
   function getDayKey(date = new Date()) {
     return dayKeyFormatter.format(date);
-  }
-
-  function getTaipeiWeekKey(date = new Date()) {
-    const info = getTaipeiDateInfo(date);
-    const monday = new Date(Date.UTC(info.year, info.month - 1, info.day));
-    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
-    return dayKeyFormatter.format(monday);
   }
 
   function getTaipeiParts(date = new Date()) {
@@ -293,7 +285,6 @@ import {
   }
 
   const freshToday = createFreshToday;
-  const freshWeek = createFreshWeek;
   const freshLifetime = createFreshLifetime;
 
   const validCustomerIds = new Set(CUSTOMERS.map((customer) => customer.id));
@@ -349,21 +340,6 @@ import {
     return output;
   }
 
-  function sanitizeWeek(raw) {
-    const source = raw && typeof raw === "object" ? raw : {};
-    return {
-      ...freshWeek(),
-      key: typeof source.key === "string" ? source.key : "",
-      earned: clampInt(source.earned, 0, 999999999),
-      customerEarned: clampInt(source.customerEarned, 0, 999999999),
-      skyEarned: clampInt(source.skyEarned, 0, 999999999),
-      bossEarned: clampInt(source.bossEarned, 0, 999999999),
-      served: clampInt(source.served, 0, 999999),
-      pats: clampInt(source.pats, 0, 999999),
-      coffees: clampInt(source.coffees, 0, 999999),
-    };
-  }
-
   function loadState() {
     let saved = null;
     try {
@@ -404,7 +380,6 @@ import {
         customers: sanitizeCustomerList(todaySource.customers),
         unpaidLeave: Boolean(todaySource.unpaidLeave),
       },
-      week: sanitizeWeek(source.week),
       lifetime: {
         ...freshLifetime(),
         earned: clampInt(lifetimeSource.earned, 0, 99999999),
@@ -461,9 +436,6 @@ import {
       merged.energy = 100;
     }
 
-    const weekKey = getTaipeiWeekKey();
-    if (merged.week.key !== weekKey) merged.week = { ...freshWeek(), key: weekKey };
-
     return merged;
   }
 
@@ -514,6 +486,9 @@ import {
   let activeCustomer = null;
   let lastCustomerId = "";
   let toastTimer = null;
+  let activeToast = null;
+  let toastQueue = [];
+  const TOAST_MAX_QUEUE = 4;
   let bubbleTimer = null;
   let saveTimer = null;
   let tickCount = 0;
@@ -586,6 +561,7 @@ import {
     coinLayer: $("coinLayer"),
     hearts: $("hearts"),
     coffeeButton: $("coffeeButton"),
+    coffeeLabel: $("coffeeLabel"),
     coffeeCost: $("coffeeCost"),
     patButton: $("patButton"),
     patCooldown: $("patCooldown"),
@@ -747,15 +723,45 @@ import {
     if (dom.liveRegion) dom.liveRegion.textContent = text;
   }
 
-  function showToast(text, duration = 2500) {
-    if (toastTimer) window.clearTimeout(toastTimer);
-    dom.toast.textContent = text;
+  function displayToast(toast) {
+    activeToast = toast;
+    dom.toast.textContent = toast.text;
     dom.toast.classList.add("show");
-    announce(text);
+    announce(toast.text);
     toastTimer = window.setTimeout(() => {
       dom.toast.classList.remove("show");
       toastTimer = null;
-    }, duration);
+      activeToast = null;
+      const next = toastQueue.shift();
+      if (next) displayToast(next);
+    }, toast.duration);
+  }
+
+  function showToast(text, duration = 2500, priority = 0) {
+    const toast = { text, duration, priority };
+    if (!activeToast) {
+      displayToast(toast);
+      return;
+    }
+    if (priority > activeToast.priority) {
+      if (!toastQueue.some((item) => item.text === activeToast.text)) toastQueue.unshift(activeToast);
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = null;
+      displayToast(toast);
+      return;
+    }
+    if (toastQueue.some((item) => item.text === text)) return;
+    toastQueue.push(toast);
+    if (toastQueue.length > TOAST_MAX_QUEUE) toastQueue.shift();
+  }
+
+  function clearToasts() {
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = null;
+    activeToast = null;
+    toastQueue = [];
+    dom.toast.classList.remove("show");
+    dom.toast.textContent = "";
   }
 
   function showEmployeeBubble(text, duration = 4200) {
@@ -928,7 +934,7 @@ import {
       dom.startCountdown.hidden = !countdown;
       dom.startCountdown.textContent = countdown ? `公司已下班，08:00 開門（倒數 ${countdown}）` : "";
     }
-    if (dom.startHours) dom.startHours.textContent = "營業時間 08:00–23:00（台灣時間）";
+    if (dom.startHours) dom.startHours.textContent = "上班時間 08:00–23:00（台灣時間）";
     if (startScreenOpen) {
       dom.startButton.textContent = countdown ? "查看已下班的辦公室" : hadSaveOnLoad ? "繼續上班" : "開始上班";
     }
@@ -982,11 +988,22 @@ import {
     dom.deskFileStack.dataset.level = String(level);
   }
 
+  function renderCoffeeBadge() {
+    const closed = isDeepNight();
+    const broke = !closed && state.coins < COFFEE_COST;
+    dom.coffeeButton.classList.toggle("is-broke", broke);
+    dom.coffeeLabel.textContent = closed ? "08:00 開賣" : "自費大冰美";
+    dom.coffeeCost.hidden = closed;
+    dom.coffeeCost.textContent = closed
+      ? "08:00 開賣"
+      : broke
+        ? `還差 $${formatNumber(COFFEE_COST - state.coins)}`
+        : `-$${COFFEE_COST}`;
+  }
+
   function renderCoins() {
     dom.coinCount.textContent = formatNumber(state.coins);
-    const broke = state.coins < COFFEE_COST;
-    dom.coffeeButton.classList.toggle("is-broke", broke);
-    dom.coffeeCost.textContent = broke ? `還差 $${formatNumber(COFFEE_COST - state.coins)}` : `-$${COFFEE_COST}`;
+    renderCoffeeBadge();
     renderResign();
   }
 
@@ -1138,31 +1155,32 @@ import {
     dom.resignButton.classList.toggle("ready", ready && !away && !closed);
     dom.resignButton.classList.toggle("has-deficit", !ready);
     const progress = getProgressRatio(state.coins, threshold);
-    dom.resignButton.style.setProperty("--resign-progress", `${Math.round(progress * 100)}%`);
-    const progressBar = ready
-      ? ""
-      : '<span class="resign-progress" aria-hidden="true"><span class="resign-progress-fill"></span></span>';
+    const percent = Math.round(progress * 100);
+    const progressLabel = `<span class="resign-sub"><strong class="resign-percent">${percent}%</strong> · 還差 ${formatNumber(diff)}</span>`;
+    const icon = '<span class="resign-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></svg></span>';
     if (atFinalCompany) {
       dom.resignButton.innerHTML = ready
-        ? `<span class="resign-main"><span class="resign-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></svg></span>光榮退休</span>${progressBar}`
-        : `<span class="resign-main"><span class="resign-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></svg></span>光榮退休</span><span class="resign-sub">(還差 ${formatNumber(diff)})</span>${progressBar}`;
+        ? `<span class="resign-main">${icon}光榮退休</span>`
+        : `<span class="resign-main">${icon}光榮退休</span>${progressLabel}`;
       dom.resignButton.title = ready
         ? `已存到 $${formatNumber(threshold)}，可以退休`
-        : `退休需要 $${formatNumber(threshold)}`;
+        : `退休進度 ${percent}%，需要 $${formatNumber(threshold)}`;
     } else {
       dom.resignButton.innerHTML = ready
-        ? `<span class="resign-main"><span class="resign-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></svg></span> 提離職</span>${progressBar}`
-        : `<span class="resign-main"><span class="resign-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></svg></span> 提離職</span><span class="resign-sub">(還差 ${formatNumber(diff)})</span>${progressBar}`;
+        ? `<span class="resign-main">${icon}光榮離職</span>`
+        : `<span class="resign-main">${icon} 提離職</span>${progressLabel}`;
       dom.resignButton.title = ready
         ? `已存到 $${formatNumber(threshold)}，可以光榮離職`
-        : `第 ${state.resignCount + 1} 次離職需要 $${formatNumber(threshold)}`;
+        : `提離職進度 ${percent}%，第 ${state.resignCount + 1} 次離職需要 $${formatNumber(threshold)}`;
     }
     if (closed) dom.resignButton.title = "公司已下班，08:00 再來。";
     dom.resignButton.setAttribute(
       "aria-label",
       closed
         ? "公司已下班，08:00 再來"
-        : `${atFinalCompany ? "光榮退休" : "提離職"}進度 ${formatNumber(state.coins)} / ${formatNumber(threshold)}`,
+        : ready
+          ? `${atFinalCompany ? "光榮退休" : "光榮離職"}，已存到 $${formatNumber(threshold)}`
+          : `${atFinalCompany ? "光榮退休" : "提離職"}進度 ${percent}%，存款 $${formatNumber(state.coins)} / $${formatNumber(threshold)}`,
     );
     dom.rageButton.hidden = !ragePriority;
     if (atFinalCompany) {
@@ -1237,20 +1255,16 @@ import {
     if (!value) return 0;
     state.coins += value;
     state.today.earned += value;
-    state.week.earned += value;
     state.lifetime.earned += value;
     if (isFinalCompany()) state.officeEarned += value;
     if (source === "customer") {
       state.today.customerEarned += value;
-      state.week.customerEarned += value;
       state.lifetime.customerEarned += value;
     } else if (source === "sky") {
       state.today.skyEarned += value;
-      state.week.skyEarned += value;
       state.lifetime.skyEarned += value;
     } else if (source === "boss") {
       state.today.bossEarned += value;
-      state.week.bossEarned += value;
       state.lifetime.bossEarned += value;
     }
     renderCoins();
@@ -1303,7 +1317,6 @@ import {
     }, 620);
 
     state.today.pats += 1;
-    state.week.pats += 1;
     state.lifetime.pats += 1;
 
     if (state.energy < 100) {
@@ -1354,7 +1367,6 @@ import {
     const gain = state.energy - before;
     zeroAnnounced = false;
     state.today.coffees += 1;
-    state.week.coffees += 1;
     state.lifetime.coffees += 1;
     Sound.coffee();
     spawnHearts(10, "fire");
@@ -1421,7 +1433,7 @@ import {
     }
 
     refreshFace();
-    renderResign();
+    renderCoffeeBadge();
     renderSignMood(Math.round(state.energy));
     renderSleepControls();
   }
@@ -1473,8 +1485,7 @@ import {
     if (state.energy > 0) zeroAnnounced = false;
 
     if (isFinalCompany() && !isPaused() && !isDeepNight() && state.energy > 0 && now - lastAutoCollectAt >= AUTO_COLLECT_INTERVAL_MS) {
-      const coin = dom.coinLayer.querySelector('.coin:not([data-collected="1"])');
-      if (coin) collectCoin(coin);
+      collectAllCoins();
       lastAutoCollectAt = now;
     }
 
@@ -1533,7 +1544,6 @@ import {
     state.unlocked[customer.id] = true;
     state.visits[customer.id] = (state.visits[customer.id] || 0) + 1;
     state.today.served += 1;
-    state.week.served += 1;
     state.lifetime.served += 1;
     if (!state.today.customers.includes(customer.id)) state.today.customers.push(customer.id);
     activeCustomer = customer;
@@ -1554,7 +1564,7 @@ import {
     Sound.customer();
     if (isNew) {
       Sound.unlock();
-      showToast(`圖鑑解鎖：${customer.name}`, 2400);
+      showToast(`圖鑑解鎖：${customer.name}`, 2400, 1);
     }
     queueSave();
 
@@ -1588,6 +1598,7 @@ import {
       coin.type = "button";
       coin.className = "coin";
       coin.dataset.value = String(value);
+      coin.dataset.company = String(activeCompanyIndex);
       coin.style.left = `${slots[i % slots.length] * 12 + rand(0, 2.5)}%`;
       coin.style.bottom = `${rand(0, 6)}px`;
       coin.textContent = `$${value}`;
@@ -1602,17 +1613,34 @@ import {
     }
   }
 
-  function collectCoin(element) {
+  function collectCoin(element, { silent = false } = {}) {
     if (bossOpen || !element || element.dataset.collected === "1") return;
     element.dataset.collected = "1";
     const value = Math.max(1, toNumber(element.dataset.value));
     addCoins(value, "customer");
-    Sound.coin();
-    const rect = element.getBoundingClientRect();
-    floatText(`+$${formatNumber(value)}`, rect.left + rect.width / 2, rect.top);
-    flyCoin(element);
+    if (!silent) {
+      Sound.coin();
+      const rect = element.getBoundingClientRect();
+      floatText(`+$${formatNumber(value)}`, rect.left + rect.width / 2, rect.top);
+      flyCoin(element);
+    }
     element.classList.add("collected");
     window.setTimeout(() => element.remove(), 300);
+  }
+
+  function collectAllCoins() {
+    const coins = [...dom.coinLayer.querySelectorAll('.coin:not([data-collected="1"])')];
+    if (!coins.length) return;
+    let total = 0;
+    for (const coin of coins) {
+      total += Math.max(1, toNumber(coin.dataset.value));
+      collectCoin(coin, { silent: true });
+    }
+    if (total > 0) {
+      Sound.coin();
+      const rect = dom.wallet.getBoundingClientRect();
+      floatText(`+$${formatNumber(total)}`, rect.left + rect.width / 2, rect.top - 8);
+    }
   }
 
   function flyCoin(element) {
@@ -1799,7 +1827,7 @@ import {
   }
 
   function formatOfficeMultiplier(value) {
-    return `×${value.toFixed(2).replace(/0$/, "")}`;
+    return `×${value.toFixed(2)}`;
   }
 
   function renderOffice() {
@@ -1882,16 +1910,13 @@ import {
   function renderReport() {
     const company = getCompany(activeCompanyIndex);
     const day = getDayModifier();
-    const bossSuccess = state.today.bossDodged + state.today.bossStared;
+    const bossHandled = state.today.bossDodged + state.today.bossStared;
     const servedLabel = isFinalCompany() ? "今日員工來訪" : "今日雷包來訪";
-    const weekServedLabel = isFinalCompany() ? "本週員工來訪" : "本週雷包來訪";
     const stats = [
       [`今日${getMoneyLabel()}`, `$${formatNumber(state.today.earned)}`, "元"],
       [servedLabel, formatNumber(state.today.served), "人次"],
       ["日常干擾事件處理數", formatNumber(state.today.dodged), "個"],
-      ["今日職場事件", `成功 ${bossSuccess}／錯過 ${state.today.bossCaught}`, "次"],
-      ["本週累計收入", `$${formatNumber(state.week.earned)}`, "元"],
-      [weekServedLabel, formatNumber(state.week.served), "人次"],
+      ["今日職場事件", `已處理 ${bossHandled}／錯過 ${state.today.bossCaught}`, "次"],
     ];
     if (!isFinalCompany()) {
       stats.push(
@@ -1929,18 +1954,14 @@ import {
     if (dom.reportDayNote) {
       const rank = getRank(state.resignCount);
       const incomeMultiplier = rank.multiplier * day.coinMultiplier;
-      const multiplierParts = [`職稱 ×${rank.multiplier.toFixed(1)}`];
-      if (day.friday) multiplierParts.push(`TGIF ×${day.coinMultiplier.toFixed(1)}`);
-      else if (day.monday) multiplierParts.push(`MON ×${day.coinMultiplier.toFixed(1)}`);
+      const dayLabel = day.friday ? "TGIF" : day.monday ? "MON" : day.weekend ? "週末" : "平日";
+      const rankPart = `${rank.multiplier.toFixed(1)} <span class="report-mult-source">(職稱)</span>`;
+      const dayPart = `${day.coinMultiplier.toFixed(1)} <span class="report-mult-source">(${dayLabel})</span>`;
       const dayNotes = [];
-      if (day.friday) dayNotes.push("星期五：收入 ×1.5");
-      if (day.monday) dayNotes.push("星期一：收入 ×1.2、自我激勵 +4");
+      if (day.monday) dayNotes.push("星期一：自我激勵 +4");
       if (day.weekend) dayNotes.push("週末：自我激勵 +4");
       const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(1)}</strong>`;
-      const note =
-        multiplierParts.length === 1
-          ? `今日收入倍率：${total}<span class="report-mult-source">（職稱加成）</span>`
-          : `今日收入倍率：${multiplierParts.join(" × ")} = ${total}`;
+      const note = `今日收入倍率：${rankPart} × ${dayPart} = ${total}`;
       dom.reportDayNote.innerHTML = dayNotes.length ? `${note}｜${dayNotes.join("｜")}` : note;
     }
   }
@@ -2143,7 +2164,7 @@ import {
     const unlockedCount = Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length;
     const serial = `BW-${getDayKey().replace(/-/g, "")}-${randInt(1000, 9999)}`;
     const net = state.today.earned - state.today.coffees * COFFEE_COST;
-    const bossSuccess = state.today.bossDodged + state.today.bossStared;
+    const bossHandled = state.today.bossDodged + state.today.bossStared;
 
     ctx.clearRect(0, 0, W, H);
     ctx.save();
@@ -2217,7 +2238,7 @@ import {
       ["自我激勵", `x${state.today.pats}`, "$0"],
       [servedLabel, `x${state.today.served}`, `+$${formatNumber(state.today.customerEarned)}`],
       ["日常干擾事件處理數", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
-      ["職場事件", `成功 ${bossSuccess}・錯過 ${state.today.bossCaught}`, `+$${formatNumber(state.today.bossEarned)}`],
+      ["職場事件", `已處理 ${bossHandled}・錯過 ${state.today.bossCaught}`, `+$${formatNumber(state.today.bossEarned)}`],
       [`今日${getMoneyLabel()}`, "", `+$${formatNumber(state.today.earned)}`],
     ];
 
@@ -2426,7 +2447,7 @@ import {
           ["創業金（賠償轉入）", `NT$ ${formatNumber(data.startingCapital)}`],
           ["目前存款", `NT$ ${formatNumber(data.deposit)}`],
           ["退休總額", `NT$ ${formatNumber(data.amount)}`],
-          ["職場事件紀錄", `成功 ${data.bossDodged + data.bossStared} 次・錯過 ${data.bossCaught} 次`],
+          ["職場事件紀錄", `已處理 ${data.bossDodged + data.bossStared} 次・錯過 ${data.bossCaught} 次`],
           ["退休日期", formatDateTW(data.date)],
         ]
       : [
@@ -2436,7 +2457,7 @@ import {
           ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
           [isFinalCompany() ? "員工圖鑑進度" : "雷包圖鑑進度", `${data.unlockedCount} / ${CUSTOMERS.length}`],
           ["永久精神賠償倍率（下一輪）", `x${data.multiplier.toFixed(1)}`],
-          ["職場事件紀錄", `成功 ${data.bossDodged + data.bossStared} 次・錯過 ${data.bossCaught} 次`],
+          ["職場事件紀錄", `已處理 ${data.bossDodged + data.bossStared} 次・錯過 ${data.bossCaught} 次`],
         ];
 
     let y = 585;
@@ -2534,6 +2555,17 @@ import {
     );
   }
 
+  function clearCoinEffects() {
+    dom.coinLayer.innerHTML = "";
+    document.querySelectorAll(".flying-coin, .float-text").forEach((element) => element.remove());
+  }
+
+  function clearStaleCoins(companyIndex) {
+    dom.coinLayer.querySelectorAll(".coin").forEach((coin) => {
+      if (coin.dataset.company !== String(companyIndex)) coin.remove();
+    });
+  }
+
   function stopLiveEvents() {
     if (bossTimer) {
       window.clearTimeout(bossTimer);
@@ -2545,6 +2577,7 @@ import {
       skyTimer = null;
     }
     dom.skyLayer.innerHTML = "";
+    clearCoinEffects();
     if (customerTimer) {
       window.clearTimeout(customerTimer);
       customerTimer = null;
@@ -2931,7 +2964,7 @@ import {
   }
 
   function finishRehire(nextCompanyIndex) {
-    cancelBoss();
+    stopLiveEvents();
     const startsStudio = nextCompanyIndex === COMPANIES.length - 1;
     state.lifetime.compensation += state.coins;
     state.coins = 0;
@@ -2972,7 +3005,7 @@ import {
     Sound.tone({ freq: 523, to: 784, type: "triangle", dur: 0.22, vol: 0.08 });
     if (!isDeepNight()) {
       if (startsStudio) {
-        showToast(`工作室開幕：${company.name}｜自動撿幣 Lv1 已啟用`, 4200);
+        showToast(`工作室開幕：${company.name}｜自動回收已啟用（每 20 秒）`, 4200);
       } else {
         showToast(`新公司報到：${company.short} · ${company.name}｜${getRank(state.resignCount).title}`, 3600);
       }
@@ -2981,13 +3014,12 @@ import {
     scheduleCustomer(2200);
     scheduleSky(2600);
     scheduleBoss(randInt(BOSS_MIN_MS, BOSS_MAX_MS));
+    window.setTimeout(() => clearStaleCoins(activeCompanyIndex), 1000);
     queueSave();
   }
 
   function ensureDay() {
     if (state.retired) return;
-    const weekKey = getTaipeiWeekKey();
-    if (state.week.key !== weekKey) state.week = { ...freshWeek(), key: weekKey };
     const key = getDayKey();
     if (state.dayKey === key) return;
     const reportWasOpen = reportOpen;
@@ -3168,7 +3200,7 @@ import {
     renderSanity();
     closeBoss();
     showBossFace(face);
-    showToast(message, 3200);
+    showToast(message, 3200, 2);
     announce(message);
     queueSave();
     if (state.energy <= 0) window.setTimeout(onSanityZero, 1200);
@@ -3431,6 +3463,7 @@ import {
       state.companyIndex = activeCompanyIndex;
       addCompanyCustomers(activeCompanyIndex);
       markCompanyVisit(activeCompanyIndex);
+      if (isFinalCompany()) lastAutoCollectAt = Date.now();
       renderedDayKey = "";
       renderAll();
       refreshFace();
@@ -3493,6 +3526,9 @@ import {
       setResignCount,
       setOffice,
       startBoss,
+      toast: (text, duration, priority) => showToast(text, duration, priority),
+      clearToasts,
+      dropCoins: (count = 1) => spawnCoins(clampInt(count, 0, MAX_COINS)),
       snapshot,
       getState: () => JSON.parse(JSON.stringify(state)),
     };

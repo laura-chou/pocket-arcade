@@ -924,29 +924,6 @@ button, a { font-family: inherit; }
   gap: 4px;
 }
 
-.resign-progress {
-  position: absolute;
-  right: 5px;
-  bottom: 0;
-  left: 5px;
-  height: 3px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.28);
-}
-
-.resign-progress-fill {
-  display: block;
-  width: var(--resign-progress, 0%);
-  height: 100%;
-  border-radius: inherit;
-  background: #3b82f6;
-  transition: width 0.25s ease;
-}
-
-.resign-button.ready .resign-progress { display: none; }
-
-
 .resign-button.ready {
   border-color: #93c5fd;
   background: linear-gradient(180deg, #3b82f6, #2563eb);
@@ -973,6 +950,12 @@ button, a { font-family: inherit; }
   font-weight: 700;
   opacity: 0.82;
   white-space: nowrap;
+}
+
+.resign-percent {
+  color: #2563eb;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
 }
 
 .resign-fire {
@@ -3237,6 +3220,16 @@ button, a { font-family: inherit; }
 
 .btn-primary { border-color: #1d4ed8; background: linear-gradient(180deg, #3b82f6, #2563eb); color: #fff; box-shadow: 0 3px 0 #1e40af; }
 .btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 #1e40af; }
+.btn:disabled,
+.btn:disabled:hover,
+.btn:disabled:active {
+  cursor: not-allowed;
+  filter: grayscale(0.8);
+  opacity: 0.55;
+  transform: none;
+  box-shadow: none;
+}
+.btn-primary:disabled { border-color: #94a3b8; background: #cbd5e1; color: #475569; }
 .btn-download { border-color: #b45309; background: linear-gradient(180deg, #fbbf24, #f59e0b); color: #78350f; box-shadow: 0 3px 0 #92400e; }
 .btn-rehire { border-color: #334155; background: linear-gradient(180deg, #475569, #334155); color: #f8fafc; box-shadow: 0 3px 0 #0f172a; }
 
