@@ -643,7 +643,6 @@ import {
     closedCountdown: $("closedCountdown"),
     clockOutButton: $("clockOutButton"),
     clockOutStamp: $("clockoutStamp"),
-    closedReportButton: $("closedReportButton"),
     studioModal: $("studioModal"),
     studioNameInput: $("studioNameInput"),
     startStudioButton: $("startStudioButton"),
@@ -908,13 +907,14 @@ import {
   };
 
   let renderedDayKey = "";
+  const CLOSED_SIGN_COPY = "公司已下班但你的筆電沒關";
 
   function renderDayTheme() {
     const day = getDayModifier();
     const key = `${getDayKey()}:${activeCompanyIndex}`;
     if (key === renderedDayKey) return;
     renderedDayKey = key;
-    dom.signSubtitle.textContent = isDeepNight() ? "大門鎖了但你的筆電還沒關" : day.signText;
+    dom.signSubtitle.textContent = isDeepNight() ? CLOSED_SIGN_COPY : day.signText;
     const notes = isFinalCompany() ? BOSS_WEEKDAY_NOTES : WEEKDAY_NOTES;
     dom.posterNote.textContent = notes[day.weekdayIndex] || notes[0];
     const chipText = day.label || "平日 · 收入×1.0";
@@ -938,7 +938,7 @@ import {
     if (startScreenOpen) {
       dom.startButton.textContent = countdown ? "查看已下班的辦公室" : hadSaveOnLoad ? "繼續上班" : "開始上班";
     }
-    if (countdown) dom.signSubtitle.textContent = `公司已下班，08:00 開門（倒數 ${countdown}）`;
+    if (countdown) dom.signSubtitle.textContent = CLOSED_SIGN_COPY;
   }
 
   function renderClock() {
@@ -1010,7 +1010,7 @@ import {
   function renderSignMood(value) {
     const closed = isDeepNight();
     const mood = closed ? "closed" : value >= 70 ? "high" : value >= 30 ? "mid" : "low";
-    const closedCopy = `公司已下班，08:00 開門（倒數 ${getOpenCountdown()}）`;
+    const closedCopy = CLOSED_SIGN_COPY;
     const copy = closed
       ? ["公司已下班", "CLOSED", closedCopy]
       : {
@@ -2613,7 +2613,6 @@ import {
     setGameInert(true);
     renderStartScreen();
     dom.startScreen.hidden = false;
-    dom.startButton.focus();
   }
 
   function enterGameFromStart() {
@@ -3325,7 +3324,6 @@ import {
     dom.officeModal.querySelector(".modal-backdrop")?.addEventListener("click", closeOffice);
     dom.officeUpgrade.addEventListener("click", upgradeOffice);
     dom.clockOutButton.addEventListener("click", clockOut);
-    dom.closedReportButton.addEventListener("click", openReport);
     dom.reportClose.addEventListener("click", closeReport);
     dom.reportModal.querySelector(".modal-backdrop")?.addEventListener("click", closeReport);
     dom.startButton.addEventListener("click", enterGameFromStart);

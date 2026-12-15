@@ -78,8 +78,8 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
           };
         });
         assert.ok(Math.abs(start.blankTop - start.blankBottom) < 8, `start group should be vertically centered at ${viewport.width}px`);
-        assert.equal(start.focused, true);
-        assert.notEqual(start.outline, "none");
+        assert.equal(start.focused, false);
+        assert.equal(start.outline, "none");
         assert.equal(start.overflowX, 0);
         assert.equal(await page.locator("#startHours").innerText(), "上班時間 08:00–23:00（台灣時間）");
         assert.deepEqual(errors, []);
@@ -125,6 +125,80 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
       await page.waitForTimeout(300);
       assert.match(await page.locator("#resignButton").innerText(), /光榮離職/);
 
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working short viewport layout", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    for (const viewport of [{ width: 800, height: 600 }, { width: 320, height: 640 }, { width: 320, height: 480 }]) {
+      const { context, page, errors } = await openPage(browser, baseUrl, viewport);
+      try {
+        await page.locator("#startButton").click();
+        await page.waitForTimeout(200);
+        const layout = await page.evaluate(() => {
+          const phone = document.querySelector("#phone").getBoundingClientRect();
+          return {
+            top: phone.top,
+            bottom: phone.bottom,
+            height: phone.height,
+            pad: parseFloat(getComputedStyle(document.body).paddingTop),
+            viewport: innerHeight,
+            scrollHeight: document.documentElement.scrollHeight,
+            overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          };
+        });
+        assert.equal(layout.pad, 8);
+        assert.ok(layout.top >= 0);
+        assert.ok(layout.bottom <= layout.viewport);
+        assert.ok(Math.abs(layout.height - (layout.viewport - layout.pad * 2)) < 1);
+        assert.equal(layout.scrollHeight, layout.viewport);
+        assert.equal(layout.overflowX, 0);
+
+        await page.evaluate(() => window.__barelyDebug.toast("短螢幕測試", 1000, 2));
+        await page.waitForTimeout(100);
+        const toast = await page.evaluate(() => {
+          const element = document.querySelector("#toast");
+          const rect = element.getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom, visible: !element.hidden, viewport: innerHeight };
+        });
+        assert.equal(toast.visible, true);
+        assert.ok(toast.top >= 0 && toast.bottom <= toast.viewport);
+
+        await page.locator("#reportButton").click();
+        await page.waitForTimeout(150);
+        const modal = await page.evaluate(() => {
+          const card = document.querySelector("#reportModal .modal-card").getBoundingClientRect();
+          const body = document.querySelector("#reportModal .modal-body");
+          return { top: card.top, bottom: card.bottom, viewport: innerHeight, overflowY: getComputedStyle(body).overflowY };
+        });
+        assert.ok(modal.top >= 0);
+        assert.ok(modal.bottom <= modal.viewport);
+        assert.equal(modal.overflowY, "auto");
+        const generate = await page.locator("#makeReceiptButton").boundingBox();
+        assert.ok(generate.y >= 0);
+        assert.ok(generate.y + generate.height <= modal.viewport);
+        assert.deepEqual(errors, []);
+      } finally {
+        await context.close();
+      }
+    }
+
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 844, height: 390 });
+    try {
+      assert.equal(await page.locator(".rotate-device").isVisible(), true);
+      assert.match(await page.locator(".rotate-device").innerText(), /請旋轉裝置/);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -229,6 +303,9 @@ test("barely-working closed state and daily report", { skip: !hasChromium }, asy
         phone: document.querySelector("#phone").className,
         resignDisabled: document.querySelector("#resignButton").disabled,
         employeeVisible: getComputedStyle(document.querySelector("#employee")).visibility,
+        bubbleVisible: getComputedStyle(document.querySelector("#employeeBubble")).visibility,
+        deskLaptopVisible: getComputedStyle(document.querySelector(".desk-laptop")).visibility,
+        signSubtitle: document.querySelector("#signSubtitle").textContent,
         cardHidden: document.querySelector("#closedCard").hidden,
         cardTitle: document.querySelector(".closed-title").textContent,
         coffeeLabel: document.querySelector("#coffeeLabel").textContent,
@@ -237,7 +314,10 @@ test("barely-working closed state and daily report", { skip: !hasChromium }, asy
       }));
       assert.match(closed.phone, /is-closed/);
       assert.equal(closed.resignDisabled, true);
-      assert.equal(closed.employeeVisible, "visible");
+      assert.equal(closed.employeeVisible, "hidden");
+      assert.equal(closed.bubbleVisible, "hidden");
+      assert.equal(closed.deskLaptopVisible, "visible");
+      assert.equal(closed.signSubtitle, "公司已下班但你的筆電沒關");
       assert.equal(closed.cardHidden, false);
       assert.equal(closed.cardTitle, "公司已下班");
       assert.equal(closed.coffeeLabel, "08:00 開賣");
@@ -248,8 +328,15 @@ test("barely-working closed state and daily report", { skip: !hasChromium }, asy
       await page.waitForTimeout(150);
       assert.match(await page.locator("#clockOutButton").innerText(), /已打卡/);
       assert.match(await page.locator("#clockoutStamp").innerText(), /已打卡/);
+      const stampBox = await page.locator("#clockoutStamp").boundingBox();
+      const cardBox = await page.locator("#closedCard").boundingBox();
+      assert.ok(stampBox.x >= cardBox.x);
+      assert.ok(stampBox.y >= cardBox.y);
+      assert.ok(stampBox.x + stampBox.width <= cardBox.x + cardBox.width);
+      assert.ok(stampBox.y + stampBox.height <= cardBox.y + cardBox.height);
 
-      await page.locator("#closedReportButton").click();
+      assert.equal(await page.locator("#closedReportButton").count(), 0);
+      await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#reportModal").isVisible(), true);
       await page.locator("#reportClose").click();

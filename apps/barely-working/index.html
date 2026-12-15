@@ -104,12 +104,11 @@
       <div class="night-overlay" aria-hidden="true"></div>
 
       <div class="closed-card" id="closedCard" hidden>
-        <p class="closed-kicker">OFF DUTY</p>
+        <p class="closed-kicker">CLOSED</p>
         <strong class="closed-title">公司已下班</strong>
         <p class="closed-countdown" id="closedCountdown">明天 08:00 見</p>
         <div class="closed-actions">
           <button class="closed-button closed-clockout" id="clockOutButton" type="button">下班打卡</button>
-          <button class="closed-button closed-report" id="closedReportButton" type="button">查看今日明細</button>
         </div>
         <span class="clockout-stamp" id="clockoutStamp" aria-hidden="true">已打卡</span>
       </div>
@@ -693,10 +692,11 @@
               <div class="receipt-empty" id="receiptEmpty">還沒生成收據。<br>按下面按鈕，把今天的委屈印出來。</div>
               <img id="receiptImage" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="今日社畜生存明細與精神賠償收據" hidden>
             </div>
-            <button class="btn btn-primary" id="makeReceiptButton" type="button">生成今日精神賠償收據</button>
-            <a class="btn btn-download" id="downloadReceipt" href="#" download hidden>下載收據 JPG</a>
           </section>
-
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" id="makeReceiptButton" type="button">生成今日精神賠償收據</button>
+          <a class="btn btn-download" id="downloadReceipt" href="#" download hidden>下載收據 JPG</a>
         </div>
       </div>
     </div>
@@ -940,6 +940,19 @@
       </div>
       <p class="resign-flash" id="resignFlash">自由</p>
       <div class="confetti-layer" id="confettiLayer"></div>
+    </div>
+  </div>
+
+  <div class="rotate-device" role="status">
+    <div class="rotate-device-card">
+      <svg class="rotate-device-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <rect x="15" y="8" width="18" height="32" rx="4" />
+        <path d="M8 24a16 16 0 0 1 27-11" />
+        <path d="M35 7v8h-8" />
+        <path d="M24 35h.01" />
+      </svg>
+      <strong>請旋轉裝置</strong>
+      <p>此遊戲目前僅支援直向螢幕</p>
     </div>
   </div>
 
