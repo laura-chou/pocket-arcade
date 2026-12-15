@@ -100,6 +100,13 @@ import {
     }
     return `<span class="${className}" aria-hidden="true">${emoji}</span>`;
   }
+
+  function escapeAttr(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;");
+  }
   const dayKeyFormatter = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Taipei",
     year: "numeric",
@@ -532,6 +539,8 @@ import {
   let activeBossScenario = null;
   let lastBossScenarioId = "";
   let lastInteractionAt = Date.now();
+  let desktopSidebarFrame = 0;
+  let detailTarget = null;
 
   const dom = {
     phone: $("phone"),
@@ -596,6 +605,17 @@ import {
     reportItems: $("reportItems"),
     reportCompany: $("reportCompany"),
     reportDayNote: $("reportDayNote"),
+    desktopSidebar: $("desktopSidebar"),
+    desktopReportStats: $("desktopReportStats"),
+    desktopReportItems: $("desktopReportItems"),
+    desktopReportDayNote: $("desktopReportDayNote"),
+    desktopReceiptTitle: $("desktopReceiptTitle"),
+    desktopReceiptPreview: $("desktopReceiptPreview"),
+    desktopReceiptEmpty: $("desktopReceiptEmpty"),
+    desktopReceiptImage: $("desktopReceiptImage"),
+    desktopMakeReceiptButton: $("desktopMakeReceiptButton"),
+    desktopDownloadReceipt: $("desktopDownloadReceipt"),
+    detailTooltip: $("detailTooltip"),
     collectionModal: $("collectionModal"),
     collectionClose: $("collectionClose"),
     collectionProgress: $("collectionProgress"),
@@ -702,6 +722,86 @@ import {
 
   function isPaused() {
     return document.hidden || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden;
+  }
+
+  function isTypingTarget(target) {
+    if (!(target instanceof HTMLElement)) return false;
+    return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+  }
+
+  function positionDetailTooltip(target) {
+    if (!dom.detailTooltip || !target) return;
+    const margin = 10;
+    const rect = target.getBoundingClientRect();
+    const tooltip = dom.detailTooltip;
+    const width = tooltip.offsetWidth;
+    const height = tooltip.offsetHeight;
+    const left = Math.max(margin, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - margin));
+    let top = rect.top - height - 8;
+    if (top < margin) top = rect.bottom + 8;
+    if (top + height > window.innerHeight - margin) top = Math.max(margin, window.innerHeight - height - margin);
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  }
+
+  function showDetail(target) {
+    if (!target || !dom.detailTooltip) return;
+    const text = target.dataset.detail || target.getAttribute("aria-label") || target.getAttribute("title");
+    if (!text) return;
+    if (detailTarget && detailTarget !== target) detailTarget.removeAttribute("aria-describedby");
+    detailTarget = target;
+    dom.detailTooltip.textContent = text;
+    dom.detailTooltip.hidden = false;
+    target.setAttribute("aria-describedby", "detailTooltip");
+    positionDetailTooltip(target);
+  }
+
+  function hideDetail(target = null) {
+    if (target && detailTarget !== target) return;
+    if (detailTarget) detailTarget.removeAttribute("aria-describedby");
+    detailTarget = null;
+    if (dom.detailTooltip) {
+      dom.detailTooltip.hidden = true;
+      dom.detailTooltip.textContent = "";
+    }
+  }
+
+  function detailTargetFromEvent(event) {
+    const target = event.target instanceof Element ? event.target.closest("[data-detail]") : null;
+    return target;
+  }
+
+  function handleDetailPointerOver(event) {
+    if (event.pointerType && event.pointerType !== "mouse") return;
+    const target = detailTargetFromEvent(event);
+    if (!target) return;
+    if (event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) return;
+    showDetail(target);
+  }
+
+  function handleDetailPointerOut(event) {
+    const target = detailTargetFromEvent(event);
+    if (!target) return;
+    if (event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) return;
+    hideDetail(target);
+  }
+
+  function handleDetailFocusIn(event) {
+    const target = detailTargetFromEvent(event);
+    if (target) showDetail(target);
+  }
+
+  function handleDetailFocusOut(event) {
+    const target = detailTargetFromEvent(event);
+    if (target) hideDetail(target);
+  }
+
+  function handleDetailClick(event) {
+    if (window.matchMedia("(hover: hover)").matches) return;
+    const target = detailTargetFromEvent(event);
+    if (!target) return;
+    if (detailTarget === target && !dom.detailTooltip.hidden) hideDetail(target);
+    else showDetail(target);
   }
 
   function getMultiplier() {
@@ -964,6 +1064,7 @@ import {
     const todayText = `今日加成 ${chipText}`;
     dom.todayText.textContent = chipText;
     dom.todayChip.title = todayText;
+    dom.todayChip.dataset.detail = todayText;
     dom.todayChip.setAttribute("aria-label", todayText);
     dom.todayChip.dataset.tone = day.tone || (day.weekend ? "weekend" : "normal");
     dom.phone.classList.toggle("is-friday", day.friday);
@@ -1048,6 +1149,7 @@ import {
     dom.coinCount.textContent = formatNumber(state.coins);
     renderCoffeeBadge();
     renderResign();
+    scheduleDesktopSidebar();
   }
 
   function renderSignMood(value) {
@@ -1080,6 +1182,7 @@ import {
     dom.rageButton.hidden = state.energy > 0 || isDeepNight();
     refreshFace();
     renderResign();
+    scheduleDesktopSidebar();
   }
 
   function renderSleepControls() {
@@ -1162,7 +1265,88 @@ import {
     dom.deskRankTitle.textContent = rank.title;
     dom.rankMultiplier.textContent = `x${total.toFixed(2)}`;
     dom.rankChip.title = `${rank.title}：${rank.comment}｜今日收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}・${dayLabel}${officePart}${finalPart}）`;
+    dom.rankChip.dataset.detail = dom.rankChip.title;
     dom.rankChip.setAttribute("aria-label", `今日收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，J 公司 ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} 倍` : ""}`);
+    scheduleDesktopSidebar();
+  }
+
+  function getReceiptTargets() {
+    return [
+      {
+        title: dom.receiptTitle,
+        image: dom.receiptImage,
+        empty: dom.receiptEmpty,
+        preview: dom.receiptPreview,
+        download: dom.downloadReceipt,
+        button: dom.makeReceiptButton,
+      },
+      {
+        title: dom.desktopReceiptTitle,
+        image: dom.desktopReceiptImage,
+        empty: dom.desktopReceiptEmpty,
+        preview: dom.desktopReceiptPreview,
+        download: dom.desktopDownloadReceipt,
+        button: dom.desktopMakeReceiptButton,
+      },
+    ].filter((target) => target.image && target.empty && target.download && target.button);
+  }
+
+  function setReceiptCopy() {
+    const boss = isFinalCompany();
+    const emptyHTML = boss
+      ? "還沒生成收據。<br>按下面按鈕，把今天的營運成果印出來。"
+      : "還沒生成收據。<br>按下面按鈕，把今天的委屈印出來。";
+    const alt = boss ? "今日營運明細與營業收入收據" : "今日社畜生存明細與精神賠償收據";
+    const title = getReceiptTitle();
+    const label = getReceiptButtonLabel();
+    for (const target of getReceiptTargets()) {
+      if (target.title) target.title.textContent = title;
+      target.empty.innerHTML = emptyHTML;
+      target.image.alt = alt;
+      if (target.image.hidden) target.button.textContent = label;
+    }
+  }
+
+  function resetReceiptState() {
+    for (const target of getReceiptTargets()) {
+      target.image.hidden = true;
+      target.image.removeAttribute("src");
+      target.empty.hidden = false;
+      target.download.hidden = true;
+      target.download.removeAttribute("href");
+      target.button.textContent = getReceiptButtonLabel();
+      target.preview.scrollTop = 0;
+    }
+  }
+
+  function fitDesktopEventStat() {
+    const value = dom.desktopReportStats?.querySelector(".stat-card-event .stat-value");
+    if (!value) return;
+    value.style.fontSize = "";
+    value.style.whiteSpace = "nowrap";
+    let size = parseFloat(getComputedStyle(value).fontSize) || 21;
+    while (value.scrollWidth > value.clientWidth + 0.5 && size > 9) {
+      size = Math.max(9, size - 0.5);
+      value.style.fontSize = `${size}px`;
+    }
+    if (value.scrollWidth > value.clientWidth + 0.5) value.style.whiteSpace = "normal";
+  }
+
+  function renderDesktopSidebar() {
+    if (!dom.desktopSidebar) return;
+    renderReport();
+    dom.desktopReportStats.innerHTML = dom.reportStats.innerHTML;
+    dom.desktopReportItems.innerHTML = dom.reportItems.innerHTML;
+    dom.desktopReportDayNote.innerHTML = dom.reportDayNote.innerHTML;
+    fitDesktopEventStat();
+  }
+
+  function scheduleDesktopSidebar() {
+    if (!dom.desktopSidebar || desktopSidebarFrame) return;
+    desktopSidebarFrame = window.requestAnimationFrame(() => {
+      desktopSidebarFrame = 0;
+      renderDesktopSidebar();
+    });
   }
 
   function renderCompany() {
@@ -1174,18 +1358,11 @@ import {
     dom.whiteboardMotto.textContent = company.motto;
     dom.walletLabel.textContent = getMoneyLabel();
     dom.wallet.title = getMoneyLabel();
-    dom.receiptTitle.textContent = getReceiptTitle();
     const reportLabel = boss ? "今日營運明細" : "今日生存明細";
     dom.reportButtonLabel.textContent = reportLabel;
     dom.reportButton.setAttribute("aria-label", reportLabel);
     dom.deskReportButton.setAttribute("aria-label", `查看${reportLabel}`);
-    dom.receiptEmpty.innerHTML = boss
-      ? "還沒生成收據。<br>按下面按鈕，把今天的營運成果印出來。"
-      : "還沒生成收據。<br>按下面按鈕，把今天的委屈印出來。";
-    if (dom.receiptImage) {
-      dom.receiptImage.alt = boss ? "今日營運明細與營業收入收據" : "今日社畜生存明細與精神賠償收據";
-    }
-    if (dom.receiptImage?.hidden) dom.makeReceiptButton.textContent = getReceiptButtonLabel();
+    setReceiptCopy();
   }
 
   function renderResign() {
@@ -1294,6 +1471,7 @@ import {
     renderClosedCard();
     renderOffice();
     renderInternChip();
+    scheduleDesktopSidebar();
   }
 
   function addCoins(amount, source = "other") {
@@ -1604,6 +1782,8 @@ import {
     element.className = "customer";
     element.setAttribute("role", "group");
     element.setAttribute("aria-label", isFinalCompany() ? `${customer.name} 來找你` : `${customer.name} 來訪`);
+    element.dataset.detail = `${customer.name}｜${customer.title}｜${customer.desc}`;
+    element.tabIndex = 0;
     element.innerHTML = `
       <div class="customer-bubble"><strong>${customer.name}</strong>${pick(customer.quotes)}</div>
       <div class="customer-figure" style="--tone:${customer.tone}">
@@ -1795,6 +1975,7 @@ import {
     button.className = "sky-object";
     button.dataset.kind = type.id;
     button.setAttribute("aria-label", type.label);
+    button.dataset.detail = `${type.label}｜處理可得 $${formatNumber(getIncomePreview(10, "sky"))}（基礎 $10 × 今日倍率）`;
     button.innerHTML = type.html;
 
     const stageHeight = dom.stage.clientHeight || 480;
@@ -2025,7 +2206,7 @@ import {
     dom.reportStats.innerHTML = stats
       .map(
         ([label, value, unit]) =>
-          `<div class="stat-card"><span class="stat-label">${label}</span><strong class="stat-value">${value}<small>${unit}</small></strong></div>`,
+          `<div class="stat-card${label === "今日職場事件" ? " stat-card-event" : ""}"><span class="stat-label">${label}</span><strong class="stat-value">${value}<small>${unit}</small></strong></div>`,
       )
       .join("");
 
@@ -2124,34 +2305,38 @@ import {
 
     dom.collectionCustomerGrid.innerHTML = CUSTOMERS.map((customer) => {
       if (!state.unlocked[customer.id]) {
-        return `<article class="customer-card collection-card locked"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒遇見的職場${customerNoun}。繼續上班，總會遇到。</p></article>`;
+        return `<article class="customer-card collection-card locked" tabindex="0" data-detail="？？？｜還沒遇見的職場${customerNoun}。繼續上班，總會遇到。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒遇見的職場${customerNoun}。繼續上班，總會遇到。</p></article>`;
       }
       const visits = state.visits[customer.id] || 0;
-      return `<article class="customer-card collection-card"><div class="customer-card-top">${emojiMarkup(customer.emoji, "customer-card-emoji")}<span class="customer-card-name">${customer.name}</span></div><p class="customer-card-desc">${customer.title} — ${customer.desc}</p><span class="customer-card-visits">${visitLabel} ${formatNumber(visits)} 次</span></article>`;
+      return `<article class="customer-card collection-card" tabindex="0" data-detail="${escapeAttr(`${customer.name}｜${customer.title}｜${customer.desc}｜${visitLabel} ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup(customer.emoji, "customer-card-emoji")}<span class="customer-card-name">${customer.name}</span></div><p class="customer-card-desc">${customer.title} — ${customer.desc}</p><span class="customer-card-visits">${visitLabel} ${formatNumber(visits)} 次</span></article>`;
     }).join("");
 
     dom.collectionCompanyGrid.innerHTML = COMPANIES.map((company, index) => {
       const visits = state.companyVisits[index] || 0;
       if (!visits) {
-        return `<article class="customer-card collection-card locked"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒入職的公司。換幾次工作，總會輪到。</p></article>`;
+        return `<article class="customer-card collection-card locked" tabindex="0" data-detail="？？？｜還沒入職的公司。換幾次工作，總會輪到。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒入職的公司。換幾次工作，總會輪到。</p></article>`;
       }
       const current = index === activeCompanyIndex;
       const display = index === COMPANIES.length - 1 ? getCompany(index) : company;
-      return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div><p class="customer-card-desc">${display.motto} · ${display.kpi}</p><span class="customer-card-visits">${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次</span></article>`;
+      return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${display.motto} · ${display.kpi}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div><p class="customer-card-desc">${display.motto} · ${display.kpi}</p><span class="customer-card-visits">${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次</span></article>`;
     }).join("");
 
     dom.collectionRankGrid.innerHTML = RANKS.map((rank, index) => {
       if (!state.rankSeen[index]) {
-        return `<article class="customer-card collection-card locked"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒解鎖的職稱。再離職幾次，就會看見。</p></article>`;
+        return `<article class="customer-card collection-card locked" tabindex="0" data-detail="？？？｜還沒解鎖的職稱。再離職幾次，就會看見。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒解鎖的職稱。再離職幾次，就會看見。</p></article>`;
       }
-      return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${rank.title}</span></div><p class="customer-card-desc">職稱加成 ×${rank.multiplier.toFixed(2)} — ${rank.comment}</p><span class="customer-card-visits">${index === currentRankIndex ? "目前職稱" : "已解鎖"}</span></article>`;
+      return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${rank.title}｜職稱加成 ×${rank.multiplier.toFixed(2)}｜${rank.comment}｜${index === currentRankIndex ? "目前職稱" : "已解鎖"}`)}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${rank.title}</span></div><p class="customer-card-desc">職稱加成 ×${rank.multiplier.toFixed(2)} — ${rank.comment}</p><span class="customer-card-visits">${index === currentRankIndex ? "目前職稱" : "已解鎖"}</span></article>`;
     }).join("");
   }
 
   async function generateReceipt() {
-    if (dom.makeReceiptButton.disabled) return;
-    dom.makeReceiptButton.disabled = true;
-    dom.makeReceiptButton.textContent = "列印中……";
+    const targets = getReceiptTargets();
+    const buttons = targets.map((target) => target.button);
+    if (!targets.length || buttons.some((button) => button.disabled)) return;
+    buttons.forEach((button) => {
+      button.disabled = true;
+      button.textContent = "列印中……";
+    });
     try {
       await document.fonts.ready;
       const canvas = document.createElement("canvas");
@@ -2160,21 +2345,24 @@ import {
       const ctx = canvas.getContext("2d");
       drawReceipt(ctx, canvas);
       const url = canvas.toDataURL("image/jpeg", 0.92);
-      dom.receiptImage.src = url;
-      dom.receiptImage.hidden = false;
-      dom.receiptEmpty.hidden = true;
-      dom.downloadReceipt.href = url;
-      dom.downloadReceipt.download = `barely-working-receipt-${getDayKey().replace(/-/g, "")}.jpg`;
-      dom.downloadReceipt.hidden = false;
-      dom.receiptPreview.scrollTop = 0;
-      dom.makeReceiptButton.textContent = "重新生成收據";
+      const filename = `barely-working-receipt-${getDayKey().replace(/-/g, "")}.jpg`;
+      for (const target of targets) {
+        target.image.src = url;
+        target.image.hidden = false;
+        target.empty.hidden = true;
+        target.download.href = url;
+        target.download.download = filename;
+        target.download.hidden = false;
+        target.preview.scrollTop = 0;
+        target.button.textContent = "重新生成收據";
+      }
       Sound.tone({ freq: 660, to: 990, type: "triangle", dur: 0.18, vol: 0.08 });
       showToast("收據已生成，可以下載了。", 2200);
     } catch {
-      dom.makeReceiptButton.textContent = getReceiptButtonLabel();
+      buttons.forEach((button) => { button.textContent = getReceiptButtonLabel(); });
       showToast("收據生成失敗，請再試一次。", 2600);
     } finally {
-      dom.makeReceiptButton.disabled = false;
+      buttons.forEach((button) => { button.disabled = false; });
     }
   }
 
@@ -3208,14 +3396,7 @@ import {
     state.dayKey = key;
     state.today = freshToday();
     incomeCarry = 0;
-    if (dom.receiptImage) {
-      dom.receiptImage.hidden = true;
-      dom.receiptImage.removeAttribute("src");
-      dom.receiptEmpty.hidden = false;
-      dom.downloadReceipt.hidden = true;
-      dom.downloadReceipt.removeAttribute("href");
-      dom.makeReceiptButton.textContent = getReceiptButtonLabel();
-    }
+    resetReceiptState();
     renderDayTheme();
     if (!isDeepNight()) showToast("新的一天，深呼吸。", 2600);
     queueSave();
@@ -3285,6 +3466,8 @@ import {
     dom.bossHardReward.textContent = bossRewardLabel(scenario.hard);
     dom.bossExcel.setAttribute("aria-label", bossAriaLabel(scenario.soft));
     dom.bossStare.setAttribute("aria-label", bossAriaLabel(scenario.hard));
+    dom.bossExcel.dataset.detail = bossAriaLabel(scenario.soft);
+    dom.bossStare.dataset.detail = bossAriaLabel(scenario.hard);
   }
 
   function startBoss() {
@@ -3414,6 +3597,7 @@ import {
   }
 
   function handleKeydown(event) {
+    if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return;
     if (bossOpen) {
       if (event.key === "1") {
         event.preventDefault();
@@ -3459,6 +3643,43 @@ import {
     if (event.key === "Escape" && rageConfirmOpen) {
       event.preventDefault();
       closeRageConfirm();
+      return;
+    }
+    if (event.key === " " || event.key === "Spacebar") {
+      const activeControl = event.target instanceof Element ? event.target.closest("button, a") : null;
+      const buttonLike = activeControl && activeControl.offsetParent !== null;
+      if (!buttonLike && !isPaused()) {
+        event.preventDefault();
+        patEmployee();
+      }
+      return;
+    }
+    const shortcut = event.key.toLowerCase();
+    if (shortcut === "c") {
+      if (!isPaused()) {
+        event.preventDefault();
+        drinkCoffee();
+      }
+      return;
+    }
+    if (shortcut === "r") {
+      if (reportOpen) closeReport();
+      else if (!isPaused()) openReport();
+      return;
+    }
+    if (shortcut === "g") {
+      if (collectionOpen) closeCollection();
+      else if (!isPaused()) openCollection();
+      return;
+    }
+    if (shortcut === "o") {
+      if (officeOpen) closeOffice();
+      else if (!isPaused()) openOffice();
+      return;
+    }
+    if (shortcut === "m") {
+      event.preventDefault();
+      toggleMute();
       return;
     }
     if (event.key !== "Tab" || (!reportOpen && !collectionOpen && !officeOpen && !internOpen && !resignOpen && !unpaidLeaveOpen && !rageConfirmOpen && !bossOpen)) return;
@@ -3529,7 +3750,9 @@ import {
       button.addEventListener("click", () => switchCollectionTab(button.dataset.collectionTab));
     });
     dom.makeReceiptButton.addEventListener("click", generateReceipt);
+    dom.desktopMakeReceiptButton.addEventListener("click", generateReceipt);
     dom.downloadReceipt.addEventListener("click", () => Sound.click());
+    dom.desktopDownloadReceipt.addEventListener("click", () => Sound.click());
     dom.downloadCertificate.addEventListener("click", () => Sound.click());
     dom.rehireButton.addEventListener("click", rehire);
     dom.startStudioButton.addEventListener("click", handleStudioPrimary);
@@ -3565,6 +3788,16 @@ import {
     openStartScreen();
 
     document.addEventListener("keydown", handleKeydown);
+    document.addEventListener("pointerover", handleDetailPointerOver);
+    document.addEventListener("pointerout", handleDetailPointerOut);
+    document.addEventListener("focusin", handleDetailFocusIn);
+    document.addEventListener("focusout", handleDetailFocusOut);
+    document.addEventListener("click", handleDetailClick);
+    window.addEventListener("scroll", () => hideDetail(), true);
+    window.addEventListener("resize", () => {
+      hideDetail();
+      scheduleDesktopSidebar();
+    });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         cancelBoss();
@@ -3718,6 +3951,11 @@ import {
       setCompany,
       setResignCount,
       setOffice,
+      setBossCounts: (dodged, caught) => {
+        state.today.bossDodged = clampInt(dodged, 0, 999999);
+        state.today.bossCaught = clampInt(caught, 0, 999999);
+        renderAll();
+      },
       openInternModal,
       closeInternModal,
       showOfficeHint,

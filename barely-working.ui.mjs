@@ -60,7 +60,7 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
   const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 
   try {
-    for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1000, height: 900 }]) {
+    for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 899, height: 900 }]) {
       const { context, page, errors } = await openPage(browser, baseUrl, viewport);
       try {
         const start = await page.evaluate(() => {
@@ -88,7 +88,7 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
       }
     }
 
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 1000, height: 900 });
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(300);
@@ -245,7 +245,7 @@ test("barely-working report resets across midnight", { skip: !hasChromium }, asy
   const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 
   try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 1000, height: 900 });
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(300);
@@ -500,7 +500,7 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
   const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 
   try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 1000, height: 900 });
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(300);
@@ -635,6 +635,237 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
 
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working desktop operations layout", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 1440, height: 900 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
+
+      assert.equal(await page.locator("#desktopSidebar").isVisible(), true);
+      const layout = await page.evaluate(() => ({
+        sidebarWidth: document.querySelector("#desktopSidebar").getBoundingClientRect().width,
+        stageWidth: document.querySelector("#stage").getBoundingClientRect().width,
+        overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        overflowY: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      }));
+      assert.ok(layout.sidebarWidth >= 330);
+      assert.ok(layout.stageWidth > layout.sidebarWidth);
+      assert.ok(layout.stageWidth < 800);
+      assert.equal(layout.overflowX, 0);
+      assert.equal(layout.overflowY, 0);
+
+      await page.evaluate(() => {
+        setGameTime("2026-12-15T01:00:00Z");
+        setGameCompany(9);
+        setGameOffice(5, 200000);
+        setGameCoins(250000);
+        setGameResignCount(9);
+      });
+      await page.waitForTimeout(300);
+
+      assert.match(await page.locator("#desktopReportStats").innerText(), /今日營業收入/);
+      assert.match(await page.locator("#desktopReportDayNote").innerText(), /J 來源/);
+      assert.equal(await page.locator("#desktopMakeReceiptButton").isVisible(), true);
+      assert.equal(await page.locator("#desktopReceiptImage").isVisible(), false);
+      assert.equal(await page.locator("#reportButton").isVisible(), false);
+
+      await page.keyboard.press("r");
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#reportModal").isVisible(), true);
+      const reportLayout = await page.evaluate(() => {
+        const card = document.querySelector("#reportModal .modal-card").getBoundingClientRect();
+        const layout = getComputedStyle(document.querySelector("#reportModal .report-layout"));
+        const summary = document.querySelector("#reportModal .report-summary").getBoundingClientRect();
+        const receipt = document.querySelector("#reportModal .receipt-section").getBoundingClientRect();
+        return { cardWidth: card.width, display: layout.display, summaryLeft: summary.left, summaryRight: summary.right, receiptLeft: receipt.left };
+      });
+      assert.ok(reportLayout.cardWidth >= 1000);
+      assert.equal(reportLayout.display, "grid");
+      assert.ok(reportLayout.summaryRight <= reportLayout.receiptLeft + 1);
+      await page.locator("#reportClose").click();
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+
+    const mobile = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await mobile.page.locator("#startButton").click();
+      await mobile.page.waitForTimeout(200);
+      assert.equal(await mobile.page.locator("#desktopSidebar").isVisible(), false);
+      assert.deepEqual(mobile.errors, []);
+    } finally {
+      await mobile.context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working desktop shortcuts and hover details", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 1440, height: 900 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+      await page.evaluate(() => {
+        setGameTime("2026-12-15T01:00:00Z");
+        setGameCompany(9);
+        setGameOffice(5, 200000);
+        setGameCoins(250000);
+        setGameResignCount(9);
+        setGameEnergy(50);
+      });
+      await page.waitForTimeout(250);
+
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(100);
+      let state = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(state.today.pats, 1);
+      assert.ok(state.energy >= 52);
+
+      await page.keyboard.press("c");
+      await page.waitForTimeout(100);
+      state = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(state.today.coffees, 1);
+      assert.equal(state.coins, 249990);
+
+      await page.keyboard.press("r");
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#reportModal").isVisible(), true);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#reportModal").isVisible(), false);
+
+      await page.keyboard.press("g");
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#collectionModal").isVisible(), true);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(100);
+
+      await page.keyboard.press("o");
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#officeModal").isVisible(), true);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(100);
+
+      const mutedBefore = (await page.evaluate(() => window.__barelyDebug.getState())).muted;
+      await page.keyboard.press("m");
+      await page.waitForTimeout(100);
+      const mutedAfter = (await page.evaluate(() => window.__barelyDebug.getState())).muted;
+      assert.notEqual(mutedAfter, mutedBefore);
+
+      await page.locator("#rankChip").hover();
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#detailTooltip").isVisible(), true);
+      assert.match(await page.locator("#detailTooltip").innerText(), /×12\.96/);
+      assert.equal(await page.locator("#rankChip").getAttribute("aria-describedby"), "detailTooltip");
+
+      await page.locator("#todayChip").hover();
+      await page.waitForTimeout(100);
+      assert.match(await page.locator("#detailTooltip").innerText(), /今日加成/);
+
+      await page.evaluate(() => {
+        const input = document.createElement("input");
+        input.id = "shortcutTestInput";
+        document.body.appendChild(input);
+        input.focus();
+      });
+      const coinsBeforeTyping = (await page.evaluate(() => window.__barelyDebug.getState())).coins;
+      await page.keyboard.press("c");
+      await page.waitForTimeout(100);
+      const coinsAfterTyping = (await page.evaluate(() => window.__barelyDebug.getState())).coins;
+      assert.equal(coinsAfterTyping, coinsBeforeTyping);
+      await page.evaluate(() => document.querySelector("#shortcutTestInput")?.remove());
+
+      assert.equal(await page.locator("#coffeeButton").getAttribute("aria-keyshortcuts"), "C");
+      assert.equal(await page.locator("#reportButton").getAttribute("aria-keyshortcuts"), "R");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working 900px desktop breakpoint", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 900, height: 900 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+
+      const layout = await page.evaluate(() => {
+        const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const sidebar = rect("#desktopSidebar");
+        const stage = rect("#stage");
+        return {
+          sidebarWidth: sidebar.width,
+          stageWidth: stage.width,
+          signWidth: rect("#sign").width,
+          hudWidth: rect(".hud").width,
+          phoneWidth: rect("#phone").width,
+          controlsColumns: getComputedStyle(document.querySelector(".controls")).gridTemplateColumns.split(" ").length,
+          overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+      assert.equal(await page.locator("#desktopSidebar").isVisible(), true);
+      assert.equal(await page.locator("#desktopMakeReceiptButton").isVisible(), true);
+      assert.equal(await page.locator("#desktopReceiptImage").isVisible(), false);
+      assert.equal(await page.locator("#reportButton").isVisible(), false);
+      assert.ok(layout.phoneWidth <= 1200);
+      assert.ok(layout.sidebarWidth >= 320);
+      assert.ok(layout.stageWidth > layout.sidebarWidth);
+      assert.ok(layout.signWidth > 800);
+      assert.ok(layout.hudWidth > 800);
+      assert.equal(layout.controlsColumns, 2);
+      assert.equal(layout.overflowX, 0);
+
+      await page.evaluate(() => window.__barelyDebug.setBossCounts(100, 100));
+      await page.waitForTimeout(150);
+      const eventValue = await page.evaluate(() => {
+        const value = document.querySelector(".stat-card-event .stat-value");
+        const rect = value.getBoundingClientRect();
+        return { text: value.innerText, height: rect.height, lineHeight: parseFloat(getComputedStyle(value).lineHeight), fontSize: parseFloat(getComputedStyle(value).fontSize) };
+      });
+      assert.equal(eventValue.text, "已處理 100／錯過 100次");
+      assert.ok(eventValue.fontSize >= 9);
+      assert.ok(Math.abs(eventValue.height - eventValue.lineHeight) < 2);
+
+      await page.locator("#desktopMakeReceiptButton").click();
+      await page.waitForTimeout(600);
+      assert.equal(await page.locator("#desktopReceiptImage").isVisible(), true);
+      assert.equal(await page.locator("#desktopDownloadReceipt").isVisible(), true);
+      assert.equal(await page.locator("#reportModal").isVisible(), false);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
