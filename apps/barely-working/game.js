@@ -782,17 +782,19 @@ import {
     const tooltip = dom.detailTooltip;
     const width = tooltip.offsetWidth;
     const height = tooltip.offsetHeight;
-    if (window.innerWidth < 900) {
-      const left = Math.max(margin, (window.innerWidth - width) / 2);
-      const top = Math.max(margin, window.innerHeight - height - 82);
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewportHeight = Math.max(document.documentElement.clientHeight || 0, window.innerHeight, window.visualViewport?.height || 0);
+    if (viewportWidth < 900) {
+      const left = Math.max(margin, (viewportWidth - width) / 2);
+      const top = Math.max(margin, viewportHeight - height - 82);
       tooltip.style.left = `${left}px`;
       tooltip.style.top = `${top}px`;
       return;
     }
-    const left = Math.max(margin, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - margin));
+    const left = Math.max(margin, Math.min(rect.left + rect.width / 2 - width / 2, viewportWidth - width - margin));
     let top = rect.top - height - 8;
     if (top < margin) top = rect.bottom + 8;
-    if (top + height > window.innerHeight - margin) top = Math.max(margin, window.innerHeight - height - margin);
+    if (top + height > viewportHeight - margin) top = Math.max(margin, viewportHeight - height - margin);
     tooltip.style.left = `${left}px`;
     tooltip.style.top = `${top}px`;
   }
