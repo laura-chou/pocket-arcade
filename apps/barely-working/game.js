@@ -581,6 +581,7 @@ import {
   let lastInteractionAt = Date.now();
   let desktopSidebarFrame = 0;
   let detailTarget = null;
+  let detailHideTimer = null;
 
   const dom = {
     phone: $("phone"),
@@ -809,10 +810,19 @@ import {
     dom.detailTooltip.hidden = false;
     target.setAttribute("aria-describedby", "detailTooltip");
     positionDetailTooltip(target);
+    if (detailHideTimer) window.clearTimeout(detailHideTimer);
+    detailHideTimer = null;
+    if (window.matchMedia("(hover: none)").matches || window.matchMedia("(pointer: coarse)").matches) {
+      detailHideTimer = window.setTimeout(() => hideDetail(target), 2800);
+    }
   }
 
   function hideDetail(target = null) {
     if (target && detailTarget !== target) return;
+    if (detailHideTimer) {
+      window.clearTimeout(detailHideTimer);
+      detailHideTimer = null;
+    }
     if (detailTarget) detailTarget.removeAttribute("aria-describedby");
     detailTarget = null;
     if (dom.detailTooltip) {
@@ -2084,6 +2094,7 @@ import {
           slack: "Slack 紅點已清除",
         };
     showToast(`${messages[button.dataset.kind] || "事件已處理"}，+$${formatNumber(reward)} ${getMoneyLabel()}。`, 2600);
+    window.setTimeout(() => hideDetail(button), 0);
     button.classList.add("poof");
     window.setTimeout(() => button.remove(), 320);
     queueSave();
