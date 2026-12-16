@@ -40,8 +40,8 @@ function createStaticServer() {
   });
 }
 
-async function openPage(browser, baseUrl, viewport) {
-  const context = await browser.newContext({ viewport });
+async function openPage(browser, baseUrl, viewport, options = {}) {
+  const context = await browser.newContext({ viewport, ...options });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
@@ -1234,6 +1234,37 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test("barely-working touch detail tooltip auto-hides", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(
+      browser,
+      baseUrl,
+      { width: 390, height: 844 },
+      { isMobile: true, hasTouch: true },
+    );
+    await page.locator("#startButton").tap();
+    await page.waitForTimeout(300);
+    await page.evaluate(() => setGameTime("2026-12-10T04:00:00Z"));
+    await page.locator("#rankChip").tap();
+    await page.waitForTimeout(150);
+    assert.equal(await page.locator("#detailTooltip").isVisible(), true);
+    assert.equal(await page.locator("#rankChip").getAttribute("aria-describedby"), "detailTooltip");
+    await page.waitForTimeout(3000);
+    assert.equal(await page.locator("#detailTooltip").isVisible(), false);
+    assert.equal(await page.locator("#rankChip").getAttribute("aria-describedby"), null);
+    assert.deepEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 
 test("barely-working signature events recur after the intro", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
