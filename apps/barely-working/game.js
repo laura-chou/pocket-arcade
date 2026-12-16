@@ -782,6 +782,13 @@ import {
     const tooltip = dom.detailTooltip;
     const width = tooltip.offsetWidth;
     const height = tooltip.offsetHeight;
+    if (window.innerWidth < 900) {
+      const left = Math.max(margin, (window.innerWidth - width) / 2);
+      const top = Math.max(margin, window.innerHeight - height - 82);
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+      return;
+    }
     const left = Math.max(margin, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - margin));
     let top = rect.top - height - 8;
     if (top < margin) top = rect.bottom + 8;

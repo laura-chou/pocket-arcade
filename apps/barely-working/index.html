@@ -7,6 +7,18 @@
   <meta name="description" content="勉強在職中：一款台灣辦公室社畜厭世風格的網頁紓壓遊戲。">
   <title>勉強在職中｜Barely Working – Office Edition</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e293b'/%3E%3Crect x='12' y='16' width='40' height='26' rx='3' fill='%2338bdf8'/%3E%3Crect x='18' y='48' width='28' height='4' rx='2' fill='%23cbd5e1'/%3E%3Ctext x='32' y='36' font-size='14' font-weight='700' text-anchor='middle' fill='%23f8fafc'%3E社畜%3C/text%3E%3C/svg%3E">
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const syncAppHeight = () => {
+        const height = Math.max(window.innerHeight, root.clientHeight || 0, window.visualViewport?.height || 0);
+        if (height > 0) root.style.setProperty("--app-height", `${height}px`);
+      };
+      syncAppHeight();
+      window.addEventListener("resize", syncAppHeight, { passive: true });
+      window.visualViewport?.addEventListener("resize", syncAppHeight, { passive: true });
+    })();
+  </script>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>

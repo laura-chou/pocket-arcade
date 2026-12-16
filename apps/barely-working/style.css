@@ -82,7 +82,7 @@ body {
   --page-pad: clamp(8px, 2vw, 24px);
   margin: 0;
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: var(--app-height, 100dvh);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -128,8 +128,7 @@ button, a { font-family: inherit; }
   --baseboard-bottom: 104px;
   position: relative;
   width: min(420px, 100%);
-  height: clamp(640px, calc(100vh - var(--page-pad) - var(--page-pad)), 900px);
-  height: clamp(640px, calc(100dvh - var(--page-pad) - var(--page-pad)), 900px);
+  height: clamp(640px, calc(var(--app-height, 100dvh) - var(--page-pad) - var(--page-pad)), 900px);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
@@ -3061,7 +3060,7 @@ button, a { font-family: inherit; }
   display: flex;
   flex-direction: column;
   width: min(394px, 100%);
-  max-height: min(100%, calc(100dvh - 16px));
+  max-height: min(100%, calc(var(--app-height, 100dvh) - 16px));
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -3922,7 +3921,7 @@ a:focus-visible {
 @media (min-width: 900px) {
   .phone {
     width: min(520px, calc(100vw - 48px));
-    height: min(820px, calc(100dvh - var(--page-pad) - var(--page-pad)));
+    height: min(820px, calc(var(--app-height, 100dvh) - var(--page-pad) - var(--page-pad)));
     border-radius: 34px;
   }
 
@@ -3989,9 +3988,8 @@ a:focus-visible {
   body { --page-pad: 8px; }
   .phone {
     --desk-height: 88px;
-    height: calc(100vh - var(--page-pad) - var(--page-pad));
-    height: calc(100dvh - var(--page-pad) - var(--page-pad));
-    min-height: min(600px, calc(100dvh - var(--page-pad) - var(--page-pad)));
+    height: calc(var(--app-height, 100dvh) - var(--page-pad) - var(--page-pad));
+    min-height: min(600px, calc(var(--app-height, 100dvh) - var(--page-pad) - var(--page-pad)));
   }
   .sign-zh { font-size: 22px; }
   .employee-area, .employee-laptop-layer { width: min(45%, 170px); }
@@ -4769,7 +4767,7 @@ a:focus-visible {
 
   .phone {
     width: min(1200px, calc(100vw - 48px));
-    height: min(900px, calc(100dvh - 48px));
+    height: min(900px, calc(var(--app-height, 100dvh) - 48px));
     max-height: none;
     border-radius: 32px;
     grid-template-columns: minmax(0, 1fr) clamp(320px, 34vw, 420px);
@@ -4843,7 +4841,7 @@ a:focus-visible {
 
   .modal-card { width: min(820px, calc(100% - 80px)); }
 
-  .modal-body { max-height: min(720px, calc(100dvh - 160px)); }
+  .modal-body { max-height: min(720px, calc(var(--app-height, 100dvh) - 160px)); }
 }
 
 @media (min-width: 900px) {
