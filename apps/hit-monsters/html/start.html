@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../css/bootstrap.min.css">
   <link rel="stylesheet" href="../css/common.style.css">
   <link rel="stylesheet" href="../css/start.styles.css">
-  <title>怪獸終結者</title>
+  <title>怪獸終結者 V2</title>
 </head>
 <body onselectstart="return false">
   <section id="start">
@@ -253,7 +253,7 @@
                 return Swal.showValidationMessage("請輸入名字");
               }
               if (!isValidPlayerName(name)) {
-                return Swal.showValidationMessage(`名字請用 1–${PLAYER_MAX_LENGTH} 個字，不要用特殊符號`);
+                return Swal.showValidationMessage(`名字請用 1–${PLAYER_MAX_LENGTH} 個字`);
               }
               return name;
             }

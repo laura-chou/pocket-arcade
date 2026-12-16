@@ -1,5 +1,4 @@
 :root {
-  --error-red: #ff2d2d;
   --card-bg-top: rgba(255, 253, 248, 0.97);
   --card-bg-bottom: rgba(255, 245, 221, 0.94);
 }
@@ -84,36 +83,6 @@ body {
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
   word-break: break-word;
-}
-
-input[type=text] {
-  width: 100%;
-  max-width: 360px;
-  padding: 13px 18px;
-  margin: 0;
-  box-sizing: border-box;
-  border: 2px solid var(--gold-line);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.88);
-  color: #3f2a00;
-  font-size: 16px;
-  font-weight: 600;
-  outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-input[type=text]::placeholder {
-  color: #a08a64;
-  font-weight: 500;
-}
-
-input[type=text]:focus {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 4px rgba(178, 106, 0, 0.12);
-}
-
-.error {
-  border-color: var(--error-red) !important;
 }
 
 .button {

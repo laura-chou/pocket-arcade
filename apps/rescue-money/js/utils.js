@@ -9,9 +9,16 @@ export {
   isValidSubmissionId
 } from "../../../shared/js/validation.js";
 
+export const PLAYER_KEY = "rescueMoneyPlayer";
+export const ROUND_PLAYER_KEY = "roundPlayer";
+
 export const normalizePlayerName = (value) => {
   const name = String(value ?? "").trim();
   return isValidPlayerName(name) ? name : "";
+};
+
+export const resolveRoundPlayer = (roundPlayer, savedPlayer) => {
+  return normalizePlayerName(roundPlayer) || normalizePlayerName(savedPlayer);
 };
 
 export const getBasePath = (pathname) => {

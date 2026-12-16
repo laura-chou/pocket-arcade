@@ -185,7 +185,7 @@ describe("Turn Chess API", () => {
 
     describe("Semantic Validation Cases", () => {
       const cases: [string, Record<string, unknown>, string][] = [
-        ["a player name with markup", { player: "<script>alert(1)</script>" }, RESPONSE_MESSAGE.INVALID_PLAYER],
+        ["a player name with a newline", { player: "hero\nhero" }, RESPONSE_MESSAGE.INVALID_PLAYER],
         ["a player name that is too long", { player: "a".repeat(21) }, RESPONSE_MESSAGE.INVALID_PLAYER],
         ["an unknown character", { character: 5 }, RESPONSE_MESSAGE.INVALID_CHARACTER],
         ["a character below the range", { character: 0 }, RESPONSE_MESSAGE.INVALID_CHARACTER],

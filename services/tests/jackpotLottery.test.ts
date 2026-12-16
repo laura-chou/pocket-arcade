@@ -182,7 +182,7 @@ describe("Jackpot Lottery API", () => {
     test("rejects an invalid player name", async() => {
       const response = await createRequest.post(
         ROUTE.DRAW,
-        { ticketId: "ticket-1", number: 1, player: "<script>" },
+        { ticketId: "ticket-1", number: 1, player: "hero\nhero" },
         HTTP_STATUS.BAD_REQUEST
       );
 

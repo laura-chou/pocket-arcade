@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { createSubmissionId, escapeHtml, getBasePath, getLocalItem, isValidPlayerName, isValidScore, isValidSubmissionId, moneyFormat, normalizePlayerName, PLAYER_MAX_LENGTH, randInt, randNumber, randNumberWithMin, setLocalItem, toAmount } from "../js/utils.js";
+import { createSubmissionId, escapeHtml, getBasePath, getLocalItem, isValidPlayerName, isValidScore, isValidSubmissionId, moneyFormat, normalizePlayerName, PLAYER_MAX_LENGTH, randInt, randNumber, randNumberWithMin, resolveRoundPlayer, setLocalItem, toAmount } from "../js/utils.js";
 
 test("escapeHtml escapes markup and quotes", () => {
   assert.equal(
@@ -92,6 +92,10 @@ test("isValidPlayerName accepts supported names", () => {
     "O'Connor",
     "A B",
     "player_1",
+    "Alice!",
+    "!!!",
+    "🎉",
+    "<script>",
     "a".repeat(PLAYER_MAX_LENGTH)
   ]) {
     assert.equal(isValidPlayerName(name), true, name);
@@ -103,9 +107,10 @@ test("isValidPlayerName rejects unsupported names", () => {
     "",
     " ",
     "a".repeat(PLAYER_MAX_LENGTH + 1),
-    "<script>",
-    "Alice!",
-    "Alice\nBob"
+    "Alice\nBob",
+    "Alice\u0000Bob",
+    "Alice\u2028Bob",
+    "\u200B"
   ]) {
     assert.equal(isValidPlayerName(name), false, name);
   }
@@ -138,7 +143,15 @@ test("local storage helpers degrade gracefully without a browser window", () => 
 test("normalizePlayerName trims a valid name and rejects an unusable one", () => {
   assert.equal(normalizePlayerName("  laura  "), "laura");
   assert.equal(normalizePlayerName("aaa bbb"), "aaa bbb");
-  for (const value of ["", "   ", null, undefined, "#laura", "x".repeat(PLAYER_MAX_LENGTH + 1)]) {
+  assert.equal(normalizePlayerName("  #laura  "), "#laura");
+  for (const value of ["", "   ", null, undefined, "laura\nx", "x".repeat(PLAYER_MAX_LENGTH + 1)]) {
     assert.equal(normalizePlayerName(value), "", String(value));
   }
+});
+
+test("resolveRoundPlayer prefers the active round name and falls back to the saved name", () => {
+  assert.equal(resolveRoundPlayer("  王小明  ", "laura"), "王小明");
+  assert.equal(resolveRoundPlayer("", "  laura  "), "laura");
+  assert.equal(resolveRoundPlayer("bad\nname", "laura"), "laura");
+  assert.equal(resolveRoundPlayer(null, null), "");
 });

@@ -20,7 +20,7 @@
         "nb_sides": 5
       },
       "image": {
-        "src": "/rescue_money/images/cloud-computing.png",
+        "src": "images/cloud-computing.png",
         "width": 200,
         "height": 200
       }

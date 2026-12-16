@@ -1,5 +1,6 @@
 // Validation shared by the three games and by the API's request rules.
-const PLAYER_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u;
+const PLAYER_CONTROL_PATTERN = /[\p{Cc}\u2028\u2029]/u;
+const PLAYER_VISIBLE_PATTERN = /[\p{L}\p{N}\p{P}\p{S}]/u;
 const SUBMISSION_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 
 export const PLAYER_MAX_LENGTH = 20;
@@ -18,7 +19,8 @@ export const isValidPlayerName = (value) => {
   const name = String(value ?? "").trim();
   return name.length >= 1
     && name.length <= PLAYER_MAX_LENGTH
-    && PLAYER_PATTERN.test(name);
+    && PLAYER_VISIBLE_PATTERN.test(name)
+    && !PLAYER_CONTROL_PATTERN.test(name);
 };
 
 export const isValidScore = (value) => {

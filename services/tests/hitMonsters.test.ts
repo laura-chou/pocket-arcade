@@ -94,8 +94,8 @@ describe("Hit Monsters API", () => {
     describe("Player name and time rules", () => {
       test.each([
         ["a name longer than the limit", { player: "a".repeat(21), spentTime: "00:35" }],
-        ["a name with markup", { player: "<img src=x>", spentTime: "00:35" }],
-        ["a name made of symbols only", { player: "!!!", spentTime: "00:35" }],
+        ["a name with a newline", { player: "hero\nhero", spentTime: "00:35" }],
+        ["a name with a null character", { player: "hero\u0000", spentTime: "00:35" }],
       ])("should bad request for %s", async(_, body) => {
         const response = await createRequest.post(ROUTE.CREATE, body, HTTP_STATUS.BAD_REQUEST);
         expectResponse.badRequest(response, RESPONSE_MESSAGE.INVALID_PLAYER);

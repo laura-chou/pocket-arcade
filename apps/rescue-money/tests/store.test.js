@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { getJackpot, getLeaderboardPage, getSubmissionId, insertPlayer, request } from "../js/store.js";
+import { getJackpot, getLeaderboardPage, getSubmissionId, insertPlayer, removeStorage, request } from "../js/store.js";
+import { GAME_STATE } from "../js/config.js";
 
 const withFakeAjax = async (handler, callback) => {
   const original = globalThis.$;
@@ -106,4 +107,30 @@ test("request resolves API failures without throwing", async() => {
   assert.equal(result.status, 503);
   assert.equal(result.message, "down");
   assert.equal(result.data, null);
+});
+
+test("removeStorage keeps the round player until a new round starts", () => {
+  const store = new Map([
+    ["roundPlayer", "Alice"],
+    ["time", "30"],
+    ["wallet", "100"]
+  ]);
+  globalThis.sessionStorage = {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key)
+  };
+
+  try {
+    removeStorage(GAME_STATE.ROUND_ENDED);
+    assert.equal(store.get("roundPlayer"), "Alice");
+    assert.equal(store.has("time"), false);
+    assert.equal(store.get("wallet"), "100");
+
+    removeStorage();
+    assert.equal(store.has("roundPlayer"), false);
+    assert.equal(store.has("wallet"), false);
+  } finally {
+    delete globalThis.sessionStorage;
+  }
 });

@@ -55,7 +55,7 @@
   import { GAME_STATE, JACKPOT_BASE } from "../js/config.js";
   import { pathName, audioEffect, isSoundEnabled, randNumber, randNumberWithMin, restartGame,
     setParticles, setSoundEnabled, moneyFormat, redirectToHome, serverError, showDialog } from "../js/common.js";
-  import { PLAYER_MAX_LENGTH, getLocalItem, normalizePlayerName, parseMoney, setLocalItem
+  import { PLAYER_KEY, PLAYER_MAX_LENGTH, ROUND_PLAYER_KEY, getLocalItem, normalizePlayerName, parseMoney, resolveRoundPlayer, setLocalItem
   } from "../js/utils.js";
   import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece
   } from "../js/start.js";
@@ -83,8 +83,6 @@
   let lottoInfo = getLottoInfo();
 
   const initSetUp = () => {
-    setStoreItem("time", timer);
-    setStoreItem("deadline", deadline);
     setStoreItem("scoreSubmissionId", "");
     setParticles("cloud");
     setLottoPiece(getLottoPiece(lottoInfo));
@@ -93,7 +91,7 @@
 
   $(window).on("pageshow", () => {
     if (getProcess() > GAME_STATE.ROUND_ENDED) {
-      removeStorage(GAME_STATE.ROUND_ENDED);
+      removeStorage();
       window.location.href = pathName;
       return;
     }
@@ -101,8 +99,8 @@
 
   $(() => {
     history.replaceState(null, "", pathName);
-    initSetUp ();
-    setTimer(timer);
+    initSetUp();
+    init();
   });
 
   const move = (moneyId) => {
@@ -144,13 +142,9 @@
     });
   };
 
-  const PLAYER_KEY = "rescueMoneyPlayer";
-  const PLAYER_HINT = "姓名需為 1-20 個字，僅限中英數、空白與 _ . ' -";
+  const PLAYER_HINT = "姓名需為 1-20 個字";
 
-  // The settle page that stores the name is only reached after the draw, so a
-  // first-time player would otherwise have their win recorded as 匿名.
-  const askPlayerName = async() => {
-    const saved = normalizePlayerName(getLocalItem(PLAYER_KEY));
+  const askPlayerName = async (saved) => {
     const { value } = await showDialog({
       title: "玩家名稱",
       input: "text",
@@ -164,11 +158,25 @@
       showCancelButton: false
     });
 
-    const name = normalizePlayerName(value) || saved;
-    if (name) {
-      setLocalItem(PLAYER_KEY, name);
+    return normalizePlayerName(value) || normalizePlayerName(saved);
+  };
+
+  const prepareRoundPlayer = async () => {
+    const existing = normalizePlayerName(getStoreItem(ROUND_PLAYER_KEY));
+    if (existing) {
+      return existing;
     }
-    return name || "匿名";
+
+    const saved = normalizePlayerName(getLocalItem(PLAYER_KEY));
+    const name = await askPlayerName(saved);
+    if (!name) {
+      return "";
+    }
+
+    setLocalItem(PLAYER_KEY, name);
+    setStoreItem(ROUND_PLAYER_KEY, name);
+    deadline = getDeadline(Date.now(), timer);
+    return name;
   };
 
   const askLottoNumber = async (jackpot, ticketCount) => {
@@ -236,7 +244,22 @@
   const lottoAlert = async () => {
     const tickets = getLottoChance(lottoInfo);
     if (tickets.length > 0) {
-      const player = await askPlayerName();
+      const player = resolveRoundPlayer(
+        getStoreItem(ROUND_PLAYER_KEY),
+        getLocalItem(PLAYER_KEY)
+      );
+      if (!player) {
+        await showDialog({
+          icon: "warning",
+          title: "玩家名稱不存在",
+          text: "請回首頁重新開始",
+          confirmButtonText: "確定",
+          allowOutsideClick: false
+        });
+        redirectToHome();
+        return;
+      }
+
       const jackpotResult = await getJackpot();
       const serverJackpot = parseMoney(jackpotResult.ok ? jackpotResult.data : JACKPOT_BASE);
       const fallbackJackpot = parseMoney(JACKPOT_BASE) ?? 0n;
@@ -382,15 +405,30 @@
     }, 1000);
   };
 
-  if (process === GAME_STATE.SETTLED) {
-    removeStorage();
-    window.location.href = pathName;
-  } else if (process === GAME_STATE.ROUND_ENDED) {
-    setTimer(0, false);
-    $("#timer").text("00").addClass("time-stop");
-    await lottoAlert();
-  } else {
-    startGameLoop();
+  async function init() {
+    if (process === GAME_STATE.SETTLED) {
+      removeStorage();
+      window.location.href = pathName;
+      return;
+    }
+
+    const player = await prepareRoundPlayer();
+    if (!player) {
+      redirectToHome();
+      return;
+    }
+
+    setStoreItem("time", timer);
+    setStoreItem("deadline", deadline);
+
+    if (process === GAME_STATE.ROUND_ENDED) {
+      setTimer(0, false);
+      $("#timer").text("00").addClass("time-stop");
+      await lottoAlert();
+    } else {
+      setTimer(timer);
+      startGameLoop();
+    }
   }
 
   const openPauseMenu = () => {

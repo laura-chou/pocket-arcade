@@ -1,5 +1,5 @@
 import { request } from "../../../shared/js/api.js";
-import { createSubmissionId, isValidSubmissionId, randNumberWithMin } from "./utils.js";
+import { createSubmissionId, isValidSubmissionId, ROUND_PLAYER_KEY, randNumberWithMin } from "./utils.js";
 import { API_DOMAIN, GAME_STATE } from "./config.js";
 
 const domain = API_DOMAIN;
@@ -140,6 +140,7 @@ export const removeStorage = (process) => {
         sessionStorage.removeItem("clock");
         sessionStorage.removeItem("wallet");
         sessionStorage.removeItem("connect");
+        sessionStorage.removeItem(ROUND_PLAYER_KEY);
         sessionStorage.removeItem(SUBMISSION_ID_KEY);
         break;
     }

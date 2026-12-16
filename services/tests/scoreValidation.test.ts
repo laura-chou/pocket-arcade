@@ -8,6 +8,10 @@ describe("Score validation", () => {
     "O'Connor",
     "A B",
     "player_1",
+    "Alice!",
+    "!!!",
+    "🎉",
+    "<script>",
     "a".repeat(SCORE.PLAYER_MAX_LENGTH)
   ])("accepts player name %s", (name) => {
     expect(isValidPlayerName(name)).toBe(true);
@@ -17,9 +21,10 @@ describe("Score validation", () => {
     "",
     " ",
     "a".repeat(SCORE.PLAYER_MAX_LENGTH + 1),
-    "<script>",
-    "Alice!",
-    "Alice\nBob"
+    "Alice\nBob",
+    "Alice\u0000Bob",
+    "Alice\u2028Bob",
+    "\u200B"
   ])("rejects player name %s", (name) => {
     expect(isValidPlayerName(name)).toBe(false);
   });

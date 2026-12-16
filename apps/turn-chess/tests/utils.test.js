@@ -28,13 +28,16 @@ test("isValidPlayerName accepts names the games actually use", () => {
   assert.equal(isValidPlayerName("Lau ra"), true);
   assert.equal(isValidPlayerName(" a "), true);
   assert.equal(isValidPlayerName("A-1_b.c'd"), true);
+  assert.equal(isValidPlayerName("<script>"), true);
+  assert.equal(isValidPlayerName("🎉"), true);
 });
 
-test("isValidPlayerName rejects markup, blanks and overlong names", () => {
+test("isValidPlayerName rejects blanks, control characters and overlong names", () => {
   assert.equal(isValidPlayerName(""), false);
   assert.equal(isValidPlayerName("   "), false);
-  assert.equal(isValidPlayerName("<script>"), false);
-  assert.equal(isValidPlayerName(`" onmouseover="alert(1)`), false);
+  assert.equal(isValidPlayerName("hero\nhero"), false);
+  assert.equal(isValidPlayerName("hero\u0000"), false);
+  assert.equal(isValidPlayerName("\u200B"), false);
   assert.equal(isValidPlayerName("a".repeat(PLAYER_MAX_LENGTH + 1)), false);
 });
 

@@ -274,7 +274,7 @@ describe("Rescue Money API", () => {
 
     describe("Score Validation Cases", () => {
       test.each([
-        ["invalid player characters", { player: "<script>", money: "1000" }, RESPONSE_MESSAGE.INVALID_PLAYER],
+        ["invalid player characters", { player: "hero\nhero", money: "1000" }, RESPONSE_MESSAGE.INVALID_PLAYER],
         ["player too long", { player: "a".repeat(SCORE.PLAYER_MAX_LENGTH + 1), money: "1000" }, RESPONSE_MESSAGE.INVALID_PLAYER],
         ["score is zero", { player: "Alice", money: "0" }, RESPONSE_MESSAGE.INVALID_SCORE],
         ["score is negative", { player: "Alice", money: "-1" }, RESPONSE_MESSAGE.INVALID_SCORE],

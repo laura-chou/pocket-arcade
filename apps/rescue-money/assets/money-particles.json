@@ -20,7 +20,7 @@
         "nb_sides": 3
       },
       "image": {
-        "src": "/rescue_money/images/dollar.png",
+        "src": "images/dollar.png",
         "width": 90,
         "height": 90
       }

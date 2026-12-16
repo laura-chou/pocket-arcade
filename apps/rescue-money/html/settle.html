@@ -22,7 +22,6 @@
       <div class="wallet">
         <span class="wallet-money"></span>
       </div>
-      <input type="text" id="name" placeholder="請輸入姓名" aria-label="請輸入姓名" maxlength="20" autocomplete="nickname">
       <div class="button">
         <button id="send" type="button" class="btn">確定</button>
         <button id="replay" type="button" class="btn secondary">再玩一次</button>
@@ -35,7 +34,7 @@
 <script type="module">
   import { getStoreItem, getSubmissionId, insertPlayer, setStoreItem } from "../js/store.js";
   import { pathName, audioEffect, moneyFormat, redirectToHome, restartGame, serverError, showDialog } from "../js/common.js";
-  import { getLocalItem, isValidPlayerName, isValidScore, normalizePlayerName, setLocalItem
+  import { getLocalItem, isValidScore, PLAYER_KEY, ROUND_PLAYER_KEY, resolveRoundPlayer, setLocalItem
   } from "../js/utils.js";
 
   const prefersReducedMotion = () =>
@@ -69,10 +68,6 @@
       history.pushState(null, "", pathName);
       setStoreItem("wallet", wallet);
       animateWalletMoney(wallet);
-      const savedName = getLocalItem("rescueMoneyPlayer");
-      if (savedName) {
-        $("#name").val(savedName);
-      }
     } else {
       redirectToHome();
     }
@@ -80,17 +75,20 @@
 
   let isSending = false;
 
-  const readScore = () => {
-    const name = normalizePlayerName($("#name").val());
+  const readScore = async () => {
+    const name = resolveRoundPlayer(
+      getStoreItem(ROUND_PLAYER_KEY),
+      getLocalItem(PLAYER_KEY)
+    );
     const wallet = getStoreItem("wallet");
 
     if (!name) {
-      $("#name").addClass("error");
-      showDialog({
-        text: "姓名需為 1-20 個字，僅限中英數、空白與 _ . ' -",
+      await showDialog({
+        text: "玩家名稱不存在。請回首頁重新開始",
         icon: "warning",
         confirmButtonText: "確定"
       });
+      redirectToHome();
       return null;
     }
 
@@ -107,13 +105,12 @@
       return null;
     }
 
-    const score = readScore();
+    const score = await readScore();
     if (!score) {
       return null;
     }
 
     isSending = true;
-    $("#name").removeClass("error");
     $("#send, #replay").prop("disabled", true);
 
     const result = await insertPlayer(score.name, score.wallet, getSubmissionId());
@@ -135,7 +132,7 @@
       return null;
     }
 
-    setLocalItem("rescueMoneyPlayer", score.name);
+    setLocalItem(PLAYER_KEY, score.name);
     return { ...score, result };
   };
 
@@ -165,12 +162,6 @@
     const submitted = await submitScore();
     if (submitted) {
       restartGame();
-    }
-  });
-
-  $("#name").on("input", () => {
-    if (isValidPlayerName($("#name").val())) {
-      $("#name").removeClass("error");
     }
   });
 </script>
