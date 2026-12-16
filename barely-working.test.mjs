@@ -15,6 +15,8 @@ import {
   INTERN_UNLOCK_COMPANY_INDEX,
   INTERN_COLLECT_INTERVAL_MS,
   BOSS_SKY_TYPES,
+  COMPANY_RULES,
+  COMPANY_SIGNATURE_EVENTS,
   COMPANY_UNLOCK_RESIGNS,
   COMPANIES,
   CUSTOMERS,
@@ -79,6 +81,17 @@ test("公司、職稱與雷包資料彼此對應", () => {
   assert.equal(formatNumber(1234567), "1,234,567");
 });
 
+test("中後段公司有規則與簽名事件", () => {
+  assert.deepEqual(Object.keys(COMPANY_RULES), ["3", "4", "5"]);
+  assert.equal(COMPANY_RULES[3].label, "資產活化");
+  assert.equal(COMPANY_RULES[4].label, "年輕人的舞台");
+  assert.equal(COMPANY_RULES[5].label, "責任制");
+  assert.deepEqual(Object.keys(COMPANY_SIGNATURE_EVENTS), ["3", "4", "5"]);
+  assert.equal(COMPANY_SIGNATURE_EVENTS[3].id, "deepweb_asset");
+  assert.equal(COMPANY_SIGNATURE_EVENTS[4].id, "young_stage");
+  assert.equal(COMPANY_SIGNATURE_EVENTS[5].id, "responsibility_friday");
+});
+
 test("Boss 日常干擾事件使用新版文案與事件 id", () => {
   assert.deepEqual(BOSS_SKY_TYPES.map((type) => type.id), ["raise", "daily_meeting", "slack"]);
   assert.match(BOSS_SKY_TYPES[0].label, /「共體時艱」畫大餅/);
@@ -129,7 +142,7 @@ test("Lv4 到 Lv5 的退休規劃是 12 萬換 33 萬減免", () => {
 });
 
 test("硬漢派事件是 70% 成功、30% 失敗，失敗扣 8 理智", () => {
-  const scenarios = [...RANDOM_EVENTS.weekday, ...RANDOM_EVENTS.weekend, ...J_BOSS_SCENARIOS];
+  const scenarios = [...RANDOM_EVENTS.weekday, ...RANDOM_EVENTS.weekend, ...J_BOSS_SCENARIOS, ...Object.values(COMPANY_SIGNATURE_EVENTS)];
   for (const scenario of scenarios) {
     assert.equal(scenario.soft.reward, 45);
     assert.equal(scenario.soft.energy, 4);

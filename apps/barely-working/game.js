@@ -38,6 +38,8 @@ import {
   RECEIPT_COMMENTS,
   RANKS,
   COMPANIES,
+  COMPANY_RULES,
+  COMPANY_SIGNATURE_EVENTS,
   RANDOM_EVENTS,
   J_BOSS_SCENARIOS,
   WEEKDAY_NOTES,
@@ -232,6 +234,32 @@ import {
     return activeCompanyIndex === COMPANIES.length - 1;
   }
 
+  function getCompanyRule(index = activeCompanyIndex) {
+    return COMPANY_RULES[index] || null;
+  }
+
+  function getCompanyRuleIncomeMultiplier(source) {
+    const rule = getCompanyRule();
+    if (!rule) return 1;
+    if (source === "customer") return rule.customerIncomeMultiplier ?? 1;
+    if (source === "boss") return rule.bossIncomeMultiplier ?? 1;
+    return 1;
+  }
+
+  function getCompanyRuleCoffeeGain() {
+    return Math.max(1, Math.round(COFFEE_GAIN * (getCompanyRule()?.coffeeGainMultiplier ?? 1)));
+  }
+
+  function getCompanyRuleCustomerDelay() {
+    const speed = getCompanyRule()?.customerSpeedMultiplier ?? 1;
+    return Math.max(1500, Math.round(randInt(CUSTOMER_MIN, CUSTOMER_MAX) / speed));
+  }
+
+  function getCompanyRuleBossDelay() {
+    const scale = getCompanyRule()?.bossIntervalScale ?? 1;
+    return Math.max(5000, Math.round(randInt(BOSS_MIN_MS, BOSS_MAX_MS) * scale));
+  }
+
   function isUnpaidLeaveToday() {
     return Boolean(state.today.unpaidLeave);
   }
@@ -353,6 +381,16 @@ import {
     return output;
   }
 
+  function sanitizeSignatureSeen(raw) {
+    const output = {};
+    if (!raw || typeof raw !== "object") return output;
+    for (const [key, value] of Object.entries(raw)) {
+      const index = Number(key);
+      if (Number.isInteger(index) && index >= 0 && index < COMPANIES.length && value) output[index] = true;
+    }
+    return output;
+  }
+
   function loadState() {
     let saved = null;
     try {
@@ -371,6 +409,7 @@ import {
       visits: sanitizeVisits(source.visits),
       companyVisits: sanitizeCompanyVisits(source.companyVisits),
       rankSeen: sanitizeRankSeen(source.rankSeen),
+      signatureSeen: sanitizeSignatureSeen(source.signatureSeen),
       muted: Boolean(source.muted),
       studioName: sanitizeStudioName(source.studioName),
       dayKey: typeof source.dayKey === "string" ? source.dayKey : "",
@@ -517,6 +556,7 @@ import {
   let reportOpen = false;
   let collectionOpen = false;
   let resignOpen = false;
+  let epilogueOpen = false;
   let resignBusy = false;
   let studioOpen = false;
   let studioStep = 1;
@@ -637,6 +677,12 @@ import {
     receiptTitle: $("receiptTitle"),
     downloadReceipt: $("downloadReceipt"),
     resignModal: $("resignModal"),
+    epilogueModal: $("epilogueModal"),
+    epilogueLead: $("epilogueLead"),
+    epilogueStats: $("epilogueStats"),
+    epilogueQuote: $("epilogueQuote"),
+    epilogueCertificateButton: $("epilogueCertificateButton"),
+    epilogueRestartButton: $("epilogueRestartButton"),
     certificateKicker: $("certificateKicker"),
     certificateTitle: $("certificateTitle"),
     certificateNote: $("certificateNote"),
@@ -823,7 +869,7 @@ import {
       else if (source === "sky") sourceMultiplier = FINAL_SKY_INCOME_MULTIPLIER;
       else if (source === "boss") sourceMultiplier = FINAL_BOSS_INCOME_MULTIPLIER;
     }
-    return getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? FINAL_COMPANY_INCOME_MULTIPLIER : 1) * sourceMultiplier;
+    return getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? FINAL_COMPANY_INCOME_MULTIPLIER : 1) * sourceMultiplier * getCompanyRuleIncomeMultiplier(source);
   }
 
   function getRetireTarget() {
@@ -1363,9 +1409,11 @@ import {
     const company = getCompany(activeCompanyIndex);
     const boss = isFinalCompany();
     COMPANIES.forEach((item) => dom.phone.classList.toggle(item.className, item.className === company.className));
+    const rule = getCompanyRule();
     dom.whiteboardKicker.textContent = `${company.short} · ${company.name}`;
     dom.whiteboardRank.textContent = company.kpi;
-    dom.whiteboardMotto.textContent = company.motto;
+    dom.whiteboardMotto.textContent = rule ? `${company.motto} · ${rule.label}` : company.motto;
+    dom.whiteboardMotto.title = rule?.desc || company.motto;
     dom.walletLabel.textContent = getMoneyLabel();
     dom.wallet.title = getMoneyLabel();
     const reportLabel = boss ? "今日營運明細" : "今日生存明細";
@@ -1598,7 +1646,7 @@ import {
     }
 
     const before = state.energy;
-    state.energy = Math.min(100, state.energy + COFFEE_GAIN);
+    state.energy = Math.min(100, state.energy + getCompanyRuleCoffeeGain());
     const gain = state.energy - before;
     zeroAnnounced = false;
     state.today.coffees += 1;
@@ -1663,7 +1711,7 @@ import {
       renderSanity();
       if (!customerTimer && !activeCustomer) scheduleCustomer(1200);
       if (!skyTimer) scheduleSky(1600);
-      if (!bossOpen && !bossTimer) scheduleBoss(randInt(BOSS_MIN_MS, BOSS_MAX_MS));
+      if (!bossOpen && !bossTimer) scheduleBoss(getCompanyRuleBossDelay());
       showToast("08:00 了，該醒了。", 2800);
     }
 
@@ -1704,7 +1752,7 @@ import {
     lastTickAt = now;
 
     if (!isPaused() && !isDeepNight() && !isUnpaidLeaveToday() && state.energy > 0) {
-      const drainIntervalMs = getDayModifier().drainIntervalMs;
+      const drainIntervalMs = Math.max(2500, Math.round(getDayModifier().drainIntervalMs / (getCompanyRule()?.energyDrainMultiplier ?? 1)));
       sanityDrainAccumulator += delta * 1000;
       while (sanityDrainAccumulator >= drainIntervalMs && state.energy > 0) {
         sanityDrainAccumulator -= drainIntervalMs;
@@ -1824,7 +1872,7 @@ import {
     const count = rollCustomerCoins(activeCustomer);
     spawnCoins(count);
     activeCustomer = null;
-    scheduleCustomer(randInt(CUSTOMER_MIN, CUSTOMER_MAX));
+    scheduleCustomer(getCompanyRuleCustomerDelay());
     queueSave();
   }
 
@@ -2330,7 +2378,9 @@ import {
       }
       const current = index === activeCompanyIndex;
       const display = index === COMPANIES.length - 1 ? getCompany(index) : company;
-      return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${display.motto} · ${display.kpi}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div><p class="customer-card-desc">${display.motto} · ${display.kpi}</p><span class="customer-card-visits">${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次</span></article>`;
+      const rule = getCompanyRule(index);
+      const ruleText = rule ? ` · ${rule.label}` : "";
+      return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${display.motto} · ${display.kpi}${ruleText}${rule ? `｜${rule.desc}` : ""}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div><p class="customer-card-desc">${display.motto} · ${display.kpi}${ruleText}</p><span class="customer-card-visits">${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次</span></article>`;
     }).join("");
 
     dom.collectionRankGrid.innerHTML = RANKS.map((rank, index) => {
@@ -2942,7 +2992,7 @@ import {
     if (!isDeepNight()) {
       scheduleCustomer(3600);
       scheduleSky(3200);
-      scheduleBoss(randInt(BOSS_MIN_MS, BOSS_MAX_MS));
+      scheduleBoss(getCompanyRuleBossDelay());
     }
     queueSave();
   }
@@ -3025,6 +3075,11 @@ import {
       multiplier: getRank(state.resignCount).multiplier,
       unlockedCount: Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length,
       companyBefore: getCompany(COMPANIES.length - 1),
+      officeLevel: state.officeLevel,
+      officeTheme: getOfficeLevelInfo().name,
+      officeEarned: state.officeEarned,
+      coffees: state.lifetime.coffees,
+      served: state.lifetime.served,
       bossDodged: state.lifetime.bossDodged,
       bossStared: state.lifetime.bossStared,
       bossCaught: state.lifetime.bossCaught,
@@ -3181,6 +3236,45 @@ import {
     dom.resignScene.setAttribute("aria-hidden", "true");
     dom.resignScene.classList.remove("show", "stamped", "flash");
     dom.confettiLayer.innerHTML = "";
+    if (pendingResign?.type === "retire") {
+      openEpilogue();
+      return;
+    }
+    openCertificate();
+  }
+
+  function openEpilogue() {
+    if (!pendingResign || pendingResign.type !== "retire") {
+      openCertificate();
+      return;
+    }
+    epilogueOpen = true;
+    resignOpen = true;
+    const data = pendingResign;
+    const studio = data.companyBefore?.name || state.studioName || "無名工作室";
+    dom.epilogueLead.textContent = `你正式從「${data.companyBefore?.name || "公司"}」退休，現在是「${studio}」的老闆。`;
+    const stats = [
+      ["工作室", studio],
+      ["辦公室", `Lv${data.officeLevel} ${data.officeTheme}`],
+      ["退休總額", `NT$ ${formatNumber(data.amount)}`],
+      ["累積離職／裸辭", `${data.resignCount} / ${data.rageQuitCount}`],
+      ["職場事件", `處理 ${data.bossDodged + data.bossStared} · 錯過 ${data.bossCaught}`],
+      ["喝過大冰美", `${formatNumber(data.coffees)} 杯`],
+      ["員工來訪", `${formatNumber(data.served)} 人`],
+      ["解鎖雷包", `${data.unlockedCount} / ${CUSTOMERS.length}`],
+    ];
+    dom.epilogueStats.innerHTML = stats
+      .map(([label, value]) => `<div class="epilogue-stat"><span>${label}</span><strong>${value}</strong></div>`)
+      .join("");
+    dom.epilogueQuote.textContent = "「你終於變成自己以前最討厭的那種人。但至少，今天可以準時下班。」";
+    dom.epilogueModal.hidden = false;
+    dom.epilogueCertificateButton.focus();
+  }
+
+  function openCertificateFromEpilogue() {
+    if (!epilogueOpen) return;
+    epilogueOpen = false;
+    dom.epilogueModal.hidden = true;
     openCertificate();
   }
 
@@ -3389,7 +3483,8 @@ import {
     Sound.tone({ freq: 523, to: 784, type: "triangle", dur: 0.22, vol: 0.08 });
     if (!isDeepNight()) {
       if (!startsStudio) {
-        showToast(`新公司報到：${company.short} · ${company.name}｜${getRank(state.resignCount).title}`, 3600);
+        const rule = getCompanyRule(nextCompanyIndex);
+        showToast(`新公司報到：${company.short} · ${company.name}｜${getRank(state.resignCount).title}${rule ? `｜${rule.label}` : ""}`, 4200);
       }
       showEmployeeBubble("這次應該……會不一樣吧？", 4200);
     }
@@ -3399,7 +3494,7 @@ import {
     if (startsStudio) showOfficeHint();
     scheduleCustomer(2200);
     scheduleSky(2600);
-    scheduleBoss(randInt(BOSS_MIN_MS, BOSS_MAX_MS));
+    scheduleBoss(getCompanyRuleBossDelay());
     window.setTimeout(() => clearStaleCoins(activeCompanyIndex), 1000);
     queueSave();
   }
@@ -3420,7 +3515,7 @@ import {
     if (reportWasOpen) renderReport();
   }
 
-  function scheduleBoss(delay = randInt(BOSS_MIN_MS, BOSS_MAX_MS)) {
+  function scheduleBoss(delay = getCompanyRuleBossDelay()) {
     if (bossTimer) window.clearTimeout(bossTimer);
     bossTimer = window.setTimeout(() => {
       bossTimer = null;
@@ -3495,11 +3590,19 @@ import {
     bossDuration = BOSS_WINDOW_MS;
     bossDeadline = Date.now() + bossDuration;
 
-    const pool = isFinalCompany()
-      ? J_BOSS_SCENARIOS
-      : RANDOM_EVENTS[getDayModifier().weekend ? "weekend" : "weekday"];
+    const signature = COMPANY_SIGNATURE_EVENTS[activeCompanyIndex];
+    const useSignature = Boolean(signature && !state.signatureSeen[activeCompanyIndex]);
+    const pool = useSignature
+      ? [signature]
+      : isFinalCompany()
+        ? J_BOSS_SCENARIOS
+        : RANDOM_EVENTS[getDayModifier().weekend ? "weekend" : "weekday"];
     const candidates = pool.length > 1 ? pool.filter((scenario) => scenario.id !== lastBossScenarioId) : pool;
     const scenario = pick(candidates);
+    if (useSignature) {
+      state.signatureSeen[activeCompanyIndex] = true;
+      queueSave();
+    }
     lastBossScenarioId = scenario.id;
     activeBossScenario = scenario;
     renderBossScenario(scenario);
@@ -3597,7 +3700,7 @@ import {
     dom.bossBar.style.width = "100%";
     if (bossReturnFocus && typeof bossReturnFocus.focus === "function") bossReturnFocus.focus();
     bossReturnFocus = null;
-    scheduleBoss(randInt(BOSS_MIN_MS, BOSS_MAX_MS));
+    scheduleBoss(getCompanyRuleBossDelay());
   }
 
   function cancelBoss() {
@@ -3632,6 +3735,11 @@ import {
         resolveBoss("caught");
         return;
       }
+    }
+    if (event.key === "Escape" && epilogueOpen) {
+      event.preventDefault();
+      openCertificateFromEpilogue();
+      return;
     }
     if (event.key === "Escape" && collectionOpen) {
       event.preventDefault();
@@ -3773,6 +3881,9 @@ import {
     dom.desktopDownloadReceipt.addEventListener("click", () => Sound.click());
     dom.downloadCertificate.addEventListener("click", () => Sound.click());
     dom.rehireButton.addEventListener("click", rehire);
+    dom.epilogueCertificateButton.addEventListener("click", openCertificateFromEpilogue);
+    dom.epilogueRestartButton.addEventListener("click", restartGame);
+    dom.epilogueModal.querySelector(".modal-backdrop")?.addEventListener("click", openCertificateFromEpilogue);
     dom.startStudioButton.addEventListener("click", handleStudioPrimary);
     dom.studioBackButton.addEventListener("click", backToStudioName);
     dom.internClose.addEventListener("click", closeInternModal);
@@ -3800,7 +3911,7 @@ import {
 
     if (state.retired) {
       pendingResign = getRetirementData();
-      openCertificate();
+      openEpilogue();
       return;
     }
     openStartScreen();

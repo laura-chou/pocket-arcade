@@ -666,6 +666,85 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
   }
 });
 
+test("barely-working company rules and signature events", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => setGameTime("2026-12-10T04:00:00Z"));
+
+      const expectations = [
+        [3, "資產活化", "員工資產活化"],
+        [4, "年輕人的舞台", "年輕人的舞台"],
+        [5, "責任制", "17:59"],
+      ];
+      for (const [company, rule, bossCopy] of expectations) {
+        await page.evaluate((index) => setGameCompany(index), company);
+        await page.waitForTimeout(100);
+        assert.match(await page.locator("#whiteboardMotto").innerText(), new RegExp(rule));
+        await page.evaluate(() => window.__barelyDebug.startBoss());
+        await page.waitForTimeout(150);
+        assert.equal(await page.locator("#bossRaid").isVisible(), true);
+        assert.match(await page.locator("#bossTitle").innerText(), new RegExp(bossCopy));
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(200);
+      }
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working retirement epilogue precedes certificate", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        setGameTime("2026-12-10T04:00:00Z");
+        setGameCompany(6);
+        setGameResignCount(6);
+        setGameOffice(5, 200000);
+        setGameCoins(300000);
+      });
+      await page.waitForTimeout(200);
+      await page.locator("#resignButton").click({ force: true });
+      await page.waitForTimeout(3700);
+      assert.equal(await page.locator("#epilogueModal").isVisible(), true);
+      assert.match(await page.locator("#epilogueLead").innerText(), /自己的工作室/);
+      assert.match(await page.locator("#epilogueStats").innerText(), /Lv5/);
+      assert.match(await page.locator("#epilogueQuote").innerText(), /準時下班/);
+      await page.locator("#epilogueCertificateButton").click();
+      await page.waitForTimeout(250);
+      assert.equal(await page.locator("#epilogueModal").isVisible(), false);
+      assert.equal(await page.locator("#resignModal").isVisible(), true);
+      assert.equal(await page.locator("#downloadCertificate").isVisible(), true);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working desktop operations layout", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

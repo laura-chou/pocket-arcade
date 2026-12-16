@@ -170,6 +170,52 @@ export const COMPANIES = [
     { className: "company-9", short: "G 公司", name: "自己的工作室", motto: "終於自己當老闆", kpi: "KPI：壓榨員工" },
   ];
 
+export const COMPANY_RULES = {
+  3: {
+    label: "資產活化",
+    desc: "顧客收入 +20%，但理智消耗 +15%。",
+    customerIncomeMultiplier: 1.2,
+    energyDrainMultiplier: 1.15,
+  },
+  4: {
+    label: "年輕人的舞台",
+    desc: "顧客來得更快，但單筆收入較低。",
+    customerSpeedMultiplier: 1.3,
+    customerIncomeMultiplier: 0.85,
+  },
+  5: {
+    label: "責任制",
+    desc: "Boss 更常出現、獎勵更高，但咖啡恢復較少。",
+    bossIntervalScale: 0.8,
+    bossIncomeMultiplier: 1.25,
+    coffeeGainMultiplier: 0.8,
+  },
+};
+
+export const COMPANY_SIGNATURE_EVENTS = {
+  3: {
+    id: "deepweb_asset",
+    title: "人資把你列進「員工資產活化」簡報！",
+    desc: "倒數結束前，選一個證明自己還有產值的方式。",
+    soft: { role: "穩健派", action: "主動補上報表，證明自己不是閒置資產", reward: 45, energy: 4 },
+    hard: { role: "硬漢派", action: "反問人資：所以資產可以提折舊嗎？", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
+  },
+  4: {
+    id: "young_stage",
+    title: "老闆給你一個「年輕人的舞台」，但沒有預算！",
+    desc: "倒數結束前，選一個接受舞台的方式。",
+    soft: { role: "穩健派", action: "默默接下，當作練功", reward: 45, energy: 4 },
+    hard: { role: "硬漢派", action: "問「舞台有附加班費嗎？」", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
+  },
+  5: {
+    id: "responsibility_friday",
+    title: "週五 17:59，客戶說「這個很簡單，下週一早上要」！",
+    desc: "倒數結束前，選一個下班前的求生姿勢。",
+    soft: { role: "穩健派", action: "微笑答應，週末再來想辦法", reward: 45, energy: 4 },
+    hard: { role: "硬漢派", action: "回覆「責任制不是無限制，週一上班處理」", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
+  },
+};
+
 export const AUTO_COLLECT_INTERVAL_MS = 20000;
 export const INTERN_UNLOCK_COMPANY_INDEX = 4;
 export const INTERN_COLLECT_INTERVAL_MS = 60000;

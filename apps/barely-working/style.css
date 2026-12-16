@@ -5040,3 +5040,60 @@ a:focus-visible {
 
   .desktop-report-footer { order: -1; }
 }
+
+.epilogue-card {
+  width: min(560px, 100%);
+}
+
+.epilogue-lead {
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.epilogue-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.epilogue-stat {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.epilogue-stat span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.epilogue-stat strong {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.epilogue-quote {
+  margin: 0;
+  padding: 14px 16px;
+  border-left: 3px solid var(--amber);
+  border-radius: 0 10px 10px 0;
+  background: rgba(251, 191, 36, 0.1);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+@media (max-width: 480px) {
+  .epilogue-stats { grid-template-columns: 1fr; }
+}
