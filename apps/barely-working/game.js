@@ -3252,7 +3252,7 @@ import {
     resignOpen = true;
     const data = pendingResign;
     const studio = data.companyBefore?.name || state.studioName || "無名工作室";
-    dom.epilogueLead.textContent = `你正式從「${data.companyBefore?.name || "公司"}」退休，現在是「${studio}」的老闆。`;
+    dom.epilogueLead.textContent = `你正式從社畜身分退休，現在是「${studio}」的老闆。`;
     const stats = [
       ["工作室", studio],
       ["辦公室", `Lv${data.officeLevel} ${data.officeTheme}`],

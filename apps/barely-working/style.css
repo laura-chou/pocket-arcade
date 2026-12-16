@@ -5094,6 +5094,6 @@ a:focus-visible {
   line-height: 1.7;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 360px) {
   .epilogue-stats { grid-template-columns: 1fr; }
 }
