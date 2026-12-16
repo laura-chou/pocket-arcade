@@ -15,6 +15,7 @@ import {
   INTERN_UNLOCK_COMPANY_INDEX,
   INTERN_COLLECT_INTERVAL_MS,
   BOSS_SKY_TYPES,
+  COMPANY_UNLOCK_RESIGNS,
   COMPANIES,
   CUSTOMERS,
   OFFICE_LEVELS,
@@ -64,8 +65,12 @@ test("新遊戲的今日與累計狀態是乾淨的", () => {
 });
 
 test("公司、職稱與雷包資料彼此對應", () => {
-  assert.equal(COMPANIES.length, 10);
-  assert.equal(RANKS.length, 10);
+  assert.equal(COMPANIES.length, 7);
+  assert.equal(RANKS.length, 7);
+  assert.equal(COMPANY_UNLOCK_RESIGNS, 6);
+  assert.equal(COMPANIES[COMPANIES.length - 1].name, "自己的工作室");
+  assert.equal(getRank(6).title, "血汗慣老闆");
+  assert.deepEqual(COMPANIES.map((_, index) => CUSTOMERS.filter((customer) => customer.company === index).length), [3, 3, 3, 3, 3, 3, 2]);
   assert.ok(CUSTOMERS.every((customer) => customer.company >= 0 && customer.company < COMPANIES.length));
   const pm = CUSTOMERS.find((customer) => customer.id === "pm459");
   assert.equal(pm.title, "4:59 壓線魔人");
@@ -83,7 +88,7 @@ test("Boss 日常干擾事件使用新版文案與事件 id", () => {
   assert.match(BOSS_SKY_TYPES[2].html, /3 分鐘前/);
 });
 
-test("J 公司佈置為 5 級，費用、收入倍率與退休減免遞增", () => {
+test("工作室佈置為 5 級，費用、收入倍率與退休減免遞增", () => {
   assert.equal(RETIRE_THRESHOLD, 600000);
   assert.equal(OFFICE_LEVELS.length, 5);
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.cost), [0, 20000, 40000, 70000, 120000]);
@@ -98,14 +103,14 @@ test("J 公司佈置為 5 級，費用、收入倍率與退休減免遞增", () 
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
 });
 
-test("J 公司收入倍率是 2.4，顧客權重較高", () => {
+test("工作室收入倍率是 2.4，顧客權重較高", () => {
   assert.equal(FINAL_COMPANY_INCOME_MULTIPLIER, 2.4);
   assert.equal(FINAL_CUSTOMER_INCOME_MULTIPLIER, 2);
   assert.equal(FINAL_SKY_INCOME_MULTIPLIER, 0.85);
   assert.equal(FINAL_BOSS_INCOME_MULTIPLIER, 0.92);
 });
 
-test("工讀生從 E 公司解鎖，J 升級為 20 秒", () => {
+test("工讀生從 E 公司解鎖，工作室升級為 20 秒", () => {
   assert.equal(INTERN_UNLOCK_COMPANY_INDEX, 4);
   assert.equal(COMPANIES[INTERN_UNLOCK_COMPANY_INDEX].short, "E 公司");
   assert.equal(INTERN_COLLECT_INTERVAL_MS, 60000);

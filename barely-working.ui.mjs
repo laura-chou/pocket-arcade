@@ -97,7 +97,7 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
       await page.waitForTimeout(1600);
       assert.match(await page.evaluate(() => getComputedStyle(document.querySelector(".window")).backgroundImage), /rgb\(191, 219, 254\)/);
 
-      await page.evaluate(() => setGameCompany(8));
+      await page.evaluate(() => setGameCompany(5));
       await page.waitForTimeout(200);
       const daylight = await page.evaluate(() => ({
         kpi: document.querySelector("#whiteboardRank").textContent,
@@ -106,7 +106,7 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
         overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         unpaidLeave: document.querySelector("#unpaidLeaveEffects").textContent,
       }));
-      assert.equal(daylight.kpi, "KPI：明年一定調薪");
+      assert.equal(daylight.kpi, "KPI：永遠做不完");
       assert.ok(daylight.kpiScrollWidth <= daylight.kpiClientWidth + 1);
       assert.equal(daylight.overflowX, 0);
       assert.match(daylight.unpaidLeave, /員工與職場事件今天暫停/);
@@ -168,7 +168,7 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
 
         if (viewport.width <= 370) {
           await page.evaluate(() => {
-            setGameCompany(9);
+            setGameCompany(6);
             const bubble = document.querySelector("#employeeBubble");
             bubble.textContent = "新的一天，深呼吸。";
             bubble.classList.add("show");
@@ -514,7 +514,7 @@ test("barely-working intern unlock and auto-collect chip", { skip: !hasChromium 
   }
 });
 
-test("barely-working J company office, copy, and boss odds", { skip: !hasChromium }, async () => {
+test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -527,7 +527,7 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       await page.waitForTimeout(300);
       await page.evaluate(() => {
         setGameTime("2026-12-10T04:00:00Z");
-        setGameCompany(9);
+        setGameCompany(6);
         setGameOffice(1, 0);
       });
       await page.waitForTimeout(200);
@@ -634,7 +634,7 @@ test("barely-working J company office, copy, and boss odds", { skip: !hasChromiu
       assert.match(await page.locator("#reportStats").innerText(), /已處理/);
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /圖鑑/);
       assert.equal(await page.locator("#reportModal .receipt-section .section-note").count(), 0);
-      assert.match(await page.locator("#reportDayNote").innerText(), /今日收入倍率：1\.00 \(職稱\) × 1\.20 \(MON\) × 1\.80 \(裝潢\) × 2\.40 \(J 公司\) = ×5\.18/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /今日收入倍率：1\.00 \(職稱\) × 1\.20 \(MON\) × 1\.80 \(裝潢\) × 2\.40 \(工作室\) = ×5\.18/);
       assert.equal(await page.locator("#rankMultiplier").innerText(), "x5.18");
       assert.match(await page.locator("#rankChip").getAttribute("title"), /裝潢 ×1\.80/);
       await page.locator("#reportClose").click();
@@ -693,7 +693,7 @@ test("barely-working desktop operations layout", { skip: !hasChromium }, async (
 
       await page.evaluate(() => {
         setGameTime("2026-12-15T01:00:00Z");
-        setGameCompany(9);
+        setGameCompany(6);
         setGameOffice(5, 200000);
         setGameCoins(250000);
         setGameResignCount(9);
@@ -753,7 +753,7 @@ test("barely-working desktop shortcuts and hover details", { skip: !hasChromium 
       await page.waitForTimeout(250);
       await page.evaluate(() => {
         setGameTime("2026-12-15T01:00:00Z");
-        setGameCompany(9);
+        setGameCompany(6);
         setGameOffice(5, 200000);
         setGameCoins(250000);
         setGameResignCount(9);

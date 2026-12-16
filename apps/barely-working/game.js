@@ -30,7 +30,7 @@ import {
   CUSTOMERS,
   GENERAL_COIN_WEIGHTS,
   HOME_COIN_WEIGHTS,
-  J_STUDIO_IDS,
+  STUDIO_IDS,
   CUSTOMER_ID_ALIASES,
   QUOTES,
   BOSS_QUOTES,
@@ -255,7 +255,7 @@ import {
     const unlockedPool = CUSTOMERS.filter((customer) => state.customerPool.includes(customer.id));
     const pool =
       activeCompanyIndex === COMPANIES.length - 1
-        ? unlockedPool.filter((customer) => customer.company === COMPANIES.length - 1 || J_STUDIO_IDS.has(customer.id))
+        ? unlockedPool.filter((customer) => customer.company === COMPANIES.length - 1 || STUDIO_IDS.has(customer.id))
         : unlockedPool.filter((customer) => customer.company !== COMPANIES.length - 1);
     if (pool.length) return pool;
     const fallback = CUSTOMERS.filter((customer) => customer.company === activeCompanyIndex);
@@ -1261,12 +1261,12 @@ import {
     const total = getIncomeMultiplier();
     const dayLabel = day.friday ? "TGIF" : day.monday ? "MON" : day.weekend ? "週末" : "平日";
     const officePart = office > 1 ? `・裝潢 ×${office.toFixed(2)}` : "";
-    const finalPart = isFinalCompany() ? `・J 公司 ×${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)}` : "";
+    const finalPart = isFinalCompany() ? `・工作室 ×${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)}` : "";
     dom.deskRankTitle.textContent = rank.title;
     dom.rankMultiplier.textContent = `x${total.toFixed(2)}`;
     dom.rankChip.title = `${rank.title}：${rank.comment}｜今日收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}・${dayLabel}${officePart}${finalPart}）`;
     dom.rankChip.dataset.detail = dom.rankChip.title;
-    dom.rankChip.setAttribute("aria-label", `今日收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，J 公司 ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} 倍` : ""}`);
+    dom.rankChip.setAttribute("aria-label", `今日收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，工作室 ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} 倍` : ""}`);
     scheduleDesktopSidebar();
   }
 
@@ -2248,7 +2248,7 @@ import {
       const rankPart = `${rank.multiplier.toFixed(2)} <span class="report-mult-source">(職稱)</span>`;
       const dayPart = `${day.coinMultiplier.toFixed(2)} <span class="report-mult-source">(${dayLabel})</span>`;
       const officePart = office > 1 ? ` × ${office.toFixed(2)} <span class="report-mult-source">(裝潢)</span>` : "";
-      const finalPart = isFinalCompany() ? ` × ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} <span class="report-mult-source">(J 公司)</span>` : "";
+      const finalPart = isFinalCompany() ? ` × ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} <span class="report-mult-source">(工作室)</span>` : "";
       const dayNotes = [];
       if (day.monday) dayNotes.push(`星期一：自我激勵 +${day.motivationHeal}`);
       if (day.weekend) dayNotes.push(`週末：自我激勵 +${day.motivationHeal}`);
