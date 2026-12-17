@@ -926,6 +926,7 @@ test("barely-working intern unlock and auto-collect chip", { skip: !hasChromium 
       assert.equal(await page.locator("#autoChip").isVisible(), true);
       assert.equal(await page.locator("#autoChipFull").innerText(), "AI 收幣 20s");
       assert.match(await page.locator("#autoChip").getAttribute("title"), /AI 收幣：每 20 秒/);
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /每 30 秒處理 1 個天空事件（50% 獎勵）/);
 
       await page.evaluate(() => { setGameCoins(0); window.__barelyDebug.dropCoins(3); });
       const before = await page.evaluate(() => window.__barelyDebug.getState().coins);
@@ -934,6 +935,30 @@ test("barely-working intern unlock and auto-collect chip", { skip: !hasChromium 
       const after = await page.evaluate(() => window.__barelyDebug.getState().coins);
       assert.ok(after > before);
       assert.equal(await page.locator("#coinLayer .coin").count(), 0);
+
+      await page.evaluate(() => {
+        window.__barelyDebug.clearToasts();
+        setGameCoins(0);
+        setGameOffice(1, 0);
+        window.__barelyDebug.setPressure(0);
+        window.__barelyDebug.spawnSky();
+      });
+      await page.waitForTimeout(100);
+      const aiSkyBefore = await page.evaluate(() => ({
+        coins: window.__barelyDebug.getState().coins,
+        pressure: window.__barelyDebug.pressure(),
+      }));
+      const handled = await page.evaluate(() => window.__barelyDebug.handleAiSky());
+      await page.waitForTimeout(150);
+      const aiSkyAfter = await page.evaluate(() => ({
+        coins: window.__barelyDebug.getState().coins,
+        pressure: window.__barelyDebug.pressure(),
+      }));
+      assert.equal(handled, true);
+      assert.ok(aiSkyAfter.coins > aiSkyBefore.coins);
+      assert.equal(aiSkyAfter.pressure, aiSkyBefore.pressure);
+      assert.match(await page.locator("#toast").innerText(), /AI 代理處理：/);
+      assert.match(await page.locator("#toast").innerText(), /（50%）/);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -1112,6 +1137,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.equal(await page.locator("#autoChip").isVisible(), true);
       assert.equal(await page.locator("#autoChipFull").innerText(), "AI 收幣 20s");
       assert.match(await page.locator("#autoChip").getAttribute("title"), /每 20 秒/);
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /每 30 秒處理 1 個天空事件（50% 獎勵）/);
       const studioCopy = await page.evaluate(() => document.querySelector("#studioOpenStep").textContent);
       assert.match(studioCopy, /AI 代理接手/);
       assert.match(studioCopy, /每 20 秒收走桌上金幣/);
@@ -1166,7 +1192,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.equal(await page.locator("#officeCurrent").innerText(), "Lv2 北歐植栽風");
       assert.equal(await page.locator("#officeMultiplier").innerText(), "×1.15");
       assert.equal(await page.locator("#officeCurrentTradeoff").innerText(), "咖啡貴 15%");
-      assert.equal(await page.locator("#officeNextTradeoff").innerText(), "突發事件壓力 +25%");
+      assert.equal(await page.locator("#officeNextTradeoff").innerText(), "突發事件壓力 +25%（取代 Lv2 咖啡 +15%）");
       assert.equal(await page.locator("#coffeeCost").innerText(), "-$345");
       assert.equal(await page.locator("#officeRetireTarget").innerText(), "$140,000");
       assert.equal(await page.locator("#officeNextName").innerText(), "Lv3");
@@ -1178,6 +1204,15 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$20,000（目前 \$8,000，還差 \$12,000）/);
       assert.match(await page.evaluate(() => document.querySelector("#phone").className), /office-level-2/);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().officeLevel), 2);
+
+      await page.evaluate(() => { setGameOffice(2, 20000); setGameCoins(40000); });
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#officeNextTradeoff").innerText(), "突發事件壓力 +25%（取代 Lv2 咖啡 +15%）");
+      await page.locator("#officeUpgrade").click();
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#officeCurrentTradeoff").innerText(), "突發事件壓力 +25%");
+      assert.equal(await page.locator("#coffeeCost").innerText(), "-$300");
+      assert.match(await page.locator("#toast").innerText(), /咖啡加價已解除，改為突發事件壓力 \+25%/);
 
       await page.evaluate(() => setGameOffice(3, 200000));
       await page.waitForTimeout(100);
@@ -1495,7 +1530,9 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       assert.equal(await page.locator("#retireConfirmModal").isVisible(), true);
       assert.equal(await page.locator("#retireConfirmCoins").innerText(), "$420,000");
       assert.equal(await page.locator("#retireConfirmTarget").innerText(), "$120,000");
-      assert.equal(await page.locator("#retireConfirmTotal").innerText(), "$420,000");
+      assert.equal(await page.locator("#retireConfirmStartup").innerText(), "$0");
+      assert.match(await page.locator("#retireConfirmSummary").innerText(), /目前總資產（含創業金）：\$420,000/);
+      assert.doesNotMatch(await page.locator("#retireConfirmSummary").innerText(), /退休總額/);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#retireConfirmModal").isVisible(), false);

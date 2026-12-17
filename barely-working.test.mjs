@@ -12,6 +12,8 @@ import {
 } from "./apps/barely-working/game-state.js";
 import {
   AUTO_COLLECT_INTERVAL_MS,
+  AI_SKY_INTERVAL_MS,
+  AI_SKY_REWARD_MULTIPLIER,
   INTERN_UNLOCK_COMPANY_INDEX,
   INTERN_COLLECT_INTERVAL_MS,
   BOSS_SKY_TYPES,
@@ -69,7 +71,7 @@ test("提離職進度會限制在 0 到 1", () => {
   assert.equal(getProgressRatio(100, 0), 0);
 });
 
-test("退休總額只計算目前存款，不重複加創業金", () => {
+test("退休金額只計算目前存款，不重複加創業金", () => {
   assert.equal(getRetirementAmount(301), 301);
   assert.equal(getRetirementAmount(1000000), 1000000);
   assert.equal(getRetirementAmount(-10), 0);
@@ -216,6 +218,8 @@ test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", ()
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.tradeoff), ["無", "咖啡貴 15%", "突發事件壓力 +25%"]);
   assert.equal(OFFICE_LEVELS[1].coffeeCostMultiplier, 1.15);
   assert.equal(OFFICE_LEVELS[2].bossPressureMultiplier, 1.25);
+  assert.equal(OFFICE_LEVELS[2].tradeoffNote, "取代 Lv2 咖啡 +15%");
+  assert.match(OFFICE_LEVELS[2].upgradeNote, /咖啡加價已解除/);
   assert.deepEqual(RETIREMENT_MILESTONES, [0.25, 0.5, 0.75, 1]);
   for (let index = 1; index < OFFICE_LEVELS.length; index += 1) {
     assert.ok(OFFICE_LEVELS[index].revenue > 0);
@@ -233,11 +237,13 @@ test("工作室收入倍率是 12，員工權重較高", () => {
   assert.equal(FINAL_BOSS_INCOME_MULTIPLIER, 0.92);
 });
 
-test("工讀生從 F 公司解鎖，G 改成 AI 20 秒", () => {
+test("工讀生從 F 公司解鎖，G 改成 AI 20 秒並低頻處理天空事件", () => {
   assert.equal(INTERN_UNLOCK_COMPANY_INDEX, 5);
   assert.equal(COMPANIES[INTERN_UNLOCK_COMPANY_INDEX].short, "F 公司");
   assert.equal(INTERN_COLLECT_INTERVAL_MS, 60000);
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
+  assert.equal(AI_SKY_INTERVAL_MS, 30000);
+  assert.equal(AI_SKY_REWARD_MULTIPLIER, 0.5);
 });
 
 test("Lv3 的退休規劃是 2.5 萬換 4 萬減免", () => {

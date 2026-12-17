@@ -408,6 +408,8 @@ export const COMPANY_SIGNATURE_EVENTS = {
 };
 
 export const AUTO_COLLECT_INTERVAL_MS = 20000;
+export const AI_SKY_INTERVAL_MS = 30000;
+export const AI_SKY_REWARD_MULTIPLIER = 0.5;
 export const INTERN_UNLOCK_COMPANY_INDEX = 5;
 export const INTERN_COLLECT_INTERVAL_MS = 60000;
 
@@ -415,7 +417,7 @@ export const RETIREMENT_MILESTONES = [0.25, 0.5, 0.75, 1];
 export const OFFICE_LEVELS = [
   { level: 1, name: "極簡出租屋", theme: "冷灰牆 × 白板黑框 × 塑膠盆栽", multiplier: 1, cost: 0, revenue: 0, tradeoff: "無" },
   { level: 2, name: "北歐植栽風", theme: "鼠尾草綠牆 × 軟木佈告欄 × 龜背芋", multiplier: 1.15, cost: 10000, revenue: 8000, retireDiscount: 20000, coffeeCostMultiplier: 1.15, tradeoff: "咖啡貴 15%" },
-  { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", multiplier: 1.3, cost: 25000, revenue: 20000, retireDiscount: 40000, bossPressureMultiplier: 1.25, tradeoff: "突發事件壓力 +25%", colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
+  { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", multiplier: 1.3, cost: 25000, revenue: 20000, retireDiscount: 40000, bossPressureMultiplier: 1.25, tradeoff: "突發事件壓力 +25%", tradeoffNote: "取代 Lv2 咖啡 +15%", upgradeNote: "咖啡加價已解除，改為突發事件壓力 +25%。", colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
 ];
 
 export const RANDOM_EVENTS = {

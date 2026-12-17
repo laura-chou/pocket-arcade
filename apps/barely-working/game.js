@@ -35,6 +35,8 @@ import {
   RETIREMENT_MILESTONES,
   OFFICE_LEVELS,
   AUTO_COLLECT_INTERVAL_MS,
+  AI_SKY_INTERVAL_MS,
+  AI_SKY_REWARD_MULTIPLIER,
   INTERN_UNLOCK_COMPANY_INDEX,
   INTERN_COLLECT_INTERVAL_MS,
   COLLEAGUES,
@@ -612,6 +614,7 @@ import {
   let internOpen = false;
   let companyRuleOpen = false;
   let lastAutoCollectAt = 0;
+  let lastAiSkyAt = Date.now();
   let lastInternCollectAt = 0;
   let unpaidLeaveOpen = false;
   let rageConfirmOpen = false;
@@ -772,7 +775,6 @@ import {
     retireConfirmCoins: $("retireConfirmCoins"),
     retireConfirmTarget: $("retireConfirmTarget"),
     retireConfirmStartup: $("retireConfirmStartup"),
-    retireConfirmTotal: $("retireConfirmTotal"),
     retireConfirmCancel: $("retireConfirmCancel"),
     retireConfirmStart: $("retireConfirmStart"),
     officeModal: $("officeModal"),
@@ -1875,6 +1877,9 @@ import {
       collectAllCoins("intern");
       lastAutoCollectAt = now;
     }
+    if (isFinalCompany() && !isPaused() && state.energy > 0 && now - lastAiSkyAt >= AI_SKY_INTERVAL_MS) {
+      handleAiSkyEvent();
+    }
     if (!isFinalCompany() && activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX && !isPaused() && !isUnpaidLeaveToday() && state.energy > 0 && now - lastInternCollectAt >= INTERN_COLLECT_INTERVAL_MS) {
       collectAllCoins("intern");
       lastInternCollectAt = now;
@@ -2148,7 +2153,16 @@ import {
     scheduleSky(randInt(7000, 12000));
   }
 
-  function hitSkyObject(button) {
+  function handleAiSkyEvent() {
+    if (!isFinalCompany() || isPaused() || state.energy <= 0) return false;
+    const button = dom.skyLayer.querySelector('.sky-object:not([data-hit="1"])');
+    if (!button) return false;
+    hitSkyObject(button, { automated: true, rewardMultiplier: AI_SKY_REWARD_MULTIPLIER });
+    lastAiSkyAt = Date.now();
+    return true;
+  }
+
+  function hitSkyObject(button, { automated = false, rewardMultiplier = 1 } = {}) {
     if (!button || button.dataset.hit === "1") return;
     button.dataset.hit = "1";
     const rect = button.getBoundingClientRect();
@@ -2156,11 +2170,11 @@ import {
     const cy = rect.top + rect.height / 2;
     spawnPoof(cx, cy);
 
-    const reward = getIncome(10, "sky");
+    const reward = getIncome(10 * rewardMultiplier, "sky");
     addCoins(reward, "sky");
     state.today.dodged += 1;
     state.lifetime.dodged += 1;
-    addBossPressure(getBossPressureGain("sky"));
+    if (!automated) addBossPressure(getBossPressureGain("sky"));
     renderDeskProgress();
     Sound.splat();
     floatText(`+$${formatNumber(reward)}`, cx, cy);
@@ -2175,7 +2189,9 @@ import {
           meeting: "會議邀請已讀亂回",
           slack: "Slack 紅點已清除",
         };
-    showToast(`${messages[button.dataset.kind] || "事件已處理"}，+$${formatNumber(reward)} ${getMoneyLabel()}。`, 1600, 0, {
+    const prefix = automated ? "AI 代理處理：" : "";
+    const rewardNote = automated ? `（${Math.round(AI_SKY_REWARD_MULTIPLIER * 100)}%）` : "";
+    showToast(`${prefix}${messages[button.dataset.kind] || "事件已處理"}，+$${formatNumber(reward)} ${getMoneyLabel()}${rewardNote}。`, 1600, 0, {
       key: "sky",
       replace: true,
       dropWhenBusy: true,
@@ -2280,7 +2296,7 @@ import {
     dom.officeRetireTargetFrom.textContent = `$${formatNumber(currentTarget)}`;
     dom.officeNextRetireTarget.textContent = `$${formatNumber(nextTarget)}`;
     dom.officeRetireSaving.textContent = `（省下 $${formatNumber(saving)}）`;
-    dom.officeNextTradeoff.textContent = next.tradeoff || "無";
+    dom.officeNextTradeoff.textContent = `${next.tradeoff || "無"}${next.tradeoffNote ? `（${next.tradeoffNote}）` : ""}`;
     const revenueGap = Math.max(0, next.revenue - state.officeEarned);
     dom.officeCondition.classList.toggle("is-met", revenueGap === 0);
     dom.officeCondition.textContent =
@@ -2313,7 +2329,9 @@ import {
     dom.autoChipFull.textContent = finalCompany ? `AI 收幣 ${seconds}s` : `工讀生收幣 ${seconds}s`;
     dom.autoChipShort.textContent = finalCompany ? `AI ${seconds}s` : `工讀生 ${seconds}s`;
     dom.autoChipCountdown.textContent = countdown;
-    const label = finalCompany ? `AI 收幣：每 ${seconds} 秒收走桌上金幣` : `工讀生收幣：每 ${seconds} 秒收走桌上金幣`;
+    const label = finalCompany
+      ? `AI 收幣：每 ${seconds} 秒收走桌上金幣；每 ${AI_SKY_INTERVAL_MS / 1000} 秒處理 1 個天空事件（${Math.round(AI_SKY_REWARD_MULTIPLIER * 100)}% 獎勵）`
+      : `工讀生收幣：每 ${seconds} 秒收走桌上金幣`;
     dom.autoChip.title = label;
     dom.autoChip.setAttribute("aria-label", `${label}，下次 ${countdown}`);
   }
@@ -2356,8 +2374,8 @@ import {
     const targetAfter = getRetireTarget();
     renderAll();
     Sound.tone({ freq: 523, to: 880, type: "triangle", dur: 0.28, vol: 0.08 });
-    const message = `辦公室升級：Lv${next.level} ${next.name}，收入 ${formatOfficeMultiplier(next.multiplier)}，退休門檻 $${formatNumber(targetBefore)} ➔ $${formatNumber(targetAfter)}。`;
-    showToast(message, 3200);
+    const message = `辦公室升級：Lv${next.level} ${next.name}，收入 ${formatOfficeMultiplier(next.multiplier)}，退休門檻 $${formatNumber(targetBefore)} ➔ $${formatNumber(targetAfter)}。${next.upgradeNote ? ` ${next.upgradeNote}` : ""}`;
+    showToast(message, 3200, 3, { key: "office-upgrade", replace: true });
     announce(message);
     queueSave();
   }
@@ -3203,7 +3221,6 @@ import {
     dom.retireConfirmCoins.textContent = `$${formatNumber(state.coins)}`;
     dom.retireConfirmTarget.textContent = `$${formatNumber(target)}`;
     dom.retireConfirmStartup.textContent = `$${formatNumber(state.startingCapital)}`;
-    dom.retireConfirmTotal.textContent = `$${formatNumber(getRetirementAmount(state.coins))}`;
     dom.retireConfirmModal.hidden = false;
     Sound.click();
     dom.retireConfirmCancel.focus();
@@ -3252,6 +3269,7 @@ import {
     zeroAnnounced = false;
     renderedWindowKey = "";
     resetReceiptState();
+    if (isFinalCompany()) lastAiSkyAt = Date.now();
     renderAll();
     refreshFace();
     scheduleCustomer(1200);
@@ -3794,6 +3812,7 @@ import {
       state.officeLevel = 1;
       state.officeEarned = 0;
       lastAutoCollectAt = Date.now();
+      lastAiSkyAt = Date.now();
     } else {
       state.startingCapital = 0;
     }
@@ -3816,8 +3835,10 @@ import {
     retirementMilestone = startsStudio
       ? getRetirementMilestoneIndex(getProgressRatio(state.coins, getRetireTarget()))
       : 0;
-    if (isFinalCompany()) lastAutoCollectAt = Date.now();
-    else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
+    if (isFinalCompany()) {
+      lastAutoCollectAt = Date.now();
+      lastAiSkyAt = Date.now();
+    } else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
     addCompanyCustomers(activeCompanyIndex);
     markCompanyVisit(activeCompanyIndex);
     markRankSeen(state.resignCount);
@@ -4177,8 +4198,10 @@ import {
     renderAll();
     setupAudioUnlock();
     setupCoinCollection();
-    if (isFinalCompany()) lastAutoCollectAt = Date.now();
-    else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
+    if (isFinalCompany()) {
+      lastAutoCollectAt = Date.now();
+      lastAiSkyAt = Date.now();
+    } else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
 
     dom.coffeeButton.addEventListener("click", drinkCoffee);
     dom.patButton.addEventListener("click", patEmployee);
@@ -4359,8 +4382,10 @@ import {
         ? getRetirementMilestoneIndex(getProgressRatio(state.coins, getRetireTarget()))
         : 0;
       markCompanyVisit(activeCompanyIndex);
-      if (isFinalCompany()) lastAutoCollectAt = Date.now();
-      else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
+      if (isFinalCompany()) {
+        lastAutoCollectAt = Date.now();
+        lastAiSkyAt = Date.now();
+      } else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
       renderedWindowKey = "";
       resetReceiptState();
       renderAll();
@@ -4447,6 +4472,8 @@ import {
       toast: (text, duration, priority, options) => showToast(text, duration, priority, options),
       clearToasts,
       dropCoins: (count = 1) => spawnCoins(clampInt(count, 0, MAX_COINS)),
+      spawnSky: () => spawnSkyObject(),
+      handleAiSky: () => handleAiSkyEvent(),
       snapshot,
       getState: () => JSON.parse(JSON.stringify(state)),
     };
