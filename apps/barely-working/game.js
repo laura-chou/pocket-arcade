@@ -1,6 +1,4 @@
 import {
-  COFFEE_COST,
-  COFFEE_GAIN,
   PAT_HEAL_COOLDOWN_MS,
   MOTIVATION_BASE_HEAL,
   FINAL_COMPANY_INCOME_MULTIPLIER,
@@ -41,6 +39,7 @@ import {
   RANKS,
   COMPANIES,
   COMPANY_RULES,
+  COMPANY_DRINKS,
   COMPANY_SIGNATURE_EVENTS,
   RANDOM_EVENTS,
   J_BOSS_SCENARIOS,
@@ -134,12 +133,12 @@ import {
   }
 
   function getCoffeeCost() {
-    return COFFEE_COST * (1 + Math.max(0, state.today.coffees));
+    return getCompanyDrink().cost;
   }
 
   function getCoffeeSpend(count = state.today.coffees) {
     const cups = Math.max(0, Math.floor(toNumber(count)));
-    return COFFEE_COST * (cups * (cups + 1)) / 2;
+    return getCompanyDrink().cost * cups;
   }
 
   function getWorkdayClockMinutes(progress = getWorkdayProgress()) {
@@ -224,6 +223,10 @@ import {
     return company;
   }
 
+  function getCompanyDrink(index = activeCompanyIndex) {
+    return COMPANY_DRINKS[index] || COMPANY_DRINKS[0];
+  }
+
   function isFinalCompany() {
     return activeCompanyIndex === COMPANIES.length - 1;
   }
@@ -246,7 +249,7 @@ import {
   }
 
   function getCompanyRuleCoffeeGain() {
-    return Math.max(1, Math.round(COFFEE_GAIN * (getCompanyRule()?.coffeeGainMultiplier ?? 1)));
+    return Math.max(1, Math.round(getCompanyDrink().gain * (getCompanyRule()?.coffeeGainMultiplier ?? 1)));
   }
 
   function getCompanyRuleCustomerDelay() {
@@ -601,7 +604,7 @@ import {
     rankChip: $("rankChip"),
     rankMultiplier: $("rankMultiplier"),
     deskRankTitle: $("deskRankTitle"),
-    deskCoffeeFill: $("deskCoffeeFill"),
+    deskDrinkImage: $("deskDrinkImage"),
     resignButton: $("resignButton"),
     rageButton: $("rageButton"),
     employeeArea: $("employeeArea"),
@@ -615,6 +618,7 @@ import {
     coinLayer: $("coinLayer"),
     hearts: $("hearts"),
     coffeeButton: $("coffeeButton"),
+    coffeeIcon: $("coffeeIcon"),
     coffeeLabel: $("coffeeLabel"),
     coffeeCost: $("coffeeCost"),
     patButton: $("patButton"),
@@ -1184,14 +1188,26 @@ import {
   }
 
   function renderCoffeeBadge() {
+    const drink = getCompanyDrink();
     const cost = getCoffeeCost();
     const broke = state.coins < cost;
     dom.coffeeButton.classList.toggle("is-broke", broke);
-    dom.coffeeLabel.textContent = "自費大冰美";
+    dom.coffeeButton.style.setProperty("--drink-tone", drink.tone);
+    dom.coffeeLabel.textContent = drink.name;
     dom.coffeeCost.hidden = false;
     dom.coffeeCost.textContent = broke
       ? `還差 $${formatNumber(cost - state.coins)}`
       : `-$${formatNumber(cost)}`;
+    dom.coffeeButton.setAttribute(
+      "aria-label",
+      broke ? `${drink.name}，還差 $${formatNumber(cost - state.coins)}` : `${drink.name}，花費 $${formatNumber(cost)}`,
+    );
+    if (dom.coffeeIcon) {
+      dom.coffeeIcon.innerHTML = `<img src="assets/drinks/${drink.icon}" alt="" loading="eager" decoding="async">`;
+    }
+    if (dom.deskDrinkImage) {
+      dom.deskDrinkImage.src = `assets/drinks/${drink.icon}`;
+    }
   }
 
   function renderCoins() {
@@ -1221,8 +1237,6 @@ import {
     dom.sanityText.textContent = `${value}%`;
     dom.sanity.setAttribute("aria-valuenow", String(value));
     dom.sanity.dataset.level = value >= 70 ? "high" : value >= 30 ? "mid" : "low";
-    const coffeeDrop = (1 - clamp(state.energy, 0, 100) / 100) * 24;
-    dom.deskCoffeeFill?.setAttribute("transform", `translate(0 ${coffeeDrop.toFixed(1)})`);
     renderSignMood(value);
     dom.rageButton.hidden = state.energy > 0;
     refreshFace();
@@ -1626,7 +1640,7 @@ import {
     renderSanity();
     queueSave();
     floatSanityGain(gain);
-    showToast(gain > 0 ? `大冰美下肚，理智 +${gain}。` : "理智已經滿了，這杯先放著。", 2200);
+    showToast(gain > 0 ? `${getCompanyDrink().name}下肚，理智 +${gain}。` : "理智已經滿了，這杯先放著。", 2200);
   }
 
   function drainSanity(amount) {
@@ -2155,9 +2169,12 @@ import {
   }
 
   const REPORT_ITEM_ICONS = {
-    coffee: `<svg class="report-item-svg report-item-svg-coffee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 2.5L13 7"/><path d="M6 7h12"/><path d="M7 7v2h10V7"/><path d="M7.5 9l1.1 11.1a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9L16.5 9"/><path d="M8 13h8"/><rect x="9.2" y="15.2" width="2.5" height="2.5" rx="0.4" transform="rotate(-12 9.2 15.2)"/><rect x="12.5" y="15.8" width="2.5" height="2.5" rx="0.4" transform="rotate(14 12.5 15.8)"/></svg>`,
     pat: `<svg class="report-item-svg report-item-svg-pat" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg>`,
   };
+
+  function drinkIconMarkup(drink) {
+    return `<img class="report-item-svg" src="assets/drinks/${drink.icon}" alt="" aria-hidden="true" loading="eager" decoding="async">`;
+  }
 
   function renderReport() {
     const company = getCompany(activeCompanyIndex);
@@ -2185,8 +2202,9 @@ import {
       .join("");
 
     if (dom.reportItems) {
+      const drink = getCompanyDrink();
       const items = [
-        [REPORT_ITEM_ICONS.coffee, "大冰美", state.today.coffees, "杯"],
+        [drinkIconMarkup(drink), drink.name, state.today.coffees, "杯"],
         [REPORT_ITEM_ICONS.pat, "自我激勵", state.today.pats, "次"],
       ];
       const lifetimeLabel = isFinalCompany() ? "累計營業收入" : "累計精神賠償金";
@@ -2422,6 +2440,7 @@ import {
     const company = getCompany(activeCompanyIndex);
     const day = getDayModifier();
     const serial = `BW-${getRunCode()}-${randInt(1000, 9999)}`;
+    const drink = getCompanyDrink();
     const coffeeSpend = getCoffeeSpend();
     const net = state.today.earned - coffeeSpend;
     const bossHandled = state.today.bossDodged + state.today.bossStared;
@@ -2496,7 +2515,7 @@ import {
 
     const servedLabel = isFinalCompany() ? "員工來訪" : "雷包來訪";
     const items = [
-      ["大冰美", `x${state.today.coffees}`, `-$${formatNumber(getCoffeeSpend())}`],
+      [drink.name, `x${state.today.coffees}`, `-$${formatNumber(getCoffeeSpend())}`],
       ["自我激勵", `x${state.today.pats}`, "$0"],
       [servedLabel, `x${state.today.served}`, `+$${formatNumber(state.today.customerEarned)}`],
       ["日常干擾處理數", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
@@ -2541,7 +2560,7 @@ import {
     ctx.fillStyle = "#92400e";
     setCanvasFont(ctx, 20, 700);
     const netSource = isFinalCompany() ? "今日營業收入" : "今日精神賠償";
-    ctx.fillText(`= ${netSource} − 大冰美`, margin + 28, 1176);
+    ctx.fillText(`= ${netSource} − ${drink.name}`, margin + 28, 1176);
 
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#cbd5e1";
@@ -3177,7 +3196,7 @@ import {
       ["退休總額", `NT$ ${formatNumber(data.amount)}`],
       ["累積離職／裸辭", `${data.resignCount} / ${data.rageQuitCount}`],
       ["職場事件", `處理 ${data.bossDodged + data.bossStared} · 錯過 ${data.bossCaught}`],
-      ["喝過大冰美", `${formatNumber(data.coffees)} 杯`],
+      ["喝過飲品", `${formatNumber(data.coffees)} 杯`],
       ["員工來訪", `${formatNumber(data.served)} 人`],
     ];
     dom.epilogueStats.innerHTML = stats

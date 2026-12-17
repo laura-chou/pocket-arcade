@@ -1,6 +1,4 @@
 // Static content and balance data for Barely Working.
-export const COFFEE_COST = 10;
-export const COFFEE_GAIN = 30;
 export const PAT_HEAL_COOLDOWN_MS = 20000;
 export const MOTIVATION_BASE_HEAL = 2;
 export const FINAL_COMPANY_INCOME_MULTIPLIER = 12;
@@ -53,6 +51,16 @@ export const MAX_COINS = 15;
 export const MAX_SKY = 2;
 export const COMPANY_UNLOCK_RESIGNS = 6;
 export const RETIRE_THRESHOLD = 160000;
+
+export const COMPANY_DRINKS = [
+  { id: "instant-coffee", name: "即溶咖啡", cost: 10, gain: 20, icon: "instant-coffee.svg", tone: "#92400e" },
+  { id: "convenience-americano", name: "超商大冰美", cost: 30, gain: 30, icon: "convenience-americano.svg", tone: "#78350f" },
+  { id: "convenience-latte", name: "超商拿鐵", cost: 60, gain: 32, icon: "convenience-latte.svg", tone: "#a16207" },
+  { id: "energy-drink", name: "能量飲", cost: 100, gain: 34, icon: "energy-drink.svg", tone: "#0f766e" },
+  { id: "wellness-tea", name: "養生熱茶", cost: 150, gain: 35, icon: "wellness-tea.svg", tone: "#15803d" },
+  { id: "cold-brew", name: "冷萃咖啡", cost: 200, gain: 30, icon: "cold-brew.svg", tone: "#1d4ed8" },
+  { id: "pour-over", name: "手沖單品", cost: 300, gain: 45, icon: "pour-over.svg", tone: "#7c2d12" },
+];
 
 export const COLLEAGUES = [
     { id: "pm459", company: 0, name: "急件 PM", title: "4:59 壓線魔人", emoji: "💣", tone: "#f59e0b", desc: "每天下午四點五十九分，都會準時發現明天早上要交的急件。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。"] },

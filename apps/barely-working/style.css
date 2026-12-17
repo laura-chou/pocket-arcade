@@ -2385,11 +2385,11 @@ button, a { font-family: inherit; }
   filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.16));
 }
 
-.desk-cup svg {
+.desk-cup img {
   display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  object-fit: contain;
 }
 
 /* ---------- customer ---------- */
@@ -2690,6 +2690,8 @@ button, a { font-family: inherit; }
 }
 
 .action-icon { width: 20px; height: 20px; }
+.drink-icon { display: inline-flex; align-items: center; justify-content: center; }
+.drink-icon img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .action-label { margin-top: 5px; font-size: 10px; font-weight: 900; line-height: 1.35; text-align: center; }
 
 .action-cost {
@@ -3055,7 +3057,8 @@ button, a { font-family: inherit; }
   line-height: 1;
 }
 
-.report-item-icon svg {
+.report-item-icon svg,
+.report-item-icon img {
   display: block;
   width: 13px;
   height: 13px;
@@ -3064,9 +3067,9 @@ button, a { font-family: inherit; }
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+  object-fit: contain;
 }
 
-.report-item-svg-coffee { color: #78350f; }
 .report-item-svg-pat { color: #075985; }
 
 .report-item strong {

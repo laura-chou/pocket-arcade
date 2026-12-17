@@ -92,7 +92,7 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(300);
-      assert.equal(await page.locator("#coffeeButton svg rect").count(), 2);
+      assert.equal(await page.locator("#coffeeButton img").count(), 1);
       await page.evaluate(() => { setGameTime("2026-12-10T02:00:00Z"); setGameCompany(3); });
       await page.waitForTimeout(1600);
       assert.match(await page.evaluate(() => getComputedStyle(document.querySelector(".window")).backgroundImage), /rgb\(191, 219, 254\)/);
@@ -319,6 +319,83 @@ test("barely-working sanity drains from game time and actions", { skip: !hasChro
       await page.waitForTimeout(300);
       const actionDrained = await page.evaluate(() => window.__barelyDebug.getState().energy);
       assert.ok(actionDrained <= 52, `boss action should drain sanity, got ${actionDrained}`);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working company drinks use fixed prices and matching SVGs", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+      await page.evaluate(() => setGameCoins(100000));
+
+      const drinks = [
+        ["即溶咖啡", "-$10", "instant-coffee.svg"],
+        ["超商大冰美", "-$30", "convenience-americano.svg"],
+        ["超商拿鐵", "-$60", "convenience-latte.svg"],
+        ["能量飲", "-$100", "energy-drink.svg"],
+        ["養生熱茶", "-$150", "wellness-tea.svg"],
+        ["冷萃咖啡", "-$200", "cold-brew.svg"],
+        ["手沖單品", "-$300", "pour-over.svg"],
+      ];
+
+      for (let index = 0; index < drinks.length; index += 1) {
+        const [name, cost, icon] = drinks[index];
+        await page.evaluate((companyIndex) => {
+          setGameCompany(companyIndex);
+          window.__barelyDebug.closeCompanyRule();
+        }, index);
+        await page.waitForTimeout(120);
+        assert.equal(await page.locator("#coffeeLabel").innerText(), name);
+        assert.equal(await page.locator("#coffeeCost").innerText(), cost);
+        const iconPattern = new RegExp(icon.replace(".", "\\."));
+        assert.match(await page.locator("#coffeeIcon img").getAttribute("src"), iconPattern);
+        assert.match(await page.locator("#deskDrinkImage").getAttribute("src"), iconPattern);
+      }
+
+      await page.evaluate(() => { setGameCompany(4); setGameCoins(100000); setGameEnergy(50); });
+      await page.waitForTimeout(120);
+      await page.locator("#coffeeButton").click();
+      await page.waitForTimeout(80);
+      const teaState = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(teaState.energy, 85);
+      assert.equal(teaState.coins, 99850);
+
+      await page.evaluate(() => { setGameCompany(0); setGameCoins(1000); });
+      await page.waitForTimeout(120);
+      await page.locator("#coffeeButton").click();
+      await page.waitForTimeout(80);
+      let state = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(state.today.coffees, 1);
+      assert.equal(state.coins, 990);
+      assert.equal(await page.locator("#coffeeCost").innerText(), "-$10");
+
+      await page.locator("#coffeeButton").click();
+      await page.waitForTimeout(80);
+      state = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(state.today.coffees, 2);
+      assert.equal(state.coins, 980);
+      assert.equal(await page.locator("#coffeeCost").innerText(), "-$10");
+
+      await page.locator("#reportButton").click();
+      await page.waitForTimeout(120);
+      assert.equal(await page.locator("#reportItems .report-item").first().getAttribute("title"), "即溶咖啡");
+      assert.equal(await page.locator("#reportItems img[src*='instant-coffee.svg']").count(), 1);
+      await page.locator("#reportClose").click();
+
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -591,7 +668,7 @@ test("barely-working has no real-time close and report stays available", { skip:
       assert.doesNotMatch(open.phone, /is-closed/);
       assert.equal(open.clock, "23:00");
       assert.equal(open.employeeVisible, "visible");
-      assert.equal(open.coffeeLabel, "自費大冰美");
+      assert.equal(open.coffeeLabel, "即溶咖啡");
       assert.equal(open.coffeeCostHidden, false);
       assert.equal(open.hasClosedCard, false);
       assert.notEqual(open.signSubtitle, "公司已下班但你的筆電沒關");
@@ -1192,15 +1269,15 @@ test("barely-working desktop shortcuts and hover details", { skip: !hasChromium 
       await page.waitForTimeout(100);
       state = await page.evaluate(() => window.__barelyDebug.getState());
       assert.equal(state.today.coffees, 1);
-      assert.equal(state.coins, 249990);
-      assert.equal(await page.locator("#coffeeCost").innerText(), "-$20");
+      assert.equal(state.coins, 249700);
+      assert.equal(await page.locator("#coffeeCost").innerText(), "-$300");
 
       await page.keyboard.press("c");
       await page.waitForTimeout(100);
       state = await page.evaluate(() => window.__barelyDebug.getState());
       assert.equal(state.today.coffees, 2);
-      assert.equal(state.coins, 249970);
-      assert.equal(await page.locator("#coffeeCost").innerText(), "-$30");
+      assert.equal(state.coins, 249400);
+      assert.equal(await page.locator("#coffeeCost").innerText(), "-$300");
 
       await page.keyboard.press("r");
       await page.waitForTimeout(100);

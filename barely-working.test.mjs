@@ -16,6 +16,7 @@ import {
   INTERN_COLLECT_INTERVAL_MS,
   BOSS_SKY_TYPES,
   COMPANY_RULES,
+  COMPANY_DRINKS,
   COMPANY_SIGNATURE_EVENTS,
   COMPANY_UNLOCK_RESIGNS,
   COMPANIES,
@@ -120,6 +121,30 @@ test("中後段公司有規則與簽名事件", () => {
   assert.equal(COMPANY_SIGNATURE_EVENTS[4][0].id, "wolf_midnight_msg");
   assert.equal(COMPANY_SIGNATURE_EVENTS[5][0].id, "family_relative_boss");
   assert.equal(J_BOSS_SCENARIOS.length, 5);
+});
+
+
+test("每間公司有專屬代表飲品與固定價格", async () => {
+  assert.equal(COMPANY_DRINKS.length, COMPANIES.length);
+  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.name), [
+    "即溶咖啡",
+    "超商大冰美",
+    "超商拿鐵",
+    "能量飲",
+    "養生熱茶",
+    "冷萃咖啡",
+    "手沖單品",
+  ]);
+  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.cost), [10, 30, 60, 100, 150, 200, 300]);
+  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.gain), [20, 30, 32, 34, 35, 30, 45]);
+  assert.equal(new Set(COMPANY_DRINKS.map((drink) => drink.id)).size, COMPANY_DRINKS.length);
+  assert.equal(new Set(COMPANY_DRINKS.map((drink) => drink.icon)).size, COMPANY_DRINKS.length);
+
+  const dir = new URL("./apps/barely-working/assets/drinks/", import.meta.url);
+  for (const drink of COMPANY_DRINKS) {
+    const content = await readFile(new URL(drink.icon, dir), "utf8");
+    assert.match(content, /<svg[\s>]/, `${drink.icon} 應該是有效的 SVG`);
+  }
 });
 
 test("Boss 日常干擾事件使用新版文案與事件 id", () => {
