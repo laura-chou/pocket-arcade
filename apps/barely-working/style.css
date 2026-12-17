@@ -3843,6 +3843,12 @@ button, a { font-family: inherit; }
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.24);
 }
 
+@media (min-width: 900px) {
+  .certificate-preview-tools { display: none; }
+  .certificate-preview.is-zoomed { max-height: 46vh; }
+  .certificate-preview.is-zoomed canvas { width: 100%; max-width: 100%; }
+}
+
 .certificate-note { margin: 8px 0 0; color: var(--muted); font-size: 8px; line-height: 1.55; text-align: center; }
 
 /* ---------- resign scene ---------- */

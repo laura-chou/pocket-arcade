@@ -1343,6 +1343,9 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       assert.doesNotMatch(await page.locator("#certificatePreview").getAttribute("class"), /is-zoomed/);
       assert.equal(await zoomButton.innerText(), "放大檢視");
       assert.equal(await zoomButton.getAttribute("aria-pressed"), "false");
+      await page.setViewportSize({ width: 900, height: 900 });
+      await page.waitForTimeout(100);
+      assert.equal(await zoomButton.isVisible(), false);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
