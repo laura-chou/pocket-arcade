@@ -17,6 +17,7 @@ import {
   BOSS_MIN_MS,
   BOSS_MAX_MS,
   BOSS_WINDOW_MS,
+  FIRST_BOSS_WINDOW_MS,
   BOSS_IDLE_GRACE_MS,
   BOSS_PRESSURE_MAX,
   BOSS_PRESSURE_PER_CUSTOMER,
@@ -31,6 +32,7 @@ import {
   MAX_SKY,
   COMPANY_UNLOCK_RESIGNS,
   RETIRE_THRESHOLD,
+  RETIREMENT_MILESTONES,
   OFFICE_LEVELS,
   AUTO_COLLECT_INTERVAL_MS,
   INTERN_UNLOCK_COMPANY_INDEX,
@@ -145,12 +147,13 @@ import {
   }
 
   function getCoffeeCost() {
-    return getCompanyDrink().cost;
+    const office = isFinalCompany() ? getOfficeLevelInfo().coffeeCostMultiplier ?? 1 : 1;
+    return Math.round(getCompanyDrink().cost * office);
   }
 
   function getCoffeeSpend(count = state.today.coffees) {
     const cups = Math.max(0, Math.floor(toNumber(count)));
-    return getCompanyDrink().cost * cups;
+    return getCoffeeCost() * cups;
   }
 
   function getWorkdayClockMinutes(progress = getWorkdayProgress()) {
@@ -295,7 +298,8 @@ import {
       : source === "customer" ? BOSS_PRESSURE_PER_CUSTOMER : BOSS_PRESSURE_PER_SKY;
     const speed = source === "customer" ? (getCompanyRule()?.customerSpeedMultiplier ?? 1) : 1;
     const scale = getCompanyRule()?.bossIntervalScale ?? 1;
-    return base / speed / scale;
+    const office = isFinalCompany() ? getOfficeLevelInfo().bossPressureMultiplier ?? 1 : 1;
+    return base / speed / scale * office;
   }
 
   function isUnpaidLeaveToday() {
@@ -544,6 +548,7 @@ import {
   })();
 
   const state = loadState();
+  let retirementMilestone = 0;
 
   let activeCompanyIndex =
     state.companyIndex >= 0
@@ -563,6 +568,9 @@ import {
     if (!state.customerPool.includes(id)) state.customerPool.push(id);
   }
   addCompanyCustomers(activeCompanyIndex);
+  retirementMilestone = isFinalCompany()
+    ? getRetirementMilestoneIndex(getProgressRatio(state.coins, getRetireTarget()))
+    : 0;
 
   let incomeCarry = 0;
   let patUntil = 0;
@@ -607,6 +615,7 @@ import {
   let lastInternCollectAt = 0;
   let unpaidLeaveOpen = false;
   let rageConfirmOpen = false;
+  let retireConfirmOpen = false;
   let startScreenOpen = false;
   let bossOpen = false;
   let bossResolved = false;
@@ -617,6 +626,7 @@ import {
   let bossDeadline = 0;
   let bossDuration = BOSS_WINDOW_MS;
   let bossPressure = 0;
+  let pressureWarned = false;
   let bossReturnFocus = null;
   let activeBossScenario = null;
   let lastBossScenarioId = "";
@@ -758,6 +768,13 @@ import {
     rageConfirmModal: $("rageConfirmModal"),
     rageConfirmCancel: $("rageConfirmCancel"),
     rageConfirmConfirm: $("rageConfirmConfirm"),
+    retireConfirmModal: $("retireConfirmModal"),
+    retireConfirmCoins: $("retireConfirmCoins"),
+    retireConfirmTarget: $("retireConfirmTarget"),
+    retireConfirmStartup: $("retireConfirmStartup"),
+    retireConfirmTotal: $("retireConfirmTotal"),
+    retireConfirmCancel: $("retireConfirmCancel"),
+    retireConfirmStart: $("retireConfirmStart"),
     officeModal: $("officeModal"),
     officeClose: $("officeClose"),
     officeCurrent: $("officeCurrent"),
@@ -765,6 +782,11 @@ import {
     officeMultiplier: $("officeMultiplier"),
     officeRevenue: $("officeRevenue"),
     officeRetireTarget: $("officeRetireTarget"),
+    officeCurrentTradeoff: $("officeCurrentTradeoff"),
+    officeProgressBar: $("officeProgressBar"),
+    officeProgressFill: $("officeProgressFill"),
+    officeProgress: $("officeProgress"),
+    officeMilestone: $("officeMilestone"),
     officeNextBlockTitle: $("officeNextBlockTitle"),
     officeNextDetails: $("officeNextDetails"),
     officeNextName: $("officeNextName"),
@@ -774,6 +796,7 @@ import {
     officeRetireTargetFrom: $("officeRetireTargetFrom"),
     officeNextRetireTarget: $("officeNextRetireTarget"),
     officeRetireSaving: $("officeRetireSaving"),
+    officeNextTradeoff: $("officeNextTradeoff"),
     officeCondition: $("officeCondition"),
     officeUpgrade: $("officeUpgrade"),
     officeBlocked: $("officeBlocked"),
@@ -833,7 +856,7 @@ import {
   };
 
   function isPaused() {
-    return document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden;
+    return document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden;
   }
 
   function isTypingTarget(target) {
@@ -963,6 +986,10 @@ import {
   function getRetireTarget() {
     const discount = isFinalCompany() ? getOfficeLevelInfo().retireDiscount || 0 : 0;
     return Math.max(0, RETIRE_THRESHOLD - discount);
+  }
+
+  function getRetirementMilestoneIndex(progress = getProgressRatio(state.coins, getRetireTarget())) {
+    return RETIREMENT_MILESTONES.filter((milestone) => progress >= milestone).length;
   }
 
   function getIncomePreview(base, source = "other") {
@@ -1506,6 +1533,26 @@ import {
     setReceiptCopy();
   }
 
+  function checkRetirementMilestone(progress) {
+    const index = getRetirementMilestoneIndex(progress);
+    if (index < retirementMilestone) retirementMilestone = index;
+    if (index <= retirementMilestone) return;
+    retirementMilestone = index;
+    const milestone = RETIREMENT_MILESTONES[index - 1];
+    const percent = Math.round(milestone * 100);
+    const message =
+      percent >= 100
+        ? "退休金達標！可以光榮退休了。"
+        : percent >= 75
+          ? "退休進度 75%：再撐一下，自由就在前面。"
+          : percent >= 50
+            ? "退休進度 50%：工作室開始像樣了。"
+            : "退休進度 25%：第一桶金到手。";
+    showToast(message, 3200, 2, { key: "retirement-milestone" });
+    dom.resignButton.classList.add("is-milestone");
+    window.setTimeout(() => dom.resignButton.classList.remove("is-milestone"), 1400);
+  }
+
   function renderResign() {
     const atFinalCompany = isFinalCompany();
     const threshold = atFinalCompany ? getRetireTarget() : getResignThreshold(state.resignCount);
@@ -1521,6 +1568,7 @@ import {
     const progress = getProgressRatio(state.coins, threshold);
     const percent = Math.round(progress * 100);
     const progressLabel = `<span class="resign-sub"><strong class="resign-percent">${percent}%</strong> · 還差 ${formatNumber(diff)}</span>`;
+    if (atFinalCompany) checkRetirementMilestone(progress);
     const icon = '<span class="resign-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></svg></span>';
     if (atFinalCompany) {
       dom.resignButton.innerHTML = ready
@@ -1607,6 +1655,12 @@ import {
     const title = `職場壓力 ${value}%：處理雷包與日常干擾會累積，喝咖啡可降低；滿了就爆發。`;
     dom.pressureBar.title = title;
     dom.pressureBar.setAttribute("aria-label", title);
+    if (value >= 80 && value < BOSS_PRESSURE_MAX && !pressureWarned) {
+      pressureWarned = true;
+      showToast("壓力 80%：快爆了，喝杯咖啡壓一下。", 3000, 2, { key: "pressure" });
+    } else if (value < 80) {
+      pressureWarned = false;
+    }
   }
 
   function addBossPressure(amount) {
@@ -1680,7 +1734,7 @@ import {
 
   function patEmployee() {
     if (state.energy >= 100) return;
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen) return;
     const now = Date.now();
     if (now < patHealAt) {
       showToast(`自我激勵冷卻中，還要 ${Math.ceil((patHealAt - now) / 1000)} 秒。`, 1400);
@@ -1726,7 +1780,7 @@ import {
   }
 
   function quoteEmployee() {
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen) return;
     const quote = pick(getDialogueQuotes());
     showEmployeeBubble(quote);
     announce(`${isFinalCompany() ? "老闆" : "社畜"}說：${quote}`);
@@ -1736,7 +1790,7 @@ import {
 
   function drinkCoffee() {
     if (state.energy >= 100) return;
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen) return;
     const cost = getCoffeeCost();
     if (!spendCoins(cost)) {
       Sound.error();
@@ -1855,7 +1909,7 @@ import {
 
   function bringCustomer() {
     if (isUnpaidLeaveToday()) return;
-    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) {
+    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) {
       scheduleCustomer(1800);
       return;
     }
@@ -2060,7 +2114,7 @@ import {
 
   function spawnSkyObject() {
     if (isUnpaidLeaveToday()) return;
-    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) {
+    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) {
       scheduleSky(2200);
       return;
     }
@@ -2149,7 +2203,7 @@ import {
   }
 
   function openReport() {
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen) return;
     modalReturnFocus = document.activeElement;
     reportOpen = true;
     renderReport();
@@ -2197,6 +2251,16 @@ import {
     dom.officeMultiplier.textContent = formatOfficeMultiplier(current.multiplier);
     dom.officeRetireTarget.textContent = `$${formatNumber(currentTarget)}`;
     dom.officeRevenue.textContent = `$${formatNumber(state.officeEarned)}`;
+    dom.officeCurrentTradeoff.textContent = current.tradeoff || "無";
+    const progress = getProgressRatio(state.coins, currentTarget);
+    const percent = Math.round(progress * 100);
+    dom.officeProgress.textContent = `${percent}%`;
+    dom.officeProgressFill.style.width = `${percent}%`;
+    dom.officeProgressBar.setAttribute("aria-valuenow", String(percent));
+    const nextMilestone = RETIREMENT_MILESTONES.find((milestone) => progress < milestone);
+    dom.officeMilestone.textContent = nextMilestone
+      ? `下一個里程碑：${Math.round(nextMilestone * 100)}%`
+      : "已達退休目標";
     dom.officeNextDetails.hidden = !next;
     dom.officeMax.hidden = Boolean(next);
     dom.officeFooter.hidden = !next;
@@ -2216,6 +2280,7 @@ import {
     dom.officeRetireTargetFrom.textContent = `$${formatNumber(currentTarget)}`;
     dom.officeNextRetireTarget.textContent = `$${formatNumber(nextTarget)}`;
     dom.officeRetireSaving.textContent = `（省下 $${formatNumber(saving)}）`;
+    dom.officeNextTradeoff.textContent = next.tradeoff || "無";
     const revenueGap = Math.max(0, next.revenue - state.officeEarned);
     dom.officeCondition.classList.toggle("is-met", revenueGap === 0);
     dom.officeCondition.textContent =
@@ -2254,7 +2319,7 @@ import {
   }
 
   function openOffice() {
-    if (!isFinalCompany() || resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen) return;
+    if (!isFinalCompany() || resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen) return;
     modalReturnFocus = document.activeElement;
     officeOpen = true;
     renderOffice();
@@ -2380,7 +2445,7 @@ import {
   }
 
   function openCollection() {
-    if (resignBusy || companyRuleOpen || collectionOpen || reportOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) return;
+    if (resignBusy || companyRuleOpen || collectionOpen || reportOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) return;
     modalReturnFocus = document.activeElement;
     collectionOpen = true;
     renderCollection();
@@ -3075,7 +3140,7 @@ import {
   }
 
   function openUnpaidLeaveModal() {
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen) return;
     if (!isFinalCompany() || state.energy > 0 || isUnpaidLeaveToday()) return;
     modalReturnFocus = document.activeElement;
     unpaidLeaveOpen = true;
@@ -3102,7 +3167,7 @@ import {
 
   function openRageConfirm() {
     if (isFinalCompany() || state.energy > 0 || isUnpaidLeaveToday()) return;
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || studioOpen || unpaidLeaveOpen || startScreenOpen || bossOpen) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen) return;
     modalReturnFocus = document.activeElement;
     rageConfirmOpen = true;
     dom.rageConfirmModal.hidden = false;
@@ -3125,8 +3190,42 @@ import {
     startResign("rage");
   }
 
+  function openRetireConfirm() {
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen) return;
+    if (!isFinalCompany() || state.retired) return;
+    const target = getRetireTarget();
+    if (state.coins < target) {
+      showToast(`還差 $${formatNumber(target - state.coins)}，退休金還沒存夠。`, 3000);
+      return;
+    }
+    modalReturnFocus = document.activeElement;
+    retireConfirmOpen = true;
+    dom.retireConfirmCoins.textContent = `$${formatNumber(state.coins)}`;
+    dom.retireConfirmTarget.textContent = `$${formatNumber(target)}`;
+    dom.retireConfirmStartup.textContent = `$${formatNumber(state.startingCapital)}`;
+    dom.retireConfirmTotal.textContent = `$${formatNumber(getRetirementAmount(state.coins))}`;
+    dom.retireConfirmModal.hidden = false;
+    Sound.click();
+    dom.retireConfirmCancel.focus();
+  }
+
+  function closeRetireConfirm() {
+    if (!retireConfirmOpen) return;
+    retireConfirmOpen = false;
+    dom.retireConfirmModal.hidden = true;
+    Sound.click();
+    if (modalReturnFocus && typeof modalReturnFocus.focus === "function") modalReturnFocus.focus();
+    modalReturnFocus = null;
+  }
+
+  function confirmRetirement() {
+    if (!retireConfirmOpen) return;
+    closeRetireConfirm();
+    startRetirement();
+  }
+
   function startUnpaidLeave({ autoNextDay = false } = {}) {
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen) return;
     if (!isFinalCompany() || state.energy > 0 || isUnpaidLeaveToday()) return;
     state.today.unpaidLeave = true;
     zeroAnnounced = false;
@@ -3146,6 +3245,7 @@ import {
     if (!isUnpaidLeaveToday()) return;
     state.today = freshToday();
     bossPressure = 0;
+    pressureWarned = false;
     state.energy = 100;
     sanityDrainAccumulator = 0;
     lastWorkdayClockMinutes = getWorkdayClockMinutes(0);
@@ -3200,7 +3300,7 @@ import {
   }
 
   function startRetirement() {
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || isUnpaidLeaveToday()) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || isUnpaidLeaveToday()) return;
     if (!isFinalCompany() || state.retired) return;
     const target = getRetireTarget();
     if (state.coins < target) {
@@ -3226,7 +3326,7 @@ import {
 
   function startResign(type) {
     if (isFinalCompany() || isUnpaidLeaveToday()) return;
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen) return;
     if (type === "glory" && state.coins < getResignThreshold(state.resignCount)) {
       showToast(`還差 $${formatNumber(getResignThreshold(state.resignCount) - state.coins)}，先別衝動。`, 2600);
       return;
@@ -3549,7 +3649,7 @@ import {
     if ((!stance && !rule) || companyRuleOpen) return false;
     if (!force && state.companyRuleSeen[index]) return false;
     if (!force && index !== activeCompanyIndex) return false;
-    if (startScreenOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || bossOpen || !dom.resignScene.hidden) return false;
+    if (startScreenOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || bossOpen || !dom.resignScene.hidden) return false;
 
     modalReturnFocus = document.activeElement;
     companyRuleOpen = true;
@@ -3601,7 +3701,7 @@ import {
 
   function openInternModal() {
     if (internOpen || companyRuleOpen || state.internHintSeen || isFinalCompany() || activeCompanyIndex < INTERN_UNLOCK_COMPANY_INDEX) return;
-    if (reportOpen || collectionOpen || officeOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) return;
+    if (reportOpen || collectionOpen || officeOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) return;
     modalReturnFocus = document.activeElement;
     internOpen = true;
     state.internHintSeen = true;
@@ -3713,6 +3813,9 @@ import {
     pendingResign = null;
     activeCompanyIndex = nextCompanyIndex;
     state.companyIndex = activeCompanyIndex;
+    retirementMilestone = startsStudio
+      ? getRetirementMilestoneIndex(getProgressRatio(state.coins, getRetireTarget()))
+      : 0;
     if (isFinalCompany()) lastAutoCollectAt = Date.now();
     else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
     addCompanyCustomers(activeCompanyIndex);
@@ -3722,6 +3825,7 @@ import {
     incomeCarry = 0;
     state.today = freshToday();
     bossPressure = 0;
+    pressureWarned = false;
     resetReceiptState();
     sanityDrainAccumulator = 0;
     lastWorkdayClockMinutes = null;
@@ -3755,7 +3859,7 @@ import {
   function maybeStartBoss() {
     if (bossOpen || bossPressure < BOSS_PRESSURE_MAX) return;
     if (isUnpaidLeaveToday()) return;
-    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
+    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
     if (state.energy <= 0) return;
     if (Date.now() - lastInteractionAt > BOSS_IDLE_GRACE_MS) return;
     startBoss();
@@ -3801,11 +3905,12 @@ import {
   }
 
   function startBoss() {
-    if (bossOpen || document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
+    if (bossOpen || document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
     bossOpen = true;
     bossResolved = false;
     bossReturnFocus = document.activeElement;
-    bossDuration = BOSS_WINDOW_MS;
+    const firstBoss = state.lifetime.bossDodged + state.lifetime.bossStared + state.lifetime.bossCaught === 0;
+    bossDuration = firstBoss ? FIRST_BOSS_WINDOW_MS : BOSS_WINDOW_MS;
     bossDeadline = Date.now() + bossDuration;
 
     const signatureEvents = COMPANY_SIGNATURE_EVENTS[activeCompanyIndex] || [];
@@ -3944,6 +4049,7 @@ import {
     bossOpen = false;
     activeBossScenario = null;
     bossPressure = 0;
+    pressureWarned = false;
     renderBossPressure();
     dom.bossCard.classList.remove("is-result");
     dom.bossRaid.hidden = true;
@@ -4019,32 +4125,39 @@ import {
       closeUnpaidLeaveModal();
       return;
     }
+    if (event.key === "Escape" && retireConfirmOpen) {
+      event.preventDefault();
+      closeRetireConfirm();
+      return;
+    }
     if (event.key === "Escape" && rageConfirmOpen) {
       event.preventDefault();
       closeRageConfirm();
       return;
     }
-    if (event.key !== "Tab" || (!companyRuleOpen && !reportOpen && !collectionOpen && !officeOpen && !internOpen && !resignOpen && !unpaidLeaveOpen && !rageConfirmOpen && !bossOpen)) return;
+    if (event.key !== "Tab" || (!companyRuleOpen && !reportOpen && !collectionOpen && !officeOpen && !internOpen && !resignOpen && !unpaidLeaveOpen && !rageConfirmOpen && !retireConfirmOpen && !bossOpen)) return;
 
     const modal = companyRuleOpen
       ? dom.companyRuleModal
       : bossOpen
         ? dom.bossRaid
         : studioOpen
-        ? dom.studioModal
-        : internOpen
-          ? dom.internModal
-          : unpaidLeaveOpen
-            ? dom.unpaidLeaveModal
-            : rageConfirmOpen
-              ? dom.rageConfirmModal
-              : reportOpen
-                ? dom.reportModal
-                : officeOpen
-                  ? dom.officeModal
-                  : collectionOpen
-                    ? dom.collectionModal
-                    : dom.resignModal;
+          ? dom.studioModal
+          : internOpen
+            ? dom.internModal
+            : unpaidLeaveOpen
+              ? dom.unpaidLeaveModal
+              : retireConfirmOpen
+                ? dom.retireConfirmModal
+                : rageConfirmOpen
+                  ? dom.rageConfirmModal
+                  : reportOpen
+                    ? dom.reportModal
+                    : officeOpen
+                      ? dom.officeModal
+                      : collectionOpen
+                        ? dom.collectionModal
+                        : dom.resignModal;
     const focusable = [...modal.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(
       (element) => element.offsetParent !== null,
     );
@@ -4118,7 +4231,7 @@ import {
       }
     });
     dom.resignButton.addEventListener("click", () => {
-      if (isFinalCompany()) startRetirement();
+      if (isFinalCompany()) openRetireConfirm();
       else startResign("glory");
     });
     dom.rageButton.addEventListener("click", () => {
@@ -4129,6 +4242,9 @@ import {
     dom.rageConfirmCancel.addEventListener("click", closeRageConfirm);
     dom.rageConfirmConfirm.addEventListener("click", confirmRageQuit);
     dom.rageConfirmModal.querySelector(".modal-backdrop")?.addEventListener("click", closeRageConfirm);
+    dom.retireConfirmCancel.addEventListener("click", closeRetireConfirm);
+    dom.retireConfirmStart.addEventListener("click", confirmRetirement);
+    dom.retireConfirmModal.querySelector(".modal-backdrop")?.addEventListener("click", closeRetireConfirm);
     dom.bossExcel.addEventListener("click", () => resolveBoss("excel"));
     dom.bossStare.addEventListener("click", () => resolveBoss("stare"));
     dom.muteButton.addEventListener("click", toggleMute);
@@ -4233,11 +4349,15 @@ import {
       state.companyIndex = activeCompanyIndex;
       state.today = freshToday();
       bossPressure = 0;
+      pressureWarned = false;
       state.energy = 100;
       sanityDrainAccumulator = 0;
       lastWorkdayClockMinutes = getWorkdayClockMinutes(0);
       zeroAnnounced = false;
       addCompanyCustomers(activeCompanyIndex);
+      retirementMilestone = isFinalCompany()
+        ? getRetirementMilestoneIndex(getProgressRatio(state.coins, getRetireTarget()))
+        : 0;
       markCompanyVisit(activeCompanyIndex);
       if (isFinalCompany()) lastAutoCollectAt = Date.now();
       else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
@@ -4318,6 +4438,7 @@ import {
       collectAllCoins,
       startBoss,
       pressure: () => bossPressure,
+      pressureGain: (source = "customer") => getBossPressureGain(source),
       setPressure: (value) => {
         bossPressure = clamp(toNumber(value), 0, BOSS_PRESSURE_MAX);
         renderBossPressure();

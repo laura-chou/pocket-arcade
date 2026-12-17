@@ -1037,16 +1037,17 @@ button, a { font-family: inherit; }
   align-items: center;
   gap: 6px;
   width: min(420px, calc(100% - 28px));
-  padding: 3px 8px;
+  padding: 4px 8px;
   border: 1px solid #fed7aa;
   border-radius: 9px;
   background: #fff7ed;
   color: #9a3412;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 900;
   line-height: 1.2;
   box-shadow: 0 3px 8px rgba(154, 52, 18, 0.12);
-  pointer-events: none;
+  cursor: help;
+  pointer-events: auto;
   transform: translate(-50%, 50%);
   user-select: none;
 }
@@ -1173,6 +1174,11 @@ button, a { font-family: inherit; }
 
 .resign-button.ready:hover { background: linear-gradient(180deg, #60a5fa, #3b82f6); }
 .resign-button.ready:active { transform: translateY(2px); }
+.resign-button.is-milestone { animation: milestoneGlow 0.7s ease-in-out 2; }
+@keyframes milestoneGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.32); }
+}
 
 .resign-main {
   display: inline-flex;
@@ -3577,6 +3583,15 @@ button, a { font-family: inherit; }
 
 .unpaid-leave-card { width: min(330px, 100%); }
 
+.retire-confirm-card { width: min(340px, 100%); }
+.retire-confirm-summary strong { font-variant-numeric: tabular-nums; }
+.retire-confirm-note {
+  margin: 10px 0 0;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
 .unpaid-leave-body { padding: 18px 16px 16px; }
 
 .unpaid-leave-earned {
@@ -4937,6 +4952,32 @@ a:focus-visible {
   line-height: 1.35;
 }
 .office-condition.is-met { color: #047857 !important; }
+.office-progress {
+  height: 8px;
+  margin: 6px 0 3px;
+  padding: 1px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.office-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #34d399, #059669);
+  transition: width 0.3s ease;
+}
+.office-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 !important;
+  color: #047857 !important;
+  font-size: 9.5px !important;
+}
+.office-progress-label span { color: #64748b; font-weight: 700; }
 .office-footer { display: block; }
 .office-footer[hidden] { display: none; }
 .office-footer .btn { width: 100%; margin-top: 0; }

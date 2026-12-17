@@ -23,6 +23,7 @@ import {
   COMPANIES,
   COLLEAGUES,
   OFFICE_LEVELS,
+  RETIREMENT_MILESTONES,
   RETIRE_THRESHOLD,
   RANKS,
   RANDOM_EVENTS,
@@ -212,6 +213,10 @@ test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", ()
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.cost), [0, 10000, 25000]);
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.multiplier), [1, 1.15, 1.3]);
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.retireDiscount || 0), [0, 20000, 40000]);
+  assert.deepEqual(OFFICE_LEVELS.map((level) => level.tradeoff), ["無", "咖啡貴 15%", "突發事件壓力 +25%"]);
+  assert.equal(OFFICE_LEVELS[1].coffeeCostMultiplier, 1.15);
+  assert.equal(OFFICE_LEVELS[2].bossPressureMultiplier, 1.25);
+  assert.deepEqual(RETIREMENT_MILESTONES, [0.25, 0.5, 0.75, 1]);
   for (let index = 1; index < OFFICE_LEVELS.length; index += 1) {
     assert.ok(OFFICE_LEVELS[index].revenue > 0);
     assert.ok(OFFICE_LEVELS[index].multiplier > OFFICE_LEVELS[index - 1].multiplier);

@@ -1048,10 +1048,19 @@ test("barely-working boss pressure meter drives the next raid", { skip: !hasChro
       await page.waitForTimeout(80);
       assert.equal(await page.locator("#pressureText").innerText(), "55%");
       assert.equal(await page.evaluate(() => window.__barelyDebug.pressure()), 55);
+      await page.evaluate(() => {
+        window.__barelyDebug.clearToasts();
+        window.__barelyDebug.setPressure(80);
+      });
+      await page.waitForTimeout(80);
+      assert.match(await page.locator("#toast").innerText(), /壓力 80%/);
+      assert.equal(await page.locator("#pressureBar").getAttribute("data-level"), "high");
+      await page.evaluate(() => window.__barelyDebug.clearToasts());
       await page.mouse.move(180, 300);
       await page.evaluate(() => window.__barelyDebug.setPressure(100));
-      await page.waitForTimeout(1200);
+      await page.waitForTimeout(200);
       assert.equal(await page.locator("#bossRaid").isVisible(), true);
+      assert.equal(await page.locator("#bossTime").innerText(), "12s");
       await page.locator("#bossExcel").click();
       await page.waitForTimeout(150);
       await page.keyboard.press("Escape");
@@ -1087,6 +1096,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
         setGameOffice(1, 0);
       });
       await page.waitForTimeout(200);
+      const basePressureGain = await page.evaluate(() => window.__barelyDebug.pressureGain("sky"));
 
       await page.evaluate(() => {
         window.__barelyDebug.clearToasts();
@@ -1118,6 +1128,10 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#officeModal").isVisible(), true);
       assert.equal(await page.locator("#officeCurrent").innerText(), "Lv1 極簡出租屋");
+      assert.equal(await page.locator("#officeCurrentTradeoff").innerText(), "無");
+      assert.equal(await page.locator("#officeNextTradeoff").innerText(), "咖啡貴 15%");
+      assert.equal(await page.locator("#coffeeCost").innerText(), "還差 $300");
+      assert.equal(await page.locator("#officeProgress").innerText(), "0%");
       assert.equal(await page.locator("#officeRetireTarget").innerText(), "$160,000");
       assert.equal(await page.locator("#officeNextName").innerText(), "Lv2");
       assert.equal(await page.locator("#officeMultiplierFrom").innerText(), "×1.00");
@@ -1151,6 +1165,9 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#officeCurrent").innerText(), "Lv2 北歐植栽風");
       assert.equal(await page.locator("#officeMultiplier").innerText(), "×1.15");
+      assert.equal(await page.locator("#officeCurrentTradeoff").innerText(), "咖啡貴 15%");
+      assert.equal(await page.locator("#officeNextTradeoff").innerText(), "突發事件壓力 +25%");
+      assert.equal(await page.locator("#coffeeCost").innerText(), "-$345");
       assert.equal(await page.locator("#officeRetireTarget").innerText(), "$140,000");
       assert.equal(await page.locator("#officeNextName").innerText(), "Lv3");
       assert.equal(await page.locator("#officeMultiplierFrom").innerText(), "×1.15");
@@ -1165,12 +1182,21 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       await page.evaluate(() => setGameOffice(3, 200000));
       await page.waitForTimeout(100);
       assert.equal(await page.locator("#officeRetireTarget").innerText(), "$120,000");
+      assert.equal(await page.locator("#officeCurrentTradeoff").innerText(), "突發事件壓力 +25%");
+      const officePressureGain = await page.evaluate(() => window.__barelyDebug.pressureGain("sky"));
+      assert.ok(Math.abs(officePressureGain / basePressureGain - 1.25) < 1e-9);
       assert.equal(await page.locator("#officeNextBlockTitle").innerText(), "退休效益");
       assert.equal(await page.locator("#officeNextDetails").isVisible(), false);
       assert.match(await page.locator("#officeMax").innerText(), /已達最高等級 Lv3/);
       assert.match(await page.locator("#officeMax").innerText(), /目前退休門檻 \$120,000/);
       assert.doesNotMatch(await page.locator("#officeMax").innerText(), /這間工作室已經很有老闆的樣子了/);
       assert.equal(await page.locator("#officeFooter").isVisible(), false);
+      await page.evaluate(() => {
+        window.__barelyDebug.clearToasts();
+        setGameCoins(30000);
+      });
+      await page.waitForTimeout(100);
+      assert.match(await page.locator("#toast").innerText(), /退休進度 25%/);
       await page.locator("#officeClose").click();
 
       assert.equal(await page.locator("#reportButtonLabel").innerText(), "營運明細");
@@ -1465,6 +1491,18 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       });
       await page.waitForTimeout(200);
       await page.locator("#resignButton").click({ force: true });
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#retireConfirmModal").isVisible(), true);
+      assert.equal(await page.locator("#retireConfirmCoins").innerText(), "$420,000");
+      assert.equal(await page.locator("#retireConfirmTarget").innerText(), "$120,000");
+      assert.equal(await page.locator("#retireConfirmTotal").innerText(), "$420,000");
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#retireConfirmModal").isVisible(), false);
+      assert.equal(await page.locator("#epilogueModal").isVisible(), false);
+      await page.locator("#resignButton").click({ force: true });
+      await page.waitForTimeout(150);
+      await page.locator("#retireConfirmStart").click();
       await page.waitForTimeout(3700);
       assert.equal(await page.locator("#epilogueModal").isVisible(), true);
       assert.equal(await page.locator("#epilogueTitle").innerText(), "職涯尾聲");
