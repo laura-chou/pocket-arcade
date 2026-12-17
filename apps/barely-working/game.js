@@ -2764,38 +2764,29 @@ import {
     setCanvasFont(ctx, 26, 700);
     ctx.fillText(subtitle, W / 2, 300);
 
-    ctx.fillStyle = "#94a3b8";
-    setCanvasFont(ctx, 20, 700);
-    ctx.fillText(`證明書編號：${data.serial}`, W / 2, 356);
-
-    drawDashedLine(ctx, 130, 400, W - 130, 400, [12, 10], "#94a3b8", 3);
+    drawDashedLine(ctx, 130, 360, W - 130, 360, [12, 10], "#94a3b8", 3);
 
     ctx.textAlign = "left";
     ctx.fillStyle = "#1e293b";
     setCanvasFont(ctx, 34, 700);
-    ctx.fillText(`茲證明 ${company.name} ${isRetire ? "老闆" : "員工"}`, 150, 500);
+    ctx.fillText(`茲證明 ${company.name} ${isRetire ? "老闆" : "員工"}`, 150, 460);
 
     const totalResigns = data.resignCount + data.rageQuitCount;
     const lines = isRetire
       ? [
-          ["最終職稱", data.rank.title],
-          ["工作室", company.name],
-          ["創業金（賠償轉入）", `NT$ ${formatNumber(data.startingCapital)}`],
+          ["職稱", data.rank.title],
+          ["創業金（捲走的精神賠償）", `NT$ ${formatNumber(data.startingCapital)}`],
           ["目前存款", `NT$ ${formatNumber(data.deposit)}`],
           ["退休總額", `NT$ ${formatNumber(data.amount)}`],
-          ["職場事件紀錄", `已處理 ${data.bossDodged + data.bossStared} 次・錯過 ${data.bossCaught} 次`],
-          ["退休時段", getDayModifier().window ? getDayModifier().window.label : "一般時段"],
         ]
       : [
           ["職稱", data.rank.title],
           ["累計離職次數", `${totalResigns} 次`],
           ["光榮離職 / 情緒性裸辭", `${data.resignCount} / ${data.rageQuitCount} 次`],
           ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
-          ["永久精神賠償倍率（下一輪）", `x${data.multiplier.toFixed(1)}`],
-          ["職場事件紀錄", `已處理 ${data.bossDodged + data.bossStared} 次・錯過 ${data.bossCaught} 次`],
         ];
 
-    let y = 585;
+    let y = 540;
     for (const [label, value] of lines) {
       const isRetireTotal = isRetire && label === "退休總額";
       if (isRetireTotal) {
@@ -2816,23 +2807,23 @@ import {
       setCanvasFont(ctx, isRetireTotal ? 38 : 30, 900);
       ctx.fillText(value, W - 150, y);
       if (!isRetireTotal) drawDashedLine(ctx, 150, y + 18, W - 150, y + 18, [4, 7], "#e2e8f0", 2);
-      y += 62;
+      y += 80;
     }
 
     ctx.fillStyle = "#f8fafc";
     ctx.strokeStyle = "#cbd5e1";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(140, 1040, W - 280, 250, 14);
+    ctx.roundRect(140, 880, W - 280, 250, 14);
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = "left";
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 800);
-    ctx.fillText(isRetire ? "退休感言" : isRage ? "理智線遺言" : "專屬厭世評語", 172, 1088);
+    ctx.fillText(isRetire ? "退休感言" : isRage ? "理智線遺言" : "專屬厭世評語", 172, 936);
     ctx.fillStyle = "#1e293b";
     setCanvasFont(ctx, 30, 700);
-    wrapText(ctx, data.comment, 172, 1142, W - 344, 48, 3);
+    wrapText(ctx, data.comment, 172, 988, W - 344, 48, 3);
 
     const signEmployeeX = W / 2 - 200;
     const signCompanyX = W / 2 + 200;
@@ -2841,21 +2832,21 @@ import {
     ctx.strokeStyle = "#94a3b8";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(signEmployeeX - signLineHalf, 1450);
-    ctx.lineTo(signEmployeeX + signLineHalf, 1450);
+    ctx.moveTo(signEmployeeX - signLineHalf, 1300);
+    ctx.lineTo(signEmployeeX + signLineHalf, 1300);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(signCompanyX - signLineHalf, 1450);
-    ctx.lineTo(signCompanyX + signLineHalf, 1450);
+    ctx.moveTo(signCompanyX - signLineHalf, 1300);
+    ctx.lineTo(signCompanyX + signLineHalf, 1300);
     ctx.stroke();
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 20, 700);
     ctx.textAlign = "center";
-    ctx.fillText(isRetire ? "負責人簽章" : "員工簽章", signEmployeeX, 1490);
-    ctx.fillText("公司章", signCompanyX, 1490);
+    ctx.fillText(isRetire ? "負責人簽章" : "員工簽章", signEmployeeX, 1340);
+    ctx.fillText("公司章", signCompanyX, 1340);
 
     ctx.save();
-    ctx.translate(signEmployeeX, 1414);
+    ctx.translate(signEmployeeX, 1264);
     ctx.rotate(-0.08);
     ctx.fillStyle = "#1d4ed8";
     setCanvasFont(ctx, 44, 700);
@@ -2863,24 +2854,24 @@ import {
     ctx.fillText(isRetire ? "資方" : "社畜", 0, 0);
     ctx.restore();
 
-    drawRetireCompanyStamp(ctx, signCompanyX, 1398, company.name);
+    drawRetireCompanyStamp(ctx, signCompanyX, 1248, company.name);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 24, 700);
-    ctx.fillText(`遊戲內工作時鐘 ${formatWorkdayClock(getWorkdayClockMinutes())}`, W / 2, 1600);
+    ctx.fillText(`遊戲內工作時鐘 ${formatWorkdayClock(getWorkdayClockMinutes())}`, W / 2, 1450);
 
     ctx.strokeStyle = "#dc2626";
     ctx.lineWidth = 4;
-    ctx.strokeRect(350, 1660, 500, 74);
+    ctx.strokeRect(350, 1530, 500, 74);
     ctx.fillStyle = "#dc2626";
     setCanvasFont(ctx, 30, 900);
-    ctx.fillText(stampText, W / 2, 1708);
+    ctx.fillText(stampText, W / 2, 1578);
 
-    drawBarcode(ctx, 220, 1790, W - 440, 100, data.serial);
+    drawBarcode(ctx, 220, 1670, W - 440, 100, data.serial);
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 20, 700);
-    ctx.fillText(data.serial, W / 2, 1930);
+    ctx.fillText(data.serial, W / 2, 1812);
 
     ctx.fillStyle = "#1e293b";
     setCanvasFont(ctx, 26, 900);
@@ -2891,7 +2882,7 @@ import {
           ? "先休息，世界不會因此停止運轉。"
           : "祝你下一份工作，至少準時下班。",
       W / 2,
-      2010,
+      1900,
     );
     ctx.fillStyle = "#94a3b8";
     setCanvasFont(ctx, 18, 700);
@@ -2900,7 +2891,7 @@ import {
         ? "本證明僅供心靈退休使用，實際歇業登記請洽會計師。"
         : "本證明僅供心靈離職使用，實際勞健保請洽 HR。",
       W / 2,
-      2055,
+      1945,
     );
   }
 
