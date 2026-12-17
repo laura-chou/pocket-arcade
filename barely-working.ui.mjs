@@ -1538,32 +1538,63 @@ test("barely-working stance events recur after the intro", { skip: !hasChromium 
       await page.evaluate(() => window.__barelyDebug.openCompanyRule(3));
       await page.locator("#companyRuleEffects .company-rule-choice").first().click();
 
+      const titles = [];
       await page.evaluate(() => window.__barelyDebug.startBoss());
       await page.waitForTimeout(150);
-      assert.match(await page.locator("#bossTitle").innerText(), /董事會報表/);
+      titles.push(await page.locator("#bossTitle").innerText());
+      assert.match(titles[0], /董事會報表/);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
       await continueBoss(page);
 
-      await page.evaluate(() => {
-        Math.random = () => 0.99;
-        window.__barelyDebug.startBoss();
-      });
-      await page.waitForTimeout(150);
-      assert.doesNotMatch(await page.locator("#bossTitle").innerText(), /董事會報表/);
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(200);
-      await continueBoss(page);
+      for (let draw = 0; draw < 5; draw += 1) {
+        await page.evaluate(() => window.__barelyDebug.startBoss());
+        await page.waitForTimeout(150);
+        titles.push(await page.locator("#bossTitle").innerText());
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(150);
+        await continueBoss(page);
+      }
+      assert.equal(new Set(titles).size, 5);
+      assert.equal(titles.slice(1).filter((title) => /董事會報表/.test(title)).length, 1);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
 
+test("barely-working late studio events join the boss pool", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
       await page.evaluate(() => {
-        Math.random = () => 0;
-        window.__barelyDebug.startBoss();
+        setGameTime("2026-12-10T04:00:00Z");
+        setGameCompany(6);
+        setGameOffice(1, 0);
+        setGameCoins(130000);
       });
-      await page.waitForTimeout(150);
-      assert.match(await page.locator("#bossTitle").innerText(), /董事會報表/);
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(150);
-      await continueBoss(page);
+      const titles = [];
+      for (let draw = 0; draw < 8; draw += 1) {
+        await page.evaluate(() => window.__barelyDebug.startBoss());
+        await page.waitForTimeout(120);
+        titles.push(await page.locator("#bossTitle").innerText());
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(120);
+        await continueBoss(page);
+      }
+      assert.equal(new Set(titles).size, 8);
+      assert.equal(titles.filter((title) => /員工提離職|投資人想入股|前東家老闆/.test(title)).length, 3);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -1591,6 +1622,7 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
         setGameResignCount(6);
         setGameOffice(3, 200000);
         setGameCoins(420000);
+        window.__barelyDebug.setStartingCapital(20829);
       });
       await page.waitForTimeout(200);
       await page.locator("#resignButton").click({ force: true });
@@ -1598,7 +1630,7 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       assert.equal(await page.locator("#retireConfirmModal").isVisible(), true);
       assert.equal(await page.locator("#retireConfirmCoins").innerText(), "$420,000");
       assert.equal(await page.locator("#retireConfirmTarget").innerText(), "$120,000");
-      assert.equal(await page.locator("#retireConfirmStartup").innerText(), "$0");
+      assert.equal(await page.locator("#retireConfirmStartup").innerText(), "$20,829");
       assert.match(await page.locator("#retireConfirmSummary").innerText(), /目前總資產（含創業金）：\$420,000/);
       assert.doesNotMatch(await page.locator("#retireConfirmSummary").innerText(), /退休總額/);
       await page.keyboard.press("Escape");
@@ -1612,11 +1644,14 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       assert.equal(await page.locator("#epilogueModal").isVisible(), true);
       assert.equal(await page.locator("#epilogueTitle").innerText(), "職涯尾聲");
       assert.match(await page.locator(".epilogue-kicker").innerText(), /職涯最終章：正式退休/);
+      assert.doesNotMatch(await page.locator("#epilogueModal").innerText(), /[🎉💰]/u);
       assert.match(await page.locator("#epilogueLead").innerText(), /自己的工作室/);
       assert.match(await page.locator("#epilogueAmount").innerText(), /NT\$ 420,000/);
+      assert.equal(await page.locator("#epilogueBreakdown").isVisible(), true);
+      assert.equal(await page.locator("#epilogueBreakdown").innerText(), "創業金 $20,829 ＋ 工作室淨賺 $399,171");
       assert.equal(await page.locator("#epilogueStats .epilogue-stat").count(), 7);
       assert.match(await page.locator("#epilogueStats").innerText(), /職涯稱號/);
-      assert.match(await page.locator("#epilogueStats").innerText(), /勉強退休者/);
+      assert.match(await page.locator("#epilogueStats").innerText(), /光榮畢業生/);
       assert.match(await page.locator("#epilogueStats").innerText(), /Lv3/);
       assert.match(await page.locator("#epilogueQuote").innerText(), /買斷了自己的人生/);
       assert.equal(await page.locator("#epilogueRestartButton").count(), 0);

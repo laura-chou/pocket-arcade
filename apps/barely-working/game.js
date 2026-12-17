@@ -55,6 +55,7 @@ import {
   COMPANY_STANCE_EVENTS,
   RANDOM_EVENTS,
   J_BOSS_SCENARIOS,
+  J_LATE_BOSS_SCENARIOS,
   WEEKDAY_NOTES,
   BOSS_WEEKDAY_NOTES,
   SKY_TYPES,
@@ -271,14 +272,44 @@ import {
   }
 
   function getBossEventPool() {
-    if (isFinalCompany()) return { pool: J_BOSS_SCENARIOS, intro: null };
+    if (isFinalCompany()) {
+      const progress = getProgressRatio(state.coins, getRetireTarget());
+      const lateEvents = J_LATE_BOSS_SCENARIOS.filter((scenario) => progress >= scenario.minProgress);
+      return {
+        pool: [...J_BOSS_SCENARIOS, ...lateEvents],
+        intro: null,
+        key: `g:${lateEvents.map((scenario) => scenario.id).join("|")}`,
+      };
+    }
     const stance = getCompanyStance(activeCompanyIndex);
     const stanceEvents = stance ? COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id] || [] : [];
     if (stanceEvents.length) {
       // signatureSeen also gates the first event after a stance is chosen.
-      return { pool: stanceEvents, intro: state.signatureSeen[activeCompanyIndex] ? null : stanceEvents[0] };
+      return {
+        pool: stanceEvents,
+        intro: state.signatureSeen[activeCompanyIndex] ? null : stanceEvents[0],
+        key: `stance:${activeCompanyIndex}:${stance.id}`,
+      };
     }
-    return { pool: RANDOM_EVENTS.weekday, intro: null };
+    return { pool: RANDOM_EVENTS.weekday, intro: null, key: "general" };
+  }
+
+  function drawBossScenario(pool, key) {
+    if (bossEventBagKey !== key) {
+      bossEventBag = [];
+      bossEventBagKey = key;
+    }
+    if (!bossEventBag.length) {
+      bossEventBag = [...pool];
+      for (let index = bossEventBag.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [bossEventBag[index], bossEventBag[swapIndex]] = [bossEventBag[swapIndex], bossEventBag[index]];
+      }
+      if (bossEventBag.length > 1 && bossEventBag[0].id === lastBossScenarioId) {
+        [bossEventBag[0], bossEventBag[1]] = [bossEventBag[1], bossEventBag[0]];
+      }
+    }
+    return bossEventBag.shift();
   }
 
   function getCompanyRuleIncomeMultiplier(source) {
@@ -644,6 +675,8 @@ import {
   let bossReturnFocus = null;
   let activeBossScenario = null;
   let lastBossScenarioId = "";
+  let bossEventBag = [];
+  let bossEventBagKey = "";
   let lastInteractionAt = Date.now();
   let desktopSidebarFrame = 0;
   let detailTarget = null;
@@ -760,6 +793,7 @@ import {
     epilogueStats: $("epilogueStats"),
     epilogueQuote: $("epilogueQuote"),
     epilogueAmount: $("epilogueAmount"),
+    epilogueBreakdown: $("epilogueBreakdown"),
     epilogueCertificateButton: $("epilogueCertificateButton"),
     certificateKicker: $("certificateKicker"),
     certificateTitle: $("certificateTitle"),
@@ -2469,7 +2503,7 @@ import {
       const lifetimeValue = isFinalCompany() ? state.officeEarned : state.lifetime.earned;
       const lifetimeLabel = isFinalCompany() ? "累計營業收入" : "累計精神賠償金";
       const lifetimeShort = isFinalCompany() ? "累計營收" : "累計賠償";
-      const lifetimeItem = `<span class="report-item report-item-lifetime" title="${lifetimeLabel}：$${formatNumber(lifetimeValue)} 元" aria-label="${lifetimeLabel} $${formatNumber(lifetimeValue)} 元"><span class="report-item-icon" aria-hidden="true">💰</span><span class="report-item-label">${lifetimeShort}</span><strong>$${formatNumber(lifetimeValue)}</strong><small>元</small></span>`;
+      const lifetimeItem = `<span class="report-item report-item-lifetime" title="${lifetimeLabel}：$${formatNumber(lifetimeValue)} 元" aria-label="${lifetimeLabel} $${formatNumber(lifetimeValue)} 元"><span class="report-item-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 9v6M17 9v6"/></svg></span><span class="report-item-label">${lifetimeShort}</span><strong>$${formatNumber(lifetimeValue)}</strong><small>元</small></span>`;
       dom.reportItems.innerHTML =
         items
           .map(
@@ -3008,8 +3042,8 @@ import {
       ? [
           ["職稱", data.rank.title],
           ["職涯稱號", data.endingTitle || "勉強退休者"],
-          ["創業金（捲走的精神賠償）", `NT$ ${formatNumber(data.startingCapital)}`],
-          ["目前存款", `NT$ ${formatNumber(data.deposit)}`],
+          ["創業金（A–F 累積精神賠償）", `NT$ ${formatNumber(data.startingCapital)}`],
+          ["工作室淨賺", `NT$ ${formatNumber(data.deposit)}`],
           ["退休總額", `NT$ ${formatNumber(data.amount)}`],
         ]
       : [
@@ -3335,6 +3369,7 @@ import {
     if ((data.bossStared || 0) >= 40 && hardRatio >= 0.6) return "勞基法戰神";
     if ((data.coffees || 0) >= 80) return "咖啡因人柱";
     if ((data.bossCaught || 0) >= 30) return "會議室地縛靈";
+    if ((data.rageQuitCount || 0) === 0 && (data.resignCount || 0) >= COMPANY_UNLOCK_RESIGNS) return "光榮畢業生";
     return "勉強退休者";
   }
 
@@ -3541,6 +3576,11 @@ import {
       .map(([label, value]) => `<div class="epilogue-stat"><span>${label}</span><strong>${value}</strong></div>`)
       .join("");
     dom.epilogueAmount.textContent = `NT$ ${formatNumber(data.amount)}`;
+    const startup = data.startingCapital || 0;
+    dom.epilogueBreakdown.hidden = startup <= 0;
+    dom.epilogueBreakdown.textContent = startup > 0
+      ? `創業金 $${formatNumber(startup)} ＋ 工作室淨賺 $${formatNumber(data.deposit)}`
+      : "";
     dom.epilogueQuote.textContent = "「你沒有改變職場，你只是存夠了錢，成功買斷了自己的人生。」";
     dom.epilogueModal.hidden = false;
     dom.epilogueCertificateButton.focus();
@@ -3982,9 +4022,8 @@ import {
     bossDuration = firstBoss ? FIRST_BOSS_WINDOW_MS : BOSS_WINDOW_MS;
     bossDeadline = Date.now() + bossDuration;
 
-    const { pool, intro } = getBossEventPool();
-    const candidates = pool.length > 1 ? pool.filter((scenario) => scenario.id !== lastBossScenarioId) : pool;
-    const scenario = intro || pick(candidates);
+    const { pool, intro, key } = getBossEventPool();
+    const scenario = intro || drawBossScenario(pool, key);
     if (intro) {
       state.signatureSeen[activeCompanyIndex] = true;
       queueSave();
@@ -4493,6 +4532,11 @@ import {
       setEnergy,
       setCompany,
       setResignCount,
+      setStartingCapital: (value) => {
+        state.startingCapital = clampInt(value, 0, 99999999);
+        renderAll();
+        queueSave();
+      },
       setOffice,
       setBossCounts: (dodged, caught) => {
         state.today.bossDodged = clampInt(dodged, 0, 999999);

@@ -580,6 +580,27 @@ export const COMPANY_STANCE_EVENTS = {
         soft: { action: "先接受乙等，但把考績與承諾記錄下來。" },
         hard: { action: "拒簽：「我業績第一憑什麼拿乙等？請寫進補償協議！」" },
       }),
+      createStanceEvent({
+        id: "f_loyal_06",
+        title: "老闆：「今年共體時艱，明年調薪一定補回來！」",
+        desc: "倒數結束前，面對又一次口頭調薪。",
+        soft: { action: "點頭說理解，先把今年專案收乾淨。" },
+        hard: { action: "回問：「調薪公式與時間表可以先公告嗎？」" },
+      }),
+      createStanceEvent({
+        id: "f_loyal_07",
+        title: "尾牙最大獎是「與董事長共進早餐」，全場安靜。",
+        desc: "倒數結束前，面對尷尬的尾牙獎項。",
+        soft: { action: "鼓掌說榮幸，先把場面撐過去。" },
+        hard: { action: "舉手問：「可以折現或換特休嗎？」" },
+      }),
+      createStanceEvent({
+        id: "f_loyal_08",
+        title: "表弟把客戶資料傳到私人群組，還說「大家都這樣」。",
+        desc: "倒數結束前，面對家族成員的資安漏洞。",
+        soft: { action: "先收回訊息，幫他補一份權限說明。" },
+        hard: { action: "直接上報資安，要求依規章處理。" },
+      }),
     ],
     leave: [
       createStanceEvent({
@@ -616,6 +637,27 @@ export const COMPANY_STANCE_EVENTS = {
         desc: "倒數結束前，面對變相逼退調動。",
         soft: { action: "先說需要時間交接，拍照留證準備申請資遣費。" },
         hard: { action: "直接談條件：「加薪兩萬並簽保障約，否則依法資遣。」" },
+      }),
+      createStanceEvent({
+        id: "f_self_06",
+        title: "人資提醒：今年特休沒休完，明年歸零不補錢。",
+        desc: "倒數結束前，把該休的假討回來。",
+        soft: { action: "先排幾天休假，把該休的休完。" },
+        hard: { action: "寄信要求特休折現，並副本勞工局。" },
+      }),
+      createStanceEvent({
+        id: "f_self_07",
+        title: "老闆要你週末陪客戶打高爾夫，說「這是建立人脈」。",
+        desc: "倒數結束前，拒絕週末人情加班。",
+        soft: { action: "委婉說家裡有事，推薦其他同事。" },
+        hard: { action: "回覆：「週末屬私人時間，請給加班費。」" },
+      }),
+      createStanceEvent({
+        id: "f_self_08",
+        title: "公司要你簽「自願放棄加班費」切結，否則考績乙等。",
+        desc: "倒數結束前，拒絕簽下賣身條款。",
+        soft: { action: "先不簽，要求帶回合約審閱。" },
+        hard: { action: "拒絕簽署，寄出勞基法條文與申訴管道。" },
       }),
     ],
   },
@@ -746,6 +788,33 @@ export const J_BOSS_SCENARIOS = [
       desc: "倒數結束前，選一個公關手段。",
       soft: { role: "穩健派", action: "派人資假裝成路人留言洗地護航", reward: 45, energy: 4 },
       hard: { role: "硬漢派", action: "發信警告爆料者法務見", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+    },
+  ];
+
+export const J_LATE_BOSS_SCENARIOS = [
+    {
+      id: "g_late_01",
+      minProgress: 0.5,
+      title: "第一個員工提離職，說想去你以前待過的公司。",
+      desc: "倒數結束前，選一個留才或放手的態度。",
+      soft: { role: "穩健派", action: "坐下來聽完，開一張留才條件", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "批准辭呈，順便把客戶名單收回來", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+    },
+    {
+      id: "g_late_02",
+      minProgress: 0.65,
+      title: "投資人想入股，條件是簽三年對賭與裁員條款。",
+      desc: "倒數結束前，選一個資金與自主權的平衡。",
+      soft: { role: "穩健派", action: "先拖住，要求修改合約再談", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "拒絕入股，寧可慢慢賺", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+    },
+    {
+      id: "g_late_03",
+      minProgress: 0.8,
+      title: "前東家老闆來電：「你現在有空幫我免費看一下嗎？」",
+      desc: "倒數結束前，選一個前老闆界線。",
+      soft: { role: "穩健派", action: "說目前排滿，介紹付費顧問", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "回：「可以，先簽顧問約與報價單。」", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
     },
   ];
 

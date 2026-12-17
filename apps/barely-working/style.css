@@ -5439,11 +5439,21 @@ a:focus-visible {
 }
 
 .epilogue-kicker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin: 0 0 4px;
   color: #fbbf24;
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.08em;
+}
+
+.epilogue-kicker-icon,
+.epilogue-total-icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
 }
 
 .epilogue-hero h2 {
@@ -5488,6 +5498,9 @@ a:focus-visible {
 }
 
 .epilogue-focus span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: #92400e;
   font-size: 12px;
   font-weight: 900;
@@ -5500,6 +5513,14 @@ a:focus-visible {
   font-weight: 900;
   letter-spacing: -0.02em;
   line-height: 1.1;
+}
+
+.epilogue-breakdown {
+  margin: -6px 0 14px;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
 .epilogue-stats {

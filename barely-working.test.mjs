@@ -30,6 +30,7 @@ import {
   RANKS,
   RANDOM_EVENTS,
   J_BOSS_SCENARIOS,
+  J_LATE_BOSS_SCENARIOS,
   MOTIVATION_BASE_HEAL,
   PAT_HEAL_COOLDOWN_MS,
   WORKDAY_START_MINUTES,
@@ -143,18 +144,34 @@ test("中後段公司有規則與姿態事件", () => {
   assert.ok(FINAL_BOSS_PRESSURE_PER_SKY > 0);
   assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS), ["2", "3", "4", "5"]);
   const expectedStances = { 2: ["stage", "boundary"], 3: ["sign", "refuse"], 4: ["pivot", "stable"], 5: ["loyal", "leave"] };
+  const expectedEventCounts = { 2: 5, 3: 5, 4: 5, 5: 8 };
   for (const [index, stanceIds] of Object.entries(expectedStances)) {
     assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS[index]), stanceIds);
     for (const stanceId of stanceIds) {
-      assert.equal(COMPANY_STANCE_EVENTS[index][stanceId].length, 5);
-      assert.equal(new Set(COMPANY_STANCE_EVENTS[index][stanceId].map((event) => event.id)).size, 5);
+      assert.equal(COMPANY_STANCE_EVENTS[index][stanceId].length, expectedEventCounts[index]);
+      assert.equal(
+        new Set(COMPANY_STANCE_EVENTS[index][stanceId].map((event) => event.id)).size,
+        expectedEventCounts[index],
+      );
     }
   }
   assert.equal(COMPANY_STANCE_EVENTS[2].stage[0].id, "c_stage_01");
   assert.equal(COMPANY_STANCE_EVENTS[3].refuse[0].id, "d_refuse_01");
   assert.equal(COMPANY_STANCE_EVENTS[4].stable[0].id, "e_stable_01");
   assert.equal(COMPANY_STANCE_EVENTS[5].leave[0].id, "f_self_01");
+  assert.equal(COMPANY_STANCE_EVENTS[5].loyal[5].id, "f_loyal_06");
+  assert.equal(COMPANY_STANCE_EVENTS[5].leave[7].id, "f_self_08");
   assert.equal(J_BOSS_SCENARIOS.length, 5);
+  assert.equal(J_LATE_BOSS_SCENARIOS.length, 3);
+  assert.deepEqual(J_LATE_BOSS_SCENARIOS.map((scenario) => scenario.minProgress), [0.5, 0.65, 0.8]);
+  for (const scenario of J_LATE_BOSS_SCENARIOS) {
+    assert.equal(scenario.soft.reward, 45);
+    assert.equal(scenario.soft.energy, 4);
+    assert.equal(scenario.hard.reward, 80);
+    assert.equal(scenario.hard.energy, 8);
+    assert.equal(scenario.hard.chance, 0.7);
+    assert.equal(scenario.hard.failEnergy, -5);
+  }
   const inspection = J_BOSS_SCENARIOS.find((scenario) => scenario.id === "inspection");
   assert.equal(inspection.soft.role, "穩健派");
   assert.equal(inspection.soft.action, "火速藏好AB打卡表");
