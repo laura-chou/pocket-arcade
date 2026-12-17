@@ -3,15 +3,45 @@ export const COFFEE_COST = 10;
 export const COFFEE_GAIN = 30;
 export const PAT_HEAL_COOLDOWN_MS = 20000;
 export const MOTIVATION_BASE_HEAL = 2;
-export const MOTIVATION_BOOSTED_HEAL = 4;
-export const FRIDAY_INCOME_MULTIPLIER = 1.5;
-export const MONDAY_INCOME_MULTIPLIER = 1.2;
-export const FINAL_COMPANY_INCOME_MULTIPLIER = 2.4;
+export const FINAL_COMPANY_INCOME_MULTIPLIER = 12;
 export const FINAL_VISITOR_INCOME_MULTIPLIER = 2;
 export const FINAL_SKY_INCOME_MULTIPLIER = 0.85;
 export const FINAL_BOSS_INCOME_MULTIPLIER = 0.92;
-export const WEEKDAY_DRAIN_INTERVAL_MS = 6000;
-export const MONDAY_DRAIN_INTERVAL_MS = 5000;
+export const WORKDAY_START_MINUTES = 8 * 60;
+export const WORKDAY_END_MINUTES = 23 * 60;
+export const WORKDAY_WINDOWS = [
+  {
+    id: "morning",
+    start: 8 * 60,
+    end: 10 * 60,
+    label: "開工紅利",
+    minMinutes: 0.5,
+    maxMinutes: 4,
+    signText: "開工紅利，先裝忙再說。",
+  },
+  {
+    id: "evening",
+    start: 20 * 60,
+    end: 23 * 60,
+    label: "收工衝刺",
+    minMinutes: 0.75,
+    maxMinutes: 72,
+    signText: "再撐一下，收工加成來了。",
+  },
+];
+export const COMPANY_TIME_MULTIPLIERS = [
+  { morning: 1.1, evening: 1.2 },
+  { morning: 1.1, evening: 1.2 },
+  { morning: 1.2, evening: 1.5 },
+  { morning: 1.2, evening: 1.5 },
+  { morning: 1.2, evening: 1.5 },
+  { morning: 1.2, evening: 1.5 },
+  { morning: 1.2, evening: 1.5 },
+];
+export const COMPANY_ESTIMATED_MINUTES = [3, 6, 12, 15, 25, 40, 360];
+export const SANITY_PER_GAME_HOUR = 4;
+export const SANITY_PER_CUSTOMER = 0.5;
+export const SANITY_PER_BOSS = 2;
 export const BOSS_MIN_MS = 45000;
 export const BOSS_MAX_MS = 60000;
 export const BOSS_WINDOW_MS = 10000;
@@ -22,7 +52,7 @@ export const VISITOR_MAX = 8000;
 export const MAX_COINS = 15;
 export const MAX_SKY = 2;
 export const COMPANY_UNLOCK_RESIGNS = 6;
-export const RETIRE_THRESHOLD = 600000;
+export const RETIRE_THRESHOLD = 160000;
 
 export const COLLEAGUES = [
     { id: "pm459", company: 0, name: "急件 PM", title: "4:59 壓線魔人", emoji: "💣", tone: "#f59e0b", desc: "每天下午四點五十九分，都會準時發現明天早上要交的急件。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。"] },
@@ -292,8 +322,8 @@ export const INTERN_COLLECT_INTERVAL_MS = 60000;
 
 export const OFFICE_LEVELS = [
   { level: 1, name: "極簡出租屋", theme: "冷灰牆 × 白板黑框 × 塑膠盆栽", multiplier: 1, cost: 0, revenue: 0 },
-  { level: 2, name: "北歐植栽風", theme: "鼠尾草綠牆 × 軟木佈告欄 × 龜背芋", multiplier: 1.15, cost: 25000, revenue: 20000, retireDiscount: 50000 },
-  { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", multiplier: 1.3, cost: 75000, revenue: 60000, retireDiscount: 180000, colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
+  { level: 2, name: "北歐植栽風", theme: "鼠尾草綠牆 × 軟木佈告欄 × 龜背芋", multiplier: 1.15, cost: 10000, revenue: 8000, retireDiscount: 20000 },
+  { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", multiplier: 1.3, cost: 25000, revenue: 20000, retireDiscount: 40000, colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
 ];
 
 export const RANDOM_EVENTS = {

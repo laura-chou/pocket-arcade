@@ -26,8 +26,15 @@ import {
   RANDOM_EVENTS,
   J_BOSS_SCENARIOS,
   MOTIVATION_BASE_HEAL,
-  MOTIVATION_BOOSTED_HEAL,
   PAT_HEAL_COOLDOWN_MS,
+  WORKDAY_START_MINUTES,
+  WORKDAY_END_MINUTES,
+  WORKDAY_WINDOWS,
+  COMPANY_TIME_MULTIPLIERS,
+  COMPANY_ESTIMATED_MINUTES,
+  SANITY_PER_GAME_HOUR,
+  SANITY_PER_CUSTOMER,
+  SANITY_PER_BOSS,
   FINAL_COMPANY_INCOME_MULTIPLIER,
   FINAL_VISITOR_INCOME_MULTIPLIER,
   FINAL_SKY_INCOME_MULTIPLIER,
@@ -125,11 +132,11 @@ test("Boss 日常干擾事件使用新版文案與事件 id", () => {
 });
 
 test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", () => {
-  assert.equal(RETIRE_THRESHOLD, 600000);
+  assert.equal(RETIRE_THRESHOLD, 160000);
   assert.equal(OFFICE_LEVELS.length, 3);
-  assert.deepEqual(OFFICE_LEVELS.map((level) => level.cost), [0, 25000, 75000]);
+  assert.deepEqual(OFFICE_LEVELS.map((level) => level.cost), [0, 10000, 25000]);
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.multiplier), [1, 1.15, 1.3]);
-  assert.deepEqual(OFFICE_LEVELS.map((level) => level.retireDiscount || 0), [0, 50000, 180000]);
+  assert.deepEqual(OFFICE_LEVELS.map((level) => level.retireDiscount || 0), [0, 20000, 40000]);
   for (let index = 1; index < OFFICE_LEVELS.length; index += 1) {
     assert.ok(OFFICE_LEVELS[index].revenue > 0);
     assert.ok(OFFICE_LEVELS[index].multiplier > OFFICE_LEVELS[index - 1].multiplier);
@@ -139,8 +146,8 @@ test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", ()
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
 });
 
-test("工作室收入倍率是 2.4，員工權重較高", () => {
-  assert.equal(FINAL_COMPANY_INCOME_MULTIPLIER, 2.4);
+test("工作室收入倍率是 12，員工權重較高", () => {
+  assert.equal(FINAL_COMPANY_INCOME_MULTIPLIER, 12);
   assert.equal(FINAL_VISITOR_INCOME_MULTIPLIER, 2);
   assert.equal(FINAL_SKY_INCOME_MULTIPLIER, 0.85);
   assert.equal(FINAL_BOSS_INCOME_MULTIPLIER, 0.92);
@@ -153,11 +160,11 @@ test("工讀生從 F 公司解鎖，G 改成 AI 20 秒", () => {
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
 });
 
-test("Lv3 的退休規劃是 7.5 萬換 18 萬減免", () => {
+test("Lv3 的退休規劃是 2.5 萬換 4 萬減免", () => {
   const lv3 = OFFICE_LEVELS[2];
-  assert.equal(RETIRE_THRESHOLD - (lv3.retireDiscount || 0), 420000);
-  assert.equal(lv3.cost, 75000);
-  assert.equal(OFFICE_LEVELS.reduce((sum, level) => sum + level.cost, 0), 100000);
+  assert.equal(RETIRE_THRESHOLD - (lv3.retireDiscount || 0), 120000);
+  assert.equal(lv3.cost, 25000);
+  assert.equal(OFFICE_LEVELS.reduce((sum, level) => sum + level.cost, 0), 35000);
 });
 
 test("硬漢派事件是 70% 成功、30% 失敗，失敗扣 8 理智", () => {
@@ -173,10 +180,29 @@ test("硬漢派事件是 70% 成功、30% 失敗，失敗扣 8 理智", () => {
   }
 });
 
-test("平日自我激勵 +2、冷卻 20 秒，週一與週末 +4", () => {
+test("自我激勵 +2、冷卻 20 秒", () => {
   assert.equal(MOTIVATION_BASE_HEAL, 2);
-  assert.equal(MOTIVATION_BOOSTED_HEAL, 4);
   assert.equal(PAT_HEAL_COOLDOWN_MS, 20000);
+});
+
+test("工作日只有開工與收工兩個收入時段", () => {
+  assert.equal(WORKDAY_START_MINUTES, 480);
+  assert.equal(WORKDAY_END_MINUTES, 1380);
+  assert.deepEqual(WORKDAY_WINDOWS.map((window) => [window.id, window.start, window.end]), [
+    ["morning", 480, 600],
+    ["evening", 1200, 1380],
+  ]);
+  assert.equal(WORKDAY_WINDOWS[0].label, "開工紅利");
+  assert.equal(WORKDAY_WINDOWS[1].maxMinutes, 72);
+  assert.equal(COMPANY_TIME_MULTIPLIERS.length, COMPANIES.length);
+  assert.deepEqual(COMPANY_TIME_MULTIPLIERS[0], { morning: 1.1, evening: 1.2 });
+  assert.deepEqual(COMPANY_TIME_MULTIPLIERS[1], { morning: 1.1, evening: 1.2 });
+  assert.deepEqual(COMPANY_TIME_MULTIPLIERS[2], { morning: 1.2, evening: 1.5 });
+  assert.deepEqual(COMPANY_TIME_MULTIPLIERS[6], { morning: 1.2, evening: 1.5 });
+  assert.equal(COMPANY_ESTIMATED_MINUTES.length, COMPANIES.length);
+  assert.equal(SANITY_PER_GAME_HOUR, 4);
+  assert.equal(SANITY_PER_CUSTOMER, 0.5);
+  assert.equal(SANITY_PER_BOSS, 2);
 });
 
 test("emoji SVG assets 都是有效檔案", async () => {

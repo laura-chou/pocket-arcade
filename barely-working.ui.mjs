@@ -81,7 +81,7 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
         assert.equal(start.focused, false);
         assert.equal(start.outline, "none");
         assert.equal(start.overflowX, 0);
-        assert.equal(await page.locator("#startHours").innerText(), "上班時間 08:00–23:00（台灣時間）");
+        assert.equal(await page.locator("#startHours").innerText(), "上班時間 08:00–23:00（遊戲內時間）");
         assert.deepEqual(errors, []);
       } finally {
         await context.close();
@@ -111,8 +111,8 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
       assert.equal(daylight.overflowX, 0);
       assert.match(daylight.unpaidLeave, /員工與職場事件今天暫停/);
 
-      await page.evaluate(() => setGameTime("2026-12-10T19:00:00Z"));
-      await page.waitForTimeout(1600);
+      await page.evaluate(() => setGameProgress(0.9));
+      await page.waitForTimeout(300);
       assert.match(await page.evaluate(() => getComputedStyle(document.querySelector(".window")).backgroundImage), /rgb\(2, 6, 23\)/);
 
       await page.evaluate(() => { setGameTime("2026-12-10T11:00:00Z"); setGameCoins(150); });
@@ -252,66 +252,73 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
   }
 });
 
-test("barely-working report resets across midnight", { skip: !hasChromium }, async () => {
+test("barely-working dialogue bubbles sit above characters", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 
   try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
+    for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }]) {
+      const { context, page, errors } = await openPage(browser, baseUrl, viewport);
+      try {
+        await page.locator("#startButton").click();
+        await page.waitForTimeout(250);
+        await page.evaluate(() => setGameCompany(0));
+        await page.locator("#employeeButton").click();
+        await page.waitForTimeout(300);
+        const employee = await page.evaluate(() => {
+          const head = document.querySelector("#employee .employee-head").getBoundingClientRect();
+          const bubble = document.querySelector("#employeeBubble").getBoundingClientRect();
+          return {
+            gap: head.top - bubble.bottom,
+            whiteboardOpacity: getComputedStyle(document.querySelector(".whiteboard")).opacity,
+          };
+        });
+        assert.ok(employee.gap >= 10 && employee.gap <= 20, `employee bubble gap should be about 15px at ${viewport.width}px: ${employee.gap}`);
+        assert.equal(employee.whiteboardOpacity, viewport.width <= 370 ? "0" : "1");
+
+        await page.waitForSelector("#customerLayer .customer", { timeout: 8000 });
+        await page.waitForTimeout(100);
+        const customerGap = await page.evaluate(() => {
+          const bubble = document.querySelector(".customer-bubble").getBoundingClientRect();
+          const figure = document.querySelector(".customer-figure").getBoundingClientRect();
+          return figure.top - bubble.bottom;
+        });
+        assert.ok(customerGap >= 10 && customerGap <= 20, `customer bubble gap should be about 15px at ${viewport.width}px: ${customerGap}`);
+        assert.deepEqual(errors, []);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working sanity drains from game time and actions", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
     try {
       await page.locator("#startButton").click();
-      await page.waitForTimeout(300);
-
-      await page.evaluate(() => setGameTime("2026-12-10T14:59:00Z"));
-      await page.waitForSelector(".sky-object", { timeout: 15000 });
-      await page.evaluate(() => document.querySelector(".sky-object")?.click());
-      await page.waitForTimeout(200);
-
-      const before = await page.evaluate(() => window.__barelyDebug.getState());
-      assert.ok(before.today.earned > 0);
-      const lifetimeBefore = before.lifetime.earned;
-
-      await page.evaluate(() => setGameTime("2026-12-10T15:59:00Z"));
-      await page.locator("#reportButton").click();
-      await page.waitForTimeout(200);
-      const first = await page.evaluate(() => ({
-        dayKey: window.__barelyDebug.getState().dayKey,
-        today: window.__barelyDebug.getState().today.earned,
-        lifetime: window.__barelyDebug.getState().lifetime.earned,
-        stats: document.querySelector("#reportStats").innerText,
-      }));
-      assert.equal(first.dayKey, "2026-12-10");
-      assert.equal(first.today, before.today.earned);
-      assert.equal(first.lifetime, lifetimeBefore);
-      assert.match(first.stats, new RegExp(`\\$${before.today.earned}`));
-
-      await page.evaluate(() => setGameTime("2026-12-10T16:01:00Z"));
-      await page.waitForTimeout(300);
-      const afterMidnight = await page.evaluate(() => ({
-        dayKey: window.__barelyDebug.getState().dayKey,
-        today: window.__barelyDebug.getState().today.earned,
-        lifetime: window.__barelyDebug.getState().lifetime.earned,
-        stats: document.querySelector("#reportStats").innerText,
-      }));
-      assert.equal(afterMidnight.dayKey, "2026-12-11");
-      assert.equal(afterMidnight.today, 0);
-      assert.equal(afterMidnight.lifetime, lifetimeBefore);
-      assert.match(afterMidnight.stats, /\$0/);
-
-      await page.locator("#reportClose").click();
+      await page.waitForTimeout(250);
+      await page.evaluate(() => { setGameCompany(0); setGameEnergy(100); setGameProgress(0.9); });
       await page.waitForTimeout(1200);
-      await page.locator("#reportButton").click();
+      const timeDrained = await page.evaluate(() => window.__barelyDebug.getState().energy);
+      assert.ok(timeDrained < 60, `game time should drain sanity, got ${timeDrained}`);
+
+      await page.evaluate(() => { setGameCompany(0); setGameEnergy(50); window.__barelyDebug.startBoss(); });
       await page.waitForTimeout(200);
-      const reopened = await page.evaluate(() => ({
-        today: window.__barelyDebug.getState().today.earned,
-        lifetime: window.__barelyDebug.getState().lifetime.earned,
-        stats: document.querySelector("#reportStats").innerText,
-      }));
-      assert.equal(reopened.today, 0);
-      assert.equal(reopened.lifetime, lifetimeBefore);
-      assert.match(reopened.stats, /\$0/);
+      await page.locator("#bossExcel").click({ force: true });
+      await page.waitForTimeout(300);
+      const actionDrained = await page.evaluate(() => window.__barelyDebug.getState().energy);
+      assert.ok(actionDrained <= 52, `boss action should drain sanity, got ${actionDrained}`);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -322,7 +329,7 @@ test("barely-working report resets across midnight", { skip: !hasChromium }, asy
   }
 });
 
-test("barely-working closed state and daily report", { skip: !hasChromium }, async () => {
+test("barely-working workday clock switches income windows", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -331,74 +338,268 @@ test("barely-working closed state and daily report", { skip: !hasChromium }, asy
   try {
     const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
     try {
-      await page.evaluate(() => setGameTime("2026-12-14T15:30:00Z"));
-      await page.waitForTimeout(200);
-      const closedStart = await page.evaluate(() => ({
-        countdown: document.querySelector("#startCountdown").textContent,
-        button: document.querySelector("#startButton").textContent,
-      }));
-      assert.match(closedStart.countdown, /08:00 開門/);
-      assert.equal(closedStart.button, "查看已下班的辦公室");
-
       await page.locator("#startButton").click();
       await page.waitForTimeout(200);
-      const closed = await page.evaluate(() => ({
-        phone: document.querySelector("#phone").className,
-        resignDisabled: document.querySelector("#resignButton").disabled,
-        employeeVisible: getComputedStyle(document.querySelector("#employee")).visibility,
-        bubbleVisible: getComputedStyle(document.querySelector("#employeeBubble")).visibility,
-        deskLaptopVisible: getComputedStyle(document.querySelector(".desk-laptop")).visibility,
-        signSubtitle: document.querySelector("#signSubtitle").textContent,
-        cardHidden: document.querySelector("#closedCard").hidden,
-        cardTitle: document.querySelector(".closed-title").textContent,
-        coffeeLabel: document.querySelector("#coffeeLabel").textContent,
-        coffeeCostHidden: document.querySelector("#coffeeCost").hidden,
-        hasWeek: "week" in window.__barelyDebug.getState(),
+      await page.evaluate(() => setGameCompany(0));
+      await page.waitForTimeout(150);
+
+      const read = () => page.evaluate(() => ({
+        clock: document.querySelector("#clockTime").textContent,
+        chip: document.querySelector("#todayText").textContent,
+        tone: document.querySelector("#todayChip").dataset.tone,
+        calendar: document.querySelector("#calendarCountdown").textContent,
+        closed: Boolean(document.querySelector("#closedCard")),
       }));
-      assert.match(closed.phone, /is-closed/);
-      assert.equal(closed.resignDisabled, true);
-      assert.equal(closed.employeeVisible, "hidden");
-      assert.equal(closed.bubbleVisible, "hidden");
-      assert.equal(closed.deskLaptopVisible, "visible");
-      assert.equal(closed.signSubtitle, "公司已下班但你的筆電沒關");
-      assert.equal(closed.cardHidden, false);
-      assert.equal(closed.cardTitle, "公司已下班");
-      assert.equal(closed.coffeeLabel, "08:00 開賣");
-      assert.equal(closed.coffeeCostHidden, true);
-      assert.equal(closed.hasWeek, false);
 
-      await page.locator("#clockOutButton").click();
+      await page.evaluate(() => setGameProgress(0));
+      await page.waitForTimeout(100);
+      assert.deepEqual(await read(), { clock: "08:00", chip: "開工紅利 收入×1.1", tone: "morning", calendar: "開工紅利", closed: false });
+
+      await page.evaluate(() => setGameProgress(0.5));
+      await page.waitForTimeout(100);
+      assert.deepEqual(await read(), { clock: "15:30", chip: "一般時段 · 收入×1.0", tone: "normal", calendar: "一般時段", closed: false });
+
+      await page.evaluate(() => setGameProgress(0.9));
+      await page.waitForTimeout(100);
+      assert.deepEqual(await read(), { clock: "21:30", chip: "收工衝刺 收入×1.2", tone: "evening", calendar: "收工衝刺", closed: false });
+
+      await page.evaluate(() => setGameCompany(2));
       await page.waitForTimeout(150);
-      assert.match(await page.locator("#clockOutButton").innerText(), /已打卡/);
-      assert.match(await page.locator("#clockoutStamp").innerText(), /已打卡/);
-      const stampBox = await page.locator("#clockoutStamp").boundingBox();
-      const cardBox = await page.locator("#closedCard").boundingBox();
-      assert.ok(stampBox.x >= cardBox.x);
-      assert.ok(stampBox.y >= cardBox.y);
-      assert.ok(stampBox.x + stampBox.width <= cardBox.x + cardBox.width);
-      assert.ok(stampBox.y + stampBox.height <= cardBox.y + cardBox.height);
+      await page.evaluate(() => setGameProgress(0.9));
+      await page.waitForTimeout(100);
+      assert.equal((await read()).chip, "收工衝刺 收入×1.5");
 
-      assert.equal(await page.locator("#closedReportButton").count(), 0);
+      await page.evaluate(() => setGameCompany(6));
+      await page.waitForTimeout(150);
+      await page.evaluate(() => setGameProgress(0.79));
+      await page.waitForTimeout(100);
+      assert.deepEqual(await read(), { clock: "19:51", chip: "一般時段 · 收入×1.0", tone: "normal", calendar: "一般時段", closed: false });
+      await page.evaluate(() => setGameProgress(0.8));
+      await page.waitForTimeout(100);
+      assert.deepEqual(await read(), { clock: "20:00", chip: "收工衝刺 收入×1.5", tone: "evening", calendar: "收工衝刺", closed: false });
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working rage quit advances to the next company", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => { setGameCompany(0); setGameEnergy(0); });
+      await page.waitForTimeout(150);
+      await page.locator("#rageButton").click({ force: true });
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#rageConfirmModal").isVisible(), true);
+      await page.locator("#rageConfirmConfirm").click();
+      await page.locator("#rehireButton").waitFor({ state: "visible", timeout: 7000 });
+      await page.locator("#rehireButton").click();
+      await page.waitForTimeout(600);
+      const after = await page.evaluate(() => ({
+        company: window.__barelyDebug.getState().companyIndex,
+        rageQuits: window.__barelyDebug.getState().rageQuitCount,
+        today: window.__barelyDebug.getState().today.earned,
+        energy: window.__barelyDebug.getState().energy,
+        clock: document.querySelector("#clockTime").textContent,
+      }));
+      assert.equal(after.company, 1);
+      assert.equal(after.rageQuits, 1);
+      assert.equal(after.today, 0);
+      assert.equal(after.energy, 100);
+      assert.equal(after.clock, "08:00");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working unpaid leave can start the next day", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => { setGameCompany(6); setGameEnergy(0); });
+      await page.waitForTimeout(150);
+      assert.match(await page.locator("#rageButton").innerText(), /今日放無薪假/);
+      await page.locator("#rageButton").click({ force: true });
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#unpaidLeaveModal").isVisible(), true);
+      await page.locator("#unpaidLeaveConfirm").click();
+      await page.waitForTimeout(250);
+      const away = await page.evaluate(() => ({
+        unpaidLeave: window.__barelyDebug.getState().today.unpaidLeave,
+        rageText: document.querySelector("#rageButton").innerText,
+        resignDisabled: document.querySelector("#resignButton").disabled,
+      }));
+      assert.equal(away.unpaidLeave, true);
+      assert.match(away.rageText, /隔天再來/);
+      assert.equal(away.resignDisabled, true);
+
+      await page.locator("#rageButton").click({ force: true });
+      await page.waitForTimeout(350);
+      const next = await page.evaluate(() => ({
+        unpaidLeave: window.__barelyDebug.getState().today.unpaidLeave,
+        energy: window.__barelyDebug.getState().energy,
+        clock: document.querySelector("#clockTime").textContent,
+        employee: getComputedStyle(document.querySelector("#employee")).visibility,
+      }));
+      assert.equal(next.unpaidLeave, false);
+      assert.equal(next.energy, 100);
+      assert.equal(next.clock, "08:00");
+      assert.equal(next.employee, "visible");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working overtime shows 23:00+ instead of freezing", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => { setGameCompany(0); setGameProgress(1); window.__barelyDebug.dropCoins(1); });
+      await page.waitForTimeout(100);
+      await page.locator("#coinLayer .coin").first().click({ force: true });
+      await page.waitForTimeout(1200);
+      const overtime = await page.evaluate(() => ({
+        clock: document.querySelector("#clockTime").textContent,
+        date: document.querySelector("#clockDate").textContent,
+        zone: document.querySelector("#clockZone").textContent,
+        chip: document.querySelector("#todayText").textContent,
+        calendar: document.querySelector("#calendarCountdown").textContent,
+        earned: window.__barelyDebug.getState().today.earned,
+      }));
+      assert.ok(overtime.earned > 300);
+      assert.equal(overtime.clock, "23:00+");
+      assert.equal(overtime.date, "加班中");
+      assert.equal(overtime.zone, "已達標");
+      assert.match(overtime.chip, /加班中/);
+      assert.equal(overtime.calendar, "加班中");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working report resets when company changes", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
+      await page.evaluate(() => { setGameCompany(0); setGameProgress(0.5); });
+      await page.waitForTimeout(300);
+
+      const before = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.ok(before.today.earned > 0);
+      const lifetimeBefore = before.lifetime.earned;
+      assert.equal(await page.locator("#clockTime").innerText(), "15:30");
+
       await page.locator("#reportButton").click();
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator("#reportModal").isVisible(), true);
+      await page.waitForTimeout(200);
+      assert.match(await page.locator("#reportStats").innerText(), new RegExp(`\\$${before.today.earned}`));
       await page.locator("#reportClose").click();
 
-      await page.evaluate(() => setGameTime("2026-12-15T00:01:00Z"));
-      await page.waitForTimeout(1200);
-      assert.doesNotMatch(await page.evaluate(() => document.querySelector("#phone").className), /is-closed/);
-      assert.equal(await page.locator("#coffeeLabel").innerText(), "自費大冰美");
-      assert.equal(await page.locator("#coffeeCost").isVisible(), true);
-
-      await page.evaluate(() => setGameTime("2026-12-15T03:00:00Z"));
-      await page.waitForSelector(".sky-object", { timeout: 15000 });
-      await page.evaluate(() => document.querySelector(".sky-object")?.click());
-      await page.waitForTimeout(200);
-      const todayEarned = await page.evaluate(() => window.__barelyDebug.getState().today.earned);
-      assert.ok(todayEarned > 0);
+      await page.evaluate(() => setGameCompany(1));
+      await page.waitForTimeout(300);
+      const after = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(after.today.earned, 0);
+      assert.equal(after.lifetime.earned, lifetimeBefore);
+      assert.equal(after.energy, 100);
+      assert.equal(await page.locator("#clockTime").innerText(), "08:00");
 
       await page.locator("#reportButton").click();
       await page.waitForTimeout(200);
+      assert.match(await page.locator("#reportStats").innerText(), /\$0/);
+      await page.locator("#reportClose").click();
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working has no real-time close and report stays available", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+      await page.evaluate(() => setGameProgress(1));
+      await page.waitForTimeout(300);
+
+      const open = await page.evaluate(() => ({
+        phone: document.querySelector("#phone").className,
+        clock: document.querySelector("#clockTime").textContent,
+        employeeVisible: getComputedStyle(document.querySelector("#employee")).visibility,
+        coffeeLabel: document.querySelector("#coffeeLabel").textContent,
+        coffeeCostHidden: document.querySelector("#coffeeCost").hidden,
+        hasClosedCard: Boolean(document.querySelector("#closedCard")),
+        signSubtitle: document.querySelector("#signSubtitle").textContent,
+        hasWeek: "week" in window.__barelyDebug.getState(),
+      }));
+      assert.doesNotMatch(open.phone, /is-closed/);
+      assert.equal(open.clock, "23:00");
+      assert.equal(open.employeeVisible, "visible");
+      assert.equal(open.coffeeLabel, "自費大冰美");
+      assert.equal(open.coffeeCostHidden, false);
+      assert.equal(open.hasClosedCard, false);
+      assert.notEqual(open.signSubtitle, "公司已下班但你的筆電沒關");
+      assert.equal(open.hasWeek, false);
+
+      await page.locator("#reportButton").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#reportModal").isVisible(), true);
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /本週累計收入|本週雷包來訪|本週員工來訪/);
       await page.locator("#reportClose").click();
 
@@ -571,15 +772,15 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#officeModal").isVisible(), true);
       assert.equal(await page.locator("#officeCurrent").innerText(), "Lv1 極簡出租屋");
-      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$600,000");
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$160,000");
       assert.equal(await page.locator("#officeNextName").innerText(), "Lv2");
       assert.equal(await page.locator("#officeMultiplierFrom").innerText(), "×1.00");
       assert.equal(await page.locator("#officeNextMultiplier").innerText(), "×1.15");
-      assert.equal(await page.locator("#officeRetireTargetFrom").innerText(), "$600,000");
-      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$550,000");
-      assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $50,000）");
-      assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$20,000（目前 \$[\d,]+，還差 \$[\d,]+）/);
-      assert.equal(await page.locator("#officeUpgrade").innerText(), "升級（花費 $25,000）");
+      assert.equal(await page.locator("#officeRetireTargetFrom").innerText(), "$160,000");
+      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$140,000");
+      assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $20,000）");
+      assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$8,000（目前 \$[\d,]+，還差 \$[\d,]+）/);
+      assert.equal(await page.locator("#officeUpgrade").innerText(), "升級（花費 $10,000）");
       assert.equal(await page.locator("#officeMax").isVisible(), false);
       assert.equal(await page.locator("#officeUpgrade").isDisabled(), true);
       const disabledStyle = await page.locator("#officeUpgrade").evaluate((element) => ({
@@ -596,7 +797,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       await page.locator("#officeButton").click();
       await page.waitForTimeout(120);
 
-      await page.evaluate(() => { setGameOffice(1, 20000); setGameCoins(30000); });
+      await page.evaluate(() => { setGameOffice(1, 8000); setGameCoins(30000); });
       await page.waitForTimeout(150);
       assert.match(await page.locator("#officeCondition").innerText(), /已達成 ✓/);
       assert.equal(await page.locator("#officeUpgrade").isDisabled(), false);
@@ -604,24 +805,24 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#officeCurrent").innerText(), "Lv2 北歐植栽風");
       assert.equal(await page.locator("#officeMultiplier").innerText(), "×1.15");
-      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$550,000");
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$140,000");
       assert.equal(await page.locator("#officeNextName").innerText(), "Lv3");
       assert.equal(await page.locator("#officeMultiplierFrom").innerText(), "×1.15");
       assert.equal(await page.locator("#officeNextMultiplier").innerText(), "×1.30");
-      assert.equal(await page.locator("#officeRetireTargetFrom").innerText(), "$550,000");
-      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$420,000");
-      assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $130,000）");
-      assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$60,000（目前 \$20,000，還差 \$40,000）/);
+      assert.equal(await page.locator("#officeRetireTargetFrom").innerText(), "$140,000");
+      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$120,000");
+      assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $20,000）");
+      assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$20,000（目前 \$8,000，還差 \$12,000）/);
       assert.match(await page.evaluate(() => document.querySelector("#phone").className), /office-level-2/);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().officeLevel), 2);
 
       await page.evaluate(() => setGameOffice(3, 200000));
       await page.waitForTimeout(100);
-      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$420,000");
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$120,000");
       assert.equal(await page.locator("#officeNextBlockTitle").innerText(), "退休效益");
       assert.equal(await page.locator("#officeNextDetails").isVisible(), false);
       assert.match(await page.locator("#officeMax").innerText(), /已達最高等級 Lv3/);
-      assert.match(await page.locator("#officeMax").innerText(), /目前退休門檻 \$420,000/);
+      assert.match(await page.locator("#officeMax").innerText(), /目前退休門檻 \$120,000/);
       assert.equal(await page.locator("#officeFooter").isVisible(), false);
       await page.locator("#officeClose").click();
 
@@ -635,8 +836,8 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.match(await page.locator("#reportStats").innerText(), /已處理/);
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /圖鑑/);
       assert.equal(await page.locator("#reportModal .receipt-section .section-note").count(), 0);
-      assert.match(await page.locator("#reportDayNote").innerText(), /今日收入倍率：1\.00 \(職稱\) × 1\.20 \(MON\) × 1\.30 \(裝潢\) × 2\.40 \(工作室\) = ×3\.74/);
-      assert.equal(await page.locator("#rankMultiplier").innerText(), "x3.74");
+      assert.match(await page.locator("#reportDayNote").innerText(), /本日收入倍率：1\.00 \(職稱\) × 1\.20 \(開工紅利\) × 1\.30 \(裝潢\) × 12\.00 \(工作室\) = ×18\.72/);
+      assert.equal(await page.locator("#rankMultiplier").innerText(), "x18.72");
       assert.match(await page.locator("#rankChip").getAttribute("title"), /裝潢 ×1\.30/);
       await page.locator("#reportClose").click();
       await page.evaluate(() => setGameTime("2026-12-10T04:00:00Z"));
@@ -655,7 +856,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
 
       await page.evaluate(() => { setGameOffice(1, 0); window.__barelyDebug.startBoss(); });
       await page.waitForTimeout(200);
-      assert.match(await page.locator("#bossHardReward").innerText(), /70% \+\$154 \/ 30% \$0 · 成功理智 \+8 \/ 失敗理智 -8/);
+      assert.match(await page.locator("#bossHardReward").innerText(), /70% \+\$927 \/ 30% \$0 · 成功理智 \+8 \/ 失敗理智 -8/);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
 
@@ -744,7 +945,7 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
     try {
       await context.addInitScript(() => {
         if (!sessionStorage.getItem("barely-rule-seeded")) {
-          localStorage.setItem("barely-working.save.v1", JSON.stringify({
+          localStorage.setItem("barely-working.save.v2", JSON.stringify({
             companyIndex: 5,
             resignCount: 5,
             coins: 100,
@@ -992,6 +1193,14 @@ test("barely-working desktop shortcuts and hover details", { skip: !hasChromium 
       state = await page.evaluate(() => window.__barelyDebug.getState());
       assert.equal(state.today.coffees, 1);
       assert.equal(state.coins, 249990);
+      assert.equal(await page.locator("#coffeeCost").innerText(), "-$20");
+
+      await page.keyboard.press("c");
+      await page.waitForTimeout(100);
+      state = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(state.today.coffees, 2);
+      assert.equal(state.coins, 249970);
+      assert.equal(await page.locator("#coffeeCost").innerText(), "-$30");
 
       await page.keyboard.press("r");
       await page.waitForTimeout(100);
@@ -1021,12 +1230,12 @@ test("barely-working desktop shortcuts and hover details", { skip: !hasChromium 
       await page.locator("#rankChip").hover();
       await page.waitForTimeout(100);
       assert.equal(await page.locator("#detailTooltip").isVisible(), true);
-      assert.match(await page.locator("#detailTooltip").innerText(), /×9\.36/);
+      assert.match(await page.locator("#detailTooltip").innerText(), /×56\.16/);
       assert.equal(await page.locator("#rankChip").getAttribute("aria-describedby"), "detailTooltip");
 
       await page.locator("#todayChip").hover();
       await page.waitForTimeout(100);
-      assert.match(await page.locator("#detailTooltip").innerText(), /今日加成/);
+      assert.match(await page.locator("#detailTooltip").innerText(), /時段加成/);
 
       await page.evaluate(() => {
         const input = document.createElement("input");

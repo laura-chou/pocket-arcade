@@ -3,15 +3,18 @@ import {
   COFFEE_GAIN,
   PAT_HEAL_COOLDOWN_MS,
   MOTIVATION_BASE_HEAL,
-  MOTIVATION_BOOSTED_HEAL,
-  FRIDAY_INCOME_MULTIPLIER,
-  MONDAY_INCOME_MULTIPLIER,
   FINAL_COMPANY_INCOME_MULTIPLIER,
   FINAL_VISITOR_INCOME_MULTIPLIER,
   FINAL_SKY_INCOME_MULTIPLIER,
   FINAL_BOSS_INCOME_MULTIPLIER,
-  WEEKDAY_DRAIN_INTERVAL_MS,
-  MONDAY_DRAIN_INTERVAL_MS,
+  WORKDAY_START_MINUTES,
+  WORKDAY_END_MINUTES,
+  WORKDAY_WINDOWS,
+  COMPANY_TIME_MULTIPLIERS,
+  COMPANY_ESTIMATED_MINUTES,
+  SANITY_PER_GAME_HOUR,
+  SANITY_PER_CUSTOMER,
+  SANITY_PER_BOSS,
   BOSS_MIN_MS,
   BOSS_MAX_MS,
   BOSS_WINDOW_MS,
@@ -65,7 +68,7 @@ import {
 (() => {
   "use strict";
 
-  const SAVE_KEY = "barely-working.save.v1";
+  const SAVE_KEY = "barely-working.save.v2";
   function getDialogueQuotes() {
     return isFinalCompany() ? BOSS_QUOTES : QUOTES;
   }
@@ -108,108 +111,100 @@ import {
       .replace(/"/g, "&quot;")
       .replace(/</g, "&lt;");
   }
-  const dayKeyFormatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Taipei",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  const clockTimeFormatter = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Taipei",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
-  const clockDateFormatter = new Intl.DateTimeFormat("zh-TW", {
-    timeZone: "Asia/Taipei",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-  });
-  const clockPartsFormatter = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Taipei",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  const taipeiDateFormatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Taipei",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-  });
-
-  function getDayKey(date = new Date()) {
-    return dayKeyFormatter.format(date);
+  function formatWorkdayClock(minutes) {
+    const safe = clamp(Math.round(minutes), WORKDAY_START_MINUTES, WORKDAY_END_MINUTES);
+    const hour = Math.floor(safe / 60);
+    const minute = safe % 60;
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
   }
 
-  function getTaipeiParts(date = new Date()) {
-    const parts = clockPartsFormatter.formatToParts(date);
-    const get = (type) => Number(parts.find((part) => part.type === type)?.value || 0);
-    return { hour: get("hour"), minute: get("minute") };
+  function getWorkdayTarget() {
+    return isFinalCompany() ? getRetireTarget() : getResignThreshold(state.resignCount);
   }
 
-  function getTaipeiDateInfo(date = new Date()) {
-    const parts = taipeiDateFormatter.formatToParts(date);
-    const get = (type) => parts.find((part) => part.type === type)?.value || "";
-    const weekday = get("weekday");
-    return {
-      year: Number(get("year")),
-      month: Number(get("month")),
-      day: Number(get("day")),
-      weekday,
-      weekend: weekday === "Sat" || weekday === "Sun",
-    };
+  function getWorkdayProgress() {
+    const target = getWorkdayTarget();
+    if (target <= 0) return 0;
+    return clamp(state.today.earned / target, 0, 1);
   }
 
-  let cachedDayKey = "";
-  let cachedDayModifier = null;
+  function isOvertime() {
+    const target = getWorkdayTarget();
+    return target > 0 && state.today.earned > target;
+  }
 
-  function getDayModifier(date = new Date()) {
-    const key = `${getDayKey(date)}:${activeCompanyIndex}`;
-    if (key === cachedDayKey && cachedDayModifier) return cachedDayModifier;
-    const { weekday, weekend } = getTaipeiDateInfo(date);
-    const weekdayIndex = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekday);
-    const friday = weekday === "Fri";
-    const monday = weekday === "Mon";
-    const labels = [];
-    if (friday) labels.push("TGIF 收入×1.5");
-    if (monday) labels.push("MON 收入×1.2 · 激勵+4");
-    if (weekend) labels.push("週末 激勵+4");
-    let signText = isFinalCompany()
-      ? "我愛工作，工作使我快樂。"
-      : "只要我夠廢，就沒有人能利用我。";
-    if (friday) {
+  function getCoffeeCost() {
+    return COFFEE_COST * (1 + Math.max(0, state.today.coffees));
+  }
+
+  function getCoffeeSpend(count = state.today.coffees) {
+    const cups = Math.max(0, Math.floor(toNumber(count)));
+    return COFFEE_COST * (cups * (cups + 1)) / 2;
+  }
+
+  function getWorkdayClockMinutes(progress = getWorkdayProgress()) {
+    return WORKDAY_START_MINUTES + clamp(progress, 0, 1) * (WORKDAY_END_MINUTES - WORKDAY_START_MINUTES);
+  }
+
+  function getWindowProgress(window) {
+    const estimate = Math.max(1, COMPANY_ESTIMATED_MINUTES[activeCompanyIndex] || 10);
+    const rawMinutes = estimate * (window.end - window.start) / (WORKDAY_END_MINUTES - WORKDAY_START_MINUTES);
+    const minutes = clamp(rawMinutes, window.minMinutes, window.maxMinutes);
+    const share = clamp(minutes / estimate, 0, 1);
+    return window.start === WORKDAY_START_MINUTES
+      ? { start: 0, end: share }
+      : { start: 1 - share, end: 1 };
+  }
+
+  let cachedTimeWindowKey = "";
+  let cachedTimeWindow = null;
+
+  function getTimeWindow(progress = getWorkdayProgress()) {
+    const window = WORKDAY_WINDOWS.find((item) => {
+      const band = getWindowProgress(item);
+      return progress >= band.start && progress <= band.end;
+    });
+    const id = window?.id || "normal";
+    const key = `${activeCompanyIndex}:${id}`;
+    if (key === cachedTimeWindowKey && cachedTimeWindow) return cachedTimeWindow;
+    const multipliers = COMPANY_TIME_MULTIPLIERS[activeCompanyIndex] || COMPANY_TIME_MULTIPLIERS[COMPANY_TIME_MULTIPLIERS.length - 1];
+    const multiplier = window ? multipliers[window.id] : 1;
+    const label = window ? `${window.label} 收入×${multiplier.toFixed(1)}` : "一般時段 · 收入×1.0";
+    let signText = isFinalCompany() ? "我愛工作，工作使我快樂。" : "只要我夠廢，就沒有人能利用我。";
+    if (window) {
       signText = isFinalCompany()
-        ? "TGIF？週末也要有上進心。"
-        : "TGIF，再撐一下就能當回人類。";
-    } else if (monday) {
-      signText = isFinalCompany()
-        ? "週一就該充滿正能量！先開個會議對齊目標。"
-        : "Monday blue……開工第一秒，電量只剩 1%。";
-    } else if (weekend) {
-      signText = isFinalCompany()
-        ? "週末不談加班費，這是在為目標衝刺。"
-        : "用我的生命，照亮公司的未來。";
+        ? window.id === "morning" ? "開工了，今天也要壓榨員工。" : "收工？老闆沒有下班這種事。"
+        : window.signText;
     }
-    const tone = friday ? "friday" : monday ? "monday" : weekend ? "weekend" : "";
-
-    cachedDayKey = key;
-    cachedDayModifier = {
-      weekdayIndex,
-      friday,
-      monday,
-      weekend,
-      coinMultiplier: friday ? FRIDAY_INCOME_MULTIPLIER : monday ? MONDAY_INCOME_MULTIPLIER : 1,
-      motivationHeal: monday || weekend ? MOTIVATION_BOOSTED_HEAL : MOTIVATION_BASE_HEAL,
-      drainIntervalMs: monday ? MONDAY_DRAIN_INTERVAL_MS : WEEKDAY_DRAIN_INTERVAL_MS,
-      label: labels.join(" · "),
+    cachedTimeWindowKey = key;
+    cachedTimeWindow = {
+      id,
+      window,
+      progress,
+      clockMinutes: getWorkdayClockMinutes(progress),
+      multiplier,
+      label,
       signText,
-      tone,
+      tone: window?.id || "normal",
     };
-    return cachedDayModifier;
+    return cachedTimeWindow;
+  }
+
+  function getDayModifier() {
+    const window = getTimeWindow();
+    return {
+      ...window,
+      weekdayIndex: activeCompanyIndex % 7,
+      friday: false,
+      monday: false,
+      weekend: false,
+      coinMultiplier: window.multiplier,
+      motivationHeal: MOTIVATION_BASE_HEAL,
+      drainIntervalMs: 0,
+      label: window.label,
+      signText: window.signText,
+      tone: window.tone,
+    };
   }
 
   function getCompanyPoolSize() {
@@ -231,6 +226,11 @@ import {
 
   function isFinalCompany() {
     return activeCompanyIndex === COMPANIES.length - 1;
+  }
+
+  function getRunCode() {
+    const company = getCompany(activeCompanyIndex);
+    return `${company.short.replace(/\s+/g, "")}-${state.resignCount}`;
   }
 
   function getCompanyRule(index = activeCompanyIndex) {
@@ -313,21 +313,6 @@ import {
 
   function isNightTime(hour, minute) {
     return (hour >= 18 && (hour > 18 || minute >= 30)) || hour < 6;
-  }
-
-  function isDeepNight(date = new Date()) {
-    const { hour } = getTaipeiParts(date);
-    return hour >= 23 || hour < 8;
-  }
-
-  function getOpenCountdown(date = new Date()) {
-    if (!isDeepNight(date)) return "";
-    const { hour, minute } = getTaipeiParts(date);
-    let remaining = 8 * 60 - (hour * 60 + minute);
-    if (remaining <= 0) remaining += 24 * 60;
-    const hours = Math.floor(remaining / 60);
-    const rest = remaining % 60;
-    return hours ? `${hours} 小時 ${rest} 分` : `${rest} 分`;
   }
 
   const freshToday = createFreshToday;
@@ -428,7 +413,6 @@ import {
       companyRuleSeen: sanitizeCompanyRuleSeen(source.companyRuleSeen),
       muted: Boolean(source.muted),
       studioName: sanitizeStudioName(source.studioName),
-      dayKey: typeof source.dayKey === "string" ? source.dayKey : "",
       startingCapital: clampInt(source.startingCapital ?? 0, 0, 99999999),
       officeLevel: clampInt(source.officeLevel ?? 1, 1, OFFICE_LEVELS.length),
       officeEarned: clampInt(source.officeEarned ?? 0, 0, 999999999),
@@ -496,16 +480,6 @@ import {
       merged.lifetime.customerEarned = merged.lifetime.earned;
     }
 
-    const currentDayKey = getDayKey();
-    const dayChanged = Boolean(merged.dayKey) && merged.dayKey !== currentDayKey;
-    if (merged.dayKey !== currentDayKey) {
-      merged.dayKey = currentDayKey;
-      merged.today = freshToday();
-      if (dayChanged) merged.energy = 100;
-    } else if (isDeepNight() && getTaipeiParts().hour < 8) {
-      merged.energy = 100;
-    }
-
     return merged;
   }
 
@@ -518,8 +492,6 @@ import {
   })();
 
   const state = loadState();
-
-  let sanityRefillDayKey = state.dayKey;
 
   let activeCompanyIndex =
     state.companyIndex >= 0
@@ -564,7 +536,7 @@ import {
   let tickCount = 0;
   let lastTickAt = Date.now();
   let sanityDrainAccumulator = 0;
-  let deepNightActive = null;
+  let lastWorkdayClockMinutes = null;
   let zeroAnnounced = false;
   let resignTimers = [];
   let modalReturnFocus = null;
@@ -579,7 +551,6 @@ import {
   let officeOpen = false;
   let internOpen = false;
   let companyRuleOpen = false;
-  let clockedOut = false;
   let lastAutoCollectAt = 0;
   let lastInternCollectAt = 0;
   let unpaidLeaveOpen = false;
@@ -604,6 +575,7 @@ import {
     stage: $("stage"),
     clockDate: $("clockDate"),
     clockTime: $("clockTime"),
+    clockZone: $("clockZone"),
     sign: $("sign"),
     signZh: $("signZh"),
     signEn: $("signEn"),
@@ -632,6 +604,7 @@ import {
     deskCoffeeFill: $("deskCoffeeFill"),
     resignButton: $("resignButton"),
     rageButton: $("rageButton"),
+    employeeArea: $("employeeArea"),
     employee: $("employee"),
     employeeButton: $("employeeButton"),
     employeeLaptopLayer: $("employeeLaptopLayer"),
@@ -711,11 +684,11 @@ import {
     startScreen: $("startScreen"),
     startClockDate: $("startClockDate"),
     startClockTime: $("startClockTime"),
+    startClockZone: $("startClockZone"),
     startMuteButton: $("startMuteButton"),
     startCompany: $("startCompany"),
     startRank: $("startRank"),
     startHours: $("startHours"),
-    startCountdown: $("startCountdown"),
     startButton: $("startButton"),
     unpaidLeaveModal: $("unpaidLeaveModal"),
     unpaidLeaveEarned: $("unpaidLeaveEarned"),
@@ -745,10 +718,6 @@ import {
     officeBlocked: $("officeBlocked"),
     officeMax: $("officeMax"),
     officeFooter: $("officeFooter"),
-    closedCard: $("closedCard"),
-    closedCountdown: $("closedCountdown"),
-    clockOutButton: $("clockOutButton"),
-    clockOutStamp: $("clockoutStamp"),
     studioModal: $("studioModal"),
     studioKicker: $("studioKicker"),
     studioTitle: $("studioTitle"),
@@ -990,12 +959,29 @@ import {
     dom.toast.textContent = "";
   }
 
+  function positionEmployeeBubble() {
+    if (!dom.employeeBubble || !dom.employeeArea || !dom.employee) return;
+    if (getComputedStyle(dom.employeeBubble).display === "none") return;
+    const area = dom.employeeArea.getBoundingClientRect();
+    const head = dom.employee.querySelector(".employee-head")?.getBoundingClientRect();
+    const stage = dom.stage.getBoundingClientRect();
+    if (!head || !area.height) return;
+    const height = dom.employeeBubble.offsetHeight;
+    if (!height) return;
+    const desired = area.bottom - head.top + 15;
+    const maxBottom = area.bottom - (stage.top + 8) - height;
+    dom.employeeBubble.style.bottom = `${Math.round(Math.max(8, Math.min(desired, Math.max(8, maxBottom))))}px`;
+  }
+
   function showEmployeeBubble(text, duration = 4200) {
     if (bubbleTimer) window.clearTimeout(bubbleTimer);
     dom.employeeBubble.textContent = text;
+    positionEmployeeBubble();
     dom.employeeBubble.classList.add("show");
+    dom.phone.classList.add("has-employee-bubble");
     bubbleTimer = window.setTimeout(() => {
       dom.employeeBubble.classList.remove("show");
+      dom.phone.classList.remove("has-employee-bubble");
       bubbleTimer = null;
     }, duration);
   }
@@ -1133,81 +1119,62 @@ import {
     },
   };
 
-  let renderedDayKey = "";
-  const CLOSED_SIGN_COPY = "公司已下班但你的筆電沒關";
+  let renderedWindowKey = "";
 
   function renderDayTheme() {
     const day = getDayModifier();
-    const key = `${getDayKey()}:${activeCompanyIndex}`;
-    if (key === renderedDayKey) return;
-    renderedDayKey = key;
-    dom.signSubtitle.textContent = isDeepNight() ? CLOSED_SIGN_COPY : day.signText;
+    const overtime = isOvertime();
+    const key = `${activeCompanyIndex}:${day.id}:${overtime ? "overtime" : "regular"}`;
+    if (key === renderedWindowKey) return;
+    renderedWindowKey = key;
+    dom.signSubtitle.textContent = overtime ? "已達標，還在加班。這不是責任制，這是命。" : day.signText;
     const notes = isFinalCompany() ? BOSS_WEEKDAY_NOTES : WEEKDAY_NOTES;
     dom.posterNote.textContent = notes[day.weekdayIndex] || notes[0];
-    const chipText = day.label || "平日 · 收入×1.0";
-    const todayText = `今日加成 ${chipText}`;
+    const chipText = overtime ? `${day.label} · 加班中` : day.label;
+    const todayText = `時段加成 ${chipText}`;
     dom.todayText.textContent = chipText;
     dom.todayChip.title = todayText;
     dom.todayChip.dataset.detail = todayText;
     dom.todayChip.setAttribute("aria-label", todayText);
-    dom.todayChip.dataset.tone = day.tone || (day.weekend ? "weekend" : "normal");
-    dom.phone.classList.toggle("is-friday", day.friday);
-    dom.phone.classList.toggle("is-monday", day.monday);
+    dom.todayChip.dataset.tone = day.tone || "normal";
+    dom.phone.classList.remove("is-friday", "is-monday");
     renderRank();
   }
 
-  function renderOpeningStatus(now = new Date()) {
-    const countdown = getOpenCountdown(now);
-    if (dom.startCountdown) {
-      dom.startCountdown.hidden = !countdown;
-      dom.startCountdown.textContent = countdown ? `公司已下班，08:00 開門（倒數 ${countdown}）` : "";
-    }
-    if (dom.startHours) dom.startHours.textContent = "上班時間 08:00–23:00（台灣時間）";
-    if (startScreenOpen) {
-      dom.startButton.textContent = countdown ? "查看已下班的辦公室" : hadSaveOnLoad ? "繼續上班" : "開始上班";
-    }
-    if (countdown) dom.signSubtitle.textContent = CLOSED_SIGN_COPY;
-  }
-
   function renderClock() {
-    const now = new Date();
-    dom.clockTime.textContent = clockTimeFormatter.format(now);
-    dom.clockDate.textContent = clockDateFormatter.format(now).replace(/\s+/g, "");
+    const progress = getWorkdayProgress();
+    const minutes = getWorkdayClockMinutes(progress);
+    const overtime = isOvertime();
+    const clockText = overtime ? "23:00+" : formatWorkdayClock(minutes);
+    dom.clockTime.textContent = clockText;
+    dom.clockDate.textContent = overtime ? "加班中" : "工作時鐘";
+    if (dom.clockZone) dom.clockZone.textContent = overtime ? "已達標" : "遊戲時間";
     if (dom.startClockTime) {
-      dom.startClockTime.textContent = dom.clockTime.textContent;
-      dom.startClockDate.textContent = dom.clockDate.textContent;
+      dom.startClockTime.textContent = clockText;
+      dom.startClockDate.textContent = overtime ? "加班中" : "工作時鐘";
+      if (dom.startClockZone) dom.startClockZone.textContent = overtime ? "已達標" : "遊戲時間";
     }
-    if (!dom.closedCard.hidden) dom.closedCountdown.textContent = `明天 08:00 見（倒數 ${getOpenCountdown(now)}）`;
-    const { hour, minute } = getTaipeiParts(now);
-    const night = isNightTime(hour, minute);
-    const hourValue = hour + minute / 60;
+    const hourValue = minutes / 60;
+    const night = isNightTime(Math.floor(hourValue), minutes % 60);
     const afternoon = !night && hourValue >= 13 && hourValue < 17;
     const sunset = !night && hourValue >= 17 && hourValue < 18.5;
-    const daypart = isDeepNight() ? "night" : hourValue < 11 ? "morning" : hourValue < 17 ? "noon" : "evening";
+    const daypart = hourValue < 11 ? "morning" : hourValue < 17 ? "noon" : "evening";
     dom.phone.dataset.daypart = daypart;
     dom.phone.classList.toggle("is-night", night);
     dom.phone.classList.toggle("is-afternoon", afternoon);
     dom.phone.classList.toggle("is-sunset", sunset);
     document.body.classList.toggle("is-night", night);
-    renderDeskCalendar(now);
+    renderDeskCalendar();
     renderDayTheme();
-    renderOpeningStatus(now);
   }
 
-  function renderDeskCalendar(now = new Date()) {
+  function renderDeskCalendar() {
     if (!dom.calendarCountdown || !dom.deskCalendar) return;
     if (isUnpaidLeaveToday()) {
       dom.calendarCountdown.textContent = "無薪假";
-      dom.deskCalendar.classList.remove("is-friday");
       return;
     }
-    const { weekday } = getTaipeiDateInfo(now);
-    const weekdayIndex = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekday);
-    const weekdayLabels = ["週末值班中", "Blue Mon.", "Taco Tue.", "Hump Day", "Fri. Eve", "TGIF", "週末值班中"];
-    const label = weekdayLabels[weekdayIndex] || "週末值班中";
-    const friday = weekdayIndex === 5;
-    dom.calendarCountdown.textContent = label;
-    dom.deskCalendar.classList.toggle("is-friday", friday);
+    dom.calendarCountdown.textContent = isOvertime() ? "加班中" : getDayModifier().window ? getDayModifier().window.label : "一般時段";
   }
 
   function renderDeskProgress() {
@@ -1217,16 +1184,14 @@ import {
   }
 
   function renderCoffeeBadge() {
-    const closed = isDeepNight();
-    const broke = !closed && state.coins < COFFEE_COST;
+    const cost = getCoffeeCost();
+    const broke = state.coins < cost;
     dom.coffeeButton.classList.toggle("is-broke", broke);
-    dom.coffeeLabel.textContent = closed ? "08:00 開賣" : "自費大冰美";
-    dom.coffeeCost.hidden = closed;
-    dom.coffeeCost.textContent = closed
-      ? "08:00 開賣"
-      : broke
-        ? `還差 $${formatNumber(COFFEE_COST - state.coins)}`
-        : `-$${COFFEE_COST}`;
+    dom.coffeeLabel.textContent = "自費大冰美";
+    dom.coffeeCost.hidden = false;
+    dom.coffeeCost.textContent = broke
+      ? `還差 $${formatNumber(cost - state.coins)}`
+      : `-$${formatNumber(cost)}`;
   }
 
   function renderCoins() {
@@ -1237,20 +1202,16 @@ import {
   }
 
   function renderSignMood(value) {
-    const closed = isDeepNight();
-    const mood = closed ? "closed" : value >= 70 ? "high" : value >= 30 ? "mid" : "low";
-    const closedCopy = CLOSED_SIGN_COPY;
-    const copy = closed
-      ? ["公司已下班", "CLOSED", closedCopy]
-      : {
-          high: ["勉強在職中", "ON DUTY", "勉強在職中，ON DUTY"],
-          mid: ["靈魂已離線", "AFK", "靈魂已離線，AFK"],
-          low: ["理智斷線中", "CRITICAL", "理智斷線中，CRITICAL"],
-        }[mood];
+    const mood = value >= 70 ? "high" : value >= 30 ? "mid" : "low";
+    const copy = {
+      high: ["勉強在職中", "ON DUTY", "勉強在職中，ON DUTY"],
+      mid: ["靈魂已離線", "AFK", "靈魂已離線，AFK"],
+      low: ["理智斷線中", "CRITICAL", "理智斷線中，CRITICAL"],
+    }[mood];
     dom.sign.dataset.mood = mood;
     dom.signZh.textContent = copy[0];
     dom.signEn.textContent = copy[1];
-    dom.signSubtitle.textContent = closed ? closedCopy : getDayModifier().signText;
+    dom.signSubtitle.textContent = getDayModifier().signText;
     dom.sign.setAttribute("aria-label", copy[2]);
   }
 
@@ -1263,48 +1224,21 @@ import {
     const coffeeDrop = (1 - clamp(state.energy, 0, 100) / 100) * 24;
     dom.deskCoffeeFill?.setAttribute("transform", `translate(0 ${coffeeDrop.toFixed(1)})`);
     renderSignMood(value);
-    dom.rageButton.hidden = state.energy > 0 || isDeepNight();
+    dom.rageButton.hidden = state.energy > 0;
     refreshFace();
     renderResign();
     scheduleDesktopSidebar();
   }
 
   function renderSleepControls() {
-    const sleeping = isDeepNight();
     const away = isUnpaidLeaveToday();
     const cooling = Date.now() < patHealAt;
     dom.phone.classList.toggle("is-unpaid-leave", away);
     for (const button of [dom.coffeeButton, dom.patButton, dom.employeeButton]) {
-      const disabled = sleeping || away || (button === dom.patButton && cooling);
+      const disabled = away || (button === dom.patButton && cooling);
       button.disabled = disabled;
       button.setAttribute("aria-disabled", String(disabled));
     }
-  }
-
-  function renderClosedCard() {
-    const closed = isDeepNight();
-    dom.closedCard.hidden = !closed;
-    if (!closed) {
-      clockedOut = false;
-      dom.closedCard.classList.remove("is-stamped");
-      return;
-    }
-    dom.closedCountdown.textContent = `明天 08:00 見（倒數 ${getOpenCountdown()}）`;
-    dom.clockOutButton.disabled = clockedOut;
-    dom.clockOutButton.textContent = clockedOut ? "已打卡" : "下班打卡";
-    dom.closedCard.classList.toggle("is-stamped", clockedOut);
-  }
-
-  function clockOut() {
-    if (!isDeepNight() || clockedOut) return;
-    clockedOut = true;
-    const stamp = clockTimeFormatter.format(new Date()).slice(0, 5);
-    dom.clockOutStamp.textContent = `已打卡 ${stamp}`;
-    dom.closedCard.classList.add("is-stamped");
-    dom.clockOutButton.textContent = "已打卡";
-    dom.clockOutButton.disabled = true;
-    Sound.click();
-    showToast("打卡成功，明天 08:00 見。", 2600);
   }
 
   function renderPatCooldown() {
@@ -1343,14 +1277,14 @@ import {
     const day = getDayModifier();
     const office = getOfficeMultiplier();
     const total = getIncomeMultiplier();
-    const dayLabel = day.friday ? "TGIF" : day.monday ? "MON" : day.weekend ? "週末" : "平日";
+    const dayLabel = day.window ? day.window.label : "一般時段";
     const officePart = office > 1 ? `・裝潢 ×${office.toFixed(2)}` : "";
     const finalPart = isFinalCompany() ? `・工作室 ×${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)}` : "";
     dom.deskRankTitle.textContent = rank.title;
     dom.rankMultiplier.textContent = `x${total.toFixed(2)}`;
-    dom.rankChip.title = `${rank.title}：${rank.comment}｜今日收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}・${dayLabel}${officePart}${finalPart}）`;
+    dom.rankChip.title = `${rank.title}：${rank.comment}｜時段收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}・${dayLabel}${officePart}${finalPart}）`;
     dom.rankChip.dataset.detail = dom.rankChip.title;
-    dom.rankChip.setAttribute("aria-label", `今日收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，工作室 ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} 倍` : ""}`);
+    dom.rankChip.setAttribute("aria-label", `時段收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，工作室 ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} 倍` : ""}`);
     scheduleDesktopSidebar();
   }
 
@@ -1466,11 +1400,11 @@ import {
     const diff = Math.max(0, threshold - state.coins);
     const ready = diff <= 0;
     const away = isUnpaidLeaveToday();
-    const closed = isDeepNight();
-    const ragePriority = state.energy <= 0 && !closed && !ready && !away;
+    const nextDay = away && atFinalCompany;
+    const ragePriority = state.energy <= 0 && !ready && !away;
     dom.resignButton.hidden = false;
-    dom.resignButton.disabled = !ready || away || closed;
-    dom.resignButton.classList.toggle("ready", ready && !away && !closed);
+    dom.resignButton.disabled = !ready || away;
+    dom.resignButton.classList.toggle("ready", ready && !away);
     dom.resignButton.classList.toggle("has-deficit", !ready);
     const progress = getProgressRatio(state.coins, threshold);
     const percent = Math.round(progress * 100);
@@ -1491,17 +1425,17 @@ import {
         ? `已存到 $${formatNumber(threshold)}，可以光榮離職`
         : `提離職進度 ${percent}%，第 ${state.resignCount + 1} 次離職需要 $${formatNumber(threshold)}`;
     }
-    if (closed) dom.resignButton.title = "公司已下班，08:00 再來。";
     dom.resignButton.setAttribute(
       "aria-label",
-      closed
-        ? "公司已下班，08:00 再來"
-        : ready
-          ? `${atFinalCompany ? "光榮退休" : "光榮離職"}，已存到 $${formatNumber(threshold)}`
-          : `${atFinalCompany ? "光榮退休" : "提離職"}進度 ${percent}%，存款 $${formatNumber(state.coins)} / $${formatNumber(threshold)}`,
+      ready
+        ? `${atFinalCompany ? "光榮退休" : "光榮離職"}，已存到 $${formatNumber(threshold)}`
+        : `${atFinalCompany ? "光榮退休" : "提離職"}進度 ${percent}%，存款 $${formatNumber(state.coins)} / $${formatNumber(threshold)}`,
     );
-    dom.rageButton.hidden = !ragePriority;
-    if (atFinalCompany) {
+    dom.rageButton.hidden = !ragePriority && !nextDay;
+    if (nextDay) {
+      dom.rageButton.innerHTML = "隔天再來";
+      dom.rageButton.title = "重新開始今天的工作日";
+    } else if (atFinalCompany) {
       dom.rageButton.innerHTML = "今日放無薪假";
       dom.rageButton.title = "理智線歸零，今天剩下的收入停止";
     } else {
@@ -1530,14 +1464,13 @@ import {
   function refreshFace() {
     const pat = !isFree && patUntil > Date.now();
     const bossFace = !isFree && bossFaceUntil > Date.now();
-    const sleeping = isDeepNight();
     const capitalist = isFinalCompany();
     dom.employee.classList.toggle("is-low", state.energy < 30);
     dom.employee.classList.toggle("is-pat", pat);
     dom.employee.classList.toggle("is-free", isFree);
-    dom.employee.classList.toggle("is-sleeping", sleeping);
+    dom.employee.classList.remove("is-sleeping");
     dom.employee.classList.toggle("is-capitalist", capitalist);
-    dom.employeeButton.disabled = sleeping;
+    dom.employeeButton.disabled = false;
     dom.employee.setAttribute("aria-label", capitalist ? "坐在辦公桌前的厭世老闆" : "坐在辦公桌前的厭世社畜");
     dom.employeeButton.setAttribute("aria-label", capitalist ? "自我激勵，讓老闆說一句厭世語錄" : "自我激勵，讓社畜說一句厭世語錄");
 
@@ -1545,8 +1478,6 @@ import {
       dom.faceText.textContent = freeWord || "自由";
     } else if (bossFace) {
       dom.faceText.textContent = bossFaceWord;
-    } else if (sleeping) {
-      dom.faceText.textContent = "…";
     } else if (pat) {
       dom.faceText.textContent = patWord;
     } else {
@@ -1563,7 +1494,6 @@ import {
     renderMute();
     renderDeskProgress();
     renderSleepControls();
-    renderClosedCard();
     renderOffice();
     renderInternChip();
     scheduleDesktopSidebar();
@@ -1617,7 +1547,7 @@ import {
   }
 
   function patEmployee() {
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || isDeepNight()) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen) return;
     const now = Date.now();
     if (now < patHealAt) {
       showToast(`自我激勵冷卻中，還要 ${Math.ceil((patHealAt - now) / 1000)} 秒。`, 1400);
@@ -1663,7 +1593,7 @@ import {
   }
 
   function quoteEmployee() {
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || isDeepNight()) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen) return;
     const quote = pick(getDialogueQuotes());
     showEmployeeBubble(quote);
     announce(`${isFinalCompany() ? "老闆" : "社畜"}說：${quote}`);
@@ -1672,10 +1602,11 @@ import {
   }
 
   function drinkCoffee() {
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || isDeepNight()) return;
-    if (!spendCoins(COFFEE_COST)) {
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen) return;
+    const cost = getCoffeeCost();
+    if (!spendCoins(cost)) {
       Sound.error();
-      showToast(`還差 $${formatNumber(COFFEE_COST - state.coins)}，先去賺點${getMoneyLabel()}。`, 2600);
+      showToast(`還差 $${formatNumber(cost - state.coins)}，先去賺點${getMoneyLabel()}。`, 2600);
       dom.coffeeButton.classList.remove("pulse");
       void dom.coffeeButton.offsetWidth;
       dom.coffeeButton.classList.add("pulse");
@@ -1688,6 +1619,7 @@ import {
     zeroAnnounced = false;
     state.today.coffees += 1;
     state.lifetime.coffees += 1;
+    renderCoffeeBadge();
     Sound.coffee();
     spawnHearts(10, "fire");
     showEmployeeBubble("這杯下去，今晚的肝就交給公司了。", 3200);
@@ -1697,65 +1629,30 @@ import {
     showToast(gain > 0 ? `大冰美下肚，理智 +${gain}。` : "理智已經滿了，這杯先放著。", 2200);
   }
 
-  function syncMidnightSanity(now = new Date()) {
-    const key = getDayKey(now);
-    if (sanityRefillDayKey === key) return;
-    sanityRefillDayKey = key;
-    state.energy = 100;
-    sanityDrainAccumulator = 0;
-    zeroAnnounced = false;
+  function drainSanity(amount) {
+    if (!(amount > 0) || state.energy <= 0) return;
+    sanityDrainAccumulator += amount;
+    const whole = Math.floor(sanityDrainAccumulator);
+    if (!whole) return;
+    sanityDrainAccumulator -= whole;
+    state.energy = Math.max(0, state.energy - whole);
     renderSanity();
-    queueSave();
-    if (isDeepNight(now)) showToast("00:00 了，理智補滿，繼續睡。", 2800);
+    if (state.energy <= 0) {
+      sanityDrainAccumulator = 0;
+      onSanityZero();
+    }
   }
 
-  function syncDeepNight(now = new Date()) {
-    const closed = isDeepNight(now);
-    const previous = deepNightActive;
-    if (closed === previous) return;
-    deepNightActive = closed;
-    clockedOut = false;
-    dom.phone.classList.toggle("is-closed", closed);
-    renderClosedCard();
-
-    if (closed) {
-      sanityDrainAccumulator = 0;
-      if (officeOpen) closeOffice();
-      if (rageConfirmOpen) closeRageConfirm();
-      if (unpaidLeaveOpen) closeUnpaidLeaveModal();
-      if (bossTimer) {
-        window.clearTimeout(bossTimer);
-        bossTimer = null;
-      }
-      cancelBoss();
-      if (skyTimer) {
-        window.clearTimeout(skyTimer);
-        skyTimer = null;
-      }
-      dom.skyLayer.innerHTML = "";
-      if (customerTimer) {
-        window.clearTimeout(customerTimer);
-        customerTimer = null;
-      }
-      if (activeCustomer) {
-        window.clearTimeout(customerLeaveTimer);
-        customerLeaveTimer = null;
-        dom.customerLayer.innerHTML = "";
-        activeCustomer = null;
-      }
-    } else if (previous === true) {
-      zeroAnnounced = false;
-      renderSanity();
-      if (!customerTimer && !activeCustomer) scheduleCustomer(1200);
-      if (!skyTimer) scheduleSky(1600);
-      if (!bossOpen && !bossTimer) scheduleBoss(getCompanyRuleBossDelay());
-      showToast("08:00 了，該醒了。", 2800);
+  function syncWorkdaySanity() {
+    const clockMinutes = getWorkdayClockMinutes();
+    if (lastWorkdayClockMinutes == null) {
+      lastWorkdayClockMinutes = clockMinutes;
+      return;
     }
-
-    refreshFace();
-    renderCoffeeBadge();
-    renderSignMood(Math.round(state.energy));
-    renderSleepControls();
+    const deltaMinutes = clockMinutes - lastWorkdayClockMinutes;
+    lastWorkdayClockMinutes = clockMinutes;
+    if (deltaMinutes <= 0 || isPaused() || isUnpaidLeaveToday() || state.energy <= 0) return;
+    drainSanity((deltaMinutes / 60) * SANITY_PER_GAME_HOUR * (getCompanyRule()?.energyDrainMultiplier ?? 1));
   }
 
   function onSanityZero() {
@@ -1780,35 +1677,17 @@ import {
   }
 
   function tick() {
-    ensureDay();
-    syncMidnightSanity();
-    syncDeepNight();
     renderClock();
+    syncWorkdaySanity();
     const now = Date.now();
-    const delta = Math.min(2, (now - lastTickAt) / 1000);
     lastTickAt = now;
-
-    if (!isPaused() && !isDeepNight() && !isUnpaidLeaveToday() && state.energy > 0) {
-      const drainIntervalMs = Math.max(2500, Math.round(getDayModifier().drainIntervalMs / (getCompanyRule()?.energyDrainMultiplier ?? 1)));
-      sanityDrainAccumulator += delta * 1000;
-      while (sanityDrainAccumulator >= drainIntervalMs && state.energy > 0) {
-        sanityDrainAccumulator -= drainIntervalMs;
-        state.energy = Math.max(0, state.energy - 1);
-        renderSanity();
-        if (state.energy <= 0) {
-          sanityDrainAccumulator = 0;
-          onSanityZero();
-          break;
-        }
-      }
-    }
     if (state.energy > 0) zeroAnnounced = false;
 
-    if (isFinalCompany() && !isPaused() && !isDeepNight() && state.energy > 0 && now - lastAutoCollectAt >= AUTO_COLLECT_INTERVAL_MS) {
+    if (isFinalCompany() && !isPaused() && state.energy > 0 && now - lastAutoCollectAt >= AUTO_COLLECT_INTERVAL_MS) {
       collectAllCoins("intern");
       lastAutoCollectAt = now;
     }
-    if (!isFinalCompany() && activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX && !isPaused() && !isDeepNight() && !isUnpaidLeaveToday() && state.energy > 0 && now - lastInternCollectAt >= INTERN_COLLECT_INTERVAL_MS) {
+    if (!isFinalCompany() && activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX && !isPaused() && !isUnpaidLeaveToday() && state.energy > 0 && now - lastInternCollectAt >= INTERN_COLLECT_INTERVAL_MS) {
       collectAllCoins("intern");
       lastInternCollectAt = now;
     }
@@ -1843,10 +1722,6 @@ import {
     if (isUnpaidLeaveToday()) return;
     if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) {
       scheduleCustomer(1800);
-      return;
-    }
-    if (isDeepNight()) {
-      scheduleCustomer(30000);
       return;
     }
     if (state.energy <= 0) {
@@ -1908,6 +1783,7 @@ import {
     }
     const count = rollCustomerCoins(activeCustomer);
     spawnCoins(count);
+    drainSanity(SANITY_PER_CUSTOMER);
     activeCustomer = null;
     scheduleCustomer(getCompanyRuleCustomerDelay());
     queueSave();
@@ -2052,10 +1928,6 @@ import {
       scheduleSky(2200);
       return;
     }
-    if (isDeepNight()) {
-      scheduleSky(30000);
-      return;
-    }
     if (state.energy <= 0) {
       scheduleSky(15000);
       return;
@@ -2135,7 +2007,6 @@ import {
 
   function openReport() {
     if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen) return;
-    ensureDay();
     modalReturnFocus = document.activeElement;
     reportOpen = true;
     renderReport();
@@ -2339,17 +2210,17 @@ import {
       const rank = getRank(state.resignCount);
       const office = getOfficeMultiplier();
       const incomeMultiplier = getIncomeMultiplier();
-      const dayLabel = day.friday ? "TGIF" : day.monday ? "MON" : day.weekend ? "週末" : "平日";
+      const dayLabel = day.window ? day.window.label : "一般時段";
       const rankPart = `${rank.multiplier.toFixed(2)} <span class="report-mult-source">(職稱)</span>`;
       const dayPart = `${day.coinMultiplier.toFixed(2)} <span class="report-mult-source">(${dayLabel})</span>`;
       const officePart = office > 1 ? ` × ${office.toFixed(2)} <span class="report-mult-source">(裝潢)</span>` : "";
       const finalPart = isFinalCompany() ? ` × ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} <span class="report-mult-source">(工作室)</span>` : "";
       const dayNotes = [];
-      if (day.monday) dayNotes.push(`星期一：自我激勵 +${day.motivationHeal}`);
-      if (day.weekend) dayNotes.push(`週末：自我激勵 +${day.motivationHeal}`);
+      if (day.window) dayNotes.push(`時段：${day.window.label}，收入 ×${day.coinMultiplier.toFixed(2)}`);
+      if (isOvertime()) dayNotes.push("加班中：已達標，收入繼續累積");
       if (isFinalCompany()) dayNotes.push(`J 來源：員工 ×${FINAL_VISITOR_INCOME_MULTIPLIER.toFixed(2)}・天空 ×${FINAL_SKY_INCOME_MULTIPLIER.toFixed(2)}・Boss ×${FINAL_BOSS_INCOME_MULTIPLIER.toFixed(2)}`);
       const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(2)}</strong>`;
-      const note = `今日收入倍率：${rankPart} × ${dayPart}${officePart}${finalPart} = ${total}`;
+      const note = `本日收入倍率：${rankPart} × ${dayPart}${officePart}${finalPart} = ${total}`;
       dom.reportDayNote.innerHTML = dayNotes.length ? `${note}｜${dayNotes.join("｜")}` : note;
     }
     fitReportEventStat();
@@ -2457,7 +2328,7 @@ import {
       const ctx = canvas.getContext("2d");
       drawReceipt(ctx, canvas);
       const url = canvas.toDataURL("image/jpeg", 0.92);
-      const filename = `barely-working-receipt-${getDayKey().replace(/-/g, "")}.jpg`;
+      const filename = `barely-working-receipt-${getRunCode()}.jpg`;
       for (const target of targets) {
         target.image.src = url;
         target.image.hidden = false;
@@ -2477,18 +2348,6 @@ import {
     } finally {
       buttons.forEach((button) => { button.disabled = false; });
     }
-  }
-
-  function formatDateTW(date = new Date()) {
-    const parts = new Intl.DateTimeFormat("zh-TW", {
-      timeZone: "Asia/Taipei",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      weekday: "short",
-    }).formatToParts(date);
-    const get = (type) => parts.find((part) => part.type === type)?.value || "";
-    return `${get("year")}/${get("month")}/${get("day")}（${get("weekday")}）`;
   }
 
   function setCanvasFont(ctx, size, weight = 700) {
@@ -2559,12 +2418,11 @@ import {
     const W = canvas.width;
     const H = canvas.height;
     const margin = 100;
-    const now = new Date();
     const rank = getRank(state.resignCount);
     const company = getCompany(activeCompanyIndex);
-    const day = getDayModifier(now);
-    const serial = `BW-${getDayKey().replace(/-/g, "")}-${randInt(1000, 9999)}`;
-    const coffeeSpend = state.today.coffees * COFFEE_COST;
+    const day = getDayModifier();
+    const serial = `BW-${getRunCode()}-${randInt(1000, 9999)}`;
+    const coffeeSpend = getCoffeeSpend();
     const net = state.today.earned - coffeeSpend;
     const bossHandled = state.today.bossDodged + state.today.bossStared;
 
@@ -2608,8 +2466,8 @@ import {
 
     let y = 305;
     const info = [
-      ["日期", formatDateTW(now)],
-      ["時間", clockTimeFormatter.format(now)],
+      ["時段", day.window ? day.window.label : "一般時段"],
+      ["時間", formatWorkdayClock(getWorkdayClockMinutes())],
       ["職稱 / 公司", `${rank.title} · ${company.short}`],
       ["今日收入倍率", `x${getIncomeMultiplier().toFixed(2)}`],
       ["單號", serial],
@@ -2638,7 +2496,7 @@ import {
 
     const servedLabel = isFinalCompany() ? "員工來訪" : "雷包來訪";
     const items = [
-      ["大冰美", `x${state.today.coffees}`, `-$${formatNumber(state.today.coffees * COFFEE_COST)}`],
+      ["大冰美", `x${state.today.coffees}`, `-$${formatNumber(getCoffeeSpend())}`],
       ["自我激勵", `x${state.today.pats}`, "$0"],
       [servedLabel, `x${state.today.served}`, `+$${formatNumber(state.today.customerEarned)}`],
       ["日常干擾處理數", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
@@ -2731,7 +2589,7 @@ import {
     setCanvasFont(ctx, 22, 700);
     ctx.fillText("本收據僅供心靈報帳使用，無法抵稅。", W / 2, 1950);
     setCanvasFont(ctx, 20, 700);
-    ctx.fillText(`統一編號 94879487 · 台灣時間 ${formatDateTW(now)}`, W / 2, 2005);
+    ctx.fillText(`統一編號 94879487 · 遊戲內工作時鐘 ${formatWorkdayClock(getWorkdayClockMinutes())}`, W / 2, 2005);
   }
 
   function installRoundRectPolyfill() {
@@ -2857,7 +2715,7 @@ import {
           ["目前存款", `NT$ ${formatNumber(data.deposit)}`],
           ["退休總額", `NT$ ${formatNumber(data.amount)}`],
           ["職場事件紀錄", `已處理 ${data.bossDodged + data.bossStared} 次・錯過 ${data.bossCaught} 次`],
-          ["退休日期", formatDateTW(data.date)],
+          ["退休時段", getDayModifier().window ? getDayModifier().window.label : "一般時段"],
         ]
       : [
           ["職稱", data.rank.title],
@@ -2931,7 +2789,7 @@ import {
     ctx.textAlign = "center";
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 24, 700);
-    ctx.fillText(`台灣時間 ${formatDateTW(data.date)} ${clockTimeFormatter.format(data.date)}`, W / 2, 1600);
+    ctx.fillText(`遊戲內工作時鐘 ${formatWorkdayClock(getWorkdayClockMinutes())}`, W / 2, 1600);
 
     ctx.strokeStyle = "#dc2626";
     ctx.lineWidth = 4;
@@ -3007,8 +2865,7 @@ import {
     const company = getCompany(activeCompanyIndex);
     const rank = getRank(state.resignCount);
     dom.startScreen.dataset.mode = hasSave ? "resume" : "new";
-    const countdown = getOpenCountdown();
-    dom.startButton.textContent = countdown ? "查看已下班的辦公室" : hasSave ? "繼續上班" : "開始上班";
+    dom.startButton.textContent = hasSave ? "繼續上班" : "開始上班";
     dom.startCompany.textContent = `${company.short} · ${company.name}`;
     dom.startRank.textContent = rank.title;
   }
@@ -3032,24 +2889,19 @@ import {
     startScreenOpen = false;
     setGameInert(false);
     dom.startScreen.hidden = true;
-    ensureDay();
-    syncMidnightSanity();
-    syncDeepNight();
     renderAll();
     refreshFace();
     lastTickAt = Date.now();
     Sound.click();
-    if (!isDeepNight()) {
-      scheduleCustomer(3600);
-      scheduleSky(3200);
-      scheduleBoss(getCompanyRuleBossDelay());
-    }
+    scheduleCustomer(3600);
+    scheduleSky(3200);
+    scheduleBoss(getCompanyRuleBossDelay());
     maybeOpenCompanyRuleModal(activeCompanyIndex, 600);
     queueSave();
   }
 
   function openUnpaidLeaveModal() {
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || isDeepNight()) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen) return;
     if (!isFinalCompany() || state.energy > 0 || isUnpaidLeaveToday()) return;
     modalReturnFocus = document.activeElement;
     unpaidLeaveOpen = true;
@@ -3075,7 +2927,7 @@ import {
   }
 
   function openRageConfirm() {
-    if (isFinalCompany() || state.energy > 0 || isUnpaidLeaveToday() || isDeepNight()) return;
+    if (isFinalCompany() || state.energy > 0 || isUnpaidLeaveToday()) return;
     if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || studioOpen || unpaidLeaveOpen || startScreenOpen || bossOpen) return;
     modalReturnFocus = document.activeElement;
     rageConfirmOpen = true;
@@ -3100,7 +2952,7 @@ import {
   }
 
   function startUnpaidLeave() {
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || isDeepNight()) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen) return;
     if (!isFinalCompany() || state.energy > 0 || isUnpaidLeaveToday()) return;
     state.today.unpaidLeave = true;
     zeroAnnounced = false;
@@ -3113,8 +2965,25 @@ import {
     showToast("今日放無薪假。今天剩下的收入歸零，明天再來。", 4200);
   }
 
+  function startNextDay() {
+    if (!isUnpaidLeaveToday()) return;
+    state.today = freshToday();
+    state.energy = 100;
+    sanityDrainAccumulator = 0;
+    lastWorkdayClockMinutes = getWorkdayClockMinutes(0);
+    zeroAnnounced = false;
+    renderedWindowKey = "";
+    resetReceiptState();
+    renderAll();
+    refreshFace();
+    scheduleCustomer(1200);
+    scheduleSky(1600);
+    scheduleBoss(getCompanyRuleBossDelay());
+    showToast("新的一天，理智回滿。", 2600);
+    queueSave();
+  }
+
   function getRetirementData() {
-    const retiredAt = state.retiredAt ? new Date(state.retiredAt) : new Date();
     return {
       type: "retire",
       amount: getRetirementAmount(state.coins),
@@ -3135,13 +3004,12 @@ import {
       bossStared: state.lifetime.bossStared,
       bossCaught: state.lifetime.bossCaught,
       comment: "這次不是離職，是畢業。",
-      date: retiredAt,
-      serial: `BW-${getDayKey(retiredAt).replace(/-/g, "")}-${randInt(1000, 9999)}`,
+      serial: `BW-${getRunCode()}-${randInt(1000, 9999)}`,
     };
   }
 
   function startRetirement() {
-    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || isDeepNight() || isUnpaidLeaveToday()) return;
+    if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || isUnpaidLeaveToday()) return;
     if (!isFinalCompany() || state.retired) return;
     const target = getRetireTarget();
     if (state.coins < target) {
@@ -3166,7 +3034,7 @@ import {
   }
 
   function startResign(type) {
-    if (isFinalCompany() || isUnpaidLeaveToday() || isDeepNight()) return;
+    if (isFinalCompany() || isUnpaidLeaveToday()) return;
     if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen) return;
     if (type === "glory" && state.coins < getResignThreshold(state.resignCount)) {
       showToast(`還差 $${formatNumber(getResignThreshold(state.resignCount) - state.coins)}，先別衝動。`, 2600);
@@ -3199,8 +3067,7 @@ import {
       bossStared: state.lifetime.bossStared,
       bossCaught: state.lifetime.bossCaught,
       comment: type === "glory" ? rankBefore.comment : pick(RAGE_COMMENTS),
-      date: new Date(),
-      serial: `BW-${getDayKey().replace(/-/g, "")}-${randInt(1000, 9999)}`,
+      serial: `BW-${getRunCode()}-${randInt(1000, 9999)}`,
     };
 
     isFree = true;
@@ -3239,7 +3106,7 @@ import {
         ? "【老子不幹了・核准】"
         : "【精神崩潰・強制休養】";
     dom.resignFlash.textContent = isRetire ? "退休" : freeWord;
-    dom.resignPaperDate.textContent = formatDateTW(new Date());
+    dom.resignPaperDate.textContent = formatWorkdayClock(getWorkdayClockMinutes());
     dom.confettiLayer.innerHTML = "";
 
     requestAnimationFrame(() => dom.resignScene.classList.add("show"));
@@ -3359,7 +3226,7 @@ import {
     drawCertificate(dom.certificateCanvas, pendingResign);
     const url = dom.certificateCanvas.toDataURL("image/jpeg", 0.95);
     dom.downloadCertificate.href = url;
-    dom.downloadCertificate.download = `barely-working-${isRetire ? "retire" : "resign"}-${getDayKey().replace(/-/g, "")}.jpg`;
+    dom.downloadCertificate.download = `barely-working-${isRetire ? "retire" : "resign"}-${getRunCode()}.jpg`;
     const body = dom.resignModal.querySelector(".modal-body");
     if (body) body.scrollTop = 0;
     dom.rehireButton.focus();
@@ -3591,17 +3458,20 @@ import {
     markRankSeen(state.resignCount);
     lastCustomerId = "";
     incomeCarry = 0;
+    state.today = freshToday();
+    resetReceiptState();
+    sanityDrainAccumulator = 0;
+    lastWorkdayClockMinutes = null;
+    zeroAnnounced = false;
 
     renderAll();
     refreshFace();
     const company = getCompany(activeCompanyIndex);
     Sound.tone({ freq: 523, to: 784, type: "triangle", dur: 0.22, vol: 0.08 });
-    if (!isDeepNight()) {
-      if (!startsStudio) {
-        showToast(`新公司報到：${company.short} · ${company.name}｜${getRank(state.resignCount).title}`, 4200);
-      }
-      showEmployeeBubble("這次應該……會不一樣吧？", 4200);
+    if (!startsStudio) {
+      showToast(`新公司報到：${company.short} · ${company.name}｜${getRank(state.resignCount).title}`, 4200);
     }
+    showEmployeeBubble("這次應該……會不一樣吧？", 4200);
     if (!startsStudio) maybeOpenCompanyRuleModal(activeCompanyIndex, 600);
     if (startsStudio) showOfficeHint();
     scheduleCustomer(2200);
@@ -3609,22 +3479,6 @@ import {
     scheduleBoss(getCompanyRuleBossDelay());
     window.setTimeout(() => clearStaleCoins(activeCompanyIndex), 1000);
     queueSave();
-  }
-
-  function ensureDay() {
-    if (state.retired) return;
-    const key = getDayKey();
-    if (state.dayKey === key) return;
-    const reportWasOpen = reportOpen;
-    if (companyRuleOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) return;
-    state.dayKey = key;
-    state.today = freshToday();
-    incomeCarry = 0;
-    resetReceiptState();
-    renderDayTheme();
-    if (!isDeepNight()) showToast("新的一天，深呼吸。", 2600);
-    queueSave();
-    if (reportWasOpen) renderReport();
   }
 
   function scheduleBoss(delay = getCompanyRuleBossDelay()) {
@@ -3637,7 +3491,7 @@ import {
 
   function maybeStartBoss() {
     if (bossOpen) return;
-    if (isDeepNight() || isUnpaidLeaveToday()) return;
+    if (isUnpaidLeaveToday()) return;
     if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || !dom.resignScene.hidden) {
       scheduleBoss(10000);
       return;
@@ -3695,7 +3549,7 @@ import {
   }
 
   function startBoss() {
-    if (bossOpen || isDeepNight() || document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
+    if (bossOpen || document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
     bossOpen = true;
     bossResolved = false;
     bossReturnFocus = document.activeElement;
@@ -3704,9 +3558,7 @@ import {
 
     const signatureEvents = COMPANY_SIGNATURE_EVENTS[activeCompanyIndex] || [];
     const signatureIntro = signatureEvents.length > 0 && !state.signatureSeen[activeCompanyIndex];
-    const randomPool = isFinalCompany()
-      ? J_BOSS_SCENARIOS
-      : RANDOM_EVENTS[getDayModifier().weekend ? "weekend" : "weekday"];
+    const randomPool = isFinalCompany() ? J_BOSS_SCENARIOS : RANDOM_EVENTS.weekday;
     // First encounter is guaranteed; afterwards all company events join the random pool.
     const pool = signatureIntro ? [signatureEvents[0]] : signatureEvents.length ? [...signatureEvents, ...randomPool] : randomPool;
     const candidates = pool.length > 1 ? pool.filter((scenario) => scenario.id !== lastBossScenarioId) : pool;
@@ -3795,6 +3647,7 @@ import {
     if (reward) addCoins(reward, "boss");
     state.energy = clampInt(state.energy + energyDelta, 0, 100);
     if (state.energy > 0) zeroAnnounced = false;
+    drainSanity(SANITY_PER_BOSS);
     renderSanity();
     closeBoss();
     showBossFace(face);
@@ -3962,9 +3815,7 @@ import {
   }
 
   function init() {
-    ensureDay();
     renderAll();
-    syncDeepNight();
     setupAudioUnlock();
     setupCoinCollection();
     if (isFinalCompany()) lastAutoCollectAt = Date.now();
@@ -3982,7 +3833,6 @@ import {
     dom.officeClose.addEventListener("click", closeOffice);
     dom.officeModal.querySelector(".modal-backdrop")?.addEventListener("click", closeOffice);
     dom.officeUpgrade.addEventListener("click", upgradeOffice);
-    dom.clockOutButton.addEventListener("click", clockOut);
     dom.reportClose.addEventListener("click", closeReport);
     dom.reportModal.querySelector(".modal-backdrop")?.addEventListener("click", closeReport);
     dom.startButton.addEventListener("click", enterGameFromStart);
@@ -4023,7 +3873,8 @@ import {
       else startResign("glory");
     });
     dom.rageButton.addEventListener("click", () => {
-      if (isFinalCompany()) openUnpaidLeaveModal();
+      if (isUnpaidLeaveToday()) startNextDay();
+      else if (isFinalCompany()) openUnpaidLeaveModal();
       else openRageConfirm();
     });
     dom.rageConfirmCancel.addEventListener("click", closeRageConfirm);
@@ -4069,11 +3920,12 @@ import {
     });
     window.addEventListener("pagehide", persist);
     window.addEventListener("beforeunload", persist);
+    window.addEventListener("resize", () => window.requestAnimationFrame(positionEmployeeBubble));
 
     window.setInterval(tick, 1000);
 
     window.setTimeout(() => {
-      if (!startScreenOpen && !reportOpen && !collectionOpen && !resignOpen && !bossOpen && !isDeepNight() && !isUnpaidLeaveToday()) {
+      if (!startScreenOpen && !reportOpen && !collectionOpen && !resignOpen && !bossOpen && !isUnpaidLeaveToday()) {
         showEmployeeBubble(isFinalCompany() ? "今天也……勉強當老闆吧。" : "今天也……勉強上班吧。", 2800);
       }
     }, 600);
@@ -4085,32 +3937,22 @@ import {
     const RealDate = window.__realDate || window.Date;
     window.__realDate = RealDate;
 
-    const setTime = (iso) => {
-      const target = new RealDate(iso).getTime();
-      if (Number.isNaN(target)) throw new TypeError("setGameTime 需要有效的日期字串");
-      const offset = target - RealDate.now();
-      window.Date = class extends RealDate {
-        constructor(...args) {
-          super(...(args.length ? args : [RealDate.now() + offset]));
-        }
-
-        static now() {
-          return RealDate.now() + offset;
-        }
-      };
-      renderedDayKey = "";
-      ensureDay();
+    const setProgress = (value) => {
+      const target = getWorkdayTarget();
+      state.today.earned = clampInt(target * clamp(Number(value) || 0, 0, 1), 0, 99999999);
+      renderedWindowKey = "";
       renderAll();
-      return new Date().toString();
+      queueSave();
+      return getWorkdayProgress();
     };
 
-    const resetTime = () => {
-      window.Date = RealDate;
-      renderedDayKey = "";
-      ensureDay();
+    const setTime = () => {
+      renderedWindowKey = "";
       renderAll();
-      return new Date().toString();
+      return formatWorkdayClock(getWorkdayClockMinutes());
     };
+
+    const resetTime = () => setTime();
 
     const setCoins = (value) => {
       state.coins = clampInt(value, 0, 99999999);
@@ -4140,11 +3982,17 @@ import {
     const setCompany = (value) => {
       activeCompanyIndex = clampInt(value, 0, COMPANIES.length - 1);
       state.companyIndex = activeCompanyIndex;
+      state.today = freshToday();
+      state.energy = 100;
+      sanityDrainAccumulator = 0;
+      lastWorkdayClockMinutes = getWorkdayClockMinutes(0);
+      zeroAnnounced = false;
       addCompanyCustomers(activeCompanyIndex);
       markCompanyVisit(activeCompanyIndex);
       if (isFinalCompany()) lastAutoCollectAt = Date.now();
       else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
-      renderedDayKey = "";
+      renderedWindowKey = "";
+      resetReceiptState();
       renderAll();
       refreshFace();
       queueSave();
@@ -4189,6 +4037,7 @@ import {
     });
 
     window.setGameTime = setTime;
+    window.setGameProgress = setProgress;
     window.setGameCoins = setCoins;
     window.setGameLifetimeEarned = setLifetimeEarned;
     window.setGameEnergy = setEnergy;
@@ -4199,6 +4048,7 @@ import {
     window.__barelyDebug = {
       setTime,
       resetTime,
+      setProgress,
       setCoins,
       setLifetimeEarned,
       setEnergy,
@@ -4223,7 +4073,7 @@ import {
       snapshot,
       getState: () => JSON.parse(JSON.stringify(state)),
     };
-    console.info("barely-working debug API ready: setGameTime / setGameCoins / setGameLifetimeEarned / setGameEnergy / setGameCompany / setGameResignCount / setGameOffice / gameSnapshot");
+    console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setGameEnergy / setGameCompany / setGameResignCount / setGameOffice / gameSnapshot");
   }
 
   init();
