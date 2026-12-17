@@ -417,14 +417,14 @@ export const J_BOSS_SCENARIOS = [
       title: "員工拿著辭呈靠近你的辦公室！",
       desc: "倒數結束前，選一個留才話術。",
       soft: { role: "穩健派", action: "畫一張超大願景餅", reward: 45, energy: 4 },
-      hard: { role: "硬漢派", action: "直接批准讓他走", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0, note: "省下薪水但自己要加班" },
+      hard: { role: "硬漢派", action: "直接批准讓他走", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
     },
     {
       id: "inspection",
       title: "勞動局稽查員已經到一樓大廳！",
       desc: "倒數結束前，選一個應對姿勢。",
-      soft: { role: "穩健防守派", action: "火速藏好AB打卡表", reward: 45, energy: 4 },
-      hard: { role: "硬漢正面剛", action: "硬拗這叫責任制彈性", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
+      soft: { role: "穩健派", action: "火速藏好AB打卡表", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "硬拗這叫責任制彈性", reward: 70, energy: 8, failEnergy: -8, chance: 0.7, failReward: 0 },
     },
     {
       id: "database",

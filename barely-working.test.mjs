@@ -123,6 +123,13 @@ test("中後段公司有規則與簽名事件", () => {
   assert.equal(COMPANY_SIGNATURE_EVENTS[4][0].id, "wolf_midnight_msg");
   assert.equal(COMPANY_SIGNATURE_EVENTS[5][0].id, "family_relative_boss");
   assert.equal(J_BOSS_SCENARIOS.length, 5);
+  const inspection = J_BOSS_SCENARIOS.find((scenario) => scenario.id === "inspection");
+  assert.equal(inspection.soft.role, "穩健派");
+  assert.equal(inspection.soft.action, "火速藏好AB打卡表");
+  assert.equal(inspection.hard.role, "硬漢派");
+  assert.equal(inspection.hard.action, "硬拗這叫責任制彈性");
+  const resignation = J_BOSS_SCENARIOS.find((scenario) => scenario.id === "resignation");
+  assert.equal(resignation.hard.note, undefined);
 });
 
 

@@ -81,11 +81,11 @@ import {
   }
 
   function getReceiptTitle() {
-    return isFinalCompany() ? "營業收入收據" : "精神賠償收據";
+    return isFinalCompany() ? "營業收據" : "精神賠償收據";
   }
 
   function getReceiptButtonLabel() {
-    return isFinalCompany() ? "生成營業收入收據" : "生成精神賠償收據";
+    return isFinalCompany() ? "生成營業收據" : "生成精神賠償收據";
   }
 
   const $ = (id) => document.getElementById(id);
@@ -687,12 +687,15 @@ import {
     epilogueLead: $("epilogueLead"),
     epilogueStats: $("epilogueStats"),
     epilogueQuote: $("epilogueQuote"),
+    epilogueAmount: $("epilogueAmount"),
     epilogueCertificateButton: $("epilogueCertificateButton"),
-    epilogueRestartButton: $("epilogueRestartButton"),
     certificateKicker: $("certificateKicker"),
     certificateTitle: $("certificateTitle"),
     certificateNote: $("certificateNote"),
     certificateCanvas: $("certificateCanvas"),
+    certificatePreview: $("certificatePreview"),
+    certificateScrollHint: $("certificateScrollHint"),
+    certificateZoomButton: $("certificateZoomButton"),
     downloadCertificate: $("downloadCertificate"),
     rehireButton: $("rehireButton"),
     startScreen: $("startScreen"),
@@ -1352,7 +1355,7 @@ import {
     const emptyHTML = boss
       ? "還沒生成收據。<br>按下面按鈕，把營運成果印出來。"
       : "還沒生成收據。<br>按下面按鈕，把委屈印出來。";
-    const alt = boss ? "營運明細與營業收入收據" : "社畜生存明細與精神賠償收據";
+    const alt = boss ? "營業收據" : "精神賠償收據";
     const title = getReceiptTitle();
     const label = getReceiptButtonLabel();
     for (const target of getReceiptTargets()) {
@@ -2260,10 +2263,16 @@ import {
       const finalPart = isFinalCompany() ? ` × ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} <span class="report-mult-source">(工作室)</span>` : "";
       const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(2)}</strong>`;
       const overtime = isOvertime() ? "（加班中）" : "";
-      const note = `收入倍率：${rankPart} × ${dayPart}${officePart}${finalPart} = ${total}${overtime}`;
       const sourceLabel = isFinalCompany() ? "員工" : "雷包";
-      const source = `<span class="report-source-line">收入來源：${sourceLabel} ×${getIncomeSourceMultiplier("customer").toFixed(2)}・日常干擾 ×${getIncomeSourceMultiplier("sky").toFixed(2)}・突發事件 ×${getIncomeSourceMultiplier("boss").toFixed(2)}</span>`;
-      dom.reportDayNote.innerHTML = `${note}${source}`;
+      dom.reportDayNote.innerHTML = `
+        <div class="report-note-row">
+          <span class="report-note-label">收入倍率</span>
+          <span class="report-note-value">${rankPart} × ${dayPart}${officePart}${finalPart} = ${total}${overtime}</span>
+        </div>
+        <div class="report-note-row">
+          <span class="report-note-label">收入來源</span>
+          <span class="report-note-value">${sourceLabel} ×${getIncomeSourceMultiplier("customer").toFixed(2)}・日常干擾 ×${getIncomeSourceMultiplier("sky").toFixed(2)}・突發事件 ×${getIncomeSourceMultiplier("boss").toFixed(2)}</span>
+        </div>`;
     }
     fitReportEventStat();
   }
@@ -2325,9 +2334,19 @@ import {
 
     dom.collectionCustomerTabLabel.textContent = customerNoun;
     dom.collectionCustomerTitle.textContent = `${customerNoun}圖鑑`;
-    dom.collectionProgress.textContent = finalCompany
-      ? `員工 ${countUnlocked(studioEmployees)} / ${studioEmployees.length} · 前公司雷包 ${countUnlocked(formerColleagues)} / ${formerColleagues.length} · 公司 ${seenCompanies} / ${COMPANIES.length} · 職稱 ${seenRanks} / ${RANKS.length}`
-      : `${customerNoun} ${unlockedCustomers} / ${collectionVisitors.length} · 公司 ${seenCompanies} / ${COMPANIES.length} · 職稱 ${seenRanks} / ${RANKS.length}`;
+    const progressItems = finalCompany
+      ? [
+          `員工 ${countUnlocked(studioEmployees)} / ${studioEmployees.length}`,
+          `前公司雷包 ${countUnlocked(formerColleagues)} / ${formerColleagues.length}`,
+          `公司 ${seenCompanies} / ${COMPANIES.length}`,
+          `職稱 ${seenRanks} / ${RANKS.length}`,
+        ]
+      : [
+          `${customerNoun} ${unlockedCustomers} / ${collectionVisitors.length}`,
+          `公司 ${seenCompanies} / ${COMPANIES.length}`,
+          `職稱 ${seenRanks} / ${RANKS.length}`,
+        ];
+    dom.collectionProgress.innerHTML = progressItems.map((item) => `<span>${item}</span>`).join("");
     dom.collectionCustomerTabCount.textContent = `${unlockedCustomers}/${collectionVisitors.length}`;
     dom.collectionCompanyTabCount.textContent = `${seenCompanies}/${COMPANIES.length}`;
     dom.collectionRankTabCount.textContent = `${seenRanks}/${RANKS.length}`;
@@ -2476,7 +2495,6 @@ import {
     const margin = 100;
     const rank = getRank(state.resignCount);
     const company = getCompany(activeCompanyIndex);
-    const day = getDayModifier();
     const serial = `BW-${getRunCode()}-${randInt(1000, 9999)}`;
     const drink = getCompanyDrink();
     const coffeeSpend = getCoffeeSpend();
@@ -2503,10 +2521,10 @@ import {
     ctx.textAlign = "center";
     ctx.fillStyle = "#1f2937";
     setCanvasFont(ctx, 60, 900);
-    ctx.fillText(isFinalCompany() ? "營運明細" : "社畜生存明細", W / 2, 155);
+    ctx.fillText(isFinalCompany() ? "營業收據" : "精神賠償收據", W / 2, 155);
     setCanvasFont(ctx, 24, 700);
     ctx.fillStyle = "#64748b";
-    ctx.fillText(isFinalCompany() ? "營業收入收據 / REVENUE RECEIPT" : "精神賠償收據 / MENTAL COMPENSATION RECEIPT", W / 2, 205);
+    ctx.fillText(isFinalCompany() ? "REVENUE RECEIPT" : "MENTAL COMPENSATION RECEIPT", W / 2, 205);
 
     ctx.save();
     ctx.translate(W - 210, 190);
@@ -2521,35 +2539,29 @@ import {
 
     drawDashedLine(ctx, margin, 250, W - margin, 250, [12, 10], "#94a3b8", 3);
 
-    let y = 305;
+    let y = 330;
     const info = [
-      ["時段", day.window ? day.window.label : "一般時段"],
-      ["時間", formatWorkdayClock(getWorkdayClockMinutes())],
       ["職稱 / 公司", `${rank.title} · ${company.short}`],
       ["收入倍率", `x${getIncomeMultiplier().toFixed(2)}`],
-      ["單號", serial],
     ];
-    if (isFinalCompany()) {
-      info.push(["J 來源倍率", `員工 x${FINAL_VISITOR_INCOME_MULTIPLIER.toFixed(2)} / 日常干擾 x${FINAL_SKY_INCOME_MULTIPLIER.toFixed(2)} / 突發事件 x${FINAL_BOSS_INCOME_MULTIPLIER.toFixed(2)}`]);
-    }
     for (const [label, value] of info) {
       ctx.textAlign = "left";
       ctx.fillStyle = "#64748b";
-      setCanvasFont(ctx, 25, 700);
+      setCanvasFont(ctx, 27, 700);
       ctx.fillText(label, margin, y);
       ctx.textAlign = "right";
       ctx.fillStyle = "#1f2937";
-      setCanvasFont(ctx, 26, 700);
+      setCanvasFont(ctx, 28, 700);
       ctx.fillText(value, W - margin, y);
-      y += 34;
+      y += 50;
     }
 
-    drawDashedLine(ctx, margin, 560, W - margin, 560, [12, 10], "#94a3b8", 3);
+    drawDashedLine(ctx, margin, 450, W - margin, 450, [12, 10], "#94a3b8", 3);
 
     ctx.textAlign = "left";
     ctx.fillStyle = "#1f2937";
     setCanvasFont(ctx, 32, 900);
-    ctx.fillText("明細", margin, 620);
+    ctx.fillText("明細", margin, 510);
 
     const servedLabel = isFinalCompany() ? "員工來訪" : "雷包來訪";
     const items = [
@@ -2561,7 +2573,7 @@ import {
       [getMoneyLabel(), "", `+$${formatNumber(state.today.earned)}`],
     ];
 
-    y = 685;
+    y = 575;
     for (const [label, qty, amount] of items) {
       ctx.textAlign = "left";
       ctx.fillStyle = "#334155";
@@ -2575,78 +2587,78 @@ import {
       ctx.fillStyle = "#1f2937";
       setCanvasFont(ctx, 27, 900);
       ctx.fillText(amount, W - margin, y);
-      y += 48;
+      y += 52;
     }
 
-    drawDashedLine(ctx, margin, 1040, W - margin, 1040, [12, 10], "#94a3b8", 3);
+    drawDashedLine(ctx, margin, 900, W - margin, 900, [12, 10], "#94a3b8", 3);
 
     ctx.fillStyle = "#fef3c7";
     ctx.strokeStyle = "#b45309";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(margin, 1080, W - margin * 2, 120, 14);
+    ctx.roundRect(margin, 940, W - margin * 2, 120, 14);
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = "left";
     ctx.fillStyle = "#78350f";
     setCanvasFont(ctx, 32, 900);
-    ctx.fillText(isFinalCompany() ? "淨收入" : "淨賠償", margin + 28, 1140);
+    ctx.fillText(isFinalCompany() ? "淨收入" : "淨賠償", margin + 28, 1000);
     ctx.textAlign = "right";
     setCanvasFont(ctx, 40, 900);
-    ctx.fillText(`${net < 0 ? "-" : ""}$${formatNumber(Math.abs(net))}`, W - margin - 28, 1142);
+    ctx.fillText(`${net < 0 ? "-" : ""}$${formatNumber(Math.abs(net))}`, W - margin - 28, 1002);
     ctx.textAlign = "left";
     ctx.fillStyle = "#92400e";
     setCanvasFont(ctx, 20, 700);
     const netSource = isFinalCompany() ? "營業收入" : "精神賠償";
-    ctx.fillText(`= ${netSource} − ${drink.name}`, margin + 28, 1176);
+    ctx.fillText(`= ${netSource} − ${drink.name}`, margin + 28, 1036);
 
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#cbd5e1";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(margin, 1220, W - margin * 2, 250, 14);
+    ctx.roundRect(margin, 1080, W - margin * 2, 250, 14);
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = "left";
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 800);
-    ctx.fillText("老闆評語", margin + 26, 1266);
+    ctx.fillText("老闆評語", margin + 26, 1126);
     ctx.fillStyle = "#1f2937";
     setCanvasFont(ctx, 28, 700);
-    wrapText(ctx, pick(RECEIPT_COMMENTS), margin + 26, 1318, W - margin * 2 - 52, 44, 3);
+    wrapText(ctx, pick(RECEIPT_COMMENTS), margin + 26, 1178, W - margin * 2 - 52, 44, 3);
 
     ctx.textAlign = "left";
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 800);
-    ctx.fillText("理智線剩餘", margin, 1540);
+    ctx.fillText("理智線剩餘", margin, 1400);
     ctx.fillStyle = "#e2e8f0";
     ctx.beginPath();
-    ctx.roundRect(margin + 190, 1514, W - margin * 2 - 190, 36, 18);
+    ctx.roundRect(margin + 190, 1374, W - margin * 2 - 190, 36, 18);
     ctx.fill();
     const sanityWidth = Math.max(8, ((W - margin * 2 - 190) * clamp(state.energy, 0, 100)) / 100);
     ctx.fillStyle = state.energy >= 60 ? "#22c55e" : state.energy >= 30 ? "#f59e0b" : "#ef4444";
     ctx.beginPath();
-    ctx.roundRect(margin + 190, 1514, sanityWidth, 36, 18);
+    ctx.roundRect(margin + 190, 1374, sanityWidth, 36, 18);
     ctx.fill();
     ctx.textAlign = "right";
     ctx.fillStyle = "#1f2937";
     setCanvasFont(ctx, 26, 900);
-    ctx.fillText(`${Math.round(state.energy)}%`, W - margin, 1542);
+    ctx.fillText(`${Math.round(state.energy)}%`, W - margin, 1402);
 
-    drawBarcode(ctx, margin + 40, 1620, W - margin * 2 - 80, 130, serial);
+    drawBarcode(ctx, margin + 40, 1480, W - margin * 2 - 80, 130, serial);
     ctx.textAlign = "center";
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 700);
-    ctx.fillText(serial, W / 2, 1792);
+    ctx.fillText(serial, W / 2, 1652);
 
     ctx.fillStyle = "#1f2937";
     setCanvasFont(ctx, 28, 900);
-    ctx.fillText(isFinalCompany() ? "辛苦了，明天也勉強營業中。" : "辛苦了，明天也勉強在職中。", W / 2, 1900);
+    ctx.fillText(isFinalCompany() ? "辛苦了，明天也勉強營業中。" : "辛苦了，明天也勉強在職中。", W / 2, 1840);
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 700);
-    ctx.fillText("本收據僅供心靈報帳使用，無法抵稅。", W / 2, 1950);
+    ctx.fillText("本收據僅供心靈報帳使用，無法抵稅。", W / 2, 1890);
     setCanvasFont(ctx, 20, 700);
-    ctx.fillText(`統一編號 94879487 · 遊戲內工作時鐘 ${formatWorkdayClock(getWorkdayClockMinutes())}`, W / 2, 2005);
+    ctx.fillText(`統一編號 94879487 · 遊戲內工作時鐘 ${formatWorkdayClock(getWorkdayClockMinutes())}`, W / 2, 1945);
   }
 
   function installRoundRectPolyfill() {
@@ -2785,15 +2797,25 @@ import {
 
     let y = 585;
     for (const [label, value] of lines) {
+      const isRetireTotal = isRetire && label === "退休總額";
+      if (isRetireTotal) {
+        ctx.fillStyle = "#fffbeb";
+        ctx.strokeStyle = "#fcd34d";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(130, y - 44, W - 260, 66, 12);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.textAlign = "left";
-      ctx.fillStyle = "#64748b";
-      setCanvasFont(ctx, 26, 700);
+      ctx.fillStyle = isRetireTotal ? "#92400e" : "#64748b";
+      setCanvasFont(ctx, isRetireTotal ? 30 : 26, 700);
       ctx.fillText(label, 150, y);
       ctx.textAlign = "right";
-      ctx.fillStyle = "#1e293b";
-      setCanvasFont(ctx, 30, 900);
+      ctx.fillStyle = isRetireTotal ? "#b45309" : "#1e293b";
+      setCanvasFont(ctx, isRetireTotal ? 38 : 30, 900);
       ctx.fillText(value, W - 150, y);
-      drawDashedLine(ctx, 150, y + 18, W - 150, y + 18, [4, 7], "#e2e8f0", 2);
+      if (!isRetireTotal) drawDashedLine(ctx, 150, y + 18, W - 150, y + 18, [4, 7], "#e2e8f0", 2);
       y += 62;
     }
 
@@ -2841,7 +2863,7 @@ import {
     ctx.fillText(isRetire ? "資方" : "社畜", 0, 0);
     ctx.restore();
 
-    drawRetireCompanyStamp(ctx, signCompanyX, 1360, company.name);
+    drawRetireCompanyStamp(ctx, signCompanyX, 1398, company.name);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#64748b";
@@ -2864,7 +2886,7 @@ import {
     setCanvasFont(ctx, 26, 900);
     ctx.fillText(
       isRetire
-        ? "這次不是離職，是畢業。"
+        ? "恭喜登出，祝您下輩子不用再打卡。"
         : isRage
           ? "先休息，世界不會因此停止運轉。"
           : "祝你下一份工作，至少準時下班。",
@@ -3234,16 +3256,16 @@ import {
     const stats = [
       ["工作室", studio],
       ["辦公室", `Lv${data.officeLevel} ${data.officeTheme}`],
-      ["退休總額", `NT$ ${formatNumber(data.amount)}`],
       ["累積離職／裸辭", `${data.resignCount} / ${data.rageQuitCount}`],
       ["職場事件", `處理 ${data.bossDodged + data.bossStared} · 錯過 ${data.bossCaught}`],
-      ["喝過飲品", `${formatNumber(data.coffees)} 杯`],
       ["員工來訪", `${formatNumber(data.served)} 人`],
+      ["喝過飲品", `${formatNumber(data.coffees)} 杯`],
     ];
     dom.epilogueStats.innerHTML = stats
       .map(([label, value]) => `<div class="epilogue-stat"><span>${label}</span><strong>${value}</strong></div>`)
       .join("");
-    dom.epilogueQuote.textContent = "「你終於變成自己以前最討厭的那種人。但至少，今天可以準時下班。」";
+    dom.epilogueAmount.textContent = `NT$ ${formatNumber(data.amount)}`;
+    dom.epilogueQuote.textContent = "「你沒有改變職場，你只是存夠了錢，成功買斷了自己的人生。」";
     dom.epilogueModal.hidden = false;
     dom.epilogueCertificateButton.focus();
   }
@@ -3255,6 +3277,16 @@ import {
     openCertificate();
   }
 
+  function toggleCertificateZoom() {
+    const zoomed = dom.certificatePreview.classList.toggle("is-zoomed");
+    dom.certificatePreview.scrollTop = 0;
+    dom.certificatePreview.scrollLeft = zoomed
+      ? Math.max(0, (dom.certificatePreview.scrollWidth - dom.certificatePreview.clientWidth) / 2)
+      : 0;
+    dom.certificateZoomButton.textContent = zoomed ? "縮小檢視" : "放大檢視";
+    dom.certificateZoomButton.setAttribute("aria-pressed", String(zoomed));
+  }
+
   async function openCertificate() {
     if (!pendingResign) return;
     const isRetire = pendingResign.type === "retire";
@@ -3262,7 +3294,7 @@ import {
     dom.certificateKicker.textContent = isRetire ? "RETIREMENT COMPLETE" : "EXIT INTERVIEW COMPLETE";
     dom.certificateTitle.textContent = isRetire ? "退休證明" : "離職證明";
     dom.certificateNote.textContent = isRetire
-      ? "這次不是離職，是畢業。下載後，記得把自由也一起存起來。"
+      ? "已為你蓋好章。下載後，記得把自由也一起存起來。"
       : "已為你蓋好章。下載後，記得把勇氣也一起存起來。";
     const multiplier = pendingResign.multiplier.toFixed(1);
     const nextCompanyIndex = isRetire ? -1 : getNextCompanyIndex(pendingResign.type);
@@ -3284,6 +3316,14 @@ import {
       /* canvas will fall back to system fonts */
     }
     drawCertificate(dom.certificateCanvas, pendingResign);
+    dom.certificateCanvas.setAttribute("aria-label", isRetire ? "退休證明" : "離職證明");
+    dom.certificatePreview.setAttribute("aria-label", `${isRetire ? "退休證明" : "離職證明"}預覽，可上下捲動`);
+    dom.certificatePreview.classList.remove("is-zoomed");
+    dom.certificatePreview.scrollTop = 0;
+    dom.certificatePreview.scrollLeft = 0;
+    dom.certificateZoomButton.textContent = "放大檢視";
+    dom.certificateZoomButton.setAttribute("aria-pressed", "false");
+    dom.certificateScrollHint.hidden = dom.certificatePreview.scrollHeight <= dom.certificatePreview.clientHeight + 1;
     const url = dom.certificateCanvas.toDataURL("image/jpeg", 0.95);
     dom.downloadCertificate.href = url;
     dom.downloadCertificate.download = `barely-working-${isRetire ? "retire" : "resign"}-${getRunCode()}.jpg`;
@@ -3579,8 +3619,8 @@ import {
   function bossRewardLabel(choice) {
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
-      const failEnergy = bossEnergyLabel(choice.failEnergy ?? choice.energy);
-      return `${success}% +$${formatNumber(getIncomePreview(choice.reward, "boss"))}・${bossEnergyLabel(choice.energy)}｜${100 - success}% $${formatNumber(choice.failReward || 0)}・${failEnergy}${choice.note ? `（${choice.note}）` : ""}`;
+      const compactEnergy = (value) => bossEnergyLabel(value).replace("理智 ", "理智");
+      return `${success}% +$${formatNumber(getIncomePreview(choice.reward, "boss"))}・${compactEnergy(choice.energy)}<br>${100 - success}% $${formatNumber(choice.failReward || 0)}・${compactEnergy(choice.failEnergy ?? choice.energy)}${choice.note ? `（${choice.note}）` : ""}`;
     }
     return `+$${formatNumber(getIncomePreview(choice.reward, "boss"))} · ${bossEnergyLabel(choice.energy)}${choice.note ? `（${choice.note}）` : ""}`;
   }
@@ -3601,8 +3641,8 @@ import {
     dom.bossHardRole.textContent = scenario.hard.role;
     dom.bossSoftAction.textContent = scenario.soft.action;
     dom.bossHardAction.textContent = scenario.hard.action;
-    dom.bossSoftReward.textContent = bossRewardLabel(scenario.soft);
-    dom.bossHardReward.textContent = bossRewardLabel(scenario.hard);
+    dom.bossSoftReward.innerHTML = bossRewardLabel(scenario.soft);
+    dom.bossHardReward.innerHTML = bossRewardLabel(scenario.hard);
     dom.bossExcel.setAttribute("aria-label", bossAriaLabel(scenario.soft));
     dom.bossStare.setAttribute("aria-label", bossAriaLabel(scenario.hard));
     dom.bossExcel.dataset.detail = bossAriaLabel(scenario.soft);
@@ -3905,9 +3945,12 @@ import {
     dom.downloadReceipt.addEventListener("click", () => Sound.click());
     dom.desktopDownloadReceipt.addEventListener("click", () => Sound.click());
     dom.downloadCertificate.addEventListener("click", () => Sound.click());
+    dom.certificateZoomButton.addEventListener("click", () => {
+      Sound.click();
+      toggleCertificateZoom();
+    });
     dom.rehireButton.addEventListener("click", rehire);
     dom.epilogueCertificateButton.addEventListener("click", openCertificateFromEpilogue);
-    dom.epilogueRestartButton.addEventListener("click", restartGame);
     dom.epilogueModal.querySelector(".modal-backdrop")?.addEventListener("click", openCertificateFromEpilogue);
     dom.startStudioButton.addEventListener("click", handleStudioPrimary);
     dom.studioBackButton.addEventListener("click", backToStudioName);

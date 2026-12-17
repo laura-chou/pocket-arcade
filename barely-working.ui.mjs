@@ -243,6 +243,30 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
         const generate = await page.locator("#makeReceiptButton").boundingBox();
         assert.ok(generate.y >= 0);
         assert.ok(generate.y + generate.height <= modal.viewport);
+
+        await page.locator("#reportClose").click();
+        await page.waitForTimeout(100);
+        if (viewport.width <= 480) {
+          await page.evaluate(() => window.__barelyDebug.startBoss());
+          await page.waitForTimeout(150);
+          const boss = await page.evaluate(() => {
+            const card = document.querySelector("#bossCard").getBoundingClientRect();
+            const content = document.querySelector(".boss-content").getBoundingClientRect();
+            return {
+              top: card.top,
+              bottom: card.bottom,
+              height: card.height,
+              contentTop: content.top,
+              viewport: innerHeight,
+              overflowY: getComputedStyle(document.querySelector("#bossCard")).overflowY,
+            };
+          });
+          assert.ok(boss.top >= 0);
+          assert.ok(boss.bottom <= boss.viewport + 1);
+          assert.ok(boss.height < boss.viewport - 20);
+          assert.equal(boss.overflowY, "auto");
+          assert.ok(boss.contentTop > boss.top);
+        }
         assert.deepEqual(errors, []);
       } finally {
         await context.close();
@@ -339,8 +363,8 @@ test("barely-working sanity drains from game time and actions", { skip: !hasChro
           actionGap: actions.top - countdown.bottom,
         };
       });
-      assert.ok(Math.abs(bossLayout.phoneWidth - bossLayout.cardWidth) < 2, "boss card should fill the phone width");
-      assert.ok(Math.abs(bossLayout.phoneHeight - bossLayout.cardHeight) < 2, "boss card should fill the phone height");
+      assert.ok(bossLayout.cardWidth <= bossLayout.phoneWidth - 20, "boss card should sit inside the phone width");
+      assert.ok(bossLayout.cardHeight < bossLayout.phoneHeight - 20, "boss card should not fill the phone height");
       assert.ok(bossLayout.actionGap < 40, `choices should stay near the countdown, got ${bossLayout.actionGap}`);
       await page.locator("#bossExcel").click({ force: true });
       await page.waitForTimeout(300);
@@ -796,7 +820,7 @@ test("barely-working has no real-time close and report stays available", { skip:
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#reportModal").isVisible(), true);
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /本週累計收入|本週雷包來訪|本週員工來訪/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源：雷包 ×1\.00・日常干擾 ×1\.00・突發事件 ×1\.00/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+雷包 ×1\.00・日常干擾 ×1\.00・突發事件 ×1\.00/);
       await page.locator("#reportClose").click();
 
       await page.evaluate(() => { setGameCompany(3); setGameEnergy(0); });
@@ -1033,10 +1057,12 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.match(await page.locator("#reportStats").innerText(), /已處理/);
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /圖鑑/);
       assert.equal(await page.locator("#reportModal .receipt-section .section-note").count(), 0);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入倍率：1\.00 \(職稱\) × 1\.20 \(開工紅利\) × 1\.30 \(裝潢\) × 12\.00 \(工作室\) = ×18\.72/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源：員工 ×2\.00・日常干擾 ×0\.85・突發事件 ×0\.92/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /收入倍率\s+1\.00 \(職稱\) × 1\.20 \(開工紅利\) × 1\.30 \(裝潢\) × 12\.00 \(工作室\) = ×18\.72/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+員工 ×2\.00・日常干擾 ×0\.85・突發事件 ×0\.92/);
       assert.equal(await page.locator("#rankMultiplier").innerText(), "x18.72");
       assert.match(await page.locator("#rankChip").getAttribute("title"), /裝潢 ×1\.30/);
+      assert.equal(await page.locator("#receiptTitle").innerText(), "營業收據");
+      assert.equal(await page.locator("#makeReceiptButton").innerText(), "生成營業收據");
       await page.locator("#reportClose").click();
       await page.evaluate(() => setGameTime("2026-12-10T04:00:00Z"));
       await page.waitForTimeout(200);
@@ -1050,6 +1076,8 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.equal(await page.locator("#collectionCustomerGrid .collection-group-head").count(), 2);
       assert.match(await page.locator("#collectionCustomerGrid").innerText(), /工作室員工/);
       assert.match(await page.locator("#collectionCustomerGrid").innerText(), /前公司雷包/);
+      assert.equal(await page.locator("#collectionProgress span").count(), 4);
+      assert.match(await page.locator("#collectionProgress").innerText(), /前公司雷包 \d+ \/ 18/);
       await page.locator("#collectionTabRanks").click();
       await page.waitForTimeout(100);
       assert.match(await page.locator("#collectionRankGrid").innerText(), /職稱加成 ×1\.00/);
@@ -1057,7 +1085,10 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
 
       await page.evaluate(() => { setGameOffice(1, 0); window.__barelyDebug.startBoss(); });
       await page.waitForTimeout(200);
-      assert.match(await page.locator("#bossHardReward").innerText(), /70% \+\$927・理智 \+8｜30% \$0・理智 -8/);
+      const hardReward = await page.locator("#bossHardReward").innerText();
+      assert.match(hardReward, /70% \+\$927・理智\+8/);
+      assert.match(hardReward, /30% \$0・理智-8/);
+      assert.equal(hardReward.split("\n").length, 2);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
       await continueBoss(page);
@@ -1112,7 +1143,7 @@ test("barely-working company rules and signature events", { skip: !hasChromium }
           await page.locator("#reportButton").click();
           await page.waitForTimeout(150);
           assert.equal(await page.locator("#reportRuleButton").isVisible(), true);
-          assert.match(await page.locator("#reportDayNote").innerText(), /收入來源：雷包 ×0\.85・日常干擾 ×1\.00・突發事件 ×1\.00/);
+          assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+雷包 ×0\.85・日常干擾 ×1\.00・突發事件 ×1\.00/);
           await page.locator("#reportRuleButton").click();
           await page.waitForTimeout(150);
           assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
@@ -1276,14 +1307,42 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       await page.locator("#resignButton").click({ force: true });
       await page.waitForTimeout(3700);
       assert.equal(await page.locator("#epilogueModal").isVisible(), true);
+      assert.equal(await page.locator("#epilogueTitle").innerText(), "職涯尾聲");
+      assert.match(await page.locator(".epilogue-kicker").innerText(), /職涯最終章：正式退休/);
       assert.match(await page.locator("#epilogueLead").innerText(), /自己的工作室/);
+      assert.match(await page.locator("#epilogueAmount").innerText(), /NT\$ 420,000/);
+      assert.equal(await page.locator("#epilogueStats .epilogue-stat").count(), 6);
       assert.match(await page.locator("#epilogueStats").innerText(), /Lv3/);
-            assert.match(await page.locator("#epilogueQuote").innerText(), /準時下班/);
+      assert.match(await page.locator("#epilogueQuote").innerText(), /買斷了自己的人生/);
+      assert.equal(await page.locator("#epilogueRestartButton").count(), 0);
       await page.locator("#epilogueCertificateButton").click();
       await page.waitForTimeout(250);
       assert.equal(await page.locator("#epilogueModal").isVisible(), false);
       assert.equal(await page.locator("#resignModal").isVisible(), true);
+      assert.match(await page.locator("#certificateNote").innerText(), /已為你蓋好章/);
+      assert.doesNotMatch(await page.locator("#certificateNote").innerText(), /這次不是離職，是畢業/);
+      assert.equal(await page.locator("#certificateCanvas").getAttribute("aria-label"), "退休證明");
+      assert.equal(await page.locator("#certificatePreview").getAttribute("tabindex"), "0");
+      assert.equal(await page.locator("#certificateScrollHint").isVisible(), true);
       assert.equal(await page.locator("#downloadCertificate").isVisible(), true);
+
+      const zoomButton = page.locator("#certificateZoomButton");
+      assert.equal(await zoomButton.innerText(), "放大檢視");
+      await zoomButton.click();
+      await page.waitForTimeout(100);
+      assert.match(await page.locator("#certificatePreview").getAttribute("class"), /is-zoomed/);
+      assert.equal(await zoomButton.innerText(), "縮小檢視");
+      assert.equal(await zoomButton.getAttribute("aria-pressed"), "true");
+      const zoomWidths = await page.evaluate(() => ({
+        canvas: document.querySelector("#certificateCanvas").getBoundingClientRect().width,
+        preview: document.querySelector("#certificatePreview").clientWidth,
+      }));
+      assert.ok(zoomWidths.canvas > zoomWidths.preview * 1.5);
+      await zoomButton.click();
+      await page.waitForTimeout(100);
+      assert.doesNotMatch(await page.locator("#certificatePreview").getAttribute("class"), /is-zoomed/);
+      assert.equal(await zoomButton.innerText(), "放大檢視");
+      assert.equal(await zoomButton.getAttribute("aria-pressed"), "false");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -1330,7 +1389,7 @@ test("barely-working desktop operations layout", { skip: !hasChromium }, async (
 
       assert.match(await page.locator("#desktopReportStats").innerText(), /營業收入/);
       assert.equal(await page.locator("#walletLabel").innerText(), "營運資金");
-      assert.match(await page.locator("#desktopReportDayNote").innerText(), /收入來源：員工 ×2\.00・日常干擾 ×0\.85・突發事件 ×0\.92/);
+      assert.match(await page.locator("#desktopReportDayNote").innerText(), /收入來源\s+員工 ×2\.00・日常干擾 ×0\.85・突發事件 ×0\.92/);
       assert.equal(await page.locator("#desktopMakeReceiptButton").isVisible(), true);
       assert.equal(await page.locator("#desktopReceiptImage").isVisible(), false);
       assert.equal(await page.locator("#reportButton").isVisible(), false);

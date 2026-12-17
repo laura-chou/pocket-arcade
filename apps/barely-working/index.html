@@ -553,7 +553,7 @@
       <button class="desktop-report-rule" id="desktopReportRuleButton" type="button" hidden>查看公司規則</button>
       <div class="stats-grid desktop-report-stats" id="desktopReportStats"></div>
       <div class="report-items desktop-report-items" id="desktopReportItems" role="group" aria-label="道具使用次數與累計賠償"></div>
-      <p class="report-day-note desktop-report-note" id="desktopReportDayNote"></p>
+      <div class="report-day-note desktop-report-note" id="desktopReportDayNote"></div>
 
       <section class="receipt-section desktop-receipt-section" aria-labelledby="desktopReceiptTitle">
         <div class="section-head">
@@ -562,7 +562,7 @@
         </div>
         <div class="receipt-preview desktop-receipt-preview" id="desktopReceiptPreview">
           <div class="receipt-empty" id="desktopReceiptEmpty">還沒生成收據。<br>按下面按鈕，把委屈印出來。</div>
-          <img id="desktopReceiptImage" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="社畜生存明細與精神賠償收據" hidden>
+          <img id="desktopReceiptImage" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="精神賠償收據" hidden>
         </div>
       </section>
 
@@ -656,7 +656,7 @@
             <div class="report-summary">
               <div class="stats-grid" id="reportStats"></div>
               <div class="report-items" id="reportItems" role="group" aria-label="道具使用次數與累計賠償"></div>
-              <p class="report-day-note" id="reportDayNote"></p>
+              <div class="report-day-note" id="reportDayNote"></div>
             </div>
 
             <section class="receipt-section">
@@ -666,7 +666,7 @@
               </div>
               <div class="receipt-preview" id="receiptPreview">
                 <div class="receipt-empty" id="receiptEmpty">還沒生成收據。<br>按下面按鈕，把委屈印出來。</div>
-                <img id="receiptImage" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="社畜生存明細與精神賠償收據" hidden>
+                <img id="receiptImage" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="精神賠償收據" hidden>
               </div>
             </section>
           </div>
@@ -967,8 +967,12 @@
           </div>
         </div>
         <div class="modal-body">
-          <div class="certificate-preview">
+          <div class="certificate-preview" id="certificatePreview" role="region" tabindex="0" aria-label="證明預覽，可上下捲動">
             <canvas id="certificateCanvas" width="1200" height="2160" role="img" aria-label="離職證明"></canvas>
+          </div>
+          <div class="certificate-preview-tools">
+            <p class="certificate-scroll-hint" id="certificateScrollHint" hidden>可上下滑動查看完整證明</p>
+            <button class="certificate-zoom-button" id="certificateZoomButton" type="button" aria-pressed="false">放大檢視</button>
           </div>
           <p class="certificate-note" id="certificateNote">已為你蓋好章。下載後，記得把勇氣也一起存起來。</p>
           <a class="btn btn-primary" id="downloadCertificate" href="#" download>下載離職證明 (JPG)</a>
@@ -980,20 +984,21 @@
     <div class="modal" id="epilogueModal" hidden>
       <div class="modal-backdrop"></div>
       <div class="modal-card epilogue-card" role="dialog" aria-modal="true" aria-labelledby="epilogueTitle">
-        <div class="modal-head">
-          <div>
-            <p class="modal-kicker">STUDIO EPILOGUE</p>
-            <h2 id="epilogueTitle">工作室 epilogue</h2>
-          </div>
-        </div>
-        <div class="modal-body">
+        <div class="epilogue-hero">
+          <p class="epilogue-kicker">🎉 職涯最終章：正式退休！</p>
+          <h2 id="epilogueTitle">職涯尾聲</h2>
           <p class="epilogue-lead" id="epilogueLead"></p>
-          <div class="epilogue-stats" id="epilogueStats"></div>
-          <p class="epilogue-quote" id="epilogueQuote"></p>
         </div>
-        <div class="modal-footer">
+        <div class="modal-body epilogue-body">
+          <p class="epilogue-quote" id="epilogueQuote"></p>
+          <div class="epilogue-focus">
+            <span>💰 退休總額</span>
+            <strong id="epilogueAmount"></strong>
+          </div>
+          <div class="epilogue-stats" id="epilogueStats"></div>
+        </div>
+        <div class="modal-footer epilogue-footer">
           <button class="btn btn-primary" id="epilogueCertificateButton" type="button">領取退休證明</button>
-          <button class="btn btn-rehire" id="epilogueRestartButton" type="button">重新開始</button>
         </div>
       </div>
     </div>
