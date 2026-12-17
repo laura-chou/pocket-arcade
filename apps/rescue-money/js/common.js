@@ -8,6 +8,14 @@ export const pathName = typeof window !== "undefined"
   ? getBasePath(window.location.pathname)
   : "/";
 
+// History API 會改變 document base URL，讓 ../ 相對路徑的 favicon 重新解析到錯誤目錄。
+export const syncFavicon = (file = "images/wallet.png") => {
+  const icon = document.querySelector('link[rel="icon"]');
+  if (icon) {
+    icon.href = `${pathName}${file}`;
+  }
+};
+
 const SOUND_KEY = "rescueMoneySound";
 
 export const isSoundEnabled = () => getLocalItem(SOUND_KEY) !== "off";

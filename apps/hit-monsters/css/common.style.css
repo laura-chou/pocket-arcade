@@ -7,6 +7,17 @@
   --golden: #ffe44c;
   --light-gray: #cccccc;
   --dark-gray: #2c1f3a;
+  --bs-body-font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei",
+    "Noto Sans CJK TC", "Heiti TC", sans-serif;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+.swal2-popup {
+  font-family: var(--bs-body-font-family);
 }
 
 body, html {

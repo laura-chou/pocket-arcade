@@ -54,7 +54,8 @@
     createLotteryTicket, drawLottery } from "../js/store.js";
   import { GAME_STATE, JACKPOT_BASE } from "../js/config.js";
   import { pathName, audioEffect, isSoundEnabled, randNumber, randNumberWithMin, restartGame,
-    setParticles, setSoundEnabled, moneyFormat, redirectToHome, serverError, showDialog } from "../js/common.js";
+    setParticles, setSoundEnabled, moneyFormat, redirectToHome, serverError, showDialog,
+    syncFavicon } from "../js/common.js";
   import { PLAYER_KEY, PLAYER_MAX_LENGTH, ROUND_PLAYER_KEY, getLocalItem, normalizePlayerName, parseMoney, resolveRoundPlayer, setLocalItem
   } from "../js/utils.js";
   import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece
@@ -99,6 +100,7 @@
 
   $(() => {
     history.replaceState(null, "", pathName);
+    syncFavicon();
     initSetUp();
     init();
   });

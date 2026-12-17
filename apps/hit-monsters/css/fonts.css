@@ -1,0 +1,16 @@
+/* 自架字型：Noto Sans TC 400/700，字集為本遊戲實際用到的字元 */
+@font-face {
+  font-family: "Noto Sans TC";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/noto-sans-tc-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans TC";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/noto-sans-tc-700.woff2") format("woff2");
+}
