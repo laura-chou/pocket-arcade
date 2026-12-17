@@ -1319,7 +1319,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
   }
 });
 
-test("barely-working company rules and signature events", { skip: !hasChromium }, async () => {
+test("barely-working company rules and stance events", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -1333,10 +1333,10 @@ test("barely-working company rules and signature events", { skip: !hasChromium }
       await page.evaluate(() => setGameTime("2026-12-10T04:00:00Z"));
 
       const expectations = [
-        [2, "C 公司 · 畫餅文創", "給年輕人舞台", "年輕人的舞台", "年輕人的舞台", false],
-        [3, "D 公司 · 責任制顧問", "事做完就能走", "責任制", "自願責任制", false],
-        [4, "E 公司 · 狼性新創", "擁抱變化", "擁抱變化", "凌晨 01:30", false],
-        [5, "F 公司 · 家族實業", "老闆不會虧待你", "明年一定調薪", "老闆表弟", true],
+        [2, "C 公司 · 畫餅文創", "給年輕人舞台", "年輕人的舞台", "展覽零預算", false],
+        [3, "D 公司 · 責任制顧問", "事做完就能走", "責任制", "董事會報表", false],
+        [4, "E 公司 · 狼性新創", "擁抱變化", "擁抱變化", "產品明天全面轉型", false],
+        [5, "F 公司 · 家族實業", "老闆不會虧待你", "明年一定調薪", "三節獎金暫停", true],
       ];
       for (const [company, title, motto, rule, bossCopy, hasIntern] of expectations) {
         await page.evaluate((index) => setGameCompany(index), company);
@@ -1374,6 +1374,47 @@ test("barely-working company rules and signature events", { skip: !hasChromium }
         await page.waitForTimeout(150);
         assert.equal(await page.locator("#bossRaid").isVisible(), true);
         assert.match(await page.locator("#bossTitle").innerText(), new RegExp(bossCopy));
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(200);
+        await continueBoss(page);
+      }
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working stance event pools follow both choices", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      const expectations = [
+        [2, /免費比稿/],
+        [3, /薪資含加班費同意書/],
+        [4, /業務沒知會技術部/],
+        [5, /加班二十小時/],
+      ];
+      for (const [company, bossCopy] of expectations) {
+        await page.evaluate((index) => {
+          setGameTime("2026-12-10T04:00:00Z");
+          setGameCompany(index);
+        }, company);
+        await page.evaluate((index) => window.__barelyDebug.openCompanyRule(index), company);
+        await page.locator("#companyRuleEffects .company-rule-choice").nth(1).click();
+        await page.waitForTimeout(100);
+        await page.evaluate(() => window.__barelyDebug.startBoss());
+        await page.waitForTimeout(150);
+        assert.match(await page.locator("#bossTitle").innerText(), bossCopy);
         await page.keyboard.press("Escape");
         await page.waitForTimeout(200);
         await continueBoss(page);
@@ -1452,7 +1493,7 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
   }
 });
 
-test("barely-working touch detail tooltip auto-hides", { skip: !hasChromium }, async () => {
+test("barely-working touch disables detail tooltip", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -1469,9 +1510,6 @@ test("barely-working touch detail tooltip auto-hides", { skip: !hasChromium }, a
     await page.evaluate(() => setGameTime("2026-12-10T04:00:00Z"));
     await page.locator("#rankChip").tap();
     await page.waitForTimeout(150);
-    assert.equal(await page.locator("#detailTooltip").isVisible(), true);
-    assert.equal(await page.locator("#rankChip").getAttribute("aria-describedby"), "detailTooltip");
-    await page.waitForTimeout(3000);
     assert.equal(await page.locator("#detailTooltip").isVisible(), false);
     assert.equal(await page.locator("#rankChip").getAttribute("aria-describedby"), null);
     assert.deepEqual(errors, []);
@@ -1483,7 +1521,7 @@ test("barely-working touch detail tooltip auto-hides", { skip: !hasChromium }, a
 });
 
 
-test("barely-working signature events recur after the intro", { skip: !hasChromium }, async () => {
+test("barely-working stance events recur after the intro", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -1497,10 +1535,12 @@ test("barely-working signature events recur after the intro", { skip: !hasChromi
         setGameTime("2026-12-10T04:00:00Z");
         setGameCompany(3);
       });
+      await page.evaluate(() => window.__barelyDebug.openCompanyRule(3));
+      await page.locator("#companyRuleEffects .company-rule-choice").first().click();
 
       await page.evaluate(() => window.__barelyDebug.startBoss());
       await page.waitForTimeout(150);
-      assert.match(await page.locator("#bossTitle").innerText(), /自願責任制/);
+      assert.match(await page.locator("#bossTitle").innerText(), /董事會報表/);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
       await continueBoss(page);
@@ -1510,7 +1550,7 @@ test("barely-working signature events recur after the intro", { skip: !hasChromi
         window.__barelyDebug.startBoss();
       });
       await page.waitForTimeout(150);
-      assert.doesNotMatch(await page.locator("#bossTitle").innerText(), /自願責任制/);
+      assert.doesNotMatch(await page.locator("#bossTitle").innerText(), /董事會報表/);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
       await continueBoss(page);
@@ -1520,7 +1560,7 @@ test("barely-working signature events recur after the intro", { skip: !hasChromi
         window.__barelyDebug.startBoss();
       });
       await page.waitForTimeout(150);
-      assert.match(await page.locator("#bossTitle").innerText(), /自願責任制/);
+      assert.match(await page.locator("#bossTitle").innerText(), /董事會報表/);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(150);
       await continueBoss(page);

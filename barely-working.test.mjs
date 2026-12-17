@@ -20,7 +20,7 @@ import {
   COMPANY_RULES,
   COMPANY_STANCE_OPTIONS,
   COMPANY_DRINKS,
-  COMPANY_SIGNATURE_EVENTS,
+  COMPANY_STANCE_EVENTS,
   COMPANY_UNLOCK_RESIGNS,
   COMPANIES,
   COLLEAGUES,
@@ -116,7 +116,7 @@ test("公司、職稱與雷包資料彼此對應", () => {
   assert.equal(formatNumber(1234567), "1,234,567");
 });
 
-test("中後段公司有規則與簽名事件", () => {
+test("中後段公司有規則與姿態事件", () => {
   assert.deepEqual(Object.keys(COMPANY_RULES), ["2", "3", "4", "5"]);
   assert.equal(COMPANY_RULES[2].label, "年輕人的舞台");
   assert.equal(COMPANY_RULES[3].label, "責任制");
@@ -141,16 +141,19 @@ test("中後段公司有規則與簽名事件", () => {
   assert.ok(BOSS_PRESSURE_PER_COFFEE > 0);
   assert.ok(FINAL_BOSS_PRESSURE_PER_CUSTOMER > 0);
   assert.ok(FINAL_BOSS_PRESSURE_PER_SKY > 0);
-  assert.deepEqual(Object.keys(COMPANY_SIGNATURE_EVENTS), ["0", "1", "2", "3", "4", "5"]);
-  for (let index = 0; index < 6; index += 1) {
-    assert.equal(COMPANY_SIGNATURE_EVENTS[index].length, 2);
+  assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS), ["2", "3", "4", "5"]);
+  const expectedStances = { 2: ["stage", "boundary"], 3: ["sign", "refuse"], 4: ["pivot", "stable"], 5: ["loyal", "leave"] };
+  for (const [index, stanceIds] of Object.entries(expectedStances)) {
+    assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS[index]), stanceIds);
+    for (const stanceId of stanceIds) {
+      assert.equal(COMPANY_STANCE_EVENTS[index][stanceId].length, 5);
+      assert.equal(new Set(COMPANY_STANCE_EVENTS[index][stanceId].map((event) => event.id)).size, 5);
+    }
   }
-  assert.equal(COMPANY_SIGNATURE_EVENTS[0][0].id, "overtime_form");
-  assert.equal(COMPANY_SIGNATURE_EVENTS[1][0].id, "paper_flow");
-  assert.equal(COMPANY_SIGNATURE_EVENTS[2][0].id, "young_stage");
-  assert.equal(COMPANY_SIGNATURE_EVENTS[3][0].id, "responsibility_contract_trap");
-  assert.equal(COMPANY_SIGNATURE_EVENTS[4][0].id, "wolf_midnight_msg");
-  assert.equal(COMPANY_SIGNATURE_EVENTS[5][0].id, "family_relative_boss");
+  assert.equal(COMPANY_STANCE_EVENTS[2].stage[0].id, "c_stage_01");
+  assert.equal(COMPANY_STANCE_EVENTS[3].refuse[0].id, "d_refuse_01");
+  assert.equal(COMPANY_STANCE_EVENTS[4].stable[0].id, "e_stable_01");
+  assert.equal(COMPANY_STANCE_EVENTS[5].leave[0].id, "f_self_01");
   assert.equal(J_BOSS_SCENARIOS.length, 5);
   const inspection = J_BOSS_SCENARIOS.find((scenario) => scenario.id === "inspection");
   assert.equal(inspection.soft.role, "穩健派");
@@ -254,7 +257,12 @@ test("Lv3 的退休規劃是 2.5 萬換 4 萬減免", () => {
 });
 
 test("硬漢派事件是 70% 成功、30% 失敗，失敗扣 5 理智", () => {
-  const scenarios = [...RANDOM_EVENTS.weekday, ...RANDOM_EVENTS.weekend, ...J_BOSS_SCENARIOS, ...Object.values(COMPANY_SIGNATURE_EVENTS).flat()];
+  const scenarios = [
+    ...RANDOM_EVENTS.weekday,
+    ...RANDOM_EVENTS.weekend,
+    ...J_BOSS_SCENARIOS,
+    ...Object.values(COMPANY_STANCE_EVENTS).flatMap((stances) => Object.values(stances)).flat(),
+  ];
   for (const scenario of scenarios) {
     assert.equal(scenario.soft.reward, 45);
     assert.equal(scenario.soft.energy, 4);

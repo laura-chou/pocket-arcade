@@ -52,7 +52,7 @@ import {
   COMPANY_RULES,
   COMPANY_STANCE_OPTIONS,
   COMPANY_DRINKS,
-  COMPANY_SIGNATURE_EVENTS,
+  COMPANY_STANCE_EVENTS,
   RANDOM_EVENTS,
   J_BOSS_SCENARIOS,
   WEEKDAY_NOTES,
@@ -268,6 +268,17 @@ import {
     const stance = getCompanyStance(index);
     if (stance) return { ...stance.effects, label: stance.title, desc: stance.desc };
     return COMPANY_RULES[index] || null;
+  }
+
+  function getBossEventPool() {
+    if (isFinalCompany()) return { pool: J_BOSS_SCENARIOS, intro: null };
+    const stance = getCompanyStance(activeCompanyIndex);
+    const stanceEvents = stance ? COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id] || [] : [];
+    if (stanceEvents.length) {
+      // signatureSeen also gates the first event after a stance is chosen.
+      return { pool: stanceEvents, intro: state.signatureSeen[activeCompanyIndex] ? null : stanceEvents[0] };
+    }
+    return { pool: RANDOM_EVENTS.weekday, intro: null };
   }
 
   function getCompanyRuleIncomeMultiplier(source) {
@@ -636,7 +647,6 @@ import {
   let lastInteractionAt = Date.now();
   let desktopSidebarFrame = 0;
   let detailTarget = null;
-  let detailHideTimer = null;
 
   const dom = {
     phone: $("phone"),
@@ -896,6 +906,7 @@ import {
 
   function showDetail(target) {
     if (!target || !dom.detailTooltip) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const text = target.dataset.detail || target.getAttribute("aria-label") || target.getAttribute("title");
     if (!text) return;
     if (detailTarget && detailTarget !== target) detailTarget.removeAttribute("aria-describedby");
@@ -904,19 +915,10 @@ import {
     dom.detailTooltip.hidden = false;
     target.setAttribute("aria-describedby", "detailTooltip");
     positionDetailTooltip(target);
-    if (detailHideTimer) window.clearTimeout(detailHideTimer);
-    detailHideTimer = null;
-    if (window.matchMedia("(hover: none)").matches || window.matchMedia("(pointer: coarse)").matches) {
-      detailHideTimer = window.setTimeout(() => hideDetail(target), 2800);
-    }
   }
 
   function hideDetail(target = null) {
     if (target && detailTarget !== target) return;
-    if (detailHideTimer) {
-      window.clearTimeout(detailHideTimer);
-      detailHideTimer = null;
-    }
     if (detailTarget) detailTarget.removeAttribute("aria-describedby");
     detailTarget = null;
     if (dom.detailTooltip) {
@@ -2888,7 +2890,7 @@ import {
     setCanvasFont(ctx, 22, 700);
     ctx.fillText("本收據僅供心靈報帳使用，無法抵稅。", W / 2, 1890);
     setCanvasFont(ctx, 20, 700);
-    ctx.fillText(`統一編號 94879487 · 遊戲內工作時鐘 ${formatWorkdayClock(getWorkdayClockMinutes())}`, W / 2, 1945);
+    ctx.fillText("統一編號 94879487", W / 2, 1945);
   }
 
   function installRoundRectPolyfill() {
@@ -3012,14 +3014,13 @@ import {
         ]
       : [
           ["職稱", data.rank.title],
-          ["累計離職次數", `${totalResigns} 次`],
-          ["光榮離職 / 情緒性裸辭", `${data.resignCount} / ${data.rageQuitCount} 次`],
+          ["累計離職次數", `${totalResigns} 次`, `光榮離職 ${data.resignCount} 次 · 情緒性裸辭 ${data.rageQuitCount} 次`],
           ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
         ];
 
     const lineStep = lines.length > 4 ? 64 : 80;
     let y = 540;
-    for (const [label, value] of lines) {
+    for (const [label, value, subline] of lines) {
       const isRetireTotal = isRetire && label === "退休總額";
       if (isRetireTotal) {
         ctx.fillStyle = "#fffbeb";
@@ -3038,8 +3039,14 @@ import {
       ctx.fillStyle = isRetireTotal ? "#b45309" : "#1e293b";
       setCanvasFont(ctx, isRetireTotal ? 38 : 30, 900);
       ctx.fillText(value, W - 150, y);
-      if (!isRetireTotal) drawDashedLine(ctx, 150, y + 18, W - 150, y + 18, [4, 7], "#e2e8f0", 2);
-      y += lineStep;
+      if (subline) {
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#94a3b8";
+        setCanvasFont(ctx, 20, 700);
+        ctx.fillText(subline, 150, y + 30);
+      }
+      if (!isRetireTotal) drawDashedLine(ctx, 150, y + (subline ? 50 : 18), W - 150, y + (subline ? 50 : 18), [4, 7], "#e2e8f0", 2);
+      y += subline ? lineStep + 20 : lineStep;
     }
 
     ctx.fillStyle = "#f8fafc";
@@ -3089,10 +3096,6 @@ import {
     drawRetireCompanyStamp(ctx, signCompanyX, 1248, company.name);
 
     ctx.textAlign = "center";
-    ctx.fillStyle = "#64748b";
-    setCanvasFont(ctx, 24, 700);
-    ctx.fillText(`遊戲內工作時鐘 ${formatWorkdayClock(getWorkdayClockMinutes())}`, W / 2, 1450);
-
     ctx.strokeStyle = "#dc2626";
     ctx.lineWidth = 4;
     ctx.strokeRect(350, 1530, 500, 74);
@@ -3979,14 +3982,10 @@ import {
     bossDuration = firstBoss ? FIRST_BOSS_WINDOW_MS : BOSS_WINDOW_MS;
     bossDeadline = Date.now() + bossDuration;
 
-    const signatureEvents = COMPANY_SIGNATURE_EVENTS[activeCompanyIndex] || [];
-    const signatureIntro = signatureEvents.length > 0 && !state.signatureSeen[activeCompanyIndex];
-    const randomPool = isFinalCompany() ? J_BOSS_SCENARIOS : RANDOM_EVENTS.weekday;
-    // First encounter is guaranteed; afterwards all company events join the random pool.
-    const pool = signatureIntro ? [signatureEvents[0]] : signatureEvents.length ? [...signatureEvents, ...randomPool] : randomPool;
+    const { pool, intro } = getBossEventPool();
     const candidates = pool.length > 1 ? pool.filter((scenario) => scenario.id !== lastBossScenarioId) : pool;
-    const scenario = pick(candidates);
-    if (signatureIntro) {
+    const scenario = intro || pick(candidates);
+    if (intro) {
       state.signatureSeen[activeCompanyIndex] = true;
       queueSave();
     }
