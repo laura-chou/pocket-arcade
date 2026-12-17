@@ -274,7 +274,23 @@ import {
   function getBossEventPool() {
     if (isFinalCompany()) {
       const progress = getProgressRatio(state.coins, getRetireTarget());
-      const lateEvents = J_LATE_BOSS_SCENARIOS.filter((scenario) => progress >= scenario.minProgress);
+      const consequence = J_LATE_BOSS_SCENARIOS.find((scenario) => {
+        const previous = scenario.requiresPrev;
+        return previous
+          && progress >= (scenario.minProgress || 0)
+          && previous.id === lastBossOutcome?.id
+          && previous.choice === lastBossOutcome?.choice;
+      });
+      if (consequence) return { pool: [consequence], intro: consequence, key: `consequence:${consequence.id}` };
+
+      const milestone = J_LATE_BOSS_SCENARIOS
+        .filter((scenario) => scenario.milestone && progress >= scenario.minProgress && !state.bossMilestones?.[scenario.id])
+        .sort((a, b) => a.minProgress - b.minProgress)[0];
+      if (milestone) return { pool: [milestone], intro: milestone, key: `milestone:${milestone.id}` };
+
+      const lateEvents = J_LATE_BOSS_SCENARIOS.filter(
+        (scenario) => !scenario.milestone && !scenario.requiresPrev && progress >= scenario.minProgress,
+      );
       return {
         pool: [...J_BOSS_SCENARIOS, ...lateEvents],
         intro: null,
@@ -284,11 +300,13 @@ import {
     const stance = getCompanyStance(activeCompanyIndex);
     const stanceEvents = stance ? COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id] || [] : [];
     if (stanceEvents.length) {
+      const progress = getProgressRatio(state.coins, getResignThreshold(state.resignCount));
+      const eligibleEvents = stanceEvents.filter((scenario) => !scenario.minProgress || progress >= scenario.minProgress);
       // signatureSeen also gates the first event after a stance is chosen.
       return {
-        pool: stanceEvents,
+        pool: eligibleEvents,
         intro: state.signatureSeen[activeCompanyIndex] ? null : stanceEvents[0],
-        key: `stance:${activeCompanyIndex}:${stance.id}`,
+        key: `stance:${activeCompanyIndex}:${stance.id}:${eligibleEvents.map((scenario) => scenario.id).join("|")}`,
       };
     }
     return { pool: RANDOM_EVENTS.weekday, intro: null, key: "general" };
@@ -490,6 +508,15 @@ import {
     return output;
   }
 
+  function sanitizeBossMilestones(raw) {
+    const output = {};
+    if (!raw || typeof raw !== "object") return output;
+    for (const [key, value] of Object.entries(raw)) {
+      if (typeof key === "string" && key.length <= 64 && value) output[key] = true;
+    }
+    return output;
+  }
+
   function loadState() {
     let saved = null;
     try {
@@ -511,6 +538,7 @@ import {
       signatureSeen: sanitizeSignatureSeen(source.signatureSeen),
       companyRuleSeen: sanitizeCompanyRuleSeen(source.companyRuleSeen),
       companyStances: sanitizeCompanyStances(source.companyStances),
+      bossMilestones: sanitizeBossMilestones(source.bossMilestones),
       muted: Boolean(source.muted),
       studioName: sanitizeStudioName(source.studioName),
       startingCapital: clampInt(source.startingCapital ?? 0, 0, 99999999),
@@ -675,6 +703,7 @@ import {
   let bossReturnFocus = null;
   let activeBossScenario = null;
   let lastBossScenarioId = "";
+  let lastBossOutcome = null;
   let bossEventBag = [];
   let bossEventBagKey = "";
   let lastInteractionAt = Date.now();
@@ -4078,6 +4107,7 @@ import {
     window.clearInterval(bossCountdownTimer);
     bossTimeout = null;
     bossCountdownTimer = null;
+    if (activeBossScenario?.milestone) state.bossMilestones[activeBossScenario.id] = true;
 
     let reward = 0;
     let energyDelta = 0;
@@ -4085,6 +4115,7 @@ import {
     let face = "社畜";
     if (action === "excel" || action === "stare") {
       const choice = action === "excel" ? activeBossScenario.soft : activeBossScenario.hard;
+      lastBossOutcome = { id: activeBossScenario.id, choice: action === "excel" ? "soft" : "hard" };
       const success = choice.chance == null || Math.random() < choice.chance;
       const baseReward = success ? choice.reward : (choice.failReward || 0);
       reward = baseReward ? getIncome(baseReward, "boss") : 0;
@@ -4106,6 +4137,7 @@ import {
       if (success) Sound.bossGood();
       else Sound.bossBad();
     } else {
+      lastBossOutcome = null;
       state.today.bossCaught += 1;
       state.lifetime.bossCaught += 1;
       message = "你來不及反應\n+$0、理智 -2";

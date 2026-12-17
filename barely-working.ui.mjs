@@ -1583,10 +1583,10 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         setGameTime("2026-12-10T04:00:00Z");
         setGameCompany(6);
         setGameOffice(1, 0);
-        setGameCoins(136000);
+        setGameCoins(152000);
       });
       const titles = [];
-      for (let draw = 0; draw < 11; draw += 1) {
+      for (let draw = 0; draw < 16; draw += 1) {
         await page.evaluate(() => window.__barelyDebug.startBoss());
         await page.waitForTimeout(120);
         titles.push(await page.locator("#bossTitle").innerText());
@@ -1594,8 +1594,9 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         await page.waitForTimeout(120);
         await continueBoss(page);
       }
-      assert.equal(new Set(titles).size, 11);
-      assert.equal(titles.filter((title) => /員工提離職|投資人想入股|前東家老闆|房東看工作室|核心員工被前東家|銀行突然抽銀根/.test(title)).length, 6);
+      assert.equal(new Set(titles).size, 16);
+      assert.equal(titles.filter((title) => /第一位員工報到|投資人帶著對賭|同業開價收購/.test(title)).length, 3);
+      assert.equal(titles.filter((title) => /員工提離職|投資人想入股|前東家老闆|房東看工作室|核心員工被前東家|銀行突然抽銀根|房東帶仲介|離職員工在對面/.test(title)).length, 8);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
