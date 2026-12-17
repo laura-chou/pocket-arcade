@@ -824,7 +824,7 @@ test("barely-working has no real-time close and report stays available", { skip:
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#reportModal").isVisible(), true);
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /本週累計收入|本週雷包來訪|本週員工來訪/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+雷包 ×1\.00・日常干擾 ×1\.00・突發事件 ×1\.00/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+雷包 ×1.00｜日常干擾 ×1.00｜突發事件 ×1.00/);
       await page.locator("#reportClose").click();
 
       await page.evaluate(() => { setGameCompany(3); setGameEnergy(0); });
@@ -1273,7 +1273,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /圖鑑/);
       assert.equal(await page.locator("#reportModal .receipt-section .section-note").count(), 0);
       assert.match(await page.locator("#reportDayNote").innerText(), /收入倍率\s+1\.00 \(職稱\) × 1\.20 \(開工紅利\) × 1\.30 \(裝潢\) × 12\.00 \(工作室\) = ×18\.72/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+員工 ×2\.00・日常干擾 ×0\.85・突發事件 ×0\.92/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+員工 ×2.00｜日常干擾 ×0.85｜突發事件 ×0.92/);
       assert.match(await page.locator("#reportItems").innerText(), /累計營收[\s\S]*200,000/);
       assert.equal(await page.locator("#rankMultiplier").innerText(), "x18.72");
       assert.match(await page.locator("#rankChip").getAttribute("title"), /裝潢 ×1\.30/);
@@ -1304,6 +1304,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       const hardReward = await page.locator("#bossHardReward").innerText();
       assert.match(hardReward, /70% \+\$1,060・理智\+8/);
       assert.match(hardReward, /30% \$0・理智-5/);
+      assert.doesNotMatch(hardReward, /期望/);
       assert.equal(hardReward.split("\n").length, 2);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
@@ -1361,7 +1362,7 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
           await page.locator("#reportButton").click();
           await page.waitForTimeout(150);
           assert.equal(await page.locator("#reportRuleButton").isVisible(), true);
-          assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+雷包 ×0\.85・日常干擾 ×1\.00・突發事件 ×1\.00/);
+          assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+雷包 ×0.85｜日常干擾 ×1.00｜突發事件 ×1.00/);
           await page.locator("#reportRuleButton").click();
           await page.waitForTimeout(150);
           assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
@@ -1582,10 +1583,10 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         setGameTime("2026-12-10T04:00:00Z");
         setGameCompany(6);
         setGameOffice(1, 0);
-        setGameCoins(130000);
+        setGameCoins(136000);
       });
       const titles = [];
-      for (let draw = 0; draw < 8; draw += 1) {
+      for (let draw = 0; draw < 11; draw += 1) {
         await page.evaluate(() => window.__barelyDebug.startBoss());
         await page.waitForTimeout(120);
         titles.push(await page.locator("#bossTitle").innerText());
@@ -1593,8 +1594,8 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         await page.waitForTimeout(120);
         await continueBoss(page);
       }
-      assert.equal(new Set(titles).size, 8);
-      assert.equal(titles.filter((title) => /員工提離職|投資人想入股|前東家老闆/.test(title)).length, 3);
+      assert.equal(new Set(titles).size, 11);
+      assert.equal(titles.filter((title) => /員工提離職|投資人想入股|前東家老闆|房東看工作室|核心員工被前東家|銀行突然抽銀根/.test(title)).length, 6);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -1737,7 +1738,7 @@ test("barely-working desktop operations layout", { skip: !hasChromium }, async (
 
       assert.match(await page.locator("#desktopReportStats").innerText(), /營業收入/);
       assert.equal(await page.locator("#walletLabel").innerText(), "營運資金");
-      assert.match(await page.locator("#desktopReportDayNote").innerText(), /收入來源\s+員工 ×2\.00・日常干擾 ×0\.85・突發事件 ×0\.92/);
+      assert.match(await page.locator("#desktopReportDayNote").innerText(), /收入來源\s+員工 ×2.00｜日常干擾 ×0.85｜突發事件 ×0.92/);
       assert.equal(await page.locator("#desktopMakeReceiptButton").isVisible(), true);
       assert.equal(await page.locator("#desktopReceiptImage").isVisible(), false);
       assert.equal(await page.locator("#reportButton").isVisible(), false);

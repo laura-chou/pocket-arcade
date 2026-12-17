@@ -2537,7 +2537,7 @@ import {
         </div>
         <div class="report-note-row">
           <span class="report-note-label">收入來源</span>
-          <span class="report-note-value">${sourceLabel} ×${getIncomeSourceMultiplier("customer").toFixed(2)}・日常干擾 ×${getIncomeSourceMultiplier("sky").toFixed(2)}・突發事件 ×${getIncomeSourceMultiplier("boss").toFixed(2)}</span>
+          <span class="report-note-value">${sourceLabel} ×${getIncomeSourceMultiplier("customer").toFixed(2)}｜日常干擾 ×${getIncomeSourceMultiplier("sky").toFixed(2)}｜突發事件 ×${getIncomeSourceMultiplier("boss").toFixed(2)}</span>
         </div>`;
     }
     fitReportEventStat();
@@ -3981,9 +3981,8 @@ import {
   function bossRewardLabel(choice) {
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
-      const expectedReward = Math.round(choice.chance * choice.reward + (1 - choice.chance) * (choice.failReward || 0));
       const compactEnergy = (value) => bossEnergyLabel(value).replace("理智 ", "理智");
-      return `${success}% +$${formatNumber(getIncomePreview(choice.reward, "boss"))}・${compactEnergy(choice.energy)}<br>${100 - success}% $${formatNumber(choice.failReward || 0)}・${compactEnergy(choice.failEnergy ?? choice.energy)}${choice.note ? `（${choice.note}）` : ""}・期望 +$${formatNumber(getIncomePreview(expectedReward, "boss"))}`;
+      return `${success}% +$${formatNumber(getIncomePreview(choice.reward, "boss"))}・${compactEnergy(choice.energy)}<br>${100 - success}% $${formatNumber(choice.failReward || 0)}・${compactEnergy(choice.failEnergy ?? choice.energy)}${choice.note ? `（${choice.note}）` : ""}`;
     }
     return `+$${formatNumber(getIncomePreview(choice.reward, "boss"))} · ${bossEnergyLabel(choice.energy)}${choice.note ? `（${choice.note}）` : ""}`;
   }
@@ -3992,8 +3991,7 @@ import {
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
       const failEnergy = bossEnergyLabel(choice.failEnergy ?? choice.energy);
-      const expectedReward = Math.round(choice.chance * choice.reward + (1 - choice.chance) * (choice.failReward || 0));
-      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}，${100 - success}% 機率獲得 $${formatNumber(choice.failReward || 0)}，成功${bossEnergyLabel(choice.energy)}，失敗${failEnergy}，期望 +$${formatNumber(getIncomePreview(expectedReward, "boss"))}${choice.note ? `，${choice.note}` : ""}`;
+      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}，${100 - success}% 機率獲得 $${formatNumber(choice.failReward || 0)}，成功${bossEnergyLabel(choice.energy)}，失敗${failEnergy}${choice.note ? `，${choice.note}` : ""}`;
     }
     return `${choice.role}：${choice.action}，獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}，${bossEnergyLabel(choice.energy)}${choice.note ? `，${choice.note}` : ""}`;
   }
