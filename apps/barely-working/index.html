@@ -104,6 +104,12 @@
         </div>
       </div>
 
+      <div class="pressure-bar" id="pressureBar" role="progressbar" aria-label="職場壓力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="職場壓力：處理雷包與日常干擾會累積，喝咖啡可降低；滿了就爆發。">
+        <span class="pressure-label">職場壓力</span>
+        <span class="pressure-track"><span class="pressure-fill" id="pressureFill"></span></span>
+        <span class="pressure-text" id="pressureText">0%</span>
+      </div>
+
       <div class="resign-bar">
         <button class="resign-button has-deficit" id="resignButton" type="button" disabled>
           <span class="resign-main"><span class="resign-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></svg></span> 提離職</span>
@@ -931,10 +937,10 @@
             <p class="company-rule-intern-title">這家公司有工讀生</p>
             <p class="company-rule-intern-body" id="companyRuleInternBody">每 60 秒會幫你收走桌上的金幣。</p>
           </div>
-          <p class="company-rule-report-hint">公司規則可隨時在生存明細查看。</p>
+          <p class="company-rule-report-hint">選一個姿態；之後可在生存明細查看。</p>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-primary" id="companyRuleConfirm" type="button">知道了</button>
+          <button class="btn btn-primary" id="companyRuleConfirm" type="button" hidden>知道了</button>
         </div>
       </div>
     </div>

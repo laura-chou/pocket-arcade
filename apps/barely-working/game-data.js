@@ -45,6 +45,12 @@ export const BOSS_MIN_MS = 45000;
 export const BOSS_MAX_MS = 60000;
 export const BOSS_WINDOW_MS = 10000;
 export const BOSS_IDLE_GRACE_MS = 20000;
+export const BOSS_PRESSURE_MAX = 100;
+export const BOSS_PRESSURE_PER_CUSTOMER = 14;
+export const BOSS_PRESSURE_PER_SKY = 8;
+export const BOSS_PRESSURE_PER_COFFEE = 12;
+export const FINAL_BOSS_PRESSURE_PER_CUSTOMER = 10;
+export const FINAL_BOSS_PRESSURE_PER_SKY = 5;
 export const VISITOR_STAY_MS = 3000;
 export const VISITOR_MIN = 5000;
 export const VISITOR_MAX = 8000;
@@ -223,6 +229,81 @@ export const COMPANY_RULES = {
     desc: "雷包收入打折，但喝咖啡恢復的理智大幅提升。",
     customerIncomeMultiplier: 0.8,
     coffeeGainMultiplier: 1.3,
+  },
+};
+
+export const COMPANY_STANCE_OPTIONS = {
+  2: {
+    label: "年輕人的舞台",
+    desc: "有舞台、沒預算。雷包來得更快，你可以接受畫餅，也可以把舞台還給公司。",
+    options: [
+      {
+        id: "stage",
+        title: "接受舞台",
+        desc: "雷包來得更快，但單筆收入較低。",
+        effects: { customerSpeedMultiplier: 1.3, customerIncomeMultiplier: 0.85 },
+      },
+      {
+        id: "boundary",
+        title: "拒絕畫餅",
+        desc: "雷包少一點、收入高一點，但突發事件更常來。",
+        effects: { customerSpeedMultiplier: 0.95, customerIncomeMultiplier: 1.05, bossIntervalScale: 0.9 },
+      },
+    ],
+  },
+  3: {
+    label: "責任制",
+    desc: "責任是你的，制度是他的。突發事件更常來，簽下去還是把合約推回去？",
+    options: [
+      {
+        id: "sign",
+        title: "簽下責任制",
+        desc: "突發事件更常出現、獎勵更高，但咖啡恢復較少。",
+        effects: { bossIntervalScale: 0.8, bossIncomeMultiplier: 1.25, coffeeGainMultiplier: 0.8 },
+      },
+      {
+        id: "refuse",
+        title: "拒絕責任制",
+        desc: "突發事件少一點、獎勵低一點，但咖啡恢復更多。",
+        effects: { bossIntervalScale: 1.15, bossIncomeMultiplier: 0.95, coffeeGainMultiplier: 1.15 },
+      },
+    ],
+  },
+  4: {
+    label: "擁抱變化",
+    desc: "唯一不變的就是明天全部重來。雷包與理智消耗一起加速，你要跟著衝還是站穩？",
+    options: [
+      {
+        id: "pivot",
+        title: "擁抱變化",
+        desc: "雷包速度與理智消耗同時加快，高風險高報酬。",
+        effects: { customerSpeedMultiplier: 1.25, customerIncomeMultiplier: 1.15, energyDrainMultiplier: 1.2 },
+      },
+      {
+        id: "stable",
+        title: "站穩腳步",
+        desc: "雷包慢一點、收入低一點，但理智消耗較少。",
+        effects: { customerSpeedMultiplier: 0.95, customerIncomeMultiplier: 0.95, energyDrainMultiplier: 0.85 },
+      },
+    ],
+  },
+  5: {
+    label: "明年一定調薪",
+    desc: "今年先共體時艱。咖啡恢復多寡，就看你信不信明年。",
+    options: [
+      {
+        id: "loyal",
+        title: "相信明年",
+        desc: "雷包收入打折，但喝咖啡恢復的理智大幅提升。",
+        effects: { customerIncomeMultiplier: 0.8, coffeeGainMultiplier: 1.3 },
+      },
+      {
+        id: "leave",
+        title: "先顧自己",
+        desc: "雷包收入高一點，但咖啡恢復較少，突發事件也更多。",
+        effects: { customerIncomeMultiplier: 1.05, coffeeGainMultiplier: 0.95, bossIntervalScale: 0.9 },
+      },
+    ],
   },
 };
 

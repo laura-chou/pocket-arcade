@@ -18,6 +18,12 @@ import {
   BOSS_MAX_MS,
   BOSS_WINDOW_MS,
   BOSS_IDLE_GRACE_MS,
+  BOSS_PRESSURE_MAX,
+  BOSS_PRESSURE_PER_CUSTOMER,
+  BOSS_PRESSURE_PER_SKY,
+  BOSS_PRESSURE_PER_COFFEE,
+  FINAL_BOSS_PRESSURE_PER_CUSTOMER,
+  FINAL_BOSS_PRESSURE_PER_SKY,
   VISITOR_STAY_MS,
   VISITOR_MIN,
   VISITOR_MAX,
@@ -40,6 +46,7 @@ import {
   RANKS,
   COMPANIES,
   COMPANY_RULES,
+  COMPANY_STANCE_OPTIONS,
   COMPANY_DRINKS,
   COMPANY_SIGNATURE_EVENTS,
   RANDOM_EVENTS,
@@ -246,7 +253,15 @@ import {
     return `${company.short.replace(/\s+/g, "")}-${state.resignCount}`;
   }
 
+  function getCompanyStance(index = activeCompanyIndex, id = state.companyStances[index]) {
+    const stance = COMPANY_STANCE_OPTIONS[index];
+    if (!stance || !id) return null;
+    return stance.options.find((option) => option.id === id) || null;
+  }
+
   function getCompanyRule(index = activeCompanyIndex) {
+    const stance = getCompanyStance(index);
+    if (stance) return { ...stance.effects, label: stance.title, desc: stance.desc };
     return COMPANY_RULES[index] || null;
   }
 
@@ -272,6 +287,15 @@ import {
     const scale = getCompanyRule()?.bossIntervalScale ?? 1;
     const pace = isFinalCompany() ? 1 : NON_FINAL_INTERVAL_SPEED_MULTIPLIER;
     return Math.max(5000, Math.round(randInt(BOSS_MIN_MS, BOSS_MAX_MS) * scale / pace));
+  }
+
+  function getBossPressureGain(source) {
+    const base = isFinalCompany()
+      ? source === "customer" ? FINAL_BOSS_PRESSURE_PER_CUSTOMER : FINAL_BOSS_PRESSURE_PER_SKY
+      : source === "customer" ? BOSS_PRESSURE_PER_CUSTOMER : BOSS_PRESSURE_PER_SKY;
+    const speed = source === "customer" ? (getCompanyRule()?.customerSpeedMultiplier ?? 1) : 1;
+    const scale = getCompanyRule()?.bossIntervalScale ?? 1;
+    return base / speed / scale;
   }
 
   function isUnpaidLeaveToday() {
@@ -406,6 +430,18 @@ import {
     return output;
   }
 
+  function sanitizeCompanyStances(raw) {
+    const output = {};
+    if (!raw || typeof raw !== "object") return output;
+    for (const [key, value] of Object.entries(raw)) {
+      const index = Number(key);
+      const stance = COMPANY_STANCE_OPTIONS[index];
+      if (!stance || typeof value !== "string") continue;
+      if (stance.options.some((option) => option.id === value)) output[index] = value;
+    }
+    return output;
+  }
+
   function loadState() {
     let saved = null;
     try {
@@ -426,6 +462,7 @@ import {
       rankSeen: sanitizeRankSeen(source.rankSeen),
       signatureSeen: sanitizeSignatureSeen(source.signatureSeen),
       companyRuleSeen: sanitizeCompanyRuleSeen(source.companyRuleSeen),
+      companyStances: sanitizeCompanyStances(source.companyStances),
       muted: Boolean(source.muted),
       studioName: sanitizeStudioName(source.studioName),
       startingCapital: clampInt(source.startingCapital ?? 0, 0, 99999999),
@@ -579,6 +616,7 @@ import {
   let bossResultTimer = null;
   let bossDeadline = 0;
   let bossDuration = BOSS_WINDOW_MS;
+  let bossPressure = 0;
   let bossReturnFocus = null;
   let activeBossScenario = null;
   let lastBossScenarioId = "";
@@ -599,6 +637,9 @@ import {
     signSubtitle: $("signSubtitle"),
     todayChip: $("todayChip"),
     todayText: $("todayText"),
+    pressureBar: $("pressureBar"),
+    pressureFill: $("pressureFill"),
+    pressureText: $("pressureText"),
     autoChip: $("autoChip"),
     autoChipFull: $("autoChipFull"),
     autoChipShort: $("autoChipShort"),
@@ -1556,10 +1597,30 @@ import {
     }
   }
 
+  function renderBossPressure() {
+    if (!dom.pressureBar) return;
+    const value = Math.round(clamp(bossPressure, 0, BOSS_PRESSURE_MAX));
+    dom.pressureFill.style.width = `${value}%`;
+    dom.pressureText.textContent = `${value}%`;
+    dom.pressureBar.setAttribute("aria-valuenow", String(value));
+    dom.pressureBar.dataset.level = value >= 80 ? "high" : value >= 50 ? "mid" : "low";
+    const title = `職場壓力 ${value}%：處理雷包與日常干擾會累積，喝咖啡可降低；滿了就爆發。`;
+    dom.pressureBar.title = title;
+    dom.pressureBar.setAttribute("aria-label", title);
+  }
+
+  function addBossPressure(amount) {
+    if (!amount) return;
+    bossPressure = clamp(bossPressure + amount, 0, BOSS_PRESSURE_MAX);
+    renderBossPressure();
+    if (bossPressure >= BOSS_PRESSURE_MAX) maybeStartBoss();
+  }
+
   function renderAll() {
     renderClock();
     renderCoins();
     renderSanity();
+    renderBossPressure();
     renderRank();
     renderCompany();
     renderMute();
@@ -1692,6 +1753,7 @@ import {
     zeroAnnounced = false;
     state.today.coffees += 1;
     state.lifetime.coffees += 1;
+    addBossPressure(-BOSS_PRESSURE_PER_COFFEE);
     renderCoffeeBadge();
     Sound.coffee();
     spawnHearts(10, "fire");
@@ -1763,6 +1825,7 @@ import {
       collectAllCoins("intern");
       lastInternCollectAt = now;
     }
+    if (bossPressure >= BOSS_PRESSURE_MAX) maybeStartBoss();
     renderInternChip();
 
     tickCount += 1;
@@ -1857,6 +1920,7 @@ import {
     spawnCoins(count);
     drainSanity(SANITY_PER_CUSTOMER);
     activeCustomer = null;
+    addBossPressure(getBossPressureGain("customer"));
     scheduleCustomer(getCompanyRuleCustomerDelay());
     queueSave();
   }
@@ -2042,6 +2106,7 @@ import {
     addCoins(reward, "sky");
     state.today.dodged += 1;
     state.lifetime.dodged += 1;
+    addBossPressure(getBossPressureGain("sky"));
     renderDeskProgress();
     Sound.splat();
     floatText(`+$${formatNumber(reward)}`, cx, cy);
@@ -2812,6 +2877,7 @@ import {
     const lines = isRetire
       ? [
           ["職稱", data.rank.title],
+          ["職涯稱號", data.endingTitle || "勉強退休者"],
           ["創業金（捲走的精神賠償）", `NT$ ${formatNumber(data.startingCapital)}`],
           ["目前存款", `NT$ ${formatNumber(data.deposit)}`],
           ["退休總額", `NT$ ${formatNumber(data.amount)}`],
@@ -2823,6 +2889,7 @@ import {
           ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
         ];
 
+    const lineStep = lines.length > 4 ? 64 : 80;
     let y = 540;
     for (const [label, value] of lines) {
       const isRetireTotal = isRetire && label === "退休總額";
@@ -2844,7 +2911,7 @@ import {
       setCanvasFont(ctx, isRetireTotal ? 38 : 30, 900);
       ctx.fillText(value, W - 150, y);
       if (!isRetireTotal) drawDashedLine(ctx, 150, y + 18, W - 150, y + 18, [4, 7], "#e2e8f0", 2);
-      y += 80;
+      y += lineStep;
     }
 
     ctx.fillStyle = "#f8fafc";
@@ -3078,6 +3145,7 @@ import {
   function startNextDay() {
     if (!isUnpaidLeaveToday()) return;
     state.today = freshToday();
+    bossPressure = 0;
     state.energy = 100;
     sanityDrainAccumulator = 0;
     lastWorkdayClockMinutes = getWorkdayClockMinutes(0);
@@ -3093,8 +3161,19 @@ import {
     queueSave();
   }
 
+  function getEndingTitle(data = {}) {
+    const handled = (data.bossDodged || 0) + (data.bossStared || 0);
+    const hardRatio = handled ? (data.bossStared || 0) / handled : 0;
+    if ((data.unlockedCount || 0) >= COLLEAGUES.length) return "雷包百科全書";
+    if ((data.rageQuitCount || 0) >= 2) return "職涯跳跳虎";
+    if ((data.bossStared || 0) >= 40 && hardRatio >= 0.6) return "勞基法戰神";
+    if ((data.coffees || 0) >= 80) return "咖啡因人柱";
+    if ((data.bossCaught || 0) >= 30) return "會議室地縛靈";
+    return "勉強退休者";
+  }
+
   function getRetirementData() {
-    return {
+    const data = {
       type: "retire",
       amount: getRetirementAmount(state.coins),
       startingCapital: state.startingCapital,
@@ -3116,6 +3195,8 @@ import {
       comment: "這次不是離職，是畢業。",
       serial: `BW-${getRunCode()}-${randInt(1000, 9999)}`,
     };
+    data.endingTitle = getEndingTitle(data);
+    return data;
   }
 
   function startRetirement() {
@@ -3282,6 +3363,7 @@ import {
     const studio = data.companyBefore?.name || state.studioName || "無名工作室";
     dom.epilogueLead.textContent = `你正式從社畜身分退休，現在是「${studio}」的老闆。`;
     const stats = [
+      ["職涯稱號", data.endingTitle || "勉強退休者"],
       ["工作室", studio],
       ["辦公室", `Lv${data.officeLevel} ${data.officeTheme}`],
       ["累積離職／裸辭", `${data.resignCount} / ${data.rageQuitCount}`],
@@ -3413,10 +3495,60 @@ import {
     return rows;
   }
 
+  function createCompanyRuleEffectRow([label, value]) {
+    const row = document.createElement("span");
+    row.className = "company-rule-effect";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const amount = document.createElement("strong");
+    amount.textContent = value;
+    row.append(name, amount);
+    return row;
+  }
+
+  function renderCompanyStanceChoices(index, stance) {
+    const buttons = stance.options.map((option) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "company-rule-choice";
+      button.dataset.stance = option.id;
+      if (state.companyStances[index] === option.id) button.classList.add("is-selected");
+
+      const title = document.createElement("span");
+      title.className = "company-rule-choice-title";
+      title.textContent = option.title;
+      const desc = document.createElement("span");
+      desc.className = "company-rule-choice-desc";
+      desc.textContent = option.desc;
+      const effects = document.createElement("span");
+      effects.className = "company-rule-choice-effects";
+      effects.append(...companyRuleEffectRows(option.effects).map(createCompanyRuleEffectRow));
+
+      button.append(title, desc, effects);
+      button.addEventListener("click", () => chooseCompanyStance(index, option.id));
+      return button;
+    });
+    dom.companyRuleEffects.replaceChildren(...buttons);
+  }
+
+  function chooseCompanyStance(index, stanceId) {
+    const stance = COMPANY_STANCE_OPTIONS[index];
+    const option = stance?.options.find((item) => item.id === stanceId);
+    if (!option) return;
+    state.companyStances[index] = stanceId;
+    state.companyRuleSeen[index] = true;
+    closeCompanyRuleModal();
+    renderAll();
+    showToast(`公司姿態：${option.title}`, 2200, 1);
+    queueSave();
+  }
+
   function openCompanyRuleModal(index = activeCompanyIndex, force = false) {
+    const stance = COMPANY_STANCE_OPTIONS[index] || null;
     const rule = getCompanyRule(index);
-    if (!rule || companyRuleOpen) return false;
+    if ((!stance && !rule) || companyRuleOpen) return false;
     if (!force && state.companyRuleSeen[index]) return false;
+    if (!force && index !== activeCompanyIndex) return false;
     if (startScreenOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || bossOpen || !dom.resignScene.hidden) return false;
 
     modalReturnFocus = document.activeElement;
@@ -3425,29 +3557,30 @@ import {
     const company = getCompany(index);
     dom.companyRuleTitle.textContent = `${company.short} · ${company.name}`;
     dom.companyRuleCompany.textContent = "公司報到";
-    dom.companyRuleLabel.textContent = rule.label;
-    dom.companyRuleDesc.textContent = rule.desc;
-    dom.companyRuleEffects.replaceChildren(
-      ...companyRuleEffectRows(rule).map(([label, value]) => {
-        const row = document.createElement("div");
-        row.className = "company-rule-effect";
-        const name = document.createElement("span");
-        name.textContent = label;
-        const amount = document.createElement("strong");
-        amount.textContent = value;
-        row.append(name, amount);
-        return row;
-      }),
-    );
+    dom.companyRuleLabel.textContent = stance ? stance.label : rule.label;
+    dom.companyRuleDesc.textContent = stance ? stance.desc : rule.desc;
+    if (stance) {
+      renderCompanyStanceChoices(index, stance);
+    } else {
+      dom.companyRuleEffects.replaceChildren(
+        ...companyRuleEffectRows(rule).map(createCompanyRuleEffectRow),
+      );
+    }
     const hasIntern = index >= INTERN_UNLOCK_COMPANY_INDEX && index < COMPANIES.length - 1;
     dom.companyRuleIntern.hidden = !hasIntern;
     if (hasIntern) {
       state.internHintSeen = true;
       dom.companyRuleInternBody.textContent = `每 ${INTERN_COLLECT_INTERVAL_MS / 1000} 秒會幫你收走桌上的金幣。`;
     }
+    dom.companyRuleConfirm.hidden = true;
+    const footer = dom.companyRuleConfirm.closest(".modal-footer");
+    if (footer) footer.hidden = true;
     dom.companyRuleModal.hidden = false;
     Sound.click();
-    dom.companyRuleConfirm.focus();
+    const focusTarget = stance
+      ? dom.companyRuleEffects.querySelector(".company-rule-choice")
+      : dom.companyRuleClose;
+    focusTarget?.focus();
     queueSave();
     return true;
   }
@@ -3462,7 +3595,7 @@ import {
   }
 
   function maybeOpenCompanyRuleModal(index = activeCompanyIndex, delay = 0) {
-    if (!getCompanyRule(index) || state.companyRuleSeen[index]) return;
+    if (!COMPANY_RULES[index] || state.companyRuleSeen[index]) return;
     window.setTimeout(() => openCompanyRuleModal(index), delay);
   }
 
@@ -3588,6 +3721,7 @@ import {
     lastCustomerId = "";
     incomeCarry = 0;
     state.today = freshToday();
+    bossPressure = 0;
     resetReceiptState();
     sanityDrainAccumulator = 0;
     lastWorkdayClockMinutes = null;
@@ -3619,20 +3753,11 @@ import {
   }
 
   function maybeStartBoss() {
-    if (bossOpen) return;
+    if (bossOpen || bossPressure < BOSS_PRESSURE_MAX) return;
     if (isUnpaidLeaveToday()) return;
-    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || !dom.resignScene.hidden) {
-      scheduleBoss(10000);
-      return;
-    }
-    if (state.energy <= 0) {
-      scheduleBoss(15000);
-      return;
-    }
-    if (Date.now() - lastInteractionAt > BOSS_IDLE_GRACE_MS) {
-      scheduleBoss(8000);
-      return;
-    }
+    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
+    if (state.energy <= 0) return;
+    if (Date.now() - lastInteractionAt > BOSS_IDLE_GRACE_MS) return;
     startBoss();
   }
 
@@ -3643,8 +3768,9 @@ import {
   function bossRewardLabel(choice) {
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
+      const expectedReward = Math.round(choice.chance * choice.reward + (1 - choice.chance) * (choice.failReward || 0));
       const compactEnergy = (value) => bossEnergyLabel(value).replace("理智 ", "理智");
-      return `${success}% +$${formatNumber(getIncomePreview(choice.reward, "boss"))}・${compactEnergy(choice.energy)}<br>${100 - success}% $${formatNumber(choice.failReward || 0)}・${compactEnergy(choice.failEnergy ?? choice.energy)}${choice.note ? `（${choice.note}）` : ""}`;
+      return `${success}% +$${formatNumber(getIncomePreview(choice.reward, "boss"))}・${compactEnergy(choice.energy)}<br>${100 - success}% $${formatNumber(choice.failReward || 0)}・${compactEnergy(choice.failEnergy ?? choice.energy)}${choice.note ? `（${choice.note}）` : ""}・期望 +$${formatNumber(getIncomePreview(expectedReward, "boss"))}`;
     }
     return `+$${formatNumber(getIncomePreview(choice.reward, "boss"))} · ${bossEnergyLabel(choice.energy)}${choice.note ? `（${choice.note}）` : ""}`;
   }
@@ -3653,7 +3779,8 @@ import {
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
       const failEnergy = bossEnergyLabel(choice.failEnergy ?? choice.energy);
-      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}，${100 - success}% 機率獲得 $${formatNumber(choice.failReward || 0)}，成功${bossEnergyLabel(choice.energy)}，失敗${failEnergy}${choice.note ? `，${choice.note}` : ""}`;
+      const expectedReward = Math.round(choice.chance * choice.reward + (1 - choice.chance) * (choice.failReward || 0));
+      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}，${100 - success}% 機率獲得 $${formatNumber(choice.failReward || 0)}，成功${bossEnergyLabel(choice.energy)}，失敗${failEnergy}，期望 +$${formatNumber(getIncomePreview(expectedReward, "boss"))}${choice.note ? `，${choice.note}` : ""}`;
     }
     return `${choice.role}：${choice.action}，獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}，${bossEnergyLabel(choice.energy)}${choice.note ? `，${choice.note}` : ""}`;
   }
@@ -3816,13 +3943,14 @@ import {
     clearBossResultTimer();
     bossOpen = false;
     activeBossScenario = null;
+    bossPressure = 0;
+    renderBossPressure();
     dom.bossCard.classList.remove("is-result");
     dom.bossRaid.hidden = true;
     dom.phone.classList.remove("is-boss");
     dom.bossBar.style.width = "100%";
     if (bossReturnFocus && typeof bossReturnFocus.focus === "function") bossReturnFocus.focus();
     bossReturnFocus = null;
-    scheduleBoss(getCompanyRuleBossDelay());
   }
 
   function cancelBoss() {
@@ -4104,6 +4232,7 @@ import {
       activeCompanyIndex = clampInt(value, 0, COMPANIES.length - 1);
       state.companyIndex = activeCompanyIndex;
       state.today = freshToday();
+      bossPressure = 0;
       state.energy = 100;
       sanityDrainAccumulator = 0;
       lastWorkdayClockMinutes = getWorkdayClockMinutes(0);
@@ -4188,6 +4317,12 @@ import {
       showOfficeHint,
       collectAllCoins,
       startBoss,
+      pressure: () => bossPressure,
+      setPressure: (value) => {
+        bossPressure = clamp(toNumber(value), 0, BOSS_PRESSURE_MAX);
+        renderBossPressure();
+        if (bossPressure >= BOSS_PRESSURE_MAX) maybeStartBoss();
+      },
       toast: (text, duration, priority, options) => showToast(text, duration, priority, options),
       clearToasts,
       dropCoins: (count = 1) => spawnCoins(clampInt(count, 0, MAX_COINS)),

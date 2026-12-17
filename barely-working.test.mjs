@@ -16,6 +16,7 @@ import {
   INTERN_COLLECT_INTERVAL_MS,
   BOSS_SKY_TYPES,
   COMPANY_RULES,
+  COMPANY_STANCE_OPTIONS,
   COMPANY_DRINKS,
   COMPANY_SIGNATURE_EVENTS,
   COMPANY_UNLOCK_RESIGNS,
@@ -37,6 +38,12 @@ import {
   SANITY_PER_GAME_HOUR,
   SANITY_PER_CUSTOMER,
   SANITY_PER_BOSS,
+  BOSS_PRESSURE_MAX,
+  BOSS_PRESSURE_PER_CUSTOMER,
+  BOSS_PRESSURE_PER_SKY,
+  BOSS_PRESSURE_PER_COFFEE,
+  FINAL_BOSS_PRESSURE_PER_CUSTOMER,
+  FINAL_BOSS_PRESSURE_PER_SKY,
   FINAL_COMPANY_INCOME_MULTIPLIER,
   FINAL_VISITOR_INCOME_MULTIPLIER,
   FINAL_SKY_INCOME_MULTIPLIER,
@@ -114,6 +121,23 @@ test("中後段公司有規則與簽名事件", () => {
   assert.equal(COMPANY_RULES[5].label, "明年一定調薪");
   assert.match(COMPANY_RULES[3].desc, /突發事件更常出現/);
   assert.doesNotMatch(COMPANY_RULES[3].desc, /Boss/);
+  assert.deepEqual(Object.keys(COMPANY_STANCE_OPTIONS), ["2", "3", "4", "5"]);
+  for (let index = 2; index < 6; index += 1) {
+    const stance = COMPANY_STANCE_OPTIONS[index];
+    assert.equal(stance.options.length, 2);
+    assert.equal(new Set(stance.options.map((option) => option.id)).size, 2);
+    assert.ok(stance.options.every((option) => Object.keys(option.effects).length > 0));
+  }
+  assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[0].effects, {
+    customerSpeedMultiplier: 1.3,
+    customerIncomeMultiplier: 0.85,
+  });
+  assert.equal(BOSS_PRESSURE_MAX, 100);
+  assert.ok(BOSS_PRESSURE_PER_CUSTOMER > 0);
+  assert.ok(BOSS_PRESSURE_PER_SKY > 0);
+  assert.ok(BOSS_PRESSURE_PER_COFFEE > 0);
+  assert.ok(FINAL_BOSS_PRESSURE_PER_CUSTOMER > 0);
+  assert.ok(FINAL_BOSS_PRESSURE_PER_SKY > 0);
   assert.deepEqual(Object.keys(COMPANY_SIGNATURE_EVENTS), ["0", "1", "2", "3", "4", "5"]);
   for (let index = 0; index < 6; index += 1) {
     assert.equal(COMPANY_SIGNATURE_EVENTS[index].length, 2);

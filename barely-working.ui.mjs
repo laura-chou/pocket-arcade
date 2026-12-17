@@ -658,7 +658,7 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
         }, company);
         await page.waitForTimeout(700);
         if (await page.locator("#companyRuleModal").isVisible()) {
-          await page.locator("#companyRuleConfirm").click({ force: true });
+          await page.locator("#companyRuleEffects .company-rule-choice").first().click({ force: true });
           await page.waitForTimeout(120);
         }
         await page.evaluate((amount) => setGameCoins(amount), thresholds[company]);
@@ -918,7 +918,7 @@ test("barely-working intern unlock and auto-collect chip", { skip: !hasChromium 
       assert.equal(await page.locator("#companyRuleTitle").innerText(), "F 公司 · 家族實業");
       assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
       assert.match(await page.locator("#companyRuleInternBody").innerText(), /每 60 秒/);
-      await page.locator("#companyRuleConfirm").click();
+      await page.locator("#companyRuleEffects .company-rule-choice").first().click();
       await page.waitForTimeout(100);
 
       await page.evaluate(() => setGameCompany(6));
@@ -995,6 +995,80 @@ test("barely-working sky toast replaces itself and never queues", { skip: !hasCh
     await new Promise((resolve) => server.close(resolve));
   }
 });
+test("barely-working company stance choice changes the active rule", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => setGameCompany(2));
+      await page.evaluate(() => window.__barelyDebug.openCompanyRule(2));
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 2);
+      assert.equal(await page.locator("#companyRuleConfirm").isVisible(), false);
+      await page.locator('#companyRuleEffects .company-rule-choice[data-stance="boundary"]').click();
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().companyStances[2]), "boundary");
+      await page.locator("#reportButton").click();
+      await page.waitForTimeout(150);
+      assert.match(await page.locator("#reportDayNote").innerText(), /雷包 ×1\.05/);
+      await page.locator("#reportRuleButton").click();
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
+      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="boundary"]').evaluate((element) => element.classList.contains("is-selected")), true);
+      await page.locator("#companyRuleClose").click();
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working boss pressure meter drives the next raid", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator("#pressureBar").isVisible(), true);
+      assert.equal(await page.locator("#pressureText").innerText(), "0%");
+      await page.evaluate(() => window.__barelyDebug.setPressure(55));
+      await page.waitForTimeout(80);
+      assert.equal(await page.locator("#pressureText").innerText(), "55%");
+      assert.equal(await page.evaluate(() => window.__barelyDebug.pressure()), 55);
+      await page.mouse.move(180, 300);
+      await page.evaluate(() => window.__barelyDebug.setPressure(100));
+      await page.waitForTimeout(1200);
+      assert.equal(await page.locator("#bossRaid").isVisible(), true);
+      await page.locator("#bossExcel").click();
+      await page.waitForTimeout(150);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#bossRaid").isVisible(), false);
+      assert.equal(await page.locator("#pressureText").innerText(), "0%");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+
 
 test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
@@ -1184,11 +1258,13 @@ test("barely-working company rules and signature events", { skip: !hasChromium }
         await page.waitForTimeout(100);
         assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
         assert.equal(await page.locator("#companyRuleTitle").innerText(), title);
+        assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 2);
+        assert.equal(await page.locator("#companyRuleConfirm").isVisible(), false);
         assert.match(await page.locator("#companyRuleLabel").innerText(), new RegExp(rule));
         assert.match(await page.locator("#companyRuleDesc").innerText(), /雷包|突發事件|咖啡/);
         assert.equal(await page.locator("#companyRuleIntern").isVisible(), hasIntern);
         assert.ok(await page.locator("#companyRuleEffects .company-rule-effect").count() > 0);
-        await page.locator("#companyRuleConfirm").click();
+        await page.locator("#companyRuleEffects .company-rule-choice").first().click();
         await page.waitForTimeout(100);
         assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
 
@@ -1201,7 +1277,7 @@ test("barely-working company rules and signature events", { skip: !hasChromium }
           await page.waitForTimeout(150);
           assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
           assert.equal(await page.locator("#companyRuleIntern").isVisible(), false);
-          await page.locator("#companyRuleConfirm").click();
+          await page.locator("#companyRuleEffects .company-rule-choice").first().click();
           await page.waitForTimeout(100);
         }
 
@@ -1257,7 +1333,7 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "老闆不會虧待你");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
 
-      await page.locator("#companyRuleConfirm").click();
+      await page.locator("#companyRuleEffects .company-rule-choice").first().click();
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
 
@@ -1269,7 +1345,7 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       assert.equal(await page.locator("#reportModal").isVisible(), false);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
-      await page.locator("#companyRuleConfirm").click();
+      await page.locator("#companyRuleEffects .company-rule-choice").first().click();
       await page.waitForTimeout(100);
 
       await page.reload({ waitUntil: "networkidle" });
@@ -1395,7 +1471,9 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       assert.match(await page.locator(".epilogue-kicker").innerText(), /職涯最終章：正式退休/);
       assert.match(await page.locator("#epilogueLead").innerText(), /自己的工作室/);
       assert.match(await page.locator("#epilogueAmount").innerText(), /NT\$ 420,000/);
-      assert.equal(await page.locator("#epilogueStats .epilogue-stat").count(), 6);
+      assert.equal(await page.locator("#epilogueStats .epilogue-stat").count(), 7);
+      assert.match(await page.locator("#epilogueStats").innerText(), /職涯稱號/);
+      assert.match(await page.locator("#epilogueStats").innerText(), /勉強退休者/);
       assert.match(await page.locator("#epilogueStats").innerText(), /Lv3/);
       assert.match(await page.locator("#epilogueQuote").innerText(), /買斷了自己的人生/);
       assert.equal(await page.locator("#epilogueRestartButton").count(), 0);
