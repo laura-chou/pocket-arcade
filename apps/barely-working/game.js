@@ -656,7 +656,11 @@ import {
     autoChip: $("autoChip"),
     autoChipFull: $("autoChipFull"),
     autoChipShort: $("autoChipShort"),
+    autoChipSep: $("autoChipSep"),
     autoChipCountdown: $("autoChipCountdown"),
+    autoChipSkyDivider: $("autoChipSkyDivider"),
+    autoChipSkyIcon: $("autoChipSkyIcon"),
+    autoChipSkyCountdown: $("autoChipSkyCountdown"),
     posterNote: $("posterNote"),
     whiteboardKicker: $("whiteboardKicker"),
     whiteboardRank: $("whiteboardRank"),
@@ -1337,6 +1341,7 @@ import {
     dom.coinCount.textContent = formatNumber(state.coins);
     renderCoffeeBadge();
     renderResign();
+    updateOfficeReadyGlow();
     scheduleDesktopSidebar();
   }
 
@@ -2251,17 +2256,44 @@ import {
     return `×${value.toFixed(2)}`;
   }
 
+  function getOfficeUpgradeState() {
+    if (!isFinalCompany()) return null;
+    const current = getOfficeLevelInfo();
+    const next = OFFICE_LEVELS[current.level] || null;
+    if (!next) return null;
+    const revenueGap = Math.max(0, next.revenue - state.officeEarned);
+    const coinGap = Math.max(0, next.cost - state.coins);
+    return {
+      current,
+      next,
+      revenueGap,
+      coinGap,
+      canUpgrade: revenueGap === 0 && coinGap === 0,
+    };
+  }
+
+  function updateOfficeReadyGlow() {
+    const upgrade = getOfficeUpgradeState();
+    const ready = Boolean(upgrade?.canUpgrade);
+    dom.officeButton.classList.toggle("is-upgrade-ready", ready);
+    if (!isFinalCompany()) return;
+    const current = upgrade?.current || getOfficeLevelInfo();
+    dom.officeButton.title = `裝潢辦公室：Lv${current.level} ${current.name}${ready ? "（可升級）" : ""}`;
+    dom.officeButton.setAttribute("aria-label", `裝潢辦公室：Lv${current.level} ${current.name}${ready ? "，可升級" : ""}`);
+  }
+
   function renderOffice() {
     const current = getOfficeLevelInfo();
     const next = OFFICE_LEVELS[current.level] || null;
     dom.officeButton.hidden = !isFinalCompany();
     if (!isFinalCompany()) {
       dom.phone.classList.remove("office-level-1", "office-level-2", "office-level-3");
+      updateOfficeReadyGlow();
       return;
     }
+    updateOfficeReadyGlow();
     for (const level of OFFICE_LEVELS) dom.phone.classList.toggle(`office-level-${level.level}`, level.level === current.level);
     const currentTarget = getRetireTarget();
-    dom.officeButton.title = `裝潢辦公室：Lv${current.level} ${current.name}`;
     dom.officeCurrent.textContent = `Lv${current.level} ${current.name}`;
     dom.officeCurrentTheme.textContent = current.theme;
     dom.officeMultiplier.textContent = formatOfficeMultiplier(current.multiplier);
@@ -2326,14 +2358,27 @@ import {
     const remaining = Math.max(0, Math.ceil((interval - (Date.now() - lastCollected)) / 1000));
     const countdown = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
     const seconds = finalCompany ? 20 : 60;
-    dom.autoChipFull.textContent = finalCompany ? `AI 收幣 ${seconds}s` : `工讀生收幣 ${seconds}s`;
-    dom.autoChipShort.textContent = finalCompany ? `AI ${seconds}s` : `工讀生 ${seconds}s`;
+    const skyRemaining = finalCompany
+      ? Math.max(0, Math.ceil((AI_SKY_INTERVAL_MS - (Date.now() - lastAiSkyAt)) / 1000))
+      : 0;
+    const skyCountdown = skyRemaining > 0
+      ? `${Math.floor(skyRemaining / 60)}:${String(skyRemaining % 60).padStart(2, "0")}`
+      : "待命";
+    dom.autoChipFull.textContent = finalCompany ? "AI" : `工讀生收幣 ${seconds}s`;
+    dom.autoChipShort.textContent = finalCompany ? "AI" : `工讀生 ${seconds}s`;
+    dom.autoChipSep.hidden = finalCompany;
     dom.autoChipCountdown.textContent = countdown;
+    dom.autoChipSkyDivider.hidden = !finalCompany;
+    dom.autoChipSkyIcon.toggleAttribute("hidden", !finalCompany);
+    dom.autoChipSkyCountdown.hidden = !finalCompany;
+    dom.autoChipSkyCountdown.textContent = skyCountdown;
+    dom.autoChipSkyCountdown.classList.toggle("is-ready", finalCompany && skyRemaining === 0);
+    const skyLabel = skyRemaining > 0 ? `下次 ${skyCountdown}` : "目前待命";
     const label = finalCompany
-      ? `AI 收幣：每 ${seconds} 秒收走桌上金幣；每 ${AI_SKY_INTERVAL_MS / 1000} 秒處理 1 個天空事件（${Math.round(AI_SKY_REWARD_MULTIPLIER * 100)}% 獎勵）`
-      : `工讀生收幣：每 ${seconds} 秒收走桌上金幣`;
+      ? `AI 收幣：每 ${seconds} 秒收走桌上金幣，下次 ${countdown}；天空事件：每 ${AI_SKY_INTERVAL_MS / 1000} 秒處理 1 個（${Math.round(AI_SKY_REWARD_MULTIPLIER * 100)}% 獎勵），${skyLabel}`
+      : `工讀生收幣：每 ${seconds} 秒收走桌上金幣，下次 ${countdown}`;
     dom.autoChip.title = label;
-    dom.autoChip.setAttribute("aria-label", `${label}，下次 ${countdown}`);
+    dom.autoChip.setAttribute("aria-label", label);
   }
 
   function openOffice() {

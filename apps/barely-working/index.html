@@ -96,11 +96,21 @@
           <span class="today-text" id="todayText">一般時段 · 收入×1.0</span>
         </div>
         <div class="auto-chip" id="autoChip" title="工讀生收幣：每 60 秒收走桌上金幣" hidden>
-          <span aria-hidden="true">🪙</span>
           <span class="auto-chip-full" id="autoChipFull">工讀生收幣 60s</span>
           <span class="auto-chip-short" id="autoChipShort">工讀生 60s</span>
-          <span class="auto-chip-sep" aria-hidden="true">·</span>
+          <svg class="auto-chip-icon auto-chip-coin" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 7.5v9M14.2 9.6c-.5-.6-1.2-1-2.2-1-1.2 0-2 .6-2 1.5s.8 1.3 2 1.5 2 .6 2 1.5-.8 1.5-2 1.5c-1 0-1.7-.4-2.2-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span class="auto-chip-sep" id="autoChipSep" aria-hidden="true">·</span>
           <span class="auto-chip-countdown" id="autoChipCountdown">1:00</span>
+          <span class="auto-chip-divider" id="autoChipSkyDivider" aria-hidden="true" hidden>｜</span>
+          <svg class="auto-chip-icon auto-chip-event" id="autoChipSkyIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden>
+            <rect x="4" y="4" width="16" height="16" rx="4" fill="currentColor" opacity=".16"/>
+            <path d="M12 7.5v5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="12" cy="16.8" r="1.2" fill="currentColor"/>
+          </svg>
+          <span class="auto-chip-sky-countdown" id="autoChipSkyCountdown" hidden>0:30</span>
         </div>
       </div>
 
@@ -923,14 +933,30 @@
             <p class="studio-open-lead">你的工作室開始營運了。</p>
             <div class="studio-tips">
               <div class="studio-tip">
-                <span class="studio-tip-icon" aria-hidden="true">🤖</span>
+                <span class="studio-tip-icon studio-tip-icon-ai" aria-hidden="true">
+                  <svg class="studio-tip-svg studio-tip-coin" viewBox="0 0 24 24" focusable="false">
+                    <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <path d="M12 7.5v9M14.2 9.6c-.5-.6-1.2-1-2.2-1-1.2 0-2 .6-2 1.5s.8 1.3 2 1.5 2 .6 2 1.5-.8 1.5-2 1.5c-1 0-1.7-.4-2.2-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                  <svg class="studio-tip-svg studio-tip-event" viewBox="0 0 24 24" focusable="false">
+                    <rect x="4" y="4" width="16" height="16" rx="4" fill="currentColor" opacity=".16"/>
+                    <path d="M12 7.5v5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    <circle cx="12" cy="16.8" r="1.2" fill="currentColor"/>
+                  </svg>
+                </span>
                 <div>
                   <strong>AI 代理接手</strong>
-                  <p>每 20 秒收走桌上金幣。</p>
+                  <p>每 20 秒收走桌上金幣；每 30 秒處理 1 個天空事件（50% 獎勵）。</p>
                 </div>
               </div>
               <div class="studio-tip">
-                <span class="studio-tip-icon" aria-hidden="true">🛋</span>
+                <span class="studio-tip-icon studio-tip-icon-office" aria-hidden="true">
+                  <svg class="studio-tip-svg studio-tip-sofa" viewBox="0 0 24 24" focusable="false">
+                    <path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/>
+                    <path d="M3 13a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v5H3Z"/>
+                    <path d="M6 18v2M18 18v2"/>
+                  </svg>
+                </span>
                 <div>
                   <strong>辦公室裝潢</strong>
                   <p>進工作室後，點右上角沙發圖示就能裝潢；提升收入倍率，也會降低退休門檻。</p>

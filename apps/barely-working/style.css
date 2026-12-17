@@ -576,11 +576,47 @@ button, a { font-family: inherit; }
 .mute-button:hover { transform: translateY(-1px); background: #f1f5f9; }
 .mute-button:active { transform: translateY(1px); }
 
+.office-button {
+  position: relative;
+}
+
 .office-button.is-hinting {
   border-color: #38bdf8;
   background: #eff6ff;
   color: #0369a1;
   animation: officeHintPulse 1.15s ease-in-out 5;
+}
+
+.office-button.is-upgrade-ready {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  color: #b45309;
+  box-shadow:
+    0 0 0 3px rgba(245, 158, 11, 0.18),
+    0 0 12px rgba(245, 158, 11, 0.42);
+  animation: officeReadyPulse 1.15s ease-in-out 4;
+}
+
+.office-button.is-upgrade-ready .ui-icon {
+  filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.65));
+}
+
+.office-button.is-upgrade-ready::after {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 4px rgba(245, 158, 11, 0.7);
+  content: "";
+}
+
+@keyframes officeReadyPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
 }
 
 @keyframes officeHintPulse {
@@ -1023,9 +1059,23 @@ button, a { font-family: inherit; }
 
 .auto-chip-short { display: none; }
 .auto-chip-sep { opacity: 0.55; }
-.auto-chip-countdown {
+.auto-chip-icon {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+}
+.auto-chip-coin,
+.auto-chip-event { color: #b45309; }
+.auto-chip-divider { opacity: 0.45; }
+.auto-chip-countdown,
+.auto-chip-sky-countdown {
   font-variant-numeric: tabular-nums;
   opacity: 0.72;
+}
+.auto-chip-sky-countdown.is-ready {
+  color: #b45309;
+  font-weight: 900;
+  opacity: 1;
 }
 
 .pressure-bar {
@@ -3752,6 +3802,31 @@ button, a { font-family: inherit; }
   border-radius: 9px;
   background: #e2e8f0;
   font-size: 15px;
+}
+.studio-tip-icon-ai {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  color: #b45309;
+  background: #fef3c7;
+}
+.studio-tip-icon-office { color: #475569; }
+.studio-tip-svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+.studio-tip-icon-ai .studio-tip-svg {
+  width: 12px;
+  height: 12px;
+}
+.studio-tip-sofa {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .studio-tip strong {
   display: block;
