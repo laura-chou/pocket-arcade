@@ -959,6 +959,10 @@ import {
   }
 
   function displayToast(toast) {
+    if (toastTimer) {
+      window.clearTimeout(toastTimer);
+      toastTimer = null;
+    }
     activeToast = toast;
     dom.toast.textContent = toast.text;
     dom.toast.classList.add("show");
@@ -972,16 +976,29 @@ import {
     }, toast.duration);
   }
 
-  function showToast(text, duration = 2500, priority = 0) {
-    const toast = { text, duration, priority };
+  function showToast(text, duration = 2500, priority = 0, options = {}) {
+    const toast = {
+      text,
+      duration,
+      priority,
+      key: options.key || null,
+      replace: Boolean(options.replace),
+      dropWhenBusy: Boolean(options.dropWhenBusy),
+      dropOnPreempt: Boolean(options.dropOnPreempt),
+    };
+    if (activeToast && toast.replace && toast.key && activeToast.key === toast.key) {
+      displayToast(toast);
+      return;
+    }
     if (!activeToast) {
       displayToast(toast);
       return;
     }
+    if (toast.dropWhenBusy) return;
     if (priority > activeToast.priority) {
-      if (!toastQueue.some((item) => item.text === activeToast.text)) toastQueue.unshift(activeToast);
-      if (toastTimer) window.clearTimeout(toastTimer);
-      toastTimer = null;
+      if (!activeToast.dropOnPreempt && !toastQueue.some((item) => item.text === activeToast.text)) {
+        toastQueue.unshift(activeToast);
+      }
       displayToast(toast);
       return;
     }
@@ -2039,7 +2056,12 @@ import {
           meeting: "會議邀請已讀亂回",
           slack: "Slack 紅點已清除",
         };
-    showToast(`${messages[button.dataset.kind] || "事件已處理"}，+$${formatNumber(reward)} ${getMoneyLabel()}。`, 2600);
+    showToast(`${messages[button.dataset.kind] || "事件已處理"}，+$${formatNumber(reward)} ${getMoneyLabel()}。`, 1600, 0, {
+      key: "sky",
+      replace: true,
+      dropWhenBusy: true,
+      dropOnPreempt: true,
+    });
     window.setTimeout(() => hideDetail(button), 0);
     button.classList.add("poof");
     window.setTimeout(() => button.remove(), 320);
@@ -4166,7 +4188,7 @@ import {
       showOfficeHint,
       collectAllCoins,
       startBoss,
-      toast: (text, duration, priority) => showToast(text, duration, priority),
+      toast: (text, duration, priority, options) => showToast(text, duration, priority, options),
       clearToasts,
       dropCoins: (count = 1) => spawnCoins(clampInt(count, 0, MAX_COINS)),
       snapshot,

@@ -944,6 +944,58 @@ test("barely-working intern unlock and auto-collect chip", { skip: !hasChromium 
   }
 });
 
+test("barely-working sky toast replaces itself and never queues", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
+      const skyOptions = { key: "sky", replace: true, dropWhenBusy: true, dropOnPreempt: true };
+      await page.evaluate((options) => {
+        window.__barelyDebug.clearToasts();
+        window.__barelyDebug.toast("日常干擾", 1600, 0, options);
+        window.__barelyDebug.toast("圖鑑解鎖", 800, 1);
+      }, skyOptions);
+      await page.waitForTimeout(120);
+      assert.equal(await page.locator("#toast").innerText(), "圖鑑解鎖");
+      await page.waitForTimeout(900);
+      assert.equal(await page.locator("#toast").evaluate((element) => element.classList.contains("show")), false);
+      assert.equal(await page.locator("#toast").innerText(), "圖鑑解鎖");
+
+      await page.evaluate((options) => {
+        window.__barelyDebug.clearToasts();
+        window.__barelyDebug.toast("第一次干擾", 1600, 0, options);
+      }, skyOptions);
+      await page.waitForTimeout(100);
+      await page.evaluate((options) => window.__barelyDebug.toast("第二次干擾", 1600, 0, options), skyOptions);
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#toast").innerText(), "第二次干擾");
+      await page.waitForTimeout(1700);
+      assert.equal(await page.locator("#toast").evaluate((element) => element.classList.contains("show")), false);
+
+      await page.evaluate((options) => {
+        window.__barelyDebug.clearToasts();
+        window.__barelyDebug.toast("重要通知", 800, 0);
+        window.__barelyDebug.toast("被丟棄的干擾", 1600, 0, options);
+      }, skyOptions);
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#toast").innerText(), "重要通知");
+      await page.waitForTimeout(900);
+      assert.notEqual(await page.locator("#toast").innerText(), "被丟棄的干擾");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
