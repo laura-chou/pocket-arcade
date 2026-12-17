@@ -1059,6 +1059,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.equal(await page.locator("#reportModal .receipt-section .section-note").count(), 0);
       assert.match(await page.locator("#reportDayNote").innerText(), /收入倍率\s+1\.00 \(職稱\) × 1\.20 \(開工紅利\) × 1\.30 \(裝潢\) × 12\.00 \(工作室\) = ×18\.72/);
       assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+員工 ×2\.00・日常干擾 ×0\.85・突發事件 ×0\.92/);
+      assert.match(await page.locator("#reportItems").innerText(), /累計營收[\s\S]*200,000/);
       assert.equal(await page.locator("#rankMultiplier").innerText(), "x18.72");
       assert.match(await page.locator("#rankChip").getAttribute("title"), /裝潢 ×1\.30/);
       assert.equal(await page.locator("#receiptTitle").innerText(), "營業收據");
@@ -1086,8 +1087,8 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       await page.evaluate(() => { setGameOffice(1, 0); window.__barelyDebug.startBoss(); });
       await page.waitForTimeout(200);
       const hardReward = await page.locator("#bossHardReward").innerText();
-      assert.match(hardReward, /70% \+\$927・理智\+8/);
-      assert.match(hardReward, /30% \$0・理智-8/);
+      assert.match(hardReward, /70% \+\$1,060・理智\+8/);
+      assert.match(hardReward, /30% \$0・理智-5/);
       assert.equal(hardReward.split("\n").length, 2);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
@@ -1346,6 +1347,11 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       await page.setViewportSize({ width: 900, height: 900 });
       await page.waitForTimeout(100);
       assert.equal(await zoomButton.isVisible(), false);
+      assert.equal(await page.locator("#certificateScrollHint").isVisible(), true);
+      assert.equal(
+        await page.locator(".certificate-preview-tools").evaluate((element) => getComputedStyle(element).display),
+        "flex",
+      );
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

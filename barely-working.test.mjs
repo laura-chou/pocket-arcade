@@ -33,6 +33,7 @@ import {
   WORKDAY_WINDOWS,
   COMPANY_TIME_MULTIPLIERS,
   COMPANY_ESTIMATED_MINUTES,
+  NON_FINAL_INTERVAL_SPEED_MULTIPLIER,
   SANITY_PER_GAME_HOUR,
   SANITY_PER_CUSTOMER,
   SANITY_PER_BOSS,
@@ -44,6 +45,7 @@ import {
 
 test("離職門檻依次數遞增", () => {
   assert.deepEqual([0, 1, 2, 3, 4, 8].map(getResignThreshold), [300, 800, 2000, 3300, 5445, 40358]);
+  assert.equal([0, 1, 2, 3, 4, 5].reduce((sum, count) => sum + getResignThreshold(count), 0), 20829);
 });
 
 test("職稱依離職次數提升並在最後一階封頂", () => {
@@ -216,14 +218,14 @@ test("Lv3 的退休規劃是 2.5 萬換 4 萬減免", () => {
   assert.equal(OFFICE_LEVELS.reduce((sum, level) => sum + level.cost, 0), 35000);
 });
 
-test("硬漢派事件是 70% 成功、30% 失敗，失敗扣 8 理智", () => {
+test("硬漢派事件是 70% 成功、30% 失敗，失敗扣 5 理智", () => {
   const scenarios = [...RANDOM_EVENTS.weekday, ...RANDOM_EVENTS.weekend, ...J_BOSS_SCENARIOS, ...Object.values(COMPANY_SIGNATURE_EVENTS).flat()];
   for (const scenario of scenarios) {
     assert.equal(scenario.soft.reward, 45);
     assert.equal(scenario.soft.energy, 4);
-    assert.equal(scenario.hard.reward, 70);
+    assert.equal(scenario.hard.reward, 80);
     assert.equal(scenario.hard.energy, 8);
-    assert.equal(scenario.hard.failEnergy, -8);
+    assert.equal(scenario.hard.failEnergy, -5);
     assert.equal(scenario.hard.chance, 0.7);
     assert.equal(scenario.hard.failReward, 0);
   }
@@ -249,6 +251,9 @@ test("工作日只有開工與收工兩個收入時段", () => {
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[2], { morning: 1.2, evening: 1.5 });
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[6], { morning: 1.2, evening: 1.5 });
   assert.equal(COMPANY_ESTIMATED_MINUTES.length, COMPANIES.length);
+  assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [2, 4, 8, 10, 17, 28, 45]);
+  assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 114);
+  assert.equal(NON_FINAL_INTERVAL_SPEED_MULTIPLIER, 2.5);
   assert.equal(SANITY_PER_GAME_HOUR, 4);
   assert.equal(SANITY_PER_CUSTOMER, 0.5);
   assert.equal(SANITY_PER_BOSS, 2);

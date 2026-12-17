@@ -3844,7 +3844,7 @@ button, a { font-family: inherit; }
 }
 
 @media (min-width: 900px) {
-  .certificate-preview-tools { display: none; }
+  .certificate-zoom-button { display: none; }
   .certificate-preview.is-zoomed { max-height: 46vh; }
   .certificate-preview.is-zoomed canvas { width: 100%; max-width: 100%; }
 }

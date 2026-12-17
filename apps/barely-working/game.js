@@ -10,6 +10,7 @@ import {
   WORKDAY_WINDOWS,
   COMPANY_TIME_MULTIPLIERS,
   COMPANY_ESTIMATED_MINUTES,
+  NON_FINAL_INTERVAL_SPEED_MULTIPLIER,
   SANITY_PER_GAME_HOUR,
   SANITY_PER_CUSTOMER,
   SANITY_PER_BOSS,
@@ -263,12 +264,14 @@ import {
 
   function getCompanyRuleCustomerDelay() {
     const speed = getCompanyRule()?.customerSpeedMultiplier ?? 1;
-    return Math.max(1500, Math.round(randInt(VISITOR_MIN, VISITOR_MAX) / speed));
+    const pace = isFinalCompany() ? 1 : NON_FINAL_INTERVAL_SPEED_MULTIPLIER;
+    return Math.max(1500, Math.round(randInt(VISITOR_MIN, VISITOR_MAX) / speed / pace));
   }
 
   function getCompanyRuleBossDelay() {
     const scale = getCompanyRule()?.bossIntervalScale ?? 1;
-    return Math.max(5000, Math.round(randInt(BOSS_MIN_MS, BOSS_MAX_MS) * scale));
+    const pace = isFinalCompany() ? 1 : NON_FINAL_INTERVAL_SPEED_MULTIPLIER;
+    return Math.max(5000, Math.round(randInt(BOSS_MIN_MS, BOSS_MAX_MS) * scale / pace));
   }
 
   function isUnpaidLeaveToday() {
@@ -2235,9 +2238,10 @@ import {
         [drinkIconMarkup(drink), drink.name, state.today.coffees, "杯"],
         [REPORT_ITEM_ICONS.pat, "自我激勵", state.today.pats, "次"],
       ];
+      const lifetimeValue = isFinalCompany() ? state.officeEarned : state.lifetime.earned;
       const lifetimeLabel = isFinalCompany() ? "累計營業收入" : "累計精神賠償金";
       const lifetimeShort = isFinalCompany() ? "累計營收" : "累計賠償";
-      const lifetimeItem = `<span class="report-item report-item-lifetime" title="${lifetimeLabel}：$${formatNumber(state.lifetime.earned)} 元" aria-label="${lifetimeLabel} $${formatNumber(state.lifetime.earned)} 元"><span class="report-item-icon" aria-hidden="true">💰</span><span class="report-item-label">${lifetimeShort}</span><strong>$${formatNumber(state.lifetime.earned)}</strong><small>元</small></span>`;
+      const lifetimeItem = `<span class="report-item report-item-lifetime" title="${lifetimeLabel}：$${formatNumber(lifetimeValue)} 元" aria-label="${lifetimeLabel} $${formatNumber(lifetimeValue)} 元"><span class="report-item-icon" aria-hidden="true">💰</span><span class="report-item-label">${lifetimeShort}</span><strong>$${formatNumber(lifetimeValue)}</strong><small>元</small></span>`;
       dom.reportItems.innerHTML =
         items
           .map(
@@ -3590,10 +3594,6 @@ import {
     }
     if (state.energy <= 0) {
       scheduleBoss(15000);
-      return;
-    }
-    if (activeCustomer) {
-      scheduleBoss(6000);
       return;
     }
     if (Date.now() - lastInteractionAt > BOSS_IDLE_GRACE_MS) {
