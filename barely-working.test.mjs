@@ -110,6 +110,8 @@ test("中後段公司有規則與簽名事件", () => {
   assert.equal(COMPANY_RULES[3].label, "責任制");
   assert.equal(COMPANY_RULES[4].label, "擁抱變化");
   assert.equal(COMPANY_RULES[5].label, "明年一定調薪");
+  assert.match(COMPANY_RULES[3].desc, /突發事件更常出現/);
+  assert.doesNotMatch(COMPANY_RULES[3].desc, /Boss/);
   assert.deepEqual(Object.keys(COMPANY_SIGNATURE_EVENTS), ["0", "1", "2", "3", "4", "5"]);
   for (let index = 0; index < 6; index += 1) {
     assert.equal(COMPANY_SIGNATURE_EVENTS[index].length, 2);
@@ -129,7 +131,7 @@ test("每間公司有專屬代表飲品與固定價格", async () => {
   assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.name), [
     "即溶咖啡",
     "超商大冰美",
-    "超商拿鐵",
+    "超商大冰拿",
     "能量飲",
     "養生熱茶",
     "冷萃咖啡",
@@ -137,6 +139,15 @@ test("每間公司有專屬代表飲品與固定價格", async () => {
   ]);
   assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.cost), [10, 30, 60, 100, 150, 200, 300]);
   assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.gain), [20, 30, 32, 34, 35, 30, 45]);
+  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.quote), [
+    "只要有咖啡因，口感只是細節。",
+    "這杯下去，今晚的肝就交給公司了。",
+    "加了奶，是給靈魂最後的溫柔。",
+    "喝的不是能量，是生命。",
+    "喝的不是提神，是血壓的平靜。",
+    "加班也要優雅，用時間換取清醒。",
+    "沖煮的三分鐘裡，辦公室我說了算。",
+  ]);
   assert.equal(new Set(COMPANY_DRINKS.map((drink) => drink.id)).size, COMPANY_DRINKS.length);
   assert.equal(new Set(COMPANY_DRINKS.map((drink) => drink.icon)).size, COMPANY_DRINKS.length);
 
@@ -145,15 +156,21 @@ test("每間公司有專屬代表飲品與固定價格", async () => {
     const content = await readFile(new URL(drink.icon, dir), "utf8");
     assert.match(content, /<svg[\s>]/, `${drink.icon} 應該是有效的 SVG`);
   }
+  const energyDrink = await readFile(new URL("energy-drink.svg", dir), "utf8");
+  assert.match(energyDrink, /<rect x="20" y="11" width="24"/);
 });
 
 test("Boss 日常干擾事件使用新版文案與事件 id", () => {
   assert.deepEqual(BOSS_SKY_TYPES.map((type) => type.id), ["raise", "daily_meeting", "slack"]);
   assert.match(BOSS_SKY_TYPES[0].label, /「共體時艱」畫大餅/);
-  assert.match(BOSS_SKY_TYPES[1].html, /17:00/);
-  assert.match(BOSS_SKY_TYPES[1].html, /順便開個會/);
+  assert.match(BOSS_SKY_TYPES[0].html, /共體時艱/);
+  assert.match(BOSS_SKY_TYPES[1].label, /員工準備下班，點擊召開下班前同步會議/);
+  assert.match(BOSS_SKY_TYPES[1].html, /下班前同步會議/);
+  assert.match(BOSS_SKY_TYPES[1].html, /很快十分鐘就好/);
+  assert.doesNotMatch(BOSS_SKY_TYPES[1].html, /17:00|順便開個會/);
   assert.match(BOSS_SKY_TYPES[2].html, /已讀不回/);
-  assert.match(BOSS_SKY_TYPES[2].html, /3 分鐘前/);
+  assert.match(BOSS_SKY_TYPES[2].html, /@all 已送出/);
+  assert.doesNotMatch(BOSS_SKY_TYPES[2].html, /3 分鐘前/);
 });
 
 test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", () => {

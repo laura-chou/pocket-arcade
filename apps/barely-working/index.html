@@ -31,20 +31,20 @@
           <span class="clock-zone" id="clockZone">遊戲時間</span>
         </div>
         <div class="top-actions">
-          <button class="mute-button collection-button" id="collectionButton" type="button" aria-label="開啟職場圖鑑" title="職場圖鑑" aria-keyshortcuts="G">
+          <button class="mute-button collection-button" id="collectionButton" type="button" aria-label="開啟職場圖鑑" title="職場圖鑑">
             <svg class="collection-icon ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
               <path d="M3 9h18"/>
             </svg>
           </button>
-          <button class="mute-button office-button" id="officeButton" type="button" aria-label="裝潢辦公室" title="裝潢辦公室" aria-keyshortcuts="O" hidden>
+          <button class="mute-button office-button" id="officeButton" type="button" aria-label="裝潢辦公室" title="裝潢辦公室" hidden>
             <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/>
               <path d="M3 13a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v5H3Z"/>
               <path d="M6 18v2M18 18v2"/>
             </svg>
           </button>
-          <button class="mute-button" id="muteButton" type="button" aria-pressed="false" aria-label="切換音效" aria-keyshortcuts="M">
+          <button class="mute-button" id="muteButton" type="button" aria-pressed="false" aria-label="切換音效">
             <svg class="ui-icon ui-icon-sound-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M4 9v6h4l5 4V5L8 9H4Z"/>
               <path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13"/>
@@ -510,7 +510,7 @@
             <span class="nameplate-label">STAFF</span>
             <strong id="deskRankTitle">試用期免洗筷</strong>
           </div>
-          <button class="desk-paper" id="deskReportButton" type="button" aria-label="開啟今日生存明細" title="開啟生存明細"></button>
+          <button class="desk-paper" id="deskReportButton" type="button" aria-label="開啟生存明細" title="開啟生存明細"></button>
           <div class="desk-cup" aria-hidden="true">
             <img id="deskDrinkImage" src="assets/drinks/instant-coffee.svg" alt="" loading="eager" decoding="async">
           </div>
@@ -549,7 +549,7 @@
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </main>
 
-    <aside class="desktop-sidebar" id="desktopSidebar" aria-label="今日生存明細">
+    <aside class="desktop-sidebar" id="desktopSidebar" aria-label="生存明細">
       <button class="desktop-report-rule" id="desktopReportRuleButton" type="button" hidden>查看公司規則</button>
       <div class="stats-grid desktop-report-stats" id="desktopReportStats"></div>
       <div class="report-items desktop-report-items" id="desktopReportItems" role="group" aria-label="道具使用次數與累計賠償"></div>
@@ -561,13 +561,13 @@
           <span>1200 × 2160 JPG</span>
         </div>
         <div class="receipt-preview desktop-receipt-preview" id="desktopReceiptPreview">
-          <div class="receipt-empty" id="desktopReceiptEmpty">還沒生成收據。<br>按下面按鈕，把今天的委屈印出來。</div>
-          <img id="desktopReceiptImage" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="今日社畜生存明細與精神賠償收據" hidden>
+          <div class="receipt-empty" id="desktopReceiptEmpty">還沒生成收據。<br>按下面按鈕，把委屈印出來。</div>
+          <img id="desktopReceiptImage" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="社畜生存明細與精神賠償收據" hidden>
         </div>
       </section>
 
       <div class="desktop-report-footer">
-        <button class="btn btn-primary" id="desktopMakeReceiptButton" type="button">生成今日精神賠償收據</button>
+        <button class="btn btn-primary" id="desktopMakeReceiptButton" type="button">生成精神賠償收據</button>
         <a class="btn btn-download" id="desktopDownloadReceipt" href="#" download hidden>下載收據 JPG</a>
       </div>
     </aside>
@@ -575,12 +575,12 @@
     <div class="detail-tooltip" id="detailTooltip" role="tooltip" hidden></div>
 
     <footer class="controls">
-      <button class="action action-coffee" id="coffeeButton" type="button" aria-keyshortcuts="C">
+      <button class="action action-coffee" id="coffeeButton" type="button">
         <span class="action-icon drink-icon" id="coffeeIcon" aria-hidden="true"></span>
         <span class="action-label" id="coffeeLabel">即溶咖啡</span>
         <span class="action-cost" id="coffeeCost">-$10</span>
       </button>
-      <button class="action action-pat" id="patButton" type="button" aria-keyshortcuts="Space">
+      <button class="action action-pat" id="patButton" type="button">
         <svg class="action-icon ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M4 5h16v11H9l-5 4V5Z"/>
           <path d="M8 9h8M8 12h5"/>
@@ -588,38 +588,48 @@
         <span class="action-label">自我激勵</span>
         <span class="action-cooldown" id="patCooldown" aria-hidden="true"></span>
       </button>
-      <button class="action action-report" id="reportButton" type="button" aria-keyshortcuts="R">
+      <button class="action action-report" id="reportButton" type="button">
         <svg class="action-icon ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/>
           <path d="M9 8h6M9 12h6M9 16h3"/>
         </svg>
-        <span class="action-label" id="reportButtonLabel">今日生存明細</span>
+        <span class="action-label" id="reportButtonLabel">生存明細</span>
       </button>
     </footer>
 
     <div class="boss-raid" id="bossRaid" hidden>
       <div class="boss-backdrop"></div>
-      <section class="boss-card" role="alertdialog" aria-modal="true" aria-labelledby="bossTitle" aria-describedby="bossDesc bossHint">
-        <div class="boss-card-head">
-          <p class="boss-alarm">⚠️ 職場突發事件</p>
-          <p class="boss-time" id="bossTime" role="timer" aria-label="剩餘時間">10s</p>
+      <section class="boss-card" id="bossCard" role="alertdialog" aria-modal="true" aria-labelledby="bossTitle" aria-describedby="bossDesc bossHint">
+        <div class="boss-card-inner">
+          <div class="boss-card-head">
+            <p class="boss-alarm">⚠️ 職場突發事件</p>
+            <p class="boss-time" id="bossTime" role="timer" aria-label="剩餘時間">10s</p>
+          </div>
+          <div class="boss-content">
+            <div class="boss-main">
+              <h2 id="bossTitle">距離下班剩 3 分鐘，主管走過來！</h2>
+              <p id="bossDesc">倒數結束前，選一個求生姿勢。</p>
+              <div class="boss-countdown" id="bossCountdown" role="progressbar" aria-label="剩餘時間" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="bossBar"></span></div>
+            </div>
+            <div class="boss-actions" id="bossActions">
+              <button class="boss-choice boss-excel" id="bossExcel" type="button">
+                <span class="boss-choice-role" id="bossSoftRole">穩健派</span>
+                <strong id="bossSoftAction">假裝正在接重要電話</strong>
+                <small id="bossSoftReward">+$45 · 理智 +8</small>
+              </button>
+              <button class="boss-choice boss-stare" id="bossStare" type="button">
+                <span class="boss-choice-role" id="bossHardRole">硬漢派</span>
+                <strong id="bossHardAction">準點關機背背包閃人</strong>
+                <small id="bossHardReward">+$90 · 理智 -15</small>
+              </button>
+            </div>
+            <p class="boss-hint" id="bossHint">沒按到：扣 2 理智、沒有獎金</p>
+            <div class="boss-result" id="bossResult" hidden aria-live="polite">
+              <p class="boss-result-kicker" id="bossResultKicker">事件結果</p>
+              <p class="boss-result-text" id="bossResultText"></p>
+            </div>
+          </div>
         </div>
-        <h2 id="bossTitle">距離下班剩 3 分鐘，主管走過來！</h2>
-        <p id="bossDesc">倒數結束前，選一個求生姿勢。</p>
-        <div class="boss-countdown" id="bossCountdown" role="progressbar" aria-label="剩餘時間" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="bossBar"></span></div>
-        <div class="boss-actions">
-          <button class="boss-choice boss-excel" id="bossExcel" type="button" aria-keyshortcuts="1">
-            <span class="boss-choice-role" id="bossSoftRole">穩健派</span>
-            <strong id="bossSoftAction">假裝正在接重要電話</strong>
-            <small id="bossSoftReward">+$45 · 理智 +8</small>
-          </button>
-          <button class="boss-choice boss-stare" id="bossStare" type="button" aria-keyshortcuts="2">
-            <span class="boss-choice-role" id="bossHardRole">硬漢派</span>
-            <strong id="bossHardAction">準點關機背背包閃人</strong>
-            <small id="bossHardReward">+$90 · 理智 -15</small>
-          </button>
-        </div>
-        <p class="boss-hint" id="bossHint">沒按到：不扣理智、沒有獎金</p>
       </section>
     </div>
 
@@ -631,7 +641,7 @@
         <div class="modal-head">
           <div class="report-head-main">
             <p class="modal-kicker">TODAY'S SURVIVAL REPORT</p>
-            <h2 id="reportTitle">今日生存明細</h2>
+            <h2 id="reportTitle">生存明細</h2>
             <p class="modal-company" id="reportCompany"></p>
           </div>
           <div class="report-head-right">
@@ -655,14 +665,14 @@
                 <span>1200 × 2160 JPG</span>
               </div>
               <div class="receipt-preview" id="receiptPreview">
-                <div class="receipt-empty" id="receiptEmpty">還沒生成收據。<br>按下面按鈕，把今天的委屈印出來。</div>
-                <img id="receiptImage" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="今日社畜生存明細與精神賠償收據" hidden>
+                <div class="receipt-empty" id="receiptEmpty">還沒生成收據。<br>按下面按鈕，把委屈印出來。</div>
+                <img id="receiptImage" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="社畜生存明細與精神賠償收據" hidden>
               </div>
             </section>
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-primary" id="makeReceiptButton" type="button">生成今日精神賠償收據</button>
+          <button class="btn btn-primary" id="makeReceiptButton" type="button">生成精神賠償收據</button>
           <a class="btn btn-download" id="downloadReceipt" href="#" download hidden>下載收據 JPG</a>
         </div>
       </div>
@@ -760,7 +770,6 @@
           <div class="start-card-body">
             <span class="start-card-company" id="startCompany">A 公司 · 勉強科技</span>
             <strong class="start-card-rank" id="startRank">試用期免洗筷</strong>
-            <span class="start-card-hours" id="startHours">上班時間 08:00–23:00（遊戲內時間）</span>
             <span class="start-card-divider" aria-hidden="true"></span>
           </div>
           <button class="start-button" id="startButton" type="button">開始上班</button>
@@ -798,7 +807,7 @@
                 <p class="office-arrow-line">退休門檻：<strong id="officeRetireTargetFrom">$160,000</strong> <span class="office-arrow" aria-hidden="true">➔</span> <strong id="officeNextRetireTarget">$140,000</strong> <span class="office-retire-saving" id="officeRetireSaving">（省下 $20,000）</span></p>
                 <p class="office-condition" id="officeCondition">解鎖條件：累計營業額 $8,000（目前 $0，還差 $8,000）</p>
               </div>
-              <p class="office-max" id="officeMax" hidden>已達最高等級 Lv3，這間工作室已經很有老闆的樣子了。</p>
+              <p class="office-max" id="officeMax" hidden>已達最高等級 Lv3。</p>
             </div>
           </div>
           <div class="modal-footer office-footer" id="officeFooter">
@@ -818,10 +827,10 @@
           </div>
         </div>
         <div class="modal-body unpaid-leave-body">
-          <p class="unpaid-leave-earned" id="unpaidLeaveEarned">今天已賺 $0，放無薪假後不會再增加</p>
+          <p class="unpaid-leave-earned" id="unpaidLeaveEarned">已賺 $0，這天的收入不再增加</p>
           <div class="unpaid-leave-effects" id="unpaidLeaveEffects">
-            <p>員工與職場事件今天暫停</p>
-            <p>直到明天才會恢復</p>
+            <p>理智回滿，直接進入下一天</p>
+            <p>員工與職場事件重新開始</p>
           </div>
           <div class="unpaid-leave-actions">
             <button class="btn unpaid-leave-cancel" id="unpaidLeaveCancel" type="button">忍住</button>
@@ -865,6 +874,11 @@
         </div>
         <div class="modal-body studio-body">
           <div id="studioNameStep">
+            <div class="studio-fund">
+              <span class="studio-fund-label">創業基金</span>
+              <strong class="studio-fund-value" id="studioStartupFund">$0</strong>
+              <span class="studio-fund-note">前六份工作累積的精神賠償金</span>
+            </div>
             <p class="studio-prompt">幫你的工作室取個名字</p>
             <label class="studio-label" for="studioNameInput">工作室名稱</label>
             <input class="studio-input" id="studioNameInput" type="text" maxlength="6" value="無名工作室" autocomplete="off" spellcheck="false">
@@ -917,7 +931,7 @@
             <p class="company-rule-intern-title">這家公司有工讀生</p>
             <p class="company-rule-intern-body" id="companyRuleInternBody">每 60 秒會幫你收走桌上的金幣。</p>
           </div>
-          <p class="company-rule-report-hint">公司規則可隨時在今日明細查看。</p>
+          <p class="company-rule-report-hint">公司規則可隨時在生存明細查看。</p>
         </div>
         <div class="modal-footer">
           <button class="btn btn-primary" id="companyRuleConfirm" type="button">知道了</button>
