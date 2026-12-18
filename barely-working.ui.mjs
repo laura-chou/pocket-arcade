@@ -1278,10 +1278,10 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.match(await page.locator("#reportStats").innerText(), /已處理/);
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /圖鑑/);
       assert.equal(await page.locator("#reportModal .receipt-section .section-note").count(), 0);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入倍率\s+1\.00 \(職稱\) × 1\.20 \(開工紅利\) × 1\.30 \(裝潢\) × 12\.00 \(工作室\) = ×18\.72/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /收入倍率\s+×2 \(節奏\) × 1\.00 \(職稱\) × 1\.20 \(開工紅利\) × 1\.30 \(裝潢\) × 12\.00 \(工作室\) = ×37\.44/);
       assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+員工 ×2.00｜日常干擾 ×0.85｜突發事件 ×0.92/);
       assert.match(await page.locator("#reportItems").innerText(), /累計營收[\s\S]*200,000/);
-      assert.equal(await page.locator("#rankMultiplier").innerText(), "x18.72");
+      assert.equal(await page.locator("#rankMultiplier").innerText(), "x37.44");
       assert.match(await page.locator("#rankChip").getAttribute("title"), /裝潢 ×1\.30/);
       assert.equal(await page.locator("#receiptTitle").innerText(), "營業收據");
       assert.equal(await page.locator("#makeReceiptButton").innerText(), "生成營業收據");
@@ -1308,7 +1308,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       await page.evaluate(() => { setGameOffice(1, 0); window.__barelyDebug.startBoss(); });
       await page.waitForTimeout(200);
       const hardReward = await page.locator("#bossHardReward").innerText();
-      assert.match(hardReward, /70% \+\$1,060・理智\+8/);
+      assert.match(hardReward, /70% \+\$2,1(19|20)・理智\+8/);
       assert.match(hardReward, /30% \$0・理智-5/);
       assert.doesNotMatch(hardReward, /期望/);
       assert.equal(hardReward.split("\n").length, 2);
@@ -1856,7 +1856,7 @@ test("barely-working desktop has no global shortcuts and hover details", { skip:
       await page.locator("#rankChip").hover();
       await page.waitForTimeout(100);
       assert.equal(await page.locator("#detailTooltip").isVisible(), true);
-      assert.match(await page.locator("#detailTooltip").innerText(), /×56\.16/);
+      assert.match(await page.locator("#detailTooltip").innerText(), /×112\.32/);
       assert.equal(await page.locator("#rankChip").getAttribute("aria-describedby"), "detailTooltip");
 
       await page.locator("#todayChip").hover();
