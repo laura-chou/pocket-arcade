@@ -136,6 +136,16 @@ test("中後段公司有規則與姿態事件", () => {
     customerSpeedMultiplier: 1.3,
     customerIncomeMultiplier: 0.85,
   });
+  assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[0].effects, {
+    customerSpeedMultiplier: 1.25,
+    customerIncomeMultiplier: 1.25,
+    energyDrainMultiplier: 1.2,
+  });
+  assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[1].effects, {
+    customerSpeedMultiplier: 0.95,
+    customerIncomeMultiplier: 1.05,
+    energyDrainMultiplier: 0.85,
+  });
   assert.equal(BOSS_PRESSURE_MAX, 100);
   assert.ok(BOSS_PRESSURE_PER_CUSTOMER > 0);
   assert.ok(BOSS_PRESSURE_PER_SKY > 0);
@@ -337,8 +347,8 @@ test("工作日只有開工與收工兩個收入時段", () => {
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[2], { morning: 1.2, evening: 1.5 });
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[6], { morning: 1.2, evening: 1.5 });
   assert.equal(COMPANY_ESTIMATED_MINUTES.length, COMPANIES.length);
-  assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [2, 4, 8, 10, 17, 28, 45]);
-  assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 114);
+  assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [2, 4, 8, 10, 15, 28, 45]);
+  assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 112);
   assert.equal(NON_FINAL_INTERVAL_SPEED_MULTIPLIER, 2.5);
   assert.equal(SANITY_PER_GAME_HOUR, 4);
   assert.equal(SANITY_PER_CUSTOMER, 0.5);

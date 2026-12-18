@@ -37,7 +37,7 @@ export const COMPANY_TIME_MULTIPLIERS = [
   { morning: 1.2, evening: 1.5 },
   { morning: 1.2, evening: 1.5 },
 ];
-export const COMPANY_ESTIMATED_MINUTES = [2, 4, 8, 10, 17, 28, 45];
+export const COMPANY_ESTIMATED_MINUTES = [2, 4, 8, 10, 15, 28, 45];
 export const SANITY_PER_GAME_HOUR = 4;
 export const SANITY_PER_CUSTOMER = 0.5;
 export const SANITY_PER_BOSS = 2;
@@ -220,9 +220,9 @@ export const COMPANY_RULES = {
   },
   4: {
     label: "擁抱變化",
-    desc: "雷包速度與理智消耗同時加快，高風險高報酬。",
+    desc: "雷包速度與理智消耗同時加快，收入加成提高，高風險高報酬。",
     customerSpeedMultiplier: 1.25,
-    customerIncomeMultiplier: 1.15,
+    customerIncomeMultiplier: 1.25,
     energyDrainMultiplier: 1.2,
   },
   5: {
@@ -277,14 +277,14 @@ export const COMPANY_STANCE_OPTIONS = {
       {
         id: "pivot",
         title: "擁抱變化",
-        desc: "雷包速度與理智消耗同時加快，高風險高報酬。",
-        effects: { customerSpeedMultiplier: 1.25, customerIncomeMultiplier: 1.15, energyDrainMultiplier: 1.2 },
+        desc: "雷包速度與理智消耗同時加快，收入加成更高，高風險高報酬。",
+        effects: { customerSpeedMultiplier: 1.25, customerIncomeMultiplier: 1.25, energyDrainMultiplier: 1.2 },
       },
       {
         id: "stable",
         title: "站穩腳步",
-        desc: "雷包慢一點、收入低一點，但理智消耗較少。",
-        effects: { customerSpeedMultiplier: 0.95, customerIncomeMultiplier: 0.95, energyDrainMultiplier: 0.85 },
+        desc: "雷包慢一點、收入略低，但理智消耗較少。",
+        effects: { customerSpeedMultiplier: 0.95, customerIncomeMultiplier: 1.05, energyDrainMultiplier: 0.85 },
       },
     ],
   },
