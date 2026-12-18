@@ -3872,7 +3872,7 @@ import {
     state.companyRuleSeen[index] = true;
     closeCompanyRuleModal();
     renderAll();
-    showToast(`公司姿態：${option.title}`, 2200, 1);
+    showToast(`你的立場：${option.title}`, 2200, 1);
     queueSave();
   }
 

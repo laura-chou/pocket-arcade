@@ -928,6 +928,7 @@ test("barely-working intern unlock and auto-collect chip", { skip: !hasChromium 
       await page.waitForTimeout(100);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       assert.equal(await page.locator("#companyRuleTitle").innerText(), "F 公司 · 家族實業");
+      assert.equal(await page.locator(".company-rule-report-hint").innerText(), "選一個立場；之後可在生存明細查看。");
       assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
       assert.match(await page.locator("#companyRuleInternBody").innerText(), /每 60 秒/);
       await page.locator("#companyRuleEffects .company-rule-choice").first().click();

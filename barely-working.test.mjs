@@ -135,7 +135,7 @@ test("公司、職稱與雷包資料彼此對應", () => {
   assert.equal(formatNumber(1234567), "1,234,567");
 });
 
-test("中後段公司有規則與姿態事件", () => {
+test("中後段公司有規則與立場事件", () => {
   assert.deepEqual(Object.keys(COMPANY_RULES), ["2", "3", "4", "5"]);
   assert.equal(COMPANY_RULES[2].label, "年輕人的舞台");
   assert.equal(COMPANY_RULES[3].label, "責任制");
