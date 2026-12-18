@@ -144,19 +144,28 @@ test("中後段公司有規則與姿態事件", () => {
   assert.ok(FINAL_BOSS_PRESSURE_PER_SKY > 0);
   assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS), ["2", "3", "4", "5"]);
   const expectedStances = { 2: ["stage", "boundary"], 3: ["sign", "refuse"], 4: ["pivot", "stable"], 5: ["loyal", "leave"] };
-  const expectedEventCounts = { 2: 5, 3: 5, 4: 5, 5: 13 };
+  const expectedEventCounts = {
+    2: { stage: 5, boundary: 5 },
+    3: { sign: 5, refuse: 5 },
+    4: { pivot: 7, stable: 6 },
+    5: { loyal: 13, leave: 13 },
+  };
   for (const [index, stanceIds] of Object.entries(expectedStances)) {
     assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS[index]), stanceIds);
     for (const stanceId of stanceIds) {
-      assert.equal(COMPANY_STANCE_EVENTS[index][stanceId].length, expectedEventCounts[index]);
+      const expectedCount = expectedEventCounts[index][stanceId];
+      assert.equal(COMPANY_STANCE_EVENTS[index][stanceId].length, expectedCount);
       assert.equal(
         new Set(COMPANY_STANCE_EVENTS[index][stanceId].map((event) => event.id)).size,
-        expectedEventCounts[index],
+        expectedCount,
       );
     }
   }
   assert.equal(COMPANY_STANCE_EVENTS[2].stage[0].id, "c_stage_01");
   assert.equal(COMPANY_STANCE_EVENTS[3].refuse[0].id, "d_refuse_01");
+  assert.equal(COMPANY_STANCE_EVENTS[4].pivot[5].id, "e_pivot_06");
+  assert.equal(COMPANY_STANCE_EVENTS[4].pivot[6].id, "e_pivot_07");
+  assert.equal(COMPANY_STANCE_EVENTS[4].stable[5].id, "e_stable_06");
   assert.equal(COMPANY_STANCE_EVENTS[4].stable[0].id, "e_stable_01");
   assert.equal(COMPANY_STANCE_EVENTS[5].leave[0].id, "f_self_01");
   assert.equal(COMPANY_STANCE_EVENTS[5].loyal[5].id, "f_loyal_06");
@@ -168,17 +177,19 @@ test("中後段公司有規則與姿態事件", () => {
   assert.equal(COMPANY_STANCE_EVENTS[5].loyal[12].variantOf, "f_loyal_10");
   assert.equal(COMPANY_STANCE_EVENTS[5].leave[12].variantOf, "f_self_09");
   assert.equal(J_BOSS_SCENARIOS.length, 5);
-  assert.equal(J_LATE_BOSS_SCENARIOS.length, 12);
+  assert.equal(J_LATE_BOSS_SCENARIOS.length, 14);
   assert.deepEqual(
     J_LATE_BOSS_SCENARIOS.map((scenario) => scenario.minProgress),
-    [0.5, 0.65, 0.8, 0.55, 0.7, 0.85, 0.25, 0.5, 0.75, 0.9, 0.9, 0.7],
+    [0.5, 0.65, 0.8, 0.55, 0.7, 0.85, 0.25, 0.5, 0.75, 0.9, 0.9, 0.7, 0.5, 0.9],
   );
   assert.deepEqual(
     J_LATE_BOSS_SCENARIOS.filter((scenario) => scenario.milestone).map((scenario) => scenario.id),
-    ["g_milestone_01", "g_milestone_02", "g_milestone_03"],
+    ["g_milestone_01", "g_milestone_02", "g_milestone_03", "g_milestone_04"],
   );
   const lawsuit = J_LATE_BOSS_SCENARIOS.find((scenario) => scenario.id === "g_late_09");
   assert.deepEqual(lawsuit.requiresPrev, { id: "g_late_05", choice: "hard" });
+  const investorBacklash = J_LATE_BOSS_SCENARIOS.find((scenario) => scenario.id === "g_consequence_01");
+  assert.deepEqual(investorBacklash.requiresPrev, { id: "g_milestone_02", choice: "hard" });
   for (const scenario of J_LATE_BOSS_SCENARIOS) {
     assert.equal(scenario.soft.reward, 45);
     assert.equal(scenario.soft.energy, 4);

@@ -504,6 +504,20 @@ export const COMPANY_STANCE_EVENTS = {
         soft: { action: "點頭記下，加快節奏並準備修 Bug。" },
         hard: { action: "冷靜打斷：「沒測試就上線，崩潰誰來扛？」" },
       }),
+      createStanceEvent({
+        id: "e_pivot_06",
+        title: "創辦人宣布週六共識營，不參加就是不認同公司。",
+        desc: "倒數結束前，面對用文化包裝的加班。",
+        soft: { action: "先報名，再把活動時數登記為加班。" },
+        hard: { action: "回：「共識營可以，請給補休或加班費。」" },
+      }),
+      createStanceEvent({
+        id: "e_pivot_07",
+        title: "KPI 改成每週翻倍，沒達標就上公開排行榜。",
+        desc: "倒數結束前，面對狼性數字管理。",
+        soft: { action: "先拆解數字，找出本週能守住的最低目標。" },
+        hard: { action: "在會議上問：「目標怎麼算的？請公開公式。」" },
+      }),
     ],
     stable: [
       createStanceEvent({
@@ -540,6 +554,13 @@ export const COMPANY_STANCE_EVENTS = {
         desc: "倒數結束前，面對高層亂衝指令。",
         soft: { action: "冷靜分析素材，提出風險最低的展示方案。" },
         hard: { action: "不動如山：「團隊在衝核心版本，這種亂衝我不配合。」" },
+      }),
+      createStanceEvent({
+        id: "e_stable_06",
+        title: "監控預算被砍，主管說出事再靠你通靈。",
+        desc: "倒數結束前，為沒有預算的穩定性想辦法。",
+        soft: { action: "先寫風險清單，爭取最低限度的告警。" },
+        hard: { action: "回：「沒有監控就沒有 SLA，出事別找我通靈。」" },
       }),
     ],
   },
@@ -968,6 +989,25 @@ export const J_LATE_BOSS_SCENARIOS = [
       desc: "退休進度 80%，上一場挖角戰開始反噬。",
       soft: { role: "穩健派", action: "先談和解，換取撤告與保密條款", reward: 45, energy: 4 },
       hard: { role: "硬漢派", action: "公開合約與付款紀錄，反訴誣告", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+    },
+    {
+      id: "g_consequence_01",
+      minProgress: 0.5,
+      variantOf: "g_milestone_02",
+      requiresPrev: { id: "g_milestone_02", choice: "hard" },
+      title: "你拒絕對賭後，投資人到處說你「不敢承諾」。",
+      desc: "退休進度 50%，拒絕的代價開始發酵。",
+      soft: { role: "穩健派", action: "先發公開說明，強調現金流與長期經營", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "直接公布對賭條款，讓市場評理", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+    },
+    {
+      id: "g_milestone_04",
+      minProgress: 0.9,
+      milestone: true,
+      title: "退休前最後一關：銀行要求先清償週轉金。",
+      desc: "退休進度 90%，終點前還有最後一筆帳。",
+      soft: { role: "穩健派", action: "先談分期，拿退休現金流證明還款能力", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "直接還清，要求銀行出具清償證明", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
     },
   ];
 
