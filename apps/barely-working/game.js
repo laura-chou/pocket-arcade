@@ -10,6 +10,8 @@ import {
   WORKDAY_WINDOWS,
   COMPANY_TIME_MULTIPLIERS,
   COMPANY_ESTIMATED_MINUTES,
+  FINAL_STRETCH_PROGRESS,
+  FINAL_STRETCH_BOSS_DELAY_MULTIPLIER,
   NON_FINAL_INTERVAL_SPEED_MULTIPLIER,
   SANITY_PER_GAME_HOUR,
   SANITY_PER_CUSTOMER,
@@ -56,6 +58,7 @@ import {
   RANDOM_EVENTS,
   J_BOSS_SCENARIOS,
   J_LATE_BOSS_SCENARIOS,
+  J_FINALE_BOSS_SCENARIOS,
   WEEKDAY_NOTES,
   BOSS_WEEKDAY_NOTES,
   SKY_TYPES,
@@ -74,6 +77,7 @@ import {
   createFreshToday,
   createFreshLifetime,
   getRetirementAmount,
+  getEndingTitle,
   getProgressRatio,
 } from "./game-state.js";
 
@@ -288,6 +292,11 @@ import {
         .sort((a, b) => a.minProgress - b.minProgress)[0];
       if (milestone) return { pool: [milestone], intro: milestone, key: `milestone:${milestone.id}` };
 
+      const finale = J_FINALE_BOSS_SCENARIOS
+        .filter((scenario) => progress >= scenario.minProgress && !state.bossFinaleSeen?.[scenario.id])
+        .sort((a, b) => a.minProgress - b.minProgress)[0];
+      if (finale) return { pool: [finale], intro: finale, key: `finale:${finale.id}` };
+
       const lateEvents = J_LATE_BOSS_SCENARIOS.filter(
         (scenario) => !scenario.milestone && !scenario.requiresPrev && progress >= scenario.minProgress,
       );
@@ -327,7 +336,16 @@ import {
         [bossEventBag[0], bossEventBag[1]] = [bossEventBag[1], bossEventBag[0]];
       }
     }
-    return bossEventBag.shift();
+    const recent = new Set(state.recentBossIds || []);
+    let scenario = bossEventBag.shift();
+    if (scenario && recent.has(scenario.id)) {
+      const alternativeIndex = bossEventBag.findIndex((candidate) => !recent.has(candidate.id));
+      if (alternativeIndex >= 0) {
+        bossEventBag.push(scenario);
+        scenario = bossEventBag.splice(alternativeIndex, 1)[0];
+      }
+    }
+    return scenario;
   }
 
   function getCompanyRuleIncomeMultiplier(source) {
@@ -351,7 +369,10 @@ import {
   function getCompanyRuleBossDelay() {
     const scale = getCompanyRule()?.bossIntervalScale ?? 1;
     const pace = isFinalCompany() ? 1 : NON_FINAL_INTERVAL_SPEED_MULTIPLIER;
-    return Math.max(5000, Math.round(randInt(BOSS_MIN_MS, BOSS_MAX_MS) * scale / pace));
+    const finalStretch = isFinalCompany()
+      && getProgressRatio(state.coins, getRetireTarget()) >= FINAL_STRETCH_PROGRESS;
+    const finalScale = finalStretch ? FINAL_STRETCH_BOSS_DELAY_MULTIPLIER : 1;
+    return Math.max(5000, Math.round(randInt(BOSS_MIN_MS, BOSS_MAX_MS) * scale / pace * finalScale));
   }
 
   function getBossPressureGain(source) {
@@ -517,6 +538,11 @@ import {
     return output;
   }
 
+  function sanitizeRecentBossIds(raw) {
+    if (!Array.isArray(raw)) return [];
+    return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 5);
+  }
+
   function loadState() {
     let saved = null;
     try {
@@ -539,6 +565,8 @@ import {
       companyRuleSeen: sanitizeCompanyRuleSeen(source.companyRuleSeen),
       companyStances: sanitizeCompanyStances(source.companyStances),
       bossMilestones: sanitizeBossMilestones(source.bossMilestones),
+      bossFinaleSeen: sanitizeBossMilestones(source.bossFinaleSeen),
+      recentBossIds: sanitizeRecentBossIds(source.recentBossIds),
       muted: Boolean(source.muted),
       studioName: sanitizeStudioName(source.studioName),
       startingCapital: clampInt(source.startingCapital ?? 0, 0, 99999999),
@@ -709,6 +737,85 @@ import {
   let lastInteractionAt = Date.now();
   let desktopSidebarFrame = 0;
   let detailTarget = null;
+
+  const pacing = {
+    runStartedAt: 0,
+    companyStartedAt: 0,
+    companyIndex: -1,
+    companies: [],
+    events: [],
+  };
+
+  function startPacingRun() {
+    if (!pacing.runStartedAt) pacing.runStartedAt = Date.now();
+    if (!pacing.companyStartedAt) startPacingCompany(activeCompanyIndex);
+  }
+
+  function startPacingCompany(index) {
+    pacing.companyIndex = index;
+    pacing.companyStartedAt = Date.now();
+  }
+
+  function finishPacingCompany(reason = "resign") {
+    if (!pacing.companyStartedAt) return;
+    const endedAt = Date.now();
+    pacing.companies.push({
+      companyIndex: pacing.companyIndex,
+      company: getCompany(pacing.companyIndex).short,
+      targetMinutes: COMPANY_ESTIMATED_MINUTES[pacing.companyIndex] || 0,
+      seconds: Math.max(0, Math.round((endedAt - pacing.companyStartedAt) / 1000)),
+      reason,
+    });
+    pacing.companyStartedAt = 0;
+  }
+
+  function recordPacingEvent(scenario, action) {
+    const progress = isFinalCompany()
+      ? getProgressRatio(state.coins, getRetireTarget())
+      : getProgressRatio(state.coins, getResignThreshold(state.resignCount));
+    pacing.events.push({
+      id: scenario.id,
+      action,
+      companyIndex: activeCompanyIndex,
+      progress: Number(progress.toFixed(3)),
+      at: Date.now(),
+    });
+    if (pacing.events.length > 500) pacing.events.shift();
+  }
+
+  function buildPacingReport() {
+    const now = Date.now();
+    const companies = pacing.companies.map((item) => ({
+      ...item,
+      actualMinutes: Number((item.seconds / 60).toFixed(2)),
+    }));
+    if (pacing.companyStartedAt) {
+      const seconds = Math.max(0, Math.round((now - pacing.companyStartedAt) / 1000));
+      companies.push({
+        companyIndex: pacing.companyIndex,
+        company: getCompany(pacing.companyIndex).short,
+        targetMinutes: COMPANY_ESTIMATED_MINUTES[pacing.companyIndex] || 0,
+        seconds,
+        actualMinutes: Number((seconds / 60).toFixed(2)),
+        reason: "in-progress",
+      });
+    }
+    const finalEvents = pacing.events.filter(
+      (event) => event.companyIndex === COMPANIES.length - 1 && event.progress >= FINAL_STRETCH_PROGRESS,
+    );
+    const uniqueFinalEvents = new Set(finalEvents.map((event) => event.id)).size;
+    return {
+      totalSeconds: pacing.runStartedAt ? Math.max(0, Math.round((now - pacing.runStartedAt) / 1000)) : 0,
+      companies,
+      eventCount: pacing.events.length,
+      finalStretch: {
+        eventCount: finalEvents.length,
+        uniqueEvents: uniqueFinalEvents,
+        repeatedEvents: finalEvents.length - uniqueFinalEvents,
+        uniqueRatio: finalEvents.length ? Number((uniqueFinalEvents / finalEvents.length).toFixed(3)) : 1,
+      },
+    };
+  }
 
   const dom = {
     phone: $("phone"),
@@ -3070,7 +3177,7 @@ import {
     const lines = isRetire
       ? [
           ["職稱", data.rank.title],
-          ["職涯稱號", data.endingTitle || "勉強退休者"],
+          ["職涯稱號", data.endingTitle || "平安下莊"],
           ["創業金（A–F 累積精神賠償）", `NT$ ${formatNumber(data.startingCapital)}`],
           ["工作室淨賺", `NT$ ${formatNumber(data.deposit)}`],
           ["退休總額", `NT$ ${formatNumber(data.amount)}`],
@@ -3257,6 +3364,7 @@ import {
     startScreenOpen = false;
     setGameInert(false);
     dom.startScreen.hidden = true;
+    startPacingRun();
     renderAll();
     refreshFace();
     lastTickAt = Date.now();
@@ -3390,18 +3498,6 @@ import {
     queueSave();
   }
 
-  function getEndingTitle(data = {}) {
-    const handled = (data.bossDodged || 0) + (data.bossStared || 0);
-    const hardRatio = handled ? (data.bossStared || 0) / handled : 0;
-    if ((data.unlockedCount || 0) >= COLLEAGUES.length) return "雷包百科全書";
-    if ((data.rageQuitCount || 0) >= 2) return "職涯跳跳虎";
-    if ((data.bossStared || 0) >= 40 && hardRatio >= 0.6) return "勞基法戰神";
-    if ((data.coffees || 0) >= 80) return "咖啡因人柱";
-    if ((data.bossCaught || 0) >= 30) return "會議室地縛靈";
-    if ((data.rageQuitCount || 0) === 0 && (data.resignCount || 0) >= COMPANY_UNLOCK_RESIGNS) return "光榮畢業生";
-    return "勉強退休者";
-  }
-
   function getRetirementData() {
     const data = {
       type: "retire",
@@ -3438,6 +3534,7 @@ import {
       return;
     }
 
+    finishPacingCompany("retire");
     resignBusy = true;
     state.retired = true;
     state.retiredAt = new Date().toISOString();
@@ -3463,6 +3560,7 @@ import {
     }
     if (type === "rage" && state.energy > 0) return;
 
+    finishPacingCompany(type);
     resignBusy = true;
     if (type === "glory") {
       state.resignCount += 1;
@@ -3593,7 +3691,7 @@ import {
     const studio = data.companyBefore?.name || state.studioName || "無名工作室";
     dom.epilogueLead.textContent = `你正式從社畜身分退休，現在是「${studio}」的老闆。`;
     const stats = [
-      ["職涯稱號", data.endingTitle || "勉強退休者"],
+      ["職涯稱號", data.endingTitle || "平安下莊"],
       ["工作室", studio],
       ["辦公室", `Lv${data.officeLevel} ${data.officeTheme}`],
       ["累積離職／裸辭", `${data.resignCount} / ${data.rageQuitCount}`],
@@ -3949,6 +4047,7 @@ import {
     pendingResign = null;
     activeCompanyIndex = nextCompanyIndex;
     state.companyIndex = activeCompanyIndex;
+    startPacingCompany(activeCompanyIndex);
     retirementMilestone = startsStudio
       ? getRetirementMilestoneIndex(getProgressRatio(state.coins, getRetireTarget()))
       : 0;
@@ -4108,6 +4207,14 @@ import {
     bossTimeout = null;
     bossCountdownTimer = null;
     if (activeBossScenario?.milestone) state.bossMilestones[activeBossScenario.id] = true;
+    if (activeBossScenario?.finale) state.bossFinaleSeen[activeBossScenario.id] = true;
+    if (activeBossScenario) {
+      state.recentBossIds = [
+        activeBossScenario.id,
+        ...(state.recentBossIds || []).filter((id) => id !== activeBossScenario.id),
+      ].slice(0, 5);
+      recordPacingEvent(activeBossScenario, action);
+    }
 
     let reward = 0;
     let energyDelta = 0;
@@ -4593,9 +4700,10 @@ import {
       spawnSky: () => spawnSkyObject(),
       handleAiSky: () => handleAiSkyEvent(),
       snapshot,
+      getPacingReport: () => buildPacingReport(),
       getState: () => JSON.parse(JSON.stringify(state)),
     };
-    console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setGameEnergy / setGameCompany / setGameResignCount / setGameOffice / gameSnapshot");
+    console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setGameEnergy / setGameCompany / setGameResignCount / setGameOffice / gameSnapshot / getPacingReport");
   }
 
   init();

@@ -1,4 +1,4 @@
-import { RANKS } from "./game-data.js";
+import { COLLEAGUES, COMPANY_UNLOCK_RESIGNS, RANKS } from "./game-data.js";
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const toNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -60,6 +60,18 @@ export function createFreshLifetime() {
 
 export function getRetirementAmount(coins) {
   return clampInt(coins, 0, 99999999);
+}
+
+export function getEndingTitle(data = {}) {
+  const handled = (data.bossDodged || 0) + (data.bossStared || 0);
+  const hardRatio = handled ? (data.bossStared || 0) / handled : 0;
+  if ((data.unlockedCount || 0) >= COLLEAGUES.length) return "職場觀察家";
+  if ((data.rageQuitCount || 0) >= 2) return "離職單批發商";
+  if ((data.bossStared || 0) >= 40 && hardRatio >= 0.6) return "勞工局 VIP";
+  if ((data.coffees || 0) >= 80) return "液體續命專家";
+  if ((data.bossCaught || 0) >= 30) return "會議室受災戶";
+  if ((data.rageQuitCount || 0) === 0 && (data.resignCount || 0) >= COMPANY_UNLOCK_RESIGNS) return "完美轉身大師";
+  return "平安下莊";
 }
 
 export function getProgressRatio(current, target) {

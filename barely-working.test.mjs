@@ -9,6 +9,7 @@ import {
   getRank,
   getResignThreshold,
   getRetirementAmount,
+  getEndingTitle,
 } from "./apps/barely-working/game-state.js";
 import {
   AUTO_COLLECT_INTERVAL_MS,
@@ -31,6 +32,9 @@ import {
   RANDOM_EVENTS,
   J_BOSS_SCENARIOS,
   J_LATE_BOSS_SCENARIOS,
+  J_FINALE_BOSS_SCENARIOS,
+  FINAL_STRETCH_PROGRESS,
+  FINAL_STRETCH_BOSS_DELAY_MULTIPLIER,
   MOTIVATION_BASE_HEAL,
   PAT_HEAL_COOLDOWN_MS,
   WORKDAY_START_MINUTES,
@@ -76,6 +80,20 @@ test("退休金額只計算目前存款，不重複加創業金", () => {
   assert.equal(getRetirementAmount(301), 301);
   assert.equal(getRetirementAmount(1000000), 1000000);
   assert.equal(getRetirementAmount(-10), 0);
+});
+
+test("職涯稱號依統計與優先順序決定", () => {
+  assert.equal(getEndingTitle({ unlockedCount: COLLEAGUES.length }), "職場觀察家");
+  assert.equal(getEndingTitle({ rageQuitCount: 2 }), "離職單批發商");
+  assert.equal(getEndingTitle({ bossStared: 40, bossDodged: 26 }), "勞工局 VIP");
+  assert.equal(getEndingTitle({ coffees: 80 }), "液體續命專家");
+  assert.equal(getEndingTitle({ bossCaught: 30 }), "會議室受災戶");
+  assert.equal(getEndingTitle({ resignCount: 6 }), "完美轉身大師");
+  assert.equal(getEndingTitle(), "平安下莊");
+
+  assert.equal(getEndingTitle({ unlockedCount: COLLEAGUES.length, rageQuitCount: 2 }), "職場觀察家");
+  assert.equal(getEndingTitle({ rageQuitCount: 2, bossStared: 40, bossDodged: 1 }), "離職單批發商");
+  assert.equal(getEndingTitle({ bossStared: 39, bossDodged: 27, coffees: 80 }), "液體續命專家");
 });
 
 test("新遊戲的今日與累計狀態是乾淨的", () => {
@@ -201,6 +219,22 @@ test("中後段公司有規則與姿態事件", () => {
   const investorBacklash = J_LATE_BOSS_SCENARIOS.find((scenario) => scenario.id === "g_consequence_01");
   assert.deepEqual(investorBacklash.requiresPrev, { id: "g_milestone_02", choice: "hard" });
   for (const scenario of J_LATE_BOSS_SCENARIOS) {
+    assert.equal(scenario.soft.reward, 45);
+    assert.equal(scenario.soft.energy, 4);
+    assert.equal(scenario.hard.reward, 80);
+    assert.equal(scenario.hard.energy, 8);
+    assert.equal(scenario.hard.chance, 0.7);
+    assert.equal(scenario.hard.failEnergy, -5);
+  }
+  assert.equal(FINAL_STRETCH_PROGRESS, 0.95);
+  assert.equal(FINAL_STRETCH_BOSS_DELAY_MULTIPLIER, 0.85);
+  assert.equal(J_FINALE_BOSS_SCENARIOS.length, 6);
+  assert.deepEqual(
+    J_FINALE_BOSS_SCENARIOS.map((scenario) => scenario.minProgress),
+    [0.95, 0.95, 0.95, 0.95, 0.95, 0.98],
+  );
+  assert.ok(J_FINALE_BOSS_SCENARIOS.every((scenario) => scenario.finale));
+  for (const scenario of J_FINALE_BOSS_SCENARIOS) {
     assert.equal(scenario.soft.reward, 45);
     assert.equal(scenario.soft.energy, 4);
     assert.equal(scenario.hard.reward, 80);

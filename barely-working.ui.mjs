@@ -578,6 +578,11 @@ test("barely-working rage quit advances to the next company", { skip: !hasChromi
         clock: document.querySelector("#clockTime").textContent,
       }));
       assert.equal(after.company, 1);
+      const pacing = await page.evaluate(() => window.__barelyDebug.getPacingReport());
+      assert.equal(pacing.companies[0].companyIndex, 0);
+      assert.equal(pacing.companies[0].reason, "rage");
+      assert.equal(pacing.companies[1].companyIndex, 1);
+      assert.equal(pacing.companies[1].reason, "in-progress");
       assert.equal(after.rageQuits, 1);
       assert.equal(after.today, 0);
       assert.equal(after.energy, 100);
@@ -1579,6 +1584,10 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(200);
+      const pacing = await page.evaluate(() => window.__barelyDebug.getPacingReport());
+      assert.equal(pacing.companies.length, 1);
+      assert.equal(pacing.companies[0].companyIndex, 0);
+      assert.ok(pacing.totalSeconds >= 0);
       await page.evaluate(() => {
         setGameTime("2026-12-10T04:00:00Z");
         setGameCompany(6);
@@ -1592,11 +1601,39 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         titles.push(await page.locator("#bossTitle").innerText());
         await page.keyboard.press("Escape");
         await page.waitForTimeout(120);
-        await continueBoss(page);
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(120);
       }
       assert.equal(new Set(titles).size, 17);
       assert.equal(titles.filter((title) => /第一位員工報到|投資人帶著對賭|同業開價收購|退休前最後一關/.test(title)).length, 4);
-      assert.equal(titles.filter((title) => /員工提離職|投資人想入股|前東家老闆|房東看工作室|核心員工被前東家|銀行突然抽銀根|房東帶仲介|離職員工在對面/.test(title)).length, 8);
+      assert.equal(titles.filter((title) => /入股分紅|終身保固|稅務缺口|前東家反過來想收購工作室|集體提離職/.test(title)).length, 5);
+      const regularTitles = titles.filter((title) => !/第一位員工報到|投資人帶著對賭|同業開價收購|退休前最後一關|入股分紅|終身保固|稅務缺口|前東家反過來想收購工作室|集體提離職/.test(title));
+      assert.equal(regularTitles.length, 8);
+      assert.ok(
+        regularTitles.every((title) => /員工拿著辭呈|勞動局稽查員|資料庫刪了|冷氣突然壞掉|匿名靠北版|員工提離職|投資人想入股|前東家老闆|房東看工作室|核心員工被前東家|銀行突然抽銀根|房東帶仲介|離職員工在對面/.test(title)),
+        regularTitles.join(" | "),
+      );
+      await page.evaluate(() => setGameCoins(158000));
+      await page.evaluate(() => window.__barelyDebug.startBoss());
+      await page.waitForTimeout(120);
+      assert.match(await page.locator("#bossTitle").innerText(), /退休前最後一單/);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(120);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(120);
+      await page.evaluate(() => setGameEnergy(100));
+      const finalStretchTitles = [];
+      for (let draw = 0; draw < 6; draw += 1) {
+        await page.evaluate(() => window.__barelyDebug.startBoss());
+        await page.waitForTimeout(120);
+        finalStretchTitles.push(await page.locator("#bossTitle").innerText());
+        const windowTitles = finalStretchTitles.slice(-5);
+        assert.equal(new Set(windowTitles).size, windowTitles.length);
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(120);
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(120);
+      }
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -1653,7 +1690,7 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       assert.equal(await page.locator("#epilogueBreakdown").innerText(), "創業金 $20,829 ＋ 工作室淨賺 $399,171");
       assert.equal(await page.locator("#epilogueStats .epilogue-stat").count(), 7);
       assert.match(await page.locator("#epilogueStats").innerText(), /職涯稱號/);
-      assert.match(await page.locator("#epilogueStats").innerText(), /光榮畢業生/);
+      assert.match(await page.locator("#epilogueStats").innerText(), /完美轉身大師/);
       assert.match(await page.locator("#epilogueStats").innerText(), /Lv3/);
       assert.match(await page.locator("#epilogueQuote").innerText(), /買斷了自己的人生/);
       assert.equal(await page.locator("#epilogueRestartButton").count(), 0);

@@ -38,6 +38,8 @@ export const COMPANY_TIME_MULTIPLIERS = [
   { morning: 1.2, evening: 1.5 },
 ];
 export const COMPANY_ESTIMATED_MINUTES = [2, 4, 8, 10, 15, 28, 45];
+export const FINAL_STRETCH_PROGRESS = 0.95;
+export const FINAL_STRETCH_BOSS_DELAY_MULTIPLIER = 0.85;
 export const SANITY_PER_GAME_HOUR = 4;
 export const SANITY_PER_CUSTOMER = 0.5;
 export const SANITY_PER_BOSS = 2;
@@ -1008,6 +1010,63 @@ export const J_LATE_BOSS_SCENARIOS = [
       desc: "退休進度 90%，終點前還有最後一筆帳。",
       soft: { role: "穩健派", action: "先談分期，拿退休現金流證明還款能力", reward: 45, energy: 4 },
       hard: { role: "硬漢派", action: "直接還清，要求銀行出具清償證明", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+    },
+  ];
+
+export const J_FINALE_BOSS_SCENARIOS = [
+    {
+      id: "g_finale_01",
+      minProgress: FINAL_STRETCH_PROGRESS,
+      finale: true,
+      title: "員工要求入股分紅，說「一起打拚這麼久，該有名字了吧？」",
+      desc: "退休進度 95%，最後一次留才談判。",
+      soft: { role: "穩健派", action: "先談分紅上限與三年成熟期", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "拒絕入股：「要分紅，先拿出對應業績。」", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+    },
+    {
+      id: "g_finale_02",
+      minProgress: FINAL_STRETCH_PROGRESS,
+      finale: true,
+      title: "大客戶要求終身保固，還要把合約拉到十年。",
+      desc: "退休進度 95%，最後一張大合約開始綁人。",
+      soft: { role: "穩健派", action: "先談三年保固，超出範圍另計", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "回：「終身保固可以，先把過去欠款結清。」", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+    },
+    {
+      id: "g_finale_03",
+      minProgress: FINAL_STRETCH_PROGRESS,
+      finale: true,
+      title: "會計師發現最後一筆稅務缺口，退休前必須補齊。",
+      desc: "退休進度 95%，終點前還有最後一張帳。",
+      soft: { role: "穩健派", action: "先申請分期，補齊憑證與說明", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "一次補齊，要求會計師出具結清證明", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+    },
+    {
+      id: "g_finale_04",
+      minProgress: FINAL_STRETCH_PROGRESS,
+      finale: true,
+      title: "前東家反過來想收購工作室，條件是回去當員工。",
+      desc: "退休進度 95%，你第一次站在買方與賣方的中間。",
+      soft: { role: "穩健派", action: "先談品牌授權，不談回去上班", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "回：「公司可以賣，我的自由不賣。」", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+    },
+    {
+      id: "g_finale_05",
+      minProgress: FINAL_STRETCH_PROGRESS,
+      finale: true,
+      title: "員工集體提離職，要求你親自交接。",
+      desc: "退休進度 95%，你才發現自己沒有接班人。",
+      soft: { role: "穩健派", action: "加開留任獎金，安排一對一交接", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "批准離職，自己接手所有客戶", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+    },
+    {
+      id: "g_finale_06",
+      minProgress: 0.98,
+      finale: true,
+      title: "退休前最後一單：客戶捧著現金，希望你再多做一年。",
+      desc: "退休進度 98%，最後一個留下來的理由。",
+      soft: { role: "穩健派", action: "推薦接班人，自己只當顧問", reward: 45, energy: 4 },
+      hard: { role: "硬漢派", action: "收下訂單，但只做到這個月底", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
     },
   ];
 
