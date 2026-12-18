@@ -251,6 +251,19 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(resignation.hard.note, undefined);
 });
 
+test("F 公司相信明年事件聚焦未來承諾", () => {
+  const loyal = new Map(COMPANY_STANCE_EVENTS[5].loyal.map((event) => [event.id, event]));
+  assert.match(loyal.get("f_loyal_08").title, /明年.*罩你/);
+  assert.match(loyal.get("f_loyal_09").title, /明年升你當主管/);
+  assert.match(loyal.get("f_loyal_11").title, /明年連本帶利還你/);
+  assert.match(loyal.get("f_loyal_12").title, /明年獎金多給你一份/);
+  assert.doesNotMatch(loyal.get("f_loyal_12").title, /主管/);
+  assert.match(loyal.get("f_loyal_13").title, /明年位置就是你的/);
+  for (const id of ["f_loyal_08", "f_loyal_09", "f_loyal_11", "f_loyal_12", "f_loyal_13"]) {
+    assert.match(loyal.get(id).desc, /未來|明年/);
+  }
+});
+
 
 test("每間公司有專屬代表飲品與固定價格", async () => {
   assert.equal(COMPANY_DRINKS.length, COMPANIES.length);
