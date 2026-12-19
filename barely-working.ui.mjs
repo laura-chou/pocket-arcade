@@ -1691,7 +1691,7 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       assert.equal(await page.locator("#epilogueBreakdown").innerText(), "創業金 $20,829 ＋ 工作室淨賺 $399,171");
       assert.equal(await page.locator("#epilogueStats .epilogue-stat").count(), 7);
       assert.match(await page.locator("#epilogueStats").innerText(), /職涯稱號/);
-      assert.match(await page.locator("#epilogueStats").innerText(), /完美轉身大師/);
+      assert.match(await page.locator("#epilogueStats").innerText(), /完美轉身大師（0 次裸辭 · 光榮離職至少 6 次）/);
       assert.match(await page.locator("#epilogueStats").innerText(), /Lv3/);
       assert.match(await page.locator("#epilogueQuote").innerText(), /買斷了自己的人生/);
       assert.equal(await page.locator("#epilogueRestartButton").count(), 0);
