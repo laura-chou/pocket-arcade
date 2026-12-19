@@ -5542,6 +5542,10 @@ a:focus-visible {
   background: var(--paper);
 }
 
+.epilogue-stat:first-child {
+  grid-column: 1 / -1;
+}
+
 .epilogue-stat span {
   display: block;
   color: var(--muted);
