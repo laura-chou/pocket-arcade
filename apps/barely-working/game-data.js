@@ -73,18 +73,23 @@ export const COLLEAGUES = [
     { id: "pm459", company: 0, name: "急件 PM", title: "4:59 壓線魔人", emoji: "💣", tone: "#f59e0b", desc: "每天下午四點五十九分，都會準時發現明天早上要交的急件。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。"] },
     { id: "spaghetti", company: 0, name: "祖傳代碼師", title: "離職留炸彈", emoji: "🍝", tone: "#94a3b8", desc: "寫完程式從不留註解，離職前還順手刪光了測試環境的資料庫。", quotes: ["這段不要動，動了整個系統會崩潰。", "在我電腦上明明可以跑啊！"] },
     { id: "keyboard", company: 0, name: "拆彈工程師", title: "青軸重砲手", emoji: "⌨️", tone: "#64748b", desc: "敲鍵盤的力道與氣勢，像在拆除一顆剩三秒引爆的炸彈。", quotes: ["不好意思，這把紅軸算安靜了。", "我這樣敲比較有生產力。"] },
+    { id: "copier", company: 0, name: "紙本守舊派", title: "卡紙裝死王", emoji: "🖨️", tone: "#a3a3a3", desc: "堅持所有公文都要印出來蓋章，影印機卡紙時就優雅轉身離開。", quotes: ["電腦檔案會不見，印出來才安全。", "咦？我剛印的時候還好好的。"] },
     { id: "vague", company: 1, name: "通靈許願池", title: "要那種感覺", emoji: "🔮", tone: "#fbbf24", desc: "說不出具體要什麼，但你做出來的每一版他都說「感覺不對」。", quotes: ["我要那種五彩斑斕的黑。", "你先做幾版讓我感覺一下。"] },
     { id: "scope", company: 1, name: "改稿女王", title: "昨天的不算", emoji: "🔁", tone: "#f472b6", desc: "唯一不變的真理，就是她昨天剛簽核的視覺設計今天又要打掉重來。", quotes: ["這個方向我們再微調一下。", "我覺得還是第一版比較好耶。"] },
     { id: "areyoufree", company: 1, name: "有空嗎企劃", title: "廢話起手式", emoji: "💬", tone: "#38bdf8", desc: "私訊永遠只傳「在嗎」，等你回覆後才開始丟三百字臨時改案需求。", quotes: ["你現在有空嗎？", "方便耽誤你一分鐘嗎？（一小時後）"] },
+    { id: "gossip", company: 1, name: "總機八卦王", title: "人形廣播電台", emoji: "☕", tone: "#2dd4bf", desc: "全公司誰要離職、誰在曖昧，都比人資公告早三天傳到他耳裡。", quotes: ["這件事我只跟你說，別傳出去。", "我也是聽別人說的啦！"] },
     { id: "director", company: 2, name: "無結論總監", title: "對齊永動機", emoji: "🌀", tone: "#818cf8", desc: "開會兩小時講了八百個英文單字，唯一結論是下次再開會。", quotes: ["我們來對齊一下顆粒度。", "這題我們會後再 Sync。"] },
     { id: "clock", company: 2, name: "加班表演家", title: "最後一盞燈", emoji: "🦉", tone: "#fb923c", desc: "白天都在逛網拍，晚上六點準時開始敲鍵盤演給老闆看。", quotes: ["你先走，我留下來關燈。", "沒事，我習慣晚點回家。"] },
     { id: "remote", company: 2, name: "遠端消失術師", title: "訊號永遠不良", emoji: "🏠", tone: "#93c5fd", desc: "視訊會議永遠麥克風壞掉，但 Steam 遊戲上線時間非常穩定。", quotes: ["喂？我這邊訊號不太好……", "不好意思，剛剛有人說話嗎？"] },
+    { id: "duty", company: 2, name: "責任制傳教士", title: "下班是原罪", emoji: "📜", tone: "#facc15", desc: "深信責任制可以治百病，尤其是你準時下班的壞習慣。", quotes: ["我們是責任制喔，要有彈性。", "事情做完才能走，這叫專業。"] },
     { id: "nephew", company: 3, name: "老闆表弟", title: "空降皇親國戚", emoji: "👑", tone: "#fbbf24", desc: "每天下午三點才進公司喝茶，但年終獎金永遠領得比你多三倍。", quotes: ["這件事我直接跟表哥說一聲就好。", "年輕人不要計較這麼多，多學點經驗。"] },
     { id: "groupbuy", company: 3, name: "團購慣犯", title: "飲料錢失憶症", emoji: "🧋", tone: "#f9a8d4", desc: "永遠記得加一跟吸管要粗的，永遠忘記轉帳這件事。", quotes: ["下次一起給你，我記著呢！", "咦？我以為我轉了？"] },
     { id: "meeting", company: 3, name: "會議室霸主", title: "預約到明年", emoji: "🚪", tone: "#a78bfa", desc: "唯一有窗戶的會議室永遠被他借走，走過去看卻只有他一個人在睡覺。", quotes: ["這間我借到六點喔。", "我在裡面進行一個腦力激盪。"] },
+    { id: "weekly", company: 3, name: "週報產生器", title: "Ctrl+V 大師", emoji: "📊", tone: "#38bdf8", desc: "每週五下午四點開始考古，複製上週的週報改個日期就交差。", quotes: ["這週進度：持續推進中。", "細節我們下週再展開。"] },
     { id: "exboss", company: 4, name: "前老闆工讀生", title: "情勒召喚師", emoji: "🧟", tone: "#fca5a5", desc: "以前是你老闆，現在是你的員工，但還是覺得你欠他一份免費售後服務。", quotes: ["這個你以前做的，順手改一下。", "當初我也滿照顧你的吧？"] },
     { id: "freeloader", company: 4, name: "免費仔員工", title: "順便做一下", emoji: "🫠", tone: "#fcd34d", desc: "把公司當免費資源，最喜歡用「以後一起努力」當作努力工作的替代品。", quotes: ["公司冷氣這麼涼，我多待一小時順便幫行動電源充電。", "這個專案太簡單了，交給新人練手就好，我負責精神支持！"] },
     { id: "boomerang", company: 4, name: "薪水小偷學徒", title: "帶薪拉屎傳人", emoji: "🚽", tone: "#38bdf8", desc: "把你當年摸魚的絕學全套學走，每天準時進廁所帶薪沉澱四十五分鐘。", quotes: ["老闆，我在裡面思考公司未來的商業模式。", "剛喝了冰美式，這是生理不可抗力。"] },
+    { id: "taichi", company: 4, name: "太極宗師", title: "全自動甩鍋機", emoji: "☯️", tone: "#f87171", desc: "專案出事時推得比誰都乾淨，向客戶領功勞時站得比誰都前面。", quotes: ["這塊當初不是我負責的喔。", "我以為你有跟客戶確認過？"] },
   ];
 
 export const GENERAL_COIN_WEIGHTS = [70, 25, 5];

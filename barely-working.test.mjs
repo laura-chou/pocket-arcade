@@ -153,10 +153,10 @@ test("公司、職稱與雷包資料彼此對應", () => {
   assert.equal(getRank(1).title, "專業背鍋俠");
   assert.equal(getRank(3).title, "準時下班刺客");
   assert.equal(getRank(4).title, "血汗慣老闆");
-  assert.deepEqual(COMPANIES.map((_, index) => COLLEAGUES.filter((visitor) => visitor.company === index).length), [3, 3, 3, 3, 3]);
+  assert.deepEqual(COMPANIES.map((_, index) => COLLEAGUES.filter((visitor) => visitor.company === index).length), [4, 4, 4, 4, 4]);
   assert.ok(COLLEAGUES.every((visitor) => visitor.company >= 0 && visitor.company < COMPANIES.length));
-  assert.equal(COLLEAGUES.filter((visitor) => visitor.company !== COMPANIES.length - 1).length, 12);
-  assert.equal(COLLEAGUES.filter((visitor) => visitor.company === COMPANIES.length - 1).length, 3);
+  assert.equal(COLLEAGUES.filter((visitor) => visitor.company !== COMPANIES.length - 1).length, 16);
+  assert.equal(COLLEAGUES.filter((visitor) => visitor.company === COMPANIES.length - 1).length, 4);
   const pm = COLLEAGUES.find((visitor) => visitor.id === "pm459");
   assert.equal(pm.title, "4:59 壓線魔人");
   assert.match(pm.desc, /四點五十九分/);

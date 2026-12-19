@@ -1326,13 +1326,13 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#collectionCustomerTabLabel").innerText(), "員工／雷包");
       assert.equal(await page.locator("#collectionCustomerTitle").innerText(), "員工／雷包圖鑑");
-      assert.match(await page.locator("#collectionCustomerCount").innerText(), /\/ 15$/);
-      assert.equal(await page.locator("#collectionCustomerGrid .collection-card").count(), 15);
+      assert.match(await page.locator("#collectionCustomerCount").innerText(), /\/ 20$/);
+      assert.equal(await page.locator("#collectionCustomerGrid .collection-card").count(), 20);
       assert.equal(await page.locator("#collectionCustomerGrid .collection-group-head").count(), 2);
       assert.match(await page.locator("#collectionCustomerGrid").innerText(), /工作室員工/);
       assert.match(await page.locator("#collectionCustomerGrid").innerText(), /前公司雷包/);
       assert.equal(await page.locator("#collectionProgress span").count(), 4);
-      assert.match(await page.locator("#collectionProgress").innerText(), /前公司雷包 \d+ \/ 12/);
+      assert.match(await page.locator("#collectionProgress").innerText(), /前公司雷包 \d+ \/ 16/);
       await page.locator("#collectionTabRanks").click();
       await page.waitForTimeout(100);
       assert.match(await page.locator("#collectionRankGrid").innerText(), /職稱加成 ×1\.00/);
