@@ -5558,6 +5558,19 @@ a:focus-visible {
   line-height: 1.35;
 }
 
+.epilogue-stat .epilogue-title-name {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.epilogue-stat .epilogue-title-reason {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
 .epilogue-footer { justify-content: center; }
 
 @media (max-width: 360px) {

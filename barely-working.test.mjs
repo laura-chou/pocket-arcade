@@ -10,6 +10,7 @@ import {
   getResignThreshold,
   getRetirementAmount,
   getEndingTitle,
+  getEndingTitleInfo,
 } from "./apps/barely-working/game-state.js";
 import {
   AUTO_COLLECT_INTERVAL_MS,
@@ -95,6 +96,37 @@ test("職涯稱號依統計與優先順序決定", () => {
   assert.equal(getEndingTitle({ unlockedCount: COLLEAGUES.length, rageQuitCount: 2 }), "職場觀察家");
   assert.equal(getEndingTitle({ rageQuitCount: 2, bossStared: 40, bossDodged: 1 }), "離職單批發商");
   assert.equal(getEndingTitle({ bossStared: 39, bossDodged: 27, coffees: 80 }), "液體續命專家");
+});
+
+test("職涯稱號附帶可讀的解鎖條件", () => {
+  assert.deepEqual(getEndingTitleInfo({ unlockedCount: COLLEAGUES.length }), {
+    title: "職場觀察家",
+    reason: "解鎖所有同事圖鑑",
+  });
+  assert.deepEqual(getEndingTitleInfo({ rageQuitCount: 2 }), {
+    title: "離職單批發商",
+    reason: "情緒性裸辭至少 2 次",
+  });
+  assert.deepEqual(getEndingTitleInfo({ bossStared: 40, bossDodged: 26 }), {
+    title: "勞工局 VIP",
+    reason: "硬派應對至少 40 次 · 硬漢率 ≥60%",
+  });
+  assert.deepEqual(getEndingTitleInfo({ coffees: 80 }), {
+    title: "液體續命專家",
+    reason: "喝過至少 80 杯飲品",
+  });
+  assert.deepEqual(getEndingTitleInfo({ bossCaught: 30 }), {
+    title: "會議室受災戶",
+    reason: "被 Boss 抓到至少 30 次",
+  });
+  assert.deepEqual(getEndingTitleInfo({ resignCount: 6 }), {
+    title: "完美轉身大師",
+    reason: "0 次裸辭 · 光榮離職至少 6 次",
+  });
+  assert.deepEqual(getEndingTitleInfo(), {
+    title: "平安下莊",
+    reason: "成功遊玩至退休",
+  });
 });
 
 test("新遊戲的今日與累計狀態是乾淨的", () => {

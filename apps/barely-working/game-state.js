@@ -62,6 +62,16 @@ export function getRetirementAmount(coins) {
   return clampInt(coins, 0, 99999999);
 }
 
+export const ENDING_TITLE_REASONS = {
+  "職場觀察家": "解鎖所有同事圖鑑",
+  "離職單批發商": "情緒性裸辭至少 2 次",
+  "勞工局 VIP": "硬派應對至少 40 次 · 硬漢率 ≥60%",
+  "液體續命專家": "喝過至少 80 杯飲品",
+  "會議室受災戶": "被 Boss 抓到至少 30 次",
+  "完美轉身大師": "0 次裸辭 · 光榮離職至少 6 次",
+  "平安下莊": "成功遊玩至退休",
+};
+
 export function getEndingTitle(data = {}) {
   const handled = (data.bossDodged || 0) + (data.bossStared || 0);
   const hardRatio = handled ? (data.bossStared || 0) / handled : 0;
@@ -72,6 +82,11 @@ export function getEndingTitle(data = {}) {
   if ((data.bossCaught || 0) >= 30) return "會議室受災戶";
   if ((data.rageQuitCount || 0) === 0 && (data.resignCount || 0) >= COMPANY_UNLOCK_RESIGNS) return "完美轉身大師";
   return "平安下莊";
+}
+
+export function getEndingTitleInfo(data = {}) {
+  const title = getEndingTitle(data);
+  return { title, reason: ENDING_TITLE_REASONS[title] || ENDING_TITLE_REASONS["平安下莊"] };
 }
 
 export function getProgressRatio(current, target) {

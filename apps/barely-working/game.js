@@ -78,7 +78,7 @@ import {
   createFreshToday,
   createFreshLifetime,
   getRetirementAmount,
-  getEndingTitle,
+  getEndingTitleInfo,
   getProgressRatio,
 } from "./game-state.js";
 
@@ -3528,7 +3528,9 @@ import {
       comment: "這次不是離職，是畢業。",
       serial: `BW-${getRunCode()}-${randInt(1000, 9999)}`,
     };
-    data.endingTitle = getEndingTitle(data);
+    const ending = getEndingTitleInfo(data);
+    data.endingTitle = ending.title;
+    data.endingTitleReason = ending.reason;
     return data;
   }
 
@@ -3698,7 +3700,7 @@ import {
     const studio = data.companyBefore?.name || state.studioName || "無名工作室";
     dom.epilogueLead.textContent = `你正式從社畜身分退休，現在是「${studio}」的老闆。`;
     const stats = [
-      ["職涯稱號", data.endingTitle || "平安下莊"],
+      ["職涯稱號", `<span class="epilogue-title-name">${data.endingTitle || "平安下莊"}</span><span class="epilogue-title-reason">（${data.endingTitleReason || "成功遊玩至退休"}）</span>`],
       ["工作室", studio],
       ["辦公室", `Lv${data.officeLevel} ${data.officeTheme}`],
       ["累積離職／裸辭", `${data.resignCount} / ${data.rageQuitCount}`],
