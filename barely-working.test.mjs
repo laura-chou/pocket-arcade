@@ -366,10 +366,10 @@ test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", ()
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
 });
 
-test("工作室收入倍率是 15.5，員工權重較高", () => {
-  assert.deepEqual(COMPANY_INCOME_PACE_MULTIPLIERS, [2, 2.55, 2.65, 2.3, 3, 3.55, 2]);
+test("工作室收入倍率是 14.1，員工權重較高", () => {
+  assert.deepEqual(COMPANY_INCOME_PACE_MULTIPLIERS, [2, 2.55, 2.65, 2.8, 3, 3.55, 2]);
   assert.equal(COMPANY_INCOME_PACE_MULTIPLIERS.length, COMPANIES.length);
-  assert.equal(FINAL_COMPANY_INCOME_MULTIPLIER, 15.5);
+  assert.equal(FINAL_COMPANY_INCOME_MULTIPLIER, 14.1);
   assert.equal(FINAL_VISITOR_INCOME_MULTIPLIER, 2);
   assert.equal(FINAL_SKY_INCOME_MULTIPLIER, 0.85);
   assert.equal(FINAL_BOSS_INCOME_MULTIPLIER, 0.92);

@@ -1,8 +1,8 @@
 // Static content and balance data for Barely Working.
 export const PAT_HEAL_COOLDOWN_MS = 20000;
 export const MOTIVATION_BASE_HEAL = 2;
-export const COMPANY_INCOME_PACE_MULTIPLIERS = [2, 2.55, 2.65, 2.3, 3, 3.55, 2];
-export const FINAL_COMPANY_INCOME_MULTIPLIER = 15.5;
+export const COMPANY_INCOME_PACE_MULTIPLIERS = [2, 2.55, 2.65, 2.8, 3, 3.55, 2];
+export const FINAL_COMPANY_INCOME_MULTIPLIER = 14.1;
 export const FINAL_VISITOR_INCOME_MULTIPLIER = 2;
 export const FINAL_SKY_INCOME_MULTIPLIER = 0.85;
 export const FINAL_BOSS_INCOME_MULTIPLIER = 0.92;
