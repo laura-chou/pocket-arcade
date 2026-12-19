@@ -1,7 +1,7 @@
 import {
   PAT_HEAL_COOLDOWN_MS,
   MOTIVATION_BASE_HEAL,
-  INCOME_PACE_MULTIPLIER,
+  COMPANY_INCOME_PACE_MULTIPLIERS,
   FINAL_COMPANY_INCOME_MULTIPLIER,
   FINAL_VISITOR_INCOME_MULTIPLIER,
   FINAL_SKY_INCOME_MULTIPLIER,
@@ -1158,8 +1158,12 @@ import {
     return sourceMultiplier * getCompanyRuleIncomeMultiplier(source);
   }
 
+  function getIncomePaceMultiplier() {
+    return COMPANY_INCOME_PACE_MULTIPLIERS[activeCompanyIndex] ?? COMPANY_INCOME_PACE_MULTIPLIERS[0];
+  }
+
   function getIncomeMultiplier(source = "other") {
-    return INCOME_PACE_MULTIPLIER * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? FINAL_COMPANY_INCOME_MULTIPLIER : 1) * getIncomeSourceMultiplier(source);
+    return getIncomePaceMultiplier() * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? FINAL_COMPANY_INCOME_MULTIPLIER : 1) * getIncomeSourceMultiplier(source);
   }
 
   function getRetireTarget() {
@@ -1597,14 +1601,14 @@ import {
     const office = getOfficeMultiplier();
     const total = getIncomeMultiplier();
     const dayLabel = day.window ? day.window.label : "一般時段";
-    const pacePart = `・節奏 ×${INCOME_PACE_MULTIPLIER.toFixed(2)}`;
+    const pacePart = `・節奏 ×${getIncomePaceMultiplier().toFixed(2)}`;
     const officePart = office > 1 ? `・裝潢 ×${office.toFixed(2)}` : "";
     const finalPart = isFinalCompany() ? `・工作室 ×${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)}` : "";
     dom.deskRankTitle.textContent = rank.title;
     dom.rankMultiplier.textContent = `x${total.toFixed(2)}`;
     dom.rankChip.title = `${rank.title}：${rank.comment}｜時段收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}${pacePart}・${dayLabel}${officePart}${finalPart}）`;
     dom.rankChip.dataset.detail = dom.rankChip.title;
-    dom.rankChip.setAttribute("aria-label", `時段收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}，節奏 ${INCOME_PACE_MULTIPLIER.toFixed(2)} 倍${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，工作室 ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} 倍` : ""}`);
+    dom.rankChip.setAttribute("aria-label", `時段收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}，節奏 ${getIncomePaceMultiplier().toFixed(2)} 倍${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，工作室 ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} 倍` : ""}`);
     scheduleDesktopSidebar();
   }
 
@@ -2661,7 +2665,7 @@ import {
       const office = getOfficeMultiplier();
       const incomeMultiplier = getIncomeMultiplier();
       const dayLabel = day.window ? day.window.label : "一般時段";
-      const pacePart = `×${INCOME_PACE_MULTIPLIER} <span class="report-mult-source">(節奏)</span>`;
+      const pacePart = `×${getIncomePaceMultiplier()} <span class="report-mult-source">(節奏)</span>`;
       const rankPart = `${rank.multiplier.toFixed(2)} <span class="report-mult-source">(職稱)</span>`;
       const dayPart = `${day.coinMultiplier.toFixed(2)} <span class="report-mult-source">(${dayLabel})</span>`;
       const officePart = office > 1 ? ` × ${office.toFixed(2)} <span class="report-mult-source">(裝潢)</span>` : "";

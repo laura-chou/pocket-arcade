@@ -52,7 +52,7 @@ import {
   BOSS_PRESSURE_PER_COFFEE,
   FINAL_BOSS_PRESSURE_PER_CUSTOMER,
   FINAL_BOSS_PRESSURE_PER_SKY,
-  INCOME_PACE_MULTIPLIER,
+  COMPANY_INCOME_PACE_MULTIPLIERS,
   FINAL_COMPANY_INCOME_MULTIPLIER,
   FINAL_VISITOR_INCOME_MULTIPLIER,
   FINAL_SKY_INCOME_MULTIPLIER,
@@ -335,7 +335,8 @@ test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", ()
 });
 
 test("工作室收入倍率是 12，員工權重較高", () => {
-  assert.equal(INCOME_PACE_MULTIPLIER, 2);
+  assert.deepEqual(COMPANY_INCOME_PACE_MULTIPLIERS, [2, 1.9, 2, 1.6, 2, 1.9, 2]);
+  assert.equal(COMPANY_INCOME_PACE_MULTIPLIERS.length, COMPANIES.length);
   assert.equal(FINAL_COMPANY_INCOME_MULTIPLIER, 12);
   assert.equal(FINAL_VISITOR_INCOME_MULTIPLIER, 2);
   assert.equal(FINAL_SKY_INCOME_MULTIPLIER, 0.85);
@@ -396,8 +397,8 @@ test("工作日只有開工與收工兩個收入時段", () => {
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[2], { morning: 1.2, evening: 1.5 });
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[6], { morning: 1.2, evening: 1.5 });
   assert.equal(COMPANY_ESTIMATED_MINUTES.length, COMPANIES.length);
-  assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [2, 4, 8, 10, 15, 28, 45]);
-  assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 112);
+  assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [2, 4, 8, 10, 15, 28, 30]);
+  assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 97);
   assert.equal(NON_FINAL_INTERVAL_SPEED_MULTIPLIER, 2.5);
   assert.equal(SANITY_PER_GAME_HOUR, 4);
   assert.equal(SANITY_PER_CUSTOMER, 0.5);
