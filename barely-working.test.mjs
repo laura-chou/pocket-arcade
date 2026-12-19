@@ -62,7 +62,7 @@ import {
 
 test("離職門檻依次數遞增", () => {
   assert.deepEqual([0, 1, 2, 3, 4, 8].map(getResignThreshold), [300, 800, 2000, 3300, 5445, 40358]);
-  assert.equal([0, 1, 2, 3, 4, 5].reduce((sum, count) => sum + getResignThreshold(count), 0), 20829);
+  assert.equal([0, 1, 2, 3].reduce((sum, count) => sum + getResignThreshold(count), 0), 6400);
 });
 
 test("職稱依離職次數提升並在最後一階封頂", () => {
@@ -90,7 +90,7 @@ test("職涯稱號依統計與優先順序決定", () => {
   assert.equal(getEndingTitle({ bossStared: 40, bossDodged: 26 }), "勞工局 VIP");
   assert.equal(getEndingTitle({ coffees: 80 }), "液體續命專家");
   assert.equal(getEndingTitle({ bossCaught: 30 }), "會議室受災戶");
-  assert.equal(getEndingTitle({ resignCount: 6 }), "完美轉身大師");
+  assert.equal(getEndingTitle({ resignCount: 4 }), "完美轉身大師");
   assert.equal(getEndingTitle(), "平安下莊");
 
   assert.equal(getEndingTitle({ unlockedCount: COLLEAGUES.length, rageQuitCount: 2 }), "職場觀察家");
@@ -121,7 +121,7 @@ test("職涯稱號附帶可讀的解鎖條件", () => {
   });
   assert.deepEqual(getEndingTitleInfo({ resignCount: 6 }), {
     title: "完美轉身大師",
-    reason: "0 次裸辭 · 光榮離職至少 6 次",
+    reason: "0 次裸辭 · 光榮離職至少 4 次",
   });
   assert.deepEqual(getEndingTitleInfo(), {
     title: "平安下莊",
@@ -139,27 +139,23 @@ test("新遊戲的今日與累計狀態是乾淨的", () => {
 });
 
 test("公司、職稱與雷包資料彼此對應", () => {
-  assert.equal(COMPANIES.length, 7);
-  assert.equal(RANKS.length, 7);
-  assert.equal(COMPANY_UNLOCK_RESIGNS, 6);
+  assert.equal(COMPANIES.length, 5);
+  assert.equal(RANKS.length, 5);
+  assert.equal(COMPANY_UNLOCK_RESIGNS, 4);
   assert.deepEqual(COMPANIES.map((company) => company.name), [
     "勉強科技",
-    "幸福傳產",
     "畫餅文創",
-    "責任制顧問",
     "狼性新創",
     "家族實業",
     "自己的工作室",
   ]);
   assert.equal(COMPANIES[COMPANIES.length - 1].name, "自己的工作室");
   assert.equal(getRank(1).title, "專業背鍋俠");
-  assert.equal(getRank(3).title, "帶薪拉屎大師");
-  assert.equal(getRank(4).title, "準時下班刺客");
-  assert.equal(getRank(5).title, "資遣費精算師");
-  assert.equal(getRank(6).title, "血汗慣老闆");
-  assert.deepEqual(COMPANIES.map((_, index) => COLLEAGUES.filter((visitor) => visitor.company === index).length), [3, 3, 3, 3, 3, 3, 3]);
+  assert.equal(getRank(3).title, "準時下班刺客");
+  assert.equal(getRank(4).title, "血汗慣老闆");
+  assert.deepEqual(COMPANIES.map((_, index) => COLLEAGUES.filter((visitor) => visitor.company === index).length), [3, 3, 3, 3, 3]);
   assert.ok(COLLEAGUES.every((visitor) => visitor.company >= 0 && visitor.company < COMPANIES.length));
-  assert.equal(COLLEAGUES.filter((visitor) => visitor.company !== COMPANIES.length - 1).length, 18);
+  assert.equal(COLLEAGUES.filter((visitor) => visitor.company !== COMPANIES.length - 1).length, 12);
   assert.equal(COLLEAGUES.filter((visitor) => visitor.company === COMPANIES.length - 1).length, 3);
   const pm = COLLEAGUES.find((visitor) => visitor.id === "pm459");
   assert.equal(pm.title, "4:59 壓線魔人");
@@ -169,30 +165,29 @@ test("公司、職稱與雷包資料彼此對應", () => {
 });
 
 test("中後段公司有規則與立場事件", () => {
-  assert.deepEqual(Object.keys(COMPANY_RULES), ["2", "3", "4", "5"]);
-  assert.equal(COMPANY_RULES[2].label, "年輕人的舞台");
-  assert.equal(COMPANY_RULES[3].label, "責任制");
-  assert.equal(COMPANY_RULES[4].label, "擁抱變化");
-  assert.equal(COMPANY_RULES[5].label, "明年一定調薪");
-  assert.match(COMPANY_RULES[3].desc, /突發事件更常出現/);
-  assert.doesNotMatch(COMPANY_RULES[3].desc, /Boss/);
-  assert.deepEqual(Object.keys(COMPANY_STANCE_OPTIONS), ["2", "3", "4", "5"]);
-  for (let index = 2; index < 6; index += 1) {
+  assert.deepEqual(Object.keys(COMPANY_RULES), ["1", "2", "3"]);
+  assert.equal(COMPANY_RULES[1].label, "年輕人的舞台");
+  assert.equal(COMPANY_RULES[2].label, "擁抱變化");
+  assert.equal(COMPANY_RULES[3].label, "明年一定調薪");
+  assert.match(COMPANY_RULES[1].desc, /雷包來得更快/);
+  assert.doesNotMatch(COMPANY_RULES[1].desc, /Boss/);
+  assert.deepEqual(Object.keys(COMPANY_STANCE_OPTIONS), ["1", "2", "3"]);
+  for (let index = 1; index < 4; index += 1) {
     const stance = COMPANY_STANCE_OPTIONS[index];
     assert.equal(stance.options.length, 2);
     assert.equal(new Set(stance.options.map((option) => option.id)).size, 2);
     assert.ok(stance.options.every((option) => Object.keys(option.effects).length > 0));
   }
-  assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[0].effects, {
+  assert.deepEqual(COMPANY_STANCE_OPTIONS[1].options[0].effects, {
     customerSpeedMultiplier: 1.3,
     customerIncomeMultiplier: 0.85,
   });
-  assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[0].effects, {
+  assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[0].effects, {
     customerSpeedMultiplier: 1.25,
     customerIncomeMultiplier: 1.25,
     energyDrainMultiplier: 1.2,
   });
-  assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[1].effects, {
+  assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[1].effects, {
     customerSpeedMultiplier: 0.95,
     customerIncomeMultiplier: 1.05,
     energyDrainMultiplier: 0.85,
@@ -203,13 +198,12 @@ test("中後段公司有規則與立場事件", () => {
   assert.ok(BOSS_PRESSURE_PER_COFFEE > 0);
   assert.ok(FINAL_BOSS_PRESSURE_PER_CUSTOMER > 0);
   assert.ok(FINAL_BOSS_PRESSURE_PER_SKY > 0);
-  assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS), ["2", "3", "4", "5"]);
-  const expectedStances = { 2: ["stage", "boundary"], 3: ["sign", "refuse"], 4: ["pivot", "stable"], 5: ["loyal", "leave"] };
+  assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS), ["1", "2", "3"]);
+  const expectedStances = { 1: ["stage", "boundary"], 2: ["pivot", "stable"], 3: ["loyal", "leave"] };
   const expectedEventCounts = {
-    2: { stage: 5, boundary: 5 },
-    3: { sign: 5, refuse: 5 },
-    4: { pivot: 7, stable: 6 },
-    5: { loyal: 13, leave: 13 },
+    1: { stage: 5, boundary: 5 },
+    2: { pivot: 7, stable: 6 },
+    3: { loyal: 13, leave: 13 },
   };
   for (const [index, stanceIds] of Object.entries(expectedStances)) {
     assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS[index]), stanceIds);
@@ -222,21 +216,20 @@ test("中後段公司有規則與立場事件", () => {
       );
     }
   }
-  assert.equal(COMPANY_STANCE_EVENTS[2].stage[0].id, "c_stage_01");
-  assert.equal(COMPANY_STANCE_EVENTS[3].refuse[0].id, "d_refuse_01");
-  assert.equal(COMPANY_STANCE_EVENTS[4].pivot[5].id, "e_pivot_06");
-  assert.equal(COMPANY_STANCE_EVENTS[4].pivot[6].id, "e_pivot_07");
-  assert.equal(COMPANY_STANCE_EVENTS[4].stable[5].id, "e_stable_06");
-  assert.equal(COMPANY_STANCE_EVENTS[4].stable[0].id, "e_stable_01");
-  assert.equal(COMPANY_STANCE_EVENTS[5].leave[0].id, "f_self_01");
-  assert.equal(COMPANY_STANCE_EVENTS[5].loyal[5].id, "f_loyal_06");
-  assert.equal(COMPANY_STANCE_EVENTS[5].leave[7].id, "f_self_08");
-  assert.equal(COMPANY_STANCE_EVENTS[5].loyal[10].id, "f_loyal_11");
-  assert.equal(COMPANY_STANCE_EVENTS[5].leave[10].id, "f_self_11");
-  assert.equal(COMPANY_STANCE_EVENTS[5].loyal[12].id, "f_loyal_13");
-  assert.equal(COMPANY_STANCE_EVENTS[5].leave[12].id, "f_self_13");
-  assert.equal(COMPANY_STANCE_EVENTS[5].loyal[12].variantOf, "f_loyal_10");
-  assert.equal(COMPANY_STANCE_EVENTS[5].leave[12].variantOf, "f_self_09");
+  assert.equal(COMPANY_STANCE_EVENTS[1].stage[0].id, "c_stage_01");
+  assert.equal(COMPANY_STANCE_EVENTS[2].pivot[5].id, "e_pivot_06");
+  assert.equal(COMPANY_STANCE_EVENTS[2].pivot[6].id, "e_pivot_07");
+  assert.equal(COMPANY_STANCE_EVENTS[2].stable[5].id, "e_stable_06");
+  assert.equal(COMPANY_STANCE_EVENTS[2].stable[0].id, "e_stable_01");
+  assert.equal(COMPANY_STANCE_EVENTS[3].leave[0].id, "f_self_01");
+  assert.equal(COMPANY_STANCE_EVENTS[3].loyal[5].id, "f_loyal_06");
+  assert.equal(COMPANY_STANCE_EVENTS[3].leave[7].id, "f_self_08");
+  assert.equal(COMPANY_STANCE_EVENTS[3].loyal[10].id, "f_loyal_11");
+  assert.equal(COMPANY_STANCE_EVENTS[3].leave[10].id, "f_self_11");
+  assert.equal(COMPANY_STANCE_EVENTS[3].loyal[12].id, "f_loyal_13");
+  assert.equal(COMPANY_STANCE_EVENTS[3].leave[12].id, "f_self_13");
+  assert.equal(COMPANY_STANCE_EVENTS[3].loyal[12].variantOf, "f_loyal_10");
+  assert.equal(COMPANY_STANCE_EVENTS[3].leave[12].variantOf, "f_self_09");
   assert.equal(J_BOSS_SCENARIOS.length, 5);
   assert.equal(J_LATE_BOSS_SCENARIOS.length, 14);
   assert.deepEqual(
@@ -285,7 +278,7 @@ test("中後段公司有規則與立場事件", () => {
 });
 
 test("F 公司相信明年事件聚焦未來承諾", () => {
-  const loyal = new Map(COMPANY_STANCE_EVENTS[5].loyal.map((event) => [event.id, event]));
+  const loyal = new Map(COMPANY_STANCE_EVENTS[3].loyal.map((event) => [event.id, event]));
   assert.match(loyal.get("f_loyal_08").title, /明年.*罩你/);
   assert.match(loyal.get("f_loyal_09").title, /明年升你當主管/);
   assert.match(loyal.get("f_loyal_11").title, /明年連本帶利還你/);
@@ -302,20 +295,16 @@ test("每間公司有專屬代表飲品與固定價格", async () => {
   assert.equal(COMPANY_DRINKS.length, COMPANIES.length);
   assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.name), [
     "即溶咖啡",
-    "超商大冰美",
     "超商大冰拿",
-    "能量飲",
     "養生熱茶",
     "冷萃咖啡",
     "手沖單品",
   ]);
-  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.cost), [10, 30, 60, 100, 150, 200, 300]);
-  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.gain), [20, 30, 32, 34, 35, 30, 45]);
+  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.cost), [10, 60, 150, 200, 300]);
+  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.gain), [20, 32, 35, 30, 45]);
   assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.quote), [
     "只要有咖啡因，口感只是細節。",
-    "這杯下去，今晚的肝就交給公司了。",
     "加了奶，是給靈魂最後的溫柔。",
-    "喝的不是能量，是生命。",
     "喝的不是提神，是血壓的平靜。",
     "加班也要優雅，用時間換取清醒。",
     "沖煮的三分鐘裡，辦公室我說了算。",
@@ -366,17 +355,17 @@ test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", ()
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
 });
 
-test("工作室收入倍率是 14.1，員工權重較高", () => {
-  assert.deepEqual(COMPANY_INCOME_PACE_MULTIPLIERS, [2, 2.55, 2.65, 2.8, 3, 3.55, 2]);
+test("工作室收入倍率是 19.4，員工權重較高", () => {
+  assert.deepEqual(COMPANY_INCOME_PACE_MULTIPLIERS, [2, 2.65, 3.66, 5.05, 2]);
   assert.equal(COMPANY_INCOME_PACE_MULTIPLIERS.length, COMPANIES.length);
-  assert.equal(FINAL_COMPANY_INCOME_MULTIPLIER, 14.1);
+  assert.equal(FINAL_COMPANY_INCOME_MULTIPLIER, 19.4);
   assert.equal(FINAL_VISITOR_INCOME_MULTIPLIER, 2);
   assert.equal(FINAL_SKY_INCOME_MULTIPLIER, 0.85);
   assert.equal(FINAL_BOSS_INCOME_MULTIPLIER, 0.92);
 });
 
 test("工讀生從 F 公司解鎖，G 改成 AI 20 秒並低頻處理天空事件", () => {
-  assert.equal(INTERN_UNLOCK_COMPANY_INDEX, 5);
+  assert.equal(INTERN_UNLOCK_COMPANY_INDEX, 3);
   assert.equal(COMPANIES[INTERN_UNLOCK_COMPANY_INDEX].short, "F 公司");
   assert.equal(INTERN_COLLECT_INTERVAL_MS, 60000);
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
@@ -425,12 +414,12 @@ test("工作日只有開工與收工兩個收入時段", () => {
   assert.equal(WORKDAY_WINDOWS[1].maxMinutes, 72);
   assert.equal(COMPANY_TIME_MULTIPLIERS.length, COMPANIES.length);
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[0], { morning: 1.1, evening: 1.2 });
-  assert.deepEqual(COMPANY_TIME_MULTIPLIERS[1], { morning: 1.1, evening: 1.2 });
+  assert.deepEqual(COMPANY_TIME_MULTIPLIERS[1], { morning: 1.2, evening: 1.5 });
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[2], { morning: 1.2, evening: 1.5 });
-  assert.deepEqual(COMPANY_TIME_MULTIPLIERS[6], { morning: 1.2, evening: 1.5 });
+  assert.deepEqual(COMPANY_TIME_MULTIPLIERS[4], { morning: 1.2, evening: 1.5 });
   assert.equal(COMPANY_ESTIMATED_MINUTES.length, COMPANIES.length);
-  assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [2, 3, 6, 7, 10, 15, 17]);
-  assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 60);
+  assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [2, 5, 8, 10, 15]);
+  assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 40);
   assert.equal(NON_FINAL_INTERVAL_SPEED_MULTIPLIER, 2.5);
   assert.equal(SANITY_PER_GAME_HOUR, 4);
   assert.equal(SANITY_PER_CUSTOMER, 0.5);
