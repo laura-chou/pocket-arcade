@@ -848,6 +848,93 @@ test("barely-working has no real-time close and report stays available", { skip:
   }
 });
 
+test("barely-working chapter clock-out resumes next chapter", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => { setGameCompany(0); setGameProgress(0.9); setGameCoins(300); });
+      await page.waitForTimeout(300);
+      await page.locator("#resignButton").click({ force: true });
+      await page.locator("#clockOutButton").waitFor({ state: "visible", timeout: 8000 });
+      assert.match(await page.locator("#clockOutButton").innerText(), /第 2 章/);
+      assert.match(await page.locator("#clockOutButton").innerText(), /B 公司/);
+      await page.locator("#clockOutButton").click({ force: true });
+      await page.locator("#startScreen").waitFor({ state: "visible", timeout: 3000 });
+      assert.equal(await page.locator("#startChapter").innerText(), "第 2 / 7 章");
+      assert.equal(await page.locator("#startButton").innerText(), "繼續第 2 章");
+      assert.match(await page.locator("#startCompany").innerText(), /B 公司/);
+
+      await page.reload({ waitUntil: "networkidle" });
+      await page.locator("#startScreen").waitFor({ state: "visible", timeout: 5000 });
+      assert.equal(await page.locator("#startChapter").innerText(), "第 2 / 7 章");
+      assert.equal(await page.locator("#startButton").innerText(), "繼續第 2 章");
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
+      const state = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(state.companyIndex, 1);
+      assert.equal(await page.locator("#chapterChip").innerText(), "第 2 / 7 章");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working chapter clock-out handles studio setup", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => { setGameResignCount(5); setGameCompany(5); setGameProgress(0.9); setGameCoins(8984); });
+      await page.waitForTimeout(700);
+      if (await page.locator("#companyRuleModal").isVisible()) {
+        await page.locator("#companyRuleEffects .company-rule-choice").first().click({ force: true });
+        await page.waitForTimeout(120);
+      }
+      await page.locator("#resignButton").click({ force: true });
+      await page.locator("#clockOutButton").waitFor({ state: "visible", timeout: 8000 });
+      assert.match(await page.locator("#clockOutButton").innerText(), /成立工作室/);
+      await page.locator("#clockOutButton").click({ force: true });
+      await page.locator("#studioModal").waitFor({ state: "visible", timeout: 3000 });
+      await page.locator("#studioNameInput").fill("下班工作室");
+      await page.locator("#startStudioButton").click({ force: true });
+      await page.waitForTimeout(120);
+      await page.locator("#startStudioButton").click({ force: true });
+      await page.locator("#startScreen").waitFor({ state: "visible", timeout: 3000 });
+      assert.equal(await page.locator("#startChapter").innerText(), "第 7 / 7 章");
+      assert.equal(await page.locator("#startButton").innerText(), "繼續第 7 章");
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
+      const state = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(state.companyIndex, 6);
+      assert.equal(state.studioName, "下班工作室");
+      assert.equal(await page.locator("#chapterChip").innerText(), "第 7 / 7 章");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working rehire clears stale coins", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

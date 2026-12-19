@@ -550,6 +550,18 @@ button, a { font-family: inherit; }
   letter-spacing: 0.12em;
 }
 
+.chapter-chip {
+  padding: 1px 6px;
+  border: 1px solid #f59e0b;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
 .top-actions {
   display: flex;
   align-items: center;
@@ -3985,6 +3997,7 @@ button, a { font-family: inherit; }
 .btn-primary:disabled { border-color: #94a3b8; background: #cbd5e1; color: #475569; }
 .btn-download { border-color: #b45309; background: linear-gradient(180deg, #fbbf24, #f59e0b); color: #78350f; box-shadow: 0 3px 0 #92400e; }
 .btn-rehire { border-color: #334155; background: linear-gradient(180deg, #475569, #334155); color: #f8fafc; box-shadow: 0 3px 0 #0f172a; }
+.btn-clock-out { border-color: #94a3b8; background: linear-gradient(180deg, #f8fafc, #e2e8f0); color: #0f172a; box-shadow: 0 3px 0 #94a3b8; }
 
 .certificate-preview {
   max-height: 46vh;
@@ -4886,6 +4899,13 @@ a:focus-visible {
   gap: 4px;
   padding: 17px 4px 14px;
   text-align: center;
+}
+
+.start-card-chapter {
+  color: #b45309;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
 }
 
 .start-card-company {

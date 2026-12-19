@@ -709,6 +709,7 @@ import {
   let resignBusy = false;
   let studioOpen = false;
   let studioStep = 1;
+  let clockOutAfterStudio = false;
   let officeOpen = false;
   let internOpen = false;
   let companyRuleOpen = false;
@@ -941,11 +942,14 @@ import {
     certificateZoomButton: $("certificateZoomButton"),
     downloadCertificate: $("downloadCertificate"),
     rehireButton: $("rehireButton"),
+    clockOutButton: $("clockOutButton"),
+    chapterChip: $("chapterChip"),
     startScreen: $("startScreen"),
     startClockDate: $("startClockDate"),
     startClockTime: $("startClockTime"),
     startClockZone: $("startClockZone"),
     startMuteButton: $("startMuteButton"),
+    startChapter: $("startChapter"),
     startCompany: $("startCompany"),
     startRank: $("startRank"),
     startButton: $("startButton"),
@@ -1856,6 +1860,7 @@ import {
   }
 
   function renderAll() {
+    renderChapter();
     renderClock();
     renderCoins();
     renderSanity();
@@ -3342,12 +3347,19 @@ import {
     }
   }
 
+  function renderChapter() {
+    const label = `第 ${activeCompanyIndex + 1} / ${COMPANIES.length} 章`;
+    dom.chapterChip.textContent = label;
+    dom.startChapter.textContent = label;
+  }
+
   function renderStartScreen() {
-    const hasSave = hadSaveOnLoad;
+    const hasSave = hadSaveOnLoad || state.companyIndex > 0 || state.resignCount > 0 || state.rageQuitCount > 0;
     const company = getCompany(activeCompanyIndex);
     const rank = getRank(state.resignCount);
     dom.startScreen.dataset.mode = hasSave ? "resume" : "new";
-    dom.startButton.textContent = hasSave ? "繼續上班" : "開始上班";
+    dom.startButton.textContent = hasSave ? `繼續第 ${activeCompanyIndex + 1} 章` : "開始上班";
+    dom.startChapter.textContent = `第 ${activeCompanyIndex + 1} / ${COMPANIES.length} 章`;
     dom.startCompany.textContent = `${company.short} · ${company.name}`;
     dom.startRank.textContent = rank.title;
   }
@@ -3759,6 +3771,15 @@ import {
           ? "存款見底，去新公司報到"
           : `財富自由失敗，去新公司報到（職稱加成 x${multiplier}）`;
     dom.downloadCertificate.textContent = isRetire ? "下載退休證明 (JPG)" : "下載離職證明 (JPG)";
+    if (isRetire) {
+      dom.clockOutButton.hidden = true;
+    } else {
+      const nextCompany = getCompany(nextCompanyIndex);
+      dom.clockOutButton.hidden = false;
+      dom.clockOutButton.textContent = startsStudio
+        ? "先下班，下次成立工作室"
+        : `先下班，下次繼續（第 ${nextCompanyIndex + 1} 章：${nextCompany.short}）`;
+    }
     dom.resignModal.dataset.resignType = pendingResign.type;
     dom.resignModal.hidden = false;
     drawCertificate(dom.certificateCanvas, pendingResign);
@@ -3999,7 +4020,10 @@ import {
     state.studioName = name || "無名工作室";
     studioOpen = false;
     dom.studioModal.hidden = true;
-    finishRehire(COMPANIES.length - 1);
+    const deferStart = clockOutAfterStudio;
+    clockOutAfterStudio = false;
+    finishRehire(COMPANIES.length - 1, { deferStart });
+    if (deferStart) openStartScreen();
   }
 
   function handleStudioPrimary() {
@@ -4025,7 +4049,20 @@ import {
     finishRehire(nextCompanyIndex);
   }
 
-  function finishRehire(nextCompanyIndex) {
+  function clockOut() {
+    if (!pendingResign || pendingResign.type === "retire") return;
+    const nextCompanyIndex = getNextCompanyIndex(pendingResign.type);
+    if (nextCompanyIndex === COMPANIES.length - 1) {
+      clockOutAfterStudio = true;
+      openStudioModal();
+      return;
+    }
+    finishRehire(nextCompanyIndex, { deferStart: true });
+    openStartScreen();
+    Sound.click();
+  }
+
+  function finishRehire(nextCompanyIndex, { deferStart = false } = {}) {
     stopLiveEvents();
     const startsStudio = nextCompanyIndex === COMPANIES.length - 1;
     state.lifetime.compensation += state.coins;
@@ -4056,7 +4093,7 @@ import {
     pendingResign = null;
     activeCompanyIndex = nextCompanyIndex;
     state.companyIndex = activeCompanyIndex;
-    startPacingCompany(activeCompanyIndex);
+    if (!deferStart) startPacingCompany(activeCompanyIndex);
     retirementMilestone = startsStudio
       ? getRetirementMilestoneIndex(getProgressRatio(state.coins, getRetireTarget()))
       : 0;
@@ -4079,6 +4116,10 @@ import {
 
     renderAll();
     refreshFace();
+    if (deferStart) {
+      queueSave();
+      return;
+    }
     const company = getCompany(activeCompanyIndex);
     Sound.tone({ freq: 523, to: 784, type: "triangle", dur: 0.22, vol: 0.08 });
     if (!startsStudio) {
@@ -4467,6 +4508,7 @@ import {
       toggleCertificateZoom();
     });
     dom.rehireButton.addEventListener("click", rehire);
+    dom.clockOutButton.addEventListener("click", clockOut);
     dom.epilogueCertificateButton.addEventListener("click", openCertificateFromEpilogue);
     dom.epilogueModal.querySelector(".modal-backdrop")?.addEventListener("click", openCertificateFromEpilogue);
     dom.startStudioButton.addEventListener("click", handleStudioPrimary);
