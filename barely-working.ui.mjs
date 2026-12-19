@@ -735,7 +735,9 @@ test("barely-working overtime shows 23:00+ instead of freezing", { skip: !hasChr
       assert.equal(overtime.zone, "已達標");
       assert.equal(overtime.chip, "加班中");
       assert.equal(overtime.calendar, localCalendarLabel());
-      assert.equal(overtime.sign, "再撐一下，收工加成來了。");
+      assert.equal(await page.locator("#rankMultiplier").innerText(), "x2.00");
+      assert.match(await page.locator("#rankChip").getAttribute("title"), /加班中（無加成）/);
+      assert.equal(overtime.sign, "加班沒有加成，早點下班。");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

@@ -188,6 +188,22 @@ import {
   let cachedTimeWindow = null;
 
   function getTimeWindow(progress = getWorkdayProgress()) {
+    if (isOvertime()) {
+      const key = `${activeCompanyIndex}:overtime`;
+      if (key === cachedTimeWindowKey && cachedTimeWindow) return cachedTimeWindow;
+      cachedTimeWindowKey = key;
+      cachedTimeWindow = {
+        id: "overtime",
+        window: null,
+        progress,
+        clockMinutes: WORKDAY_END_MINUTES,
+        multiplier: 1,
+        label: "加班中 · 無加成",
+        signText: "加班沒有加成，早點下班。",
+        tone: "overtime",
+      };
+      return cachedTimeWindow;
+    }
     const window = WORKDAY_WINDOWS.find((item) => {
       const band = getWindowProgress(item);
       return progress >= band.start && progress <= band.end;
@@ -1600,7 +1616,7 @@ import {
     const day = getDayModifier();
     const office = getOfficeMultiplier();
     const total = getIncomeMultiplier();
-    const dayLabel = day.window ? day.window.label : "一般時段";
+    const dayLabel = isOvertime() ? "加班中（無加成）" : day.window ? day.window.label : "一般時段";
     const pacePart = `・節奏 ×${getIncomePaceMultiplier().toFixed(2)}`;
     const officePart = office > 1 ? `・裝潢 ×${office.toFixed(2)}` : "";
     const finalPart = isFinalCompany() ? `・工作室 ×${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)}` : "";
