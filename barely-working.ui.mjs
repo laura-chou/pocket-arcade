@@ -404,8 +404,8 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
 
       const drinks = [
         ["即溶咖啡", "-$10", "instant-coffee.svg"],
+        ["超商大冰美", "-$30", "convenience-americano.svg"],
         ["超商大冰拿", "-$60", "convenience-latte.svg"],
-        ["養生熱茶", "-$150", "wellness-tea.svg"],
         ["冷萃咖啡", "-$200", "cold-brew.svg"],
         ["手沖單品", "-$300", "pour-over.svg"],
       ];
@@ -428,10 +428,10 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
       await page.waitForTimeout(120);
       await page.locator("#coffeeButton").click();
       await page.waitForTimeout(80);
-      const teaState = await page.evaluate(() => window.__barelyDebug.getState());
-      assert.equal(teaState.energy, 85);
-      assert.equal(teaState.coins, 99850);
-      assert.equal(await page.locator("#employeeBubble").innerText(), "喝的不是提神，是血壓的平靜。");
+      const latteState = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(latteState.energy, 82);
+      assert.equal(latteState.coins, 99940);
+      assert.equal(await page.locator("#employeeBubble").innerText(), "加了奶，是給靈魂最後的溫柔。");
       assert.ok(await page.locator(".float-text").count() >= 1);
 
       await page.evaluate(() => { setGameCompany(0); setGameCoins(1000); setGameEnergy(50); });
@@ -729,11 +729,11 @@ test("barely-working overtime shows 23:00+ instead of freezing", { skip: !hasChr
       }));
       assert.ok(overtime.earned > 300);
       assert.equal(overtime.clock, "23:00+");
-      assert.equal(overtime.date, "加班中");
-      assert.equal(overtime.zone, "已達標");
-      assert.equal(overtime.chip, "加班中");
+      assert.equal(overtime.date, "已達標");
+      assert.equal(overtime.zone, "目標達成");
+      assert.equal(overtime.chip, "已達標");
       assert.equal(overtime.calendar, localCalendarLabel());
-      assert.equal(overtime.sign, "再撐一下，收工加成來了。");
+      assert.equal(overtime.sign, "目標達成，可以走了。");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -815,7 +815,7 @@ test("barely-working has no real-time close and report stays available", { skip:
         hasWeek: "week" in window.__barelyDebug.getState(),
       }));
       assert.doesNotMatch(open.phone, /is-closed/);
-      assert.equal(open.clock, "23:00");
+      assert.equal(open.clock, "23:00+");
       assert.equal(open.employeeVisible, "visible");
       assert.equal(open.coffeeLabel, "即溶咖啡");
       assert.equal(open.coffeeCostHidden, false);
@@ -960,7 +960,7 @@ test("barely-working intern unlock and auto-collect chip", { skip: !hasChromium 
       await page.evaluate(() => window.__barelyDebug.openCompanyRule(3));
       await page.waitForTimeout(100);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleTitle").innerText(), "F 公司 · 家族實業");
+      assert.equal(await page.locator("#companyRuleTitle").innerText(), "D 公司 · 家族實業");
       assert.equal(await page.locator(".company-rule-report-hint").innerText(), "選一個立場；之後可在生存明細查看。");
       assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
       assert.match(await page.locator("#companyRuleInternBody").innerText(), /每 60 秒/);
@@ -1215,12 +1215,12 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.equal(await page.locator("#officeNextTradeoff").innerText(), "咖啡貴 15%");
       assert.equal(await page.locator("#coffeeCost").innerText(), "還差 $300");
       assert.equal(await page.locator("#officeProgress").innerText(), "0%");
-      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$160,000");
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$150,000");
       assert.equal(await page.locator("#officeNextName").innerText(), "Lv2");
       assert.equal(await page.locator("#officeMultiplierFrom").innerText(), "×1.00");
       assert.equal(await page.locator("#officeNextMultiplier").innerText(), "×1.15");
-      assert.equal(await page.locator("#officeRetireTargetFrom").innerText(), "$160,000");
-      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$140,000");
+      assert.equal(await page.locator("#officeRetireTargetFrom").innerText(), "$150,000");
+      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$130,000");
       assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $20,000）");
       assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$8,000（目前 \$[\d,]+，還差 \$[\d,]+）/);
       assert.equal(await page.locator("#officeUpgrade").innerText(), "升級（花費 $10,000）");
@@ -1256,12 +1256,12 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.equal(await page.locator("#officeCurrentTradeoff").innerText(), "咖啡貴 15%");
       assert.equal(await page.locator("#officeNextTradeoff").innerText(), "突發事件壓力 +25%（取代 Lv2 咖啡 +15%）");
       assert.equal(await page.locator("#coffeeCost").innerText(), "-$345");
-      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$140,000");
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$130,000");
       assert.equal(await page.locator("#officeNextName").innerText(), "Lv3");
       assert.equal(await page.locator("#officeMultiplierFrom").innerText(), "×1.15");
       assert.equal(await page.locator("#officeNextMultiplier").innerText(), "×1.30");
-      assert.equal(await page.locator("#officeRetireTargetFrom").innerText(), "$140,000");
-      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$120,000");
+      assert.equal(await page.locator("#officeRetireTargetFrom").innerText(), "$130,000");
+      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$110,000");
       assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $20,000）");
       assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$20,000（目前 \$8,000，還差 \$12,000）/);
       assert.match(await page.evaluate(() => document.querySelector("#phone").className), /office-level-2/);
@@ -1283,14 +1283,14 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       await page.waitForTimeout(100);
       assert.doesNotMatch(await page.locator("#officeButton").getAttribute("class"), /is-upgrade-ready/);
       assert.doesNotMatch(await page.locator("#officeButton").getAttribute("title"), /可升級/);
-      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$120,000");
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$110,000");
       assert.equal(await page.locator("#officeCurrentTradeoff").innerText(), "突發事件壓力 +25%");
       const officePressureGain = await page.evaluate(() => window.__barelyDebug.pressureGain("sky"));
       assert.ok(Math.abs(officePressureGain / basePressureGain - 1.25) < 1e-9);
       assert.equal(await page.locator("#officeNextBlockTitle").innerText(), "退休效益");
       assert.equal(await page.locator("#officeNextDetails").isVisible(), false);
       assert.match(await page.locator("#officeMax").innerText(), /已達最高等級 Lv3/);
-      assert.match(await page.locator("#officeMax").innerText(), /目前退休門檻 \$120,000/);
+      assert.match(await page.locator("#officeMax").innerText(), /目前退休門檻 \$110,000/);
       assert.doesNotMatch(await page.locator("#officeMax").innerText(), /這間工作室已經很有老闆的樣子了/);
       assert.equal(await page.locator("#officeFooter").isVisible(), false);
       await page.evaluate(() => {
@@ -1373,9 +1373,9 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
       await page.evaluate(() => setGameTime("2026-12-10T04:00:00Z"));
 
       const expectations = [
-        [1, "C 公司 · 畫餅文創", "給年輕人舞台", "年輕人的舞台", "展覽零預算", false],
-        [2, "E 公司 · 狼性新創", "擁抱變化", "擁抱變化", "產品明天全面轉型", false],
-        [3, "F 公司 · 家族實業", "老闆不會虧待你", "明年一定調薪", "三節獎金暫停", true],
+        [1, "B 公司 · 畫餅文創", "給年輕人舞台", "年輕人的舞台", "展覽零預算", false],
+        [2, "C 公司 · 狼性新創", "擁抱變化", "擁抱變化", "產品明天全面轉型", false],
+        [3, "D 公司 · 家族實業", "老闆不會虧待你", "明年一定調薪", "三節獎金暫停", true],
       ];
       for (const [company, title, motto, rule, bossCopy, hasIntern] of expectations) {
         await page.evaluate((index) => setGameCompany(index), company);
@@ -1493,7 +1493,7 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       await page.waitForTimeout(900);
 
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleTitle").innerText(), "F 公司 · 家族實業");
+      assert.equal(await page.locator("#companyRuleTitle").innerText(), "D 公司 · 家族實業");
       assert.equal(await page.locator("#companyRuleCompany").innerText(), "公司報到");
       assert.match(await page.locator("#companyRuleLabel").innerText(), /明年一定調薪/);
       assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
@@ -1624,7 +1624,7 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         setGameTime("2026-12-10T04:00:00Z");
         setGameCompany(4);
         setGameOffice(1, 0);
-        setGameCoins(152000);
+        setGameCoins(142500);
       });
       const titles = [];
       for (let draw = 0; draw < 17; draw += 1) {
@@ -1645,7 +1645,7 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         regularTitles.every((title) => /員工拿著辭呈|勞動局稽查員|資料庫刪了|冷氣突然壞掉|匿名靠北版|員工提離職|投資人想入股|前東家老闆|房東看工作室|核心員工被前東家|銀行突然抽銀根|房東帶仲介|離職員工在對面/.test(title)),
         regularTitles.join(" | "),
       );
-      await page.evaluate(() => setGameCoins(158000));
+      await page.evaluate(() => setGameCoins(148000));
       await page.evaluate(() => window.__barelyDebug.startBoss());
       await page.waitForTimeout(120);
       assert.match(await page.locator("#bossTitle").innerText(), /退休前最後一單/);
@@ -1700,7 +1700,7 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#retireConfirmModal").isVisible(), true);
       assert.equal(await page.locator("#retireConfirmCoins").innerText(), "$420,000");
-      assert.equal(await page.locator("#retireConfirmTarget").innerText(), "$120,000");
+      assert.equal(await page.locator("#retireConfirmTarget").innerText(), "$110,000");
       assert.equal(await page.locator("#retireConfirmStartup").innerText(), "$6,400");
       assert.match(await page.locator("#retireConfirmSummary").innerText(), /目前總資產（含創業金）：\$420,000/);
       assert.doesNotMatch(await page.locator("#retireConfirmSummary").innerText(), /退休總額/);

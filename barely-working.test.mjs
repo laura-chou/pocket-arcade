@@ -277,7 +277,7 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(resignation.hard.note, undefined);
 });
 
-test("F 公司相信明年事件聚焦未來承諾", () => {
+test("D 公司相信明年事件聚焦未來承諾", () => {
   const loyal = new Map(COMPANY_STANCE_EVENTS[3].loyal.map((event) => [event.id, event]));
   assert.match(loyal.get("f_loyal_08").title, /明年.*罩你/);
   assert.match(loyal.get("f_loyal_09").title, /明年升你當主管/);
@@ -295,17 +295,17 @@ test("每間公司有專屬代表飲品與固定價格", async () => {
   assert.equal(COMPANY_DRINKS.length, COMPANIES.length);
   assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.name), [
     "即溶咖啡",
+    "超商大冰美",
     "超商大冰拿",
-    "養生熱茶",
     "冷萃咖啡",
     "手沖單品",
   ]);
-  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.cost), [10, 60, 150, 200, 300]);
-  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.gain), [20, 32, 35, 30, 45]);
+  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.cost), [10, 30, 60, 200, 300]);
+  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.gain), [20, 30, 32, 40, 45]);
   assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.quote), [
     "只要有咖啡因，口感只是細節。",
+    "這杯下去，今晚的肝就交給公司了。",
     "加了奶，是給靈魂最後的溫柔。",
-    "喝的不是提神，是血壓的平靜。",
     "加班也要優雅，用時間換取清醒。",
     "沖煮的三分鐘裡，辦公室我說了算。",
   ]);
@@ -335,7 +335,7 @@ test("Boss 日常干擾事件使用新版文案與事件 id", () => {
 });
 
 test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", () => {
-  assert.equal(RETIRE_THRESHOLD, 160000);
+  assert.equal(RETIRE_THRESHOLD, 150000);
   assert.equal(OFFICE_LEVELS.length, 3);
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.cost), [0, 10000, 25000]);
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.multiplier), [1, 1.15, 1.3]);
@@ -364,9 +364,9 @@ test("工作室收入倍率是 19.4，員工權重較高", () => {
   assert.equal(FINAL_BOSS_INCOME_MULTIPLIER, 0.92);
 });
 
-test("工讀生從 F 公司解鎖，G 改成 AI 20 秒並低頻處理天空事件", () => {
+test("工讀生從 D 公司解鎖，E 改成 AI 20 秒並低頻處理天空事件", () => {
   assert.equal(INTERN_UNLOCK_COMPANY_INDEX, 3);
-  assert.equal(COMPANIES[INTERN_UNLOCK_COMPANY_INDEX].short, "F 公司");
+  assert.equal(COMPANIES[INTERN_UNLOCK_COMPANY_INDEX].short, "D 公司");
   assert.equal(INTERN_COLLECT_INTERVAL_MS, 60000);
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
   assert.equal(AI_SKY_INTERVAL_MS, 30000);
@@ -375,7 +375,7 @@ test("工讀生從 F 公司解鎖，G 改成 AI 20 秒並低頻處理天空事�
 
 test("Lv3 的退休規劃是 2.5 萬換 4 萬減免", () => {
   const lv3 = OFFICE_LEVELS[2];
-  assert.equal(RETIRE_THRESHOLD - (lv3.retireDiscount || 0), 120000);
+  assert.equal(RETIRE_THRESHOLD - (lv3.retireDiscount || 0), 110000);
   assert.equal(lv3.cost, 25000);
   assert.equal(OFFICE_LEVELS.reduce((sum, level) => sum + level.cost, 0), 35000);
 });

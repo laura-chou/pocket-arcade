@@ -151,7 +151,7 @@ import {
 
   function isOvertime() {
     const target = getWorkdayTarget();
-    return target > 0 && state.today.earned > target;
+    return target > 0 && state.today.earned >= target;
   }
 
   function getCoffeeCost() {
@@ -188,6 +188,18 @@ import {
   let cachedTimeWindow = null;
 
   function getTimeWindow(progress = getWorkdayProgress()) {
+    if (isOvertime()) {
+      return {
+        id: "done",
+        window: null,
+        progress: 1,
+        clockMinutes: getWorkdayClockMinutes(1),
+        multiplier: 1,
+        label: "已達標 · 收入×1.0",
+        signText: isFinalCompany() ? "目標達成，該退休了。" : "目標達成，可以走了。",
+        tone: "done",
+      };
+    }
     const window = WORKDAY_WINDOWS.find((item) => {
       const band = getWindowProgress(item);
       return progress >= band.start && progress <= band.end;
@@ -1441,13 +1453,13 @@ import {
     dom.signSubtitle.textContent = day.signText;
     const notes = isFinalCompany() ? BOSS_WEEKDAY_NOTES : WEEKDAY_NOTES;
     dom.posterNote.textContent = notes[posterSlot] || notes[0];
-    const chipText = overtime ? "加班中" : day.label;
-    const todayText = `時段加成 ${chipText}`;
+    const chipText = overtime ? "已達標" : day.label;
+    const todayText = overtime ? "已達標 · 收入×1.0" : `時段加成 ${chipText}`;
     dom.todayText.textContent = chipText;
     dom.todayChip.title = todayText;
     dom.todayChip.dataset.detail = todayText;
     dom.todayChip.setAttribute("aria-label", todayText);
-    dom.todayChip.dataset.tone = day.tone || "normal";
+    dom.todayChip.dataset.tone = overtime ? "done" : day.tone || "normal";
     dom.phone.classList.remove("is-friday", "is-monday");
     renderRank();
   }
@@ -1458,12 +1470,12 @@ import {
     const overtime = isOvertime();
     const clockText = overtime ? "23:00+" : formatWorkdayClock(minutes);
     dom.clockTime.textContent = clockText;
-    dom.clockDate.textContent = overtime ? "加班中" : "工作時鐘";
-    if (dom.clockZone) dom.clockZone.textContent = overtime ? "已達標" : "遊戲時間";
+    dom.clockDate.textContent = overtime ? "已達標" : "工作時鐘";
+    if (dom.clockZone) dom.clockZone.textContent = overtime ? "目標達成" : "遊戲時間";
     if (dom.startClockTime) {
       dom.startClockTime.textContent = clockText;
-      dom.startClockDate.textContent = overtime ? "加班中" : "工作時鐘";
-      if (dom.startClockZone) dom.startClockZone.textContent = overtime ? "已達標" : "遊戲時間";
+      dom.startClockDate.textContent = overtime ? "已達標" : "工作時鐘";
+      if (dom.startClockZone) dom.startClockZone.textContent = overtime ? "目標達成" : "遊戲時間";
     }
     const hourValue = minutes / 60;
     const night = isNightTime(Math.floor(hourValue), minutes % 60);
@@ -1602,7 +1614,7 @@ import {
     const day = getDayModifier();
     const office = getOfficeMultiplier();
     const total = getIncomeMultiplier();
-    const dayLabel = day.window ? day.window.label : "一般時段";
+    const dayLabel = day.window ? day.window.label : day.label;
     const pacePart = `・節奏 ×${getIncomePaceMultiplier().toFixed(2)}`;
     const officePart = office > 1 ? `・裝潢 ×${office.toFixed(2)}` : "";
     const finalPart = isFinalCompany() ? `・工作室 ×${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)}` : "";
@@ -2666,14 +2678,14 @@ import {
       const rank = getRank(state.resignCount);
       const office = getOfficeMultiplier();
       const incomeMultiplier = getIncomeMultiplier();
-      const dayLabel = day.window ? day.window.label : "一般時段";
+      const dayLabel = day.window ? day.window.label : day.label;
       const pacePart = `×${getIncomePaceMultiplier()} <span class="report-mult-source">(節奏)</span>`;
       const rankPart = `${rank.multiplier.toFixed(2)} <span class="report-mult-source">(職稱)</span>`;
       const dayPart = `${day.coinMultiplier.toFixed(2)} <span class="report-mult-source">(${dayLabel})</span>`;
       const officePart = office > 1 ? ` × ${office.toFixed(2)} <span class="report-mult-source">(裝潢)</span>` : "";
       const finalPart = isFinalCompany() ? ` × ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} <span class="report-mult-source">(工作室)</span>` : "";
       const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(2)}</strong>`;
-      const overtime = isOvertime() ? "（加班中）" : "";
+      const overtime = isOvertime() ? "（已達標）" : "";
       const sourceLabel = isFinalCompany() ? "員工" : "雷包";
       dom.reportDayNote.innerHTML = `
         <div class="report-note-row">
