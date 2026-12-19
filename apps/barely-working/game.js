@@ -719,6 +719,7 @@ import {
   let rageConfirmOpen = false;
   let retireConfirmOpen = false;
   let startScreenOpen = false;
+  let hasStartedThisSession = false;
   let bossOpen = false;
   let bossResolved = false;
   let bossTimer = null;
@@ -846,6 +847,7 @@ import {
     whiteboardRank: $("whiteboardRank"),
     whiteboardMotto: $("whiteboardMotto"),
     muteButton: $("muteButton"),
+    homeButton: $("homeButton"),
     officeButton: $("officeButton"),
     coinCount: $("coinCount"),
     wallet: $("wallet"),
@@ -3343,7 +3345,7 @@ import {
   }
 
   function renderStartScreen() {
-    const hasSave = hadSaveOnLoad;
+    const hasSave = hadSaveOnLoad || hasStartedThisSession;
     const company = getCompany(activeCompanyIndex);
     const rank = getRank(state.resignCount);
     dom.startScreen.dataset.mode = hasSave ? "resume" : "new";
@@ -3366,8 +3368,20 @@ import {
     dom.startScreen.hidden = false;
   }
 
+  function goHome() {
+    if (startScreenOpen) return;
+    if (isPaused()) {
+      showToast("先關閉目前視窗，再回首頁。", 2200);
+      return;
+    }
+    persist();
+    openStartScreen();
+    Sound.click();
+  }
+
   function enterGameFromStart() {
     if (!startScreenOpen) return;
+    hasStartedThisSession = true;
     startScreenOpen = false;
     setGameInert(false);
     dom.startScreen.hidden = true;
@@ -4500,6 +4514,7 @@ import {
     dom.bossExcel.addEventListener("click", () => resolveBoss("excel"));
     dom.bossStare.addEventListener("click", () => resolveBoss("stare"));
     dom.muteButton.addEventListener("click", toggleMute);
+    dom.homeButton.addEventListener("click", goHome);
 
     if (state.retired) {
       pendingResign = getRetirementData();

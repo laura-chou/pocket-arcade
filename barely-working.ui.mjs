@@ -848,6 +848,41 @@ test("barely-working has no real-time close and report stays available", { skip:
   }
 });
 
+test("barely-working home button returns to the start screen", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      const order = await page.evaluate(() => [...document.querySelectorAll(".top-actions button")].map((button) => button.id));
+      assert.deepEqual(order.slice(-2), ["muteButton", "homeButton"]);
+      assert.equal(await page.locator("#homeButton").getAttribute("aria-label"), "回首頁");
+      await page.evaluate(() => { setGameProgress(0.4); setGameCoins(120); });
+      await page.waitForTimeout(200);
+      await page.locator("#homeButton").click();
+      await page.locator("#startScreen").waitFor({ state: "visible", timeout: 5000 });
+      assert.equal(await page.locator("#startButton").innerText(), "繼續上班");
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+      const state = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(state.companyIndex, 0);
+      assert.equal(state.coins, 120);
+      assert.equal(state.today.earned, 120);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working rehire clears stale coins", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
