@@ -13,12 +13,13 @@ export function getRank(count) {
   return RANKS[Math.min(safeCount, RANKS.length - 1)];
 }
 
+export const RESIGN_THRESHOLDS = [1100, 1750, 2850, 5200];
+
 export function getResignThreshold(count) {
   const safeCount = Math.max(0, Math.floor(toNumber(count)));
-  if (safeCount === 0) return 300;
-  if (safeCount === 1) return 800;
-  if (safeCount === 2) return 2000;
-  return Math.round(2000 * Math.pow(1.65, safeCount - 2));
+  if (safeCount < RESIGN_THRESHOLDS.length) return RESIGN_THRESHOLDS[safeCount];
+  const last = RESIGN_THRESHOLDS[RESIGN_THRESHOLDS.length - 1];
+  return Math.round(last * Math.pow(1.65, safeCount - (RESIGN_THRESHOLDS.length - 1)));
 }
 
 export function createFreshToday() {
@@ -62,13 +63,24 @@ export function getRetirementAmount(coins) {
   return clampInt(coins, 0, 99999999);
 }
 
+export const STANCE_ENDING_QUOTES = {
+  calm: "「把員工當人，也把自己當人。在這個業界，你活得像個都市傳說。」",
+  hustle: "「把公司做大，把良心縮小。你沒有改變職場，你只是成了職場本身。」",
+};
+
+export const DEFAULT_ENDING_QUOTE = "「你沒有改變職場，你只是存夠了錢，成功買斷了自己的人生。」";
+
+export function getStanceEndingQuote(stanceId) {
+  return STANCE_ENDING_QUOTES[stanceId] || DEFAULT_ENDING_QUOTE;
+}
+
 export const ENDING_TITLE_REASONS = {
   "職場觀察家": "解鎖所有同事圖鑑",
   "離職單批發商": "情緒性裸辭至少 2 次",
   "勞工局 VIP": "硬派應對至少 40 次 · 硬漢率 ≥60%",
   "液體續命專家": "喝過至少 80 杯飲品",
   "會議室受災戶": "被 Boss 抓到至少 30 次",
-  "完美轉身大師": "0 次裸辭 · 光榮離職至少 6 次",
+  "完美轉身大師": "0 次裸辭 · 光榮離職至少 4 次",
   "平安下莊": "成功遊玩至退休",
 };
 

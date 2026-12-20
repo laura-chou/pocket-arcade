@@ -1,8 +1,10 @@
 // Static content and balance data for Barely Working.
 export const PAT_HEAL_COOLDOWN_MS = 20000;
 export const MOTIVATION_BASE_HEAL = 2;
-export const COMPANY_INCOME_PACE_MULTIPLIERS = [2, 2.55, 2.65, 2.8, 3, 3.55, 2];
-export const FINAL_COMPANY_INCOME_MULTIPLIER = 14.1;
+export const COMPANY_INCOME_PACE_MULTIPLIERS = [2, 2.65, 3.66, 5.05, 2];
+export const FINAL_COMPANY_INCOME_MULTIPLIER = 14.8;
+export const FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS = { calm: 14.8, hustle: 12.4 };
+export const STARTING_CAPITAL_CAP = 6900;
 export const FINAL_VISITOR_INCOME_MULTIPLIER = 2;
 export const FINAL_SKY_INCOME_MULTIPLIER = 0.85;
 export const FINAL_BOSS_INCOME_MULTIPLIER = 0.92;
@@ -31,14 +33,12 @@ export const WORKDAY_WINDOWS = [
 export const NON_FINAL_INTERVAL_SPEED_MULTIPLIER = 2.5;
 export const COMPANY_TIME_MULTIPLIERS = [
   { morning: 1.1, evening: 1.2 },
-  { morning: 1.1, evening: 1.2 },
-  { morning: 1.2, evening: 1.5 },
   { morning: 1.2, evening: 1.5 },
   { morning: 1.2, evening: 1.5 },
   { morning: 1.2, evening: 1.5 },
   { morning: 1.2, evening: 1.5 },
 ];
-export const COMPANY_ESTIMATED_MINUTES = [2, 3, 6, 7, 10, 15, 17];
+export const COMPANY_ESTIMATED_MINUTES = [2, 5, 8, 10, 15];
 export const FINAL_STRETCH_PROGRESS = 0.95;
 export const FINAL_STRETCH_BOSS_DELAY_MULTIPLIER = 0.85;
 export const SANITY_PER_GAME_HOUR = 4;
@@ -60,41 +60,38 @@ export const VISITOR_MIN = 5000;
 export const VISITOR_MAX = 8000;
 export const MAX_COINS = 15;
 export const MAX_SKY = 2;
-export const COMPANY_UNLOCK_RESIGNS = 6;
-export const RETIRE_THRESHOLD = 160000;
+export const COMPANY_UNLOCK_RESIGNS = 4;
+export const RETIRE_THRESHOLD = 150000;
 
 export const COMPANY_DRINKS = [
   { id: "instant-coffee", name: "即溶咖啡", cost: 10, gain: 20, icon: "instant-coffee.svg", tone: "#92400e", quote: "只要有咖啡因，口感只是細節。" },
   { id: "convenience-americano", name: "超商大冰美", cost: 30, gain: 30, icon: "convenience-americano.svg", tone: "#78350f", quote: "這杯下去，今晚的肝就交給公司了。" },
   { id: "convenience-latte", name: "超商大冰拿", cost: 60, gain: 32, icon: "convenience-latte.svg", tone: "#a16207", quote: "加了奶，是給靈魂最後的溫柔。" },
-  { id: "energy-drink", name: "能量飲", cost: 100, gain: 34, icon: "energy-drink.svg", tone: "#0f766e", quote: "喝的不是能量，是生命。" },
-  { id: "wellness-tea", name: "養生熱茶", cost: 150, gain: 35, icon: "wellness-tea.svg", tone: "#15803d", quote: "喝的不是提神，是血壓的平靜。" },
-  { id: "cold-brew", name: "冷萃咖啡", cost: 200, gain: 30, icon: "cold-brew.svg", tone: "#1d4ed8", quote: "加班也要優雅，用時間換取清醒。" },
+  { id: "cold-brew", name: "冷萃咖啡", cost: 200, gain: 40, icon: "cold-brew.svg", tone: "#1d4ed8", quote: "加班也要優雅，用時間換取清醒。" },
   { id: "pour-over", name: "手沖單品", cost: 300, gain: 45, icon: "pour-over.svg", tone: "#7c2d12", quote: "沖煮的三分鐘裡，辦公室我說了算。" },
 ];
 
 export const COLLEAGUES = [
-    { id: "pm459", company: 0, name: "急件 PM", title: "4:59 壓線魔人", emoji: "💣", tone: "#f59e0b", desc: "每天下午四點五十九分，都會準時發現明天早上要交的急件。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。"] },
-    { id: "spaghetti", company: 0, name: "祖傳代碼師", title: "離職留炸彈", emoji: "🍝", tone: "#94a3b8", desc: "寫完程式從不留註解，離職前還順手刪光了測試環境的資料庫。", quotes: ["這段不要動，動了整個系統會崩潰。", "在我電腦上明明可以跑啊！"] },
-    { id: "keyboard", company: 0, name: "拆彈工程師", title: "青軸重砲手", emoji: "⌨️", tone: "#64748b", desc: "敲鍵盤的力道與氣勢，像在拆除一顆剩三秒引爆的炸彈。", quotes: ["不好意思，這把紅軸算安靜了。", "我這樣敲比較有生產力。"] },
-    { id: "copier", company: 1, name: "紙本守舊派", title: "卡紙裝死王", emoji: "🖨️", tone: "#a3a3a3", desc: "堅持所有公文都要印出來蓋章，影印機卡紙時就優雅轉身離開。", quotes: ["電腦檔案會不見，印出來才安全。", "咦？我剛印的時候還好好的。"] },
-    { id: "penny", company: 1, name: "耗材糾察隊", title: "文具守門員", emoji: "📎", tone: "#34d399", desc: "連你多抽兩張擦手紙或拿一支新原子筆，都要寫報表向上呈報。", quotes: ["公司共體時艱，便利貼請撕一半用。", "這支筆還有墨水，幹嘛領新的？"] },
-    { id: "gossip", company: 1, name: "總機八卦王", title: "人形廣播電台", emoji: "☕", tone: "#2dd4bf", desc: "全公司誰要離職、誰在曖昧，都比人資公告早三天傳到他耳裡。", quotes: ["這件事我只跟你說，別傳出去。", "我也是聽別人說的啦！"] },
-    { id: "vague", company: 2, name: "通靈許願池", title: "要那種感覺", emoji: "🔮", tone: "#fbbf24", desc: "說不出具體要什麼，但你做出來的每一版他都說「感覺不對」。", quotes: ["我要那種五彩斑斕的黑。", "你先做幾版讓我感覺一下。"] },
-    { id: "scope", company: 2, name: "改稿女王", title: "昨天的不算", emoji: "🔁", tone: "#f472b6", desc: "唯一不變的真理，就是她昨天剛簽核的視覺設計今天又要打掉重來。", quotes: ["這個方向我們再微調一下。", "我覺得還是第一版比較好耶。"] },
-    { id: "areyoufree", company: 2, name: "有空嗎企劃", title: "廢話起手式", emoji: "💬", tone: "#38bdf8", desc: "私訊永遠只傳「在嗎」，等你回覆後才開始丟三百字臨時改案需求。", quotes: ["你現在有空嗎？", "方便耽誤你一分鐘嗎？（一小時後）"] },
-    { id: "duty", company: 3, name: "責任制傳教士", title: "下班是原罪", emoji: "📜", tone: "#facc15", desc: "深信責任制可以治百病，尤其是你準時下班的壞習慣。", quotes: ["我們是責任制喔，要有彈性。", "事情做完才能走，這叫專業。"] },
-    { id: "taichi", company: 3, name: "太極宗師", title: "全自動甩鍋機", emoji: "☯️", tone: "#f87171", desc: "專案出事時推得比誰都乾淨，向客戶領功勞時站得比誰都前面。", quotes: ["這塊當初不是我負責的喔。", "我以為你有跟客戶確認過？"] },
-    { id: "weekly", company: 3, name: "週報產生器", title: "Ctrl+V 大師", emoji: "📊", tone: "#38bdf8", desc: "每週五下午四點開始考古，複製上週的週報改個日期就交差。", quotes: ["這週進度：持續推進中。", "細節我們下週再展開。"] },
-    { id: "director", company: 4, name: "無結論總監", title: "對齊永動機", emoji: "🌀", tone: "#818cf8", desc: "開會兩小時講了八百個英文單字，唯一結論是下次再開會。", quotes: ["我們來對齊一下顆粒度。", "這題我們會後再 Sync。"] },
-    { id: "clock", company: 4, name: "加班表演家", title: "最後一盞燈", emoji: "🦉", tone: "#fb923c", desc: "白天都在逛網拍，晚上六點準時開始敲鍵盤演給老闆看。", quotes: ["你先走，我留下來關燈。", "沒事，我習慣晚點回家。"] },
-    { id: "remote", company: 4, name: "遠端消失術師", title: "訊號永遠不良", emoji: "🏠", tone: "#93c5fd", desc: "視訊會議永遠麥克風壞掉，但 Steam 遊戲上線時間非常穩定。", quotes: ["喂？我這邊訊號不太好……", "不好意思，剛剛有人說話嗎？"] },
-    { id: "nephew", company: 5, name: "老闆表弟", title: "空降皇親國戚", emoji: "👑", tone: "#fbbf24", desc: "每天下午三點才進公司喝茶，但年終獎金永遠領得比你多三倍。", quotes: ["這件事我直接跟表哥說一聲就好。", "年輕人不要計較這麼多，多學點經驗。"] },
-    { id: "groupbuy", company: 5, name: "團購慣犯", title: "飲料錢失憶症", emoji: "🧋", tone: "#f9a8d4", desc: "永遠記得加一跟吸管要粗的，永遠忘記轉帳這件事。", quotes: ["下次一起給你，我記著呢！", "咦？我以為我轉了？"] },
-    { id: "meeting", company: 5, name: "會議室霸主", title: "預約到明年", emoji: "🚪", tone: "#a78bfa", desc: "唯一有窗戶的會議室永遠被他借走，走過去看卻只有他一個人在睡覺。", quotes: ["這間我借到六點喔。", "我在裡面進行一個腦力激盪。"] },
-    { id: "exboss", company: 6, name: "前老闆工讀生", title: "情勒召喚師", emoji: "🧟", tone: "#fca5a5", desc: "以前是你老闆，現在是你的員工，但還是覺得你欠他一份免費售後服務。", quotes: ["這個你以前做的，順手改一下。", "當初我也滿照顧你的吧？"] },
-    { id: "freeloader", company: 6, name: "免費仔員工", title: "順便做一下", emoji: "🫠", tone: "#fcd34d", desc: "把公司當免費資源，最喜歡用「以後一起努力」當作努力工作的替代品。", quotes: ["公司冷氣這麼涼，我多待一小時順便幫行動電源充電。", "這個專案太簡單了，交給新人練手就好，我負責精神支持！"] },
-    { id: "boomerang", company: 6, name: "薪水小偷學徒", title: "帶薪拉屎傳人", emoji: "🚽", tone: "#38bdf8", desc: "把你當年摸魚的絕學全套學走，每天準時進廁所帶薪沉澱四十五分鐘。", quotes: ["老闆，我在裡面思考公司未來的商業模式。", "剛喝了冰美式，這是生理不可抗力。"] },
+    { id: "pm459", company: 0, name: "急件 PM", title: "4:59 壓線魔人", emoji: "💣", tone: "#f59e0b", desc: "每天下午四點五十九分，都會準時發現明天早上要交的急件。", quotes: ["很簡單吧？明天早上要。", "需求沒有變，只是全部重做。", "客戶剛剛才提的，我也沒辦法啊。"] },
+    { id: "spaghetti", company: 0, name: "祖傳代碼師", title: "離職留炸彈", emoji: "🍝", tone: "#94a3b8", desc: "寫完程式從不留註解，離職前還順手刪光了測試環境的資料庫。", quotes: ["這段不要動，動了整個系統會崩潰。", "在我電腦上明明可以跑啊！", "那不是 Bug，那是系統的隱藏特色。"] },
+    { id: "keyboard", company: 0, name: "拆彈工程師", title: "青軸重砲手", emoji: "⌨️", tone: "#64748b", desc: "敲鍵盤的力道與氣勢，像在拆除一顆剩三秒引爆的炸彈。", quotes: ["不好意思，這把紅軸算安靜了。", "我這樣敲比較有生產力。", "段落感沒出來，我寫不出邏輯。"] },
+    { id: "copier", company: 0, name: "紙本守舊派", title: "卡紙裝死王", emoji: "🖨️", tone: "#a3a3a3", desc: "堅持所有公文都要印出來蓋章，影印機卡紙時就優雅轉身離開。", quotes: ["電腦檔案會不見，印出來才安全。", "咦？我剛印的時候還好好的。", "這個要跑實體簽呈，電子檔不算數。"] },
+    { id: "vague", company: 1, name: "通靈許願池", title: "要那種感覺", emoji: "🔮", tone: "#fbbf24", desc: "說不出具體要什麼，但你做出來的每一版他都說「感覺不對」。", quotes: ["我要那種五彩斑斕的黑。", "你先做幾版讓我感覺一下。", "再大氣一點，但不要太浮誇，懂吧？"] },
+    { id: "scope", company: 1, name: "改稿女王", title: "昨天的不算", emoji: "🔁", tone: "#f472b6", desc: "唯一不變的真理，就是她昨天剛簽核的視覺設計今天又要打掉重來。", quotes: ["這個方向我們再微調一下。", "我覺得還是第一版比較好耶。", "字體再放大一點，但留白不能少喔。"] },
+    { id: "areyoufree", company: 1, name: "有空嗎企劃", title: "廢話起手式", emoji: "💬", tone: "#38bdf8", desc: "私訊永遠只傳「在嗎」，等你回覆後才開始丟三百字臨時改案需求。", quotes: ["你現在有空嗎？", "方便耽誤你一分鐘嗎？（一小時後）", "先別管原本的了，我們來聊個新點子！"] },
+    { id: "gossip", company: 1, name: "總機八卦王", title: "人形廣播電台", emoji: "☕", tone: "#2dd4bf", desc: "全公司誰要離職、誰在曖昧，都比人資公告早三天傳到他耳裡。", quotes: ["這件事我只跟你說，別傳出去。", "我也是聽別人說的啦！", "你沒發現他們最近常一起去茶水間嗎？"] },
+    { id: "director", company: 2, name: "無結論總監", title: "對齊永動機", emoji: "🌀", tone: "#818cf8", desc: "開會兩小時講了八百個英文單字，唯一結論是下次再開會。", quotes: ["我們來對齊一下顆粒度。", "這題我們會後再 Sync。", "這個痛點我們要找一個抓手來賦能。"] },
+    { id: "clock", company: 2, name: "加班表演家", title: "最後一盞燈", emoji: "🦉", tone: "#fb923c", desc: "白天都在逛網拍，晚上六點準時開始敲鍵盤演給老闆看。", quotes: ["你先走，我留下來關燈。", "沒事，我習慣晚點回家。", "老闆還沒走，我怎麼好意思先撤？"] },
+    { id: "remote", company: 2, name: "遠端消失術師", title: "訊號永遠不良", emoji: "🏠", tone: "#93c5fd", desc: "視訊會議永遠麥克風壞掉，但 Steam 遊戲上線時間非常穩定。", quotes: ["喂？我這邊訊號不太好……", "不好意思，剛剛有人說話嗎？", "抱歉我剛剛去開門拿個外送。"] },
+    { id: "duty", company: 2, name: "責任制傳教士", title: "下班是原罪", emoji: "📜", tone: "#facc15", desc: "深信責任制可以治百病，尤其是你準時下班的壞習慣。", quotes: ["我們是責任制喔，要有彈性。", "事情做完才能走，這叫專業。", "這麼早走，今天工作量不飽和嗎？"] },
+    { id: "nephew", company: 3, name: "老闆表弟", title: "空降皇親國戚", emoji: "👑", tone: "#fbbf24", desc: "每天下午三點才進公司喝茶，但年終獎金永遠領得比你多三倍。", quotes: ["這件事我直接跟表哥說一聲就好。", "年輕人不要計較這麼多，多學點經驗。", "我來公司不是為了領薪水，是來體驗生活的。"] },
+    { id: "groupbuy", company: 3, name: "團購慣犯", title: "飲料錢失憶症", emoji: "🧋", tone: "#f9a8d4", desc: "永遠記得加一跟吸管要粗的，永遠忘記轉帳這件事。", quotes: ["下次一起給你，我記著呢！", "咦？我以為我轉了？", "我今天剛好沒帶零錢，先幫我墊一下！"] },
+    { id: "meeting", company: 3, name: "會議室霸主", title: "預約到明年", emoji: "🚪", tone: "#a78bfa", desc: "唯一有窗戶的會議室永遠被他借走，走過去看卻只有他一個人在睡覺。", quotes: ["這間我借到六點喔。", "我在裡面進行一個腦力激盪。", "外面的座位太吵，我需要安靜的空間思考。"] },
+    { id: "weekly", company: 3, name: "週報產生器", title: "Ctrl+V 大師", emoji: "📊", tone: "#38bdf8", desc: "每週五下午四點開始考古，複製上週的週報改個日期就交差。", quotes: ["這週進度：持續推進中。", "細節我們下週再展開。", "本週重點：跨部門資源整合與溝通。"] },
+    { id: "exboss", company: 4, name: "前老闆工讀生", title: "情勒召喚師", emoji: "🧟", tone: "#fca5a5", desc: "以前是你老闆，現在是你的員工，但還是覺得你欠他一份免費售後服務。", quotes: ["這個你以前做的，順手改一下。", "當初我也滿照顧你的吧？", "我現在雖然是工讀生，但格局還是在的。"] },
+    { id: "freeloader", company: 4, name: "免費仔員工", title: "順便做一下", emoji: "🫠", tone: "#fcd34d", desc: "把公司當免費資源，最喜歡用「以後一起努力」當作努力工作的替代品。", quotes: ["公司冷氣這麼涼，我多待一小時順便幫行動電源充電。", "這個專案太簡單了，交給新人練手就好，我負責精神支持！", "這包零食大家一起分，反正公司預算還有吧？"] },
+    { id: "boomerang", company: 4, name: "薪水小偷學徒", title: "帶薪拉屎傳人", emoji: "🚽", tone: "#38bdf8", desc: "把你當年摸魚的絕學全套學走，每天準時進廁所帶薪沉澱四十五分鐘。", quotes: ["老闆，我在裡面思考公司未來的商業模式。", "剛喝了冰美式，這是生理不可抗力。", "這些技巧都是你以前在茶水間教我的啊！"] },
+    { id: "taichi", company: 4, name: "太極宗師", title: "全自動甩鍋機", emoji: "☯️", tone: "#f87171", desc: "在老闆面前永遠一臉無辜，出事時把鍋推給大環境，有功勞時第一個跑來報告。", quotes: ["老闆，我是完全照你上次說的方向做的耶，是不是我會錯意了？", "這塊我一直有在盯，主要是其他部門那邊沒有配合好。", "這次客戶會滿意真的好險，還好我最後一刻有跳下來救火。"] },
   ];
 
 export const GENERAL_COIN_WEIGHTS = [70, 25, 5];
@@ -190,54 +187,47 @@ export const RAGE_COMMENTS = [
 export const RANKS = [
     { min: 0, title: "試用期免洗筷", multiplier: 1.0, comment: "剛進公司眼裡還有光，還沒見識過人間險惡。" },
     { min: 1, title: "專業背鍋俠", multiplier: 1.2, comment: "以為換一間公司就會變好，結果只是換個地方繼續扛鍋。" },
-    { min: 2, title: "茶水間地縛靈", multiplier: 1.4, comment: "每天在茶水間待的時間比座位還長，咖啡機是你的神主牌。" },
-    { min: 3, title: "帶薪拉屎大師", multiplier: 1.6, comment: "把廁所當辦公室，每日精準帶薪沉澱 45 分鐘。" },
-    { min: 4, title: "準時下班刺客", multiplier: 1.8, comment: "18:00 一到就消失，主管回頭只剩一張空椅。" },
-    { min: 5, title: "資遣費精算師", multiplier: 2.0, comment: "資遣費、預告期、特休折現，全部算得比公司還清楚。" },
-    { min: 6, title: "血汗慣老闆", multiplier: 3.0, comment: "終於自己當老闆，現在換你說「我們是大家庭」了。" },
+    { min: 2, title: "帶薪拉屎大師", multiplier: 1.4, comment: "把廁所當辦公室，每日精準帶薪沉澱 45 分鐘。" },
+    { min: 3, title: "準時下班刺客", multiplier: 1.8, comment: "18:00 一到就消失，主管回頭只剩一張空椅。" },
+    { min: 4, title: "血汗慣老闆", multiplier: 3.0, comment: "終於自己當老闆，現在換你說「我們是大家庭」了。" },
   ];
 
 export const COMPANIES = [
     { className: "company-0", short: "A 公司", name: "勉強科技", motto: "我們是大家庭", kpi: "KPI：活下去" },
-    { className: "company-1", short: "B 公司", name: "幸福傳產", motto: "能者多勞", kpi: "KPI：幸福加班" },
-    { className: "company-2", short: "C 公司", name: "畫餅文創", motto: "給年輕人舞台", kpi: "KPI：吃餅充飢" },
-    { className: "company-3", short: "D 公司", name: "責任制顧問", motto: "事做完就能走", kpi: "KPI：永遠做不完" },
-    { className: "company-4", short: "E 公司", name: "狼性新創", motto: "擁抱變化", kpi: "KPI：凌晨回訊息" },
-    { className: "company-5", short: "F 公司", name: "家族實業", motto: "老闆不會虧待你", kpi: "KPI：明年一定調薪" },
-    { className: "company-6", short: "G 公司", name: "自己的工作室", motto: "終於當老闆", kpi: "KPI：壓榨員工" },
+    { className: "company-2", short: "B 公司", name: "畫餅文創", motto: "給年輕人舞台", kpi: "KPI：吃餅充飢" },
+    { className: "company-4", short: "C 公司", name: "狼性新創", motto: "擁抱變化", kpi: "KPI：凌晨回訊息" },
+    { className: "company-5", short: "D 公司", name: "家族實業", motto: "老闆不會虧待你", kpi: "KPI：明年一定調薪" },
+    { className: "company-6", short: "E 公司", name: "自己的工作室", motto: "終於當老闆", kpi: "KPI：壓榨員工" },
   ];
 
 export const COMPANY_RULES = {
-  2: {
+  1: {
     label: "年輕人的舞台",
     desc: "雷包來得更快，但單筆收入較低。",
     customerSpeedMultiplier: 1.3,
     customerIncomeMultiplier: 0.85,
   },
-  3: {
-    label: "責任制",
-    desc: "突發事件更常出現、獎勵更高，但咖啡恢復較少。",
-    bossIntervalScale: 0.8,
-    bossIncomeMultiplier: 1.25,
-    coffeeGainMultiplier: 0.8,
-  },
-  4: {
+  2: {
     label: "擁抱變化",
     desc: "雷包速度與理智消耗同時加快，收入加成提高，高風險高報酬。",
     customerSpeedMultiplier: 1.25,
     customerIncomeMultiplier: 1.25,
     energyDrainMultiplier: 1.2,
   },
-  5: {
+  3: {
     label: "明年一定調薪",
     desc: "雷包收入打折，但喝咖啡恢復的理智大幅提升。",
     customerIncomeMultiplier: 0.8,
     coffeeGainMultiplier: 1.3,
   },
+  4: {
+    label: "工作室經營方向",
+    desc: "你要當哪種老闆？這會影響顧客、收入、理智與突發事件。",
+  },
 };
 
 export const COMPANY_STANCE_OPTIONS = {
-  2: {
+  1: {
     label: "年輕人的舞台",
     desc: "有舞台、沒預算。雷包來得更快，你可以接受畫餅，也可以把舞台還給公司。",
     options: [
@@ -255,25 +245,7 @@ export const COMPANY_STANCE_OPTIONS = {
       },
     ],
   },
-  3: {
-    label: "責任制",
-    desc: "責任是你的，制度是他的。突發事件更常來，簽下去還是把合約推回去？",
-    options: [
-      {
-        id: "sign",
-        title: "簽下責任制",
-        desc: "突發事件更常出現、獎勵更高，但咖啡恢復較少。",
-        effects: { bossIntervalScale: 0.8, bossIncomeMultiplier: 1.25, coffeeGainMultiplier: 0.8 },
-      },
-      {
-        id: "refuse",
-        title: "拒絕責任制",
-        desc: "突發事件少一點、獎勵低一點，但咖啡恢復更多。",
-        effects: { bossIntervalScale: 1.15, bossIncomeMultiplier: 0.95, coffeeGainMultiplier: 1.15 },
-      },
-    ],
-  },
-  4: {
+  2: {
     label: "擁抱變化",
     desc: "唯一不變的就是明天全部重來。雷包與理智消耗一起加速，你要跟著衝還是站穩？",
     options: [
@@ -291,7 +263,7 @@ export const COMPANY_STANCE_OPTIONS = {
       },
     ],
   },
-  5: {
+  3: {
     label: "明年一定調薪",
     desc: "今年先共體時艱。咖啡恢復多寡，就看你信不信明年。",
     options: [
@@ -309,6 +281,24 @@ export const COMPANY_STANCE_OPTIONS = {
       },
     ],
   },
+  4: {
+    label: "工作室經營方向",
+    desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？這會影響顧客、收入、理智與突發事件。",
+    options: [
+      {
+        id: "calm",
+        title: "佛系老闆",
+        desc: "顧客慢一點、收入少一點，但理智消耗低，突發事件也比較少。",
+        effects: { customerSpeedMultiplier: 0.9, customerIncomeMultiplier: 0.9, energyDrainMultiplier: 0.8, bossIntervalScale: 1.2 },
+      },
+      {
+        id: "hustle",
+        title: "慣老闆",
+        desc: "顧客快一點、收入高一點，但理智消耗高，突發事件也更密集。",
+        effects: { customerSpeedMultiplier: 1.15, customerIncomeMultiplier: 1.15, energyDrainMultiplier: 1.2, bossIntervalScale: 0.9 },
+      },
+    ],
+  },
 };
 
 const createStanceEvent = (event) => ({
@@ -318,7 +308,7 @@ const createStanceEvent = (event) => ({
 });
 
 export const COMPANY_STANCE_EVENTS = {
-  2: {
+  1: {
     stage: [
       createStanceEvent({
         id: "c_stage_01",
@@ -354,6 +344,14 @@ export const COMPANY_STANCE_EVENTS = {
         desc: "倒數結束前，應對突如其來的免費主持。",
         soft: { action: "深呼吸說好，先把主持流程順過一遍。" },
         hard: { action: "雙手一攤：「沒有主持津貼，我上台會失聲。」" },
+      }),
+      createStanceEvent({
+        id: "c_stage_wacky",
+        wacky: true,
+        title: "尾牙表演規定要模仿董事長，優勝者可獲得一天特休。",
+        desc: "倒數結束前，決定要不要上台模仿老闆。",
+        soft: { action: "上台模仿，還加碼學董事長咳嗽。" },
+        hard: { action: "拒絕，問：「特休不是本來就有嗎？」" },
       }),
     ],
     boundary: [
@@ -392,85 +390,17 @@ export const COMPANY_STANCE_EVENTS = {
         soft: { action: "笑著敬酒，隔天發信請老闆與人資確認標準。" },
         hard: { action: "拿出手機：「請打字簽名並傳群組作證。」" },
       }),
-    ],
-  },
-  3: {
-    sign: [
       createStanceEvent({
-        id: "d_sign_01",
-        title: "晚上十點，合夥人傳訊：「明早董事會報表辛苦收尾。」",
-        desc: "倒數結束前，面對深夜加班指令。",
-        soft: { action: "嘆氣回「好的」，默默對數字到一個段落。" },
-        hard: { action: "回訊：「超出工時，核准夜間加班費後繼續。」" },
-      }),
-      createStanceEvent({
-        id: "d_sign_02",
-        title: "週六總監來電：「週一提案，這兩天回公司集訓。」",
-        desc: "倒數結束前，面對假日強制召回。",
-        soft: { action: "先回公司準備簡報，並記錄工時。" },
-        hard: { action: "電話表態：「今天是休息日，進公司請給加班費。」" },
-      }),
-      createStanceEvent({
-        id: "d_sign_03",
-        title: "主管宣布：「展現敏捷度，手機 24 小時 on-call！」",
-        desc: "倒數結束前，回應全天候待命要求。",
-        soft: { action: "把鈴聲調到最大，先撐過這季。" },
-        hard: { action: "舉手：「待機津貼怎麼算？沒給錢下班就開飛航。」" },
-      }),
-      createStanceEvent({
-        id: "d_sign_04",
-        title: "客戶晚上八點：「明早九點給我新方案！」",
-        desc: "倒數結束前，處理臨時大改需求。",
-        soft: { action: "安撫客戶說盡力，掛電話後重做。" },
-        hard: { action: "告知：「臨時變更需重估費用，明早只能給大綱。」" },
-      }),
-      createStanceEvent({
-        id: "d_sign_05",
-        title: "經理：「顧問業哪有在算下班？扛起來才叫責任感！」",
-        desc: "倒數結束前，面對責任制心靈雞湯。",
-        soft: { action: "點頭說受教，轉身繼續趕報告。" },
-        hard: { action: "冷靜回應：「專業不是無償賣命，拒絕無限責任制。」" },
-      }),
-    ],
-    refuse: [
-      createStanceEvent({
-        id: "d_refuse_01",
-        title: "報到第一天，HR：「薪資含加班費同意書順便簽一下。」",
-        desc: "倒數結束前，面對入職責任制條款。",
-        soft: { action: "禮貌微笑：「合約我先帶回家審閱。」" },
-        hard: { action: "指著條款：「薪資結構不符法定標準，我不簽。」" },
-      }),
-      createStanceEvent({
-        id: "d_refuse_02",
-        title: "主管：「顧問職適用 84-1 責任制，沒有加班費。」",
-        desc: "倒數結束前，應對搬出法條壓人的話術。",
-        soft: { action: "先說「我再了解規定」，拖延簽署切結書。" },
-        hard: { action: "反問：「有送勞工局核備嗎？請出示公文！」" },
-      }),
-      createStanceEvent({
-        id: "d_refuse_03",
-        title: "月底結算，超過八小時的打卡紀錄全被歸零。",
-        desc: "倒數結束前，針對異常工時紀錄反應。",
-        soft: { action: "先截圖實際進出紀錄，寫信請 HR 確認。" },
-        hard: { action: "走到 HR 櫃台：「調出原始紀錄，依法核實加班！」" },
-      }),
-      createStanceEvent({
-        id: "d_refuse_04",
-        title: "HR 約談：「全公司只有你沒簽彈性工時，很難做人耶。」",
-        desc: "倒數結束前，頂住同儕壓力。",
-        soft: { action: "微笑說「最近家裡忙，過幾天再研究」。" },
-        hard: { action: "看著 HR：「別用團體壓力逼我放棄權益。」" },
-      }),
-      createStanceEvent({
-        id: "d_refuse_05",
-        title: "助理發信：「今天下班前補簽放棄加班費聲明書。」",
-        desc: "倒數結束前，面對違法補簽要求。",
-        soft: { action: "轉寄私人信箱備份，裝作沒看到繼續拖。" },
-        hard: { action: "回覆全員信：「此聲明違法，我拒絕簽署。」" },
+        id: "c_boundary_wacky",
+        wacky: true,
+        title: "客戶要把展覽做成 NFT，但預算只夠影印一張海報。",
+        desc: "倒數結束前，決定要不要接下這個區塊鏈大夢。",
+        soft: { action: "先印海報，跟他說這叫線下 NFT。" },
+        hard: { action: "報價區塊鏈費用，請他先補預算。" },
       }),
     ],
   },
-  4: {
+  2: {
     pivot: [
       createStanceEvent({
         id: "e_pivot_01",
@@ -521,6 +451,14 @@ export const COMPANY_STANCE_EVENTS = {
         soft: { action: "先拆解數字，找出本週能守住的最低目標。" },
         hard: { action: "在會議上問：「目標怎麼算的？請公開公式。」" },
       }),
+      createStanceEvent({
+        id: "e_pivot_wacky",
+        wacky: true,
+        title: "客戶要 logo「像獨角獸、有國際感」，但預算只夠用小畫家畫。",
+        desc: "倒數結束前，決定要不要接下這張夢幻大單。",
+        soft: { action: "用小畫家畫一隻獨角獸，交稿時說這是極簡風。" },
+        hard: { action: "報價專業繪圖，請客戶先補預算。" },
+      }),
     ],
     stable: [
       createStanceEvent({
@@ -565,58 +503,24 @@ export const COMPANY_STANCE_EVENTS = {
         soft: { action: "先寫風險清單，爭取最低限度的告警。" },
         hard: { action: "回：「沒有監控就沒有 SLA，出事別找我通靈。」" },
       }),
+      createStanceEvent({
+        id: "e_stable_wacky",
+        wacky: true,
+        title: "客戶要 logo「像獨角獸、有國際感」，但指定要用 PowerPoint 內建圖案。",
+        desc: "倒數結束前，決定要不要用 PPT 拯救品牌。",
+        soft: { action: "用 PPT 拉一隻獨角獸，還加彩虹漸層。" },
+        hard: { action: "寄報價單，註明「獨角獸另計」。" },
+      }),
     ],
   },
-  5: {
+  3: {
     loyal: [
-      createStanceEvent({
-        id: "f_loyal_01",
-        title: "總經理：「三節獎金暫停，明年雙倍發！」",
-        desc: "倒數結束前，展現對家族企業的信任。",
-        soft: { action: "帶頭點頭表示理解，決定一起撐過去。" },
-        hard: { action: "舉手：「請把『明年雙倍發』寫進員工手冊！」" },
-      }),
-      createStanceEvent({
-        id: "f_loyal_02",
-        title: "HR 阿姨：「今年景氣不好，調薪延到明年中再評估。」",
-        desc: "倒數結束前，面對一延再延的調薪。",
-        soft: { action: "笑著說沒關係，把委屈吞下去繼續工作。" },
-        hard: { action: "追問：「去年也說延到今年中，請給確切日期！」" },
-      }),
-      createStanceEvent({
-        id: "f_loyal_03",
-        title: "尾牙上董事長大喊：「明年達標，全體帶眷屬去歐洲！」",
-        desc: "倒數結束前，面對酒精催化下的豪邁承諾。",
-        soft: { action: "跟著全場歡呼，真心相信明年能去歐洲。" },
-        hard: { action: "起鬨：「請財務長公布達標標準並發正式公告！」" },
-      }),
-      createStanceEvent({
-        id: "f_loyal_04",
-        title: "老闆娘：「我們都把你當自己人，這份新合約先簽吧！」",
-        desc: "倒數結束前，面對「自己人」感情牌。",
-        soft: { action: "不好意思拒絕熱情，先帶回合約審閱。" },
-        hard: { action: "放下筆：「自己人更要把福利寫清楚。」" },
-      }),
       createStanceEvent({
         id: "f_loyal_05",
         title: "主管：「考績甲等都給老闆親戚，你委屈拿乙等，明年補你！」",
         desc: "倒數結束前，面對皇親國戚優先潛規則。",
         soft: { action: "先接受乙等，但把考績與承諾記錄下來。" },
         hard: { action: "拒簽：「我業績第一憑什麼拿乙等？請寫進補償協議！」" },
-      }),
-      createStanceEvent({
-        id: "f_loyal_06",
-        title: "老闆：「今年共體時艱，明年調薪一定補回來！」",
-        desc: "倒數結束前，面對又一次口頭調薪。",
-        soft: { action: "點頭說理解，先把今年專案收乾淨。" },
-        hard: { action: "回問：「調薪公式與時間表可以先公告嗎？」" },
-      }),
-      createStanceEvent({
-        id: "f_loyal_07",
-        title: "尾牙最大獎是「與董事長共進早餐」，全場安靜。",
-        desc: "倒數結束前，面對尷尬的尾牙獎項。",
-        soft: { action: "鼓掌說榮幸，先把場面撐過去。" },
-        hard: { action: "舉手問：「可以折現或換特休嗎？」" },
       }),
       createStanceEvent({
         id: "f_loyal_08",
@@ -662,6 +566,14 @@ export const COMPANY_STANCE_EVENTS = {
         minProgress: 0.6,
         variantOf: "f_loyal_10",
       }),
+      createStanceEvent({
+        id: "f_loyal_wacky",
+        wacky: true,
+        title: "老闆娘要把公司吉祥物換成她的鸚鵡，還要幫鸚鵡保勞健保。",
+        desc: "倒數結束前，決定要不要幫鸚鵡辦到職。",
+        soft: { action: "幫鸚鵡辦到職，還準備專屬識別證。" },
+        hard: { action: "問：「鸚鵡的勞退要提撥幾趴？」" },
+      }),
     ],
     leave: [
       createStanceEvent({
@@ -679,20 +591,6 @@ export const COMPANY_STANCE_EVENTS = {
         hard: { action: "直接拒絕：「合約只服務公司業務，作業請自己做。」" },
       }),
       createStanceEvent({
-        id: "f_self_03",
-        title: "董事長夫人拿名牌包發票：「幫我報在公司文具雜支。」",
-        desc: "倒數結束前，面對違法做帳指示。",
-        soft: { action: "推說「國稅局查得緊刷不過」，保留對話紀錄。" },
-        hard: { action: "推回發票：「這是違法做假帳，請夫人自己蓋章。」" },
-      }),
-      createStanceEvent({
-        id: "f_self_04",
-        title: "副總私下找你選邊，要你監視總經理。",
-        desc: "倒數結束前，在家族內鬥中保護自己。",
-        soft: { action: "打太極說「基層不懂高層的事」，加快面試腳步。" },
-        hard: { action: "直接表態：「我領薪水做事，不參與家族內鬥。」" },
-      }),
-      createStanceEvent({
         id: "f_self_05",
         title: "老闆要調你去虧損子公司，薪水不變、職務降級。",
         desc: "倒數結束前，面對變相逼退調動。",
@@ -705,13 +603,6 @@ export const COMPANY_STANCE_EVENTS = {
         desc: "倒數結束前，把該休的假討回來。",
         soft: { action: "先排幾天休假，把該休的休完。" },
         hard: { action: "寄信要求特休折現，並副本勞工局。" },
-      }),
-      createStanceEvent({
-        id: "f_self_07",
-        title: "老闆要你週末陪客戶打高爾夫，說「這是建立人脈」。",
-        desc: "倒數結束前，拒絕週末人情加班。",
-        soft: { action: "委婉說家裡有事，推薦其他同事。" },
-        hard: { action: "回覆：「週末屬私人時間，請給加班費。」" },
       }),
       createStanceEvent({
         id: "f_self_08",
@@ -728,27 +619,6 @@ export const COMPANY_STANCE_EVENTS = {
         hard: { action: "要求補足差額，否則向勞保局檢舉。" },
       }),
       createStanceEvent({
-        id: "f_self_10",
-        title: "離職前，公司拿出兩年競業禁止，卻說沒有補償。",
-        desc: "倒數結束前，面對空白競業條款。",
-        soft: { action: "先不簽，要求帶回審閱並註記日期。" },
-        hard: { action: "退回文件：「沒有補償的競業禁止，我不簽。」" },
-      }),
-      createStanceEvent({
-        id: "f_self_11",
-        title: "親戚空降當你的新主管，第一天就要你交出客戶名單。",
-        desc: "倒數結束前，面對空降主管。",
-        soft: { action: "先給公開客戶資料，私人名單先保留。" },
-        hard: { action: "回：「客戶名單屬公司資產，請走正式交接。」" },
-      }),
-      createStanceEvent({
-        id: "f_self_12",
-        title: "公司把員工旅遊改成平日，還要員工自費一半。",
-        desc: "倒數結束前，面對假福利真省錢。",
-        soft: { action: "先報名，再把費用明細留下來。" },
-        hard: { action: "拒絕自費：「員工旅遊不該變相扣薪。」" },
-      }),
-      createStanceEvent({
         id: "f_self_13",
         title: "你檢舉高薪低報後，人資開始約談其他同事。",
         desc: "倒數結束前，面對秋後算帳。",
@@ -757,14 +627,144 @@ export const COMPANY_STANCE_EVENTS = {
         minProgress: 0.65,
         variantOf: "f_self_09",
       }),
+      createStanceEvent({
+        id: "f_self_wacky",
+        wacky: true,
+        title: "人資宣布特休可以折換公司股票，但股票是老闆娘的手寫欠條。",
+        desc: "倒數結束前，決定要不要把假換成一張紙。",
+        soft: { action: "不換，特休留著真的休息。" },
+        hard: { action: "換一張，說不定退休前會兌現。" },
+      }),
     ],
   },
+  4: {
+    calm: [
+      createStanceEvent({
+        id: "g_calm_01",
+        title: "員工拿著加薪申請，問你：「老闆，我們值得嗎？」",
+        desc: "倒數結束前，面對團隊的期待。",
+        soft: { role: "員工優先", action: "坐下來談加薪與分工，先守住團隊。" },
+        hard: { role: "公司優先", action: "先看現金流，請員工共體時艱。" },
+      }),
+      createStanceEvent({
+        id: "g_calm_02",
+        title: "客戶週五晚上丟來急件，說：「老闆你一定懂我的急。」",
+        desc: "倒數結束前，決定要不要破例加班。",
+        soft: { role: "守住生活", action: "回覆週一優先處理，週末先留給自己。" },
+        hard: { role: "這次破例", action: "打開電腦，先把急件處理掉。" },
+      }),
+      createStanceEvent({
+        id: "g_calm_03",
+        wacky: true,
+        title: "房東看工作室生意變好，傳訊息說明年房租要用 100 顆高麗菜抵。",
+        desc: "倒數結束前，決定要不要接受這批高麗菜。",
+        soft: { role: "先簽短約", action: "收下高麗菜，還問能不能分期。" },
+        hard: { role: "搬走止損", action: "拒絕，請房東匯現金，高麗菜自己留著。" },
+        minProgress: 0.25,
+      }),
+      createStanceEvent({
+        id: "g_calm_04",
+        wacky: true,
+        title: "員工問能不能帶寵物上班，說辦公室會更快樂。",
+        desc: "倒數結束前，決定辦公室的樣子。",
+        soft: { role: "員工優先", action: "先試辦週五寵物日，規範清楚。" },
+        hard: { role: "公司優先", action: "先維持現狀，避免過敏與空間問題。" },
+        minProgress: 0.5,
+      }),
+      createStanceEvent({
+        id: "g_calm_05",
+        wacky: true,
+        title: "同業邀你簽「準時下班公約」，但公約寫在 3 公尺長的衛生紙上。",
+        desc: "倒數結束前，決定要不要帶頭正常下班，順便煩惱這張紙要收哪。",
+        soft: { role: "守住生活", action: "簽，還提議護貝掛在櫃台當鎮店之寶。" },
+        hard: { role: "先顧現金流", action: "不簽，先確認這張衛生紙能不能沖掉。" },
+        minProgress: 0.7,
+      }),
+      createStanceEvent({
+        id: "g_calm_06",
+        wacky: true,
+        title: "員工提案把會議室改成午睡艙，說生產力會提升 300%。",
+        desc: "倒數結束前，決定辦公室要不要多幾顆枕頭。",
+        soft: { role: "員工優先", action: "先試辦一個午睡艙，順便買眼罩。" },
+        hard: { role: "公司優先", action: "拒絕，貼上「這裡是會議室，不是膠囊旅館」。" },
+        minProgress: 0.8,
+      }),
+      createStanceEvent({
+        id: "g_calm_07",
+        title: "退休前最後一小時，影印機突然印出一張「謝謝老闆」，還附上十年卡紙紀錄。",
+        desc: "倒數結束前，決定要不要把這張紙裱框。",
+        soft: { role: "守住生活", action: "裱框掛在櫃台，當成工作室的畢業證書。" },
+        hard: { role: "先顧現金流", action: "拿去墊便當，順便測最後一次卡紙。" },
+        minProgress: 0.9,
+      }),
+    ],
+    hustle: [
+      createStanceEvent({
+        id: "g_hustle_01",
+        title: "核心員工連續加班後，問你：「這間公司還有人味嗎？」",
+        desc: "倒數結束前，面對團隊的極限。",
+        soft: { role: "踩煞車", action: "先補休與調整排程，避免團隊崩掉。" },
+        hard: { role: "繼續衝", action: "先撐過這波，承諾之後再補償。" },
+      }),
+      createStanceEvent({
+        id: "g_hustle_02",
+        title: "投資人帶著對賭合約上門，說：「衝一波就能提早退休。」",
+        desc: "倒數結束前，面對高風險的成長機會。",
+        soft: { role: "拒絕對賭", action: "先守住現金與主導權，不簽對賭。" },
+        hard: { role: "簽下去", action: "接受對賭，換取更大的成長資源。" },
+      }),
+      createStanceEvent({
+        id: "g_hustle_03",
+        title: "前東家開高薪挖角你的核心員工。",
+        desc: "倒數結束前，面對人才流失。",
+        soft: { role: "花錢留人", action: "拿出更好的條件，先把核心員工留住。" },
+        hard: { role: "放人省成本", action: "祝對方發展順利，順勢精簡人事。" },
+        minProgress: 0.25,
+      }),
+      createStanceEvent({
+        id: "g_hustle_04",
+        wacky: true,
+        title: "員工申請育嬰留停，但要求公司幫他的仙人掌一起留停。",
+        desc: "倒數結束前，面對這份跨物種的人力申請。",
+        soft: { role: "踩煞車", action: "准假，還幫仙人掌貼上「留停中」標籤。" },
+        hard: { role: "繼續衝", action: "請他延後，承諾之後補償仙人掌。" },
+        minProgress: 0.5,
+      }),
+      createStanceEvent({
+        id: "g_hustle_05",
+        wacky: true,
+        title: "大客戶要求無償追加一支「老闆變裝秀」尾牙影片，否則撤單。",
+        desc: "倒數結束前，決定要不要為了營收親自下海。",
+        soft: { role: "拒絕對賭", action: "拒絕追加，守住報價，建議他找專業舞團。" },
+        hard: { role: "簽下去", action: "吞下追加，親自跳〈科目三〉保營收。" },
+        minProgress: 0.7,
+      }),
+      createStanceEvent({
+        id: "g_hustle_06",
+        wacky: true,
+        title: "大客戶要求把尾牙辦成「員工才藝大賽」，優勝者可以繼續上班。",
+        desc: "倒數結束前，決定尾牙的娛樂程度。",
+        soft: { role: "踩煞車", action: "改成自願參加，優勝者獲得一天假。" },
+        hard: { role: "繼續衝", action: "全員強制報名，優勝者獲得更多工作。" },
+        minProgress: 0.8,
+      }),
+      createStanceEvent({
+        id: "g_hustle_07",
+        title: "退休前，銀行問你要不要把公司商譽質押，換最後一筆現金。",
+        desc: "倒數結束前，決定要不要押上最後的名字。",
+        soft: { role: "拒絕對賭", action: "拒絕，保留商譽與退休生活。" },
+        hard: { role: "簽下去", action: "質押商譽，換取最後一波成長。" },
+        minProgress: 0.9,
+      }),
+    ],
+  },
+
 };
 
 export const AUTO_COLLECT_INTERVAL_MS = 20000;
 export const AI_SKY_INTERVAL_MS = 30000;
 export const AI_SKY_REWARD_MULTIPLIER = 0.5;
-export const INTERN_UNLOCK_COMPANY_INDEX = 5;
+export const INTERN_UNLOCK_COMPANY_INDEX = 3;
 export const INTERN_COLLECT_INTERVAL_MS = 60000;
 
 export const RETIREMENT_MILESTONES = [0.25, 0.5, 0.75, 1];
@@ -810,6 +810,14 @@ export const RANDOM_EVENTS = {
         desc: "倒數結束前，選一個反擊力道。",
         soft: { role: "穩健派", action: "會後私下把原始檔案寄給大老闆看", reward: 45, energy: 4 },
         hard: { role: "硬漢派", action: "問「這不是我上週版本嗎？」", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+      },
+      {
+        id: "emp_wd_wacky_cup",
+        wacky: true,
+        title: "尾牙頭獎是董事長的二手保溫杯，抽到的人還要發表得獎感言。",
+        desc: "倒數結束前，決定要不要上台感謝這份大禮。",
+        soft: { role: "穩健派", action: "上台感謝，並稱讚保溫杯保溫效果很好。", reward: 45, energy: 4 },
+        hard: { role: "硬漢派", action: "問：「這杯能折現嗎？」", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
       },
     ],
     weekend: [
@@ -1091,6 +1099,16 @@ export const BOSS_WEEKDAY_NOTES = [
     "半夜\n@所有人",
   ];
 
+export const CHILL_BOSS_WEEKDAY_NOTES = [
+    "準時\n下班\n別加班",
+    "公司\n沒倒\n就算贏",
+    "有事\n明天\n再說吧",
+    "開會\n取消\n去吃飯",
+    "別問\n進度\n先喝水",
+    "下午\n請喝\n星巴克",
+    "下班\n嚴禁\n傳訊息",
+  ];
+
 export const SKY_TYPES = [
     {
       id: "pie",
@@ -1136,3 +1154,96 @@ export const BOSS_SKY_TYPES = [
       html: `<span class="sky-object-inner"><span class="sky-card slack"><span class="slack-icon">#</span><span class="slack-dot">已讀不回</span><small>@all 已送出</small></span></span>`,
     },
   ];
+
+const FINAL_STANCE_VARIANTS = {
+  g_calm_01: [{
+    title: "員工把加薪申請夾在生日卡片裡，問你：「老闆，這是願望還是通知？」",
+    desc: "倒數結束前，面對這份很難退回的卡片。",
+    soft: { action: "先切蛋糕，再坐下來談加薪與分工。" },
+    hard: { action: "先看現金流，請員工把願望留到明年。" },
+  }],
+  g_calm_02: [{
+    title: "客戶週五晚上傳 47 則語音，說：「老闆你一定懂我的急。」",
+    desc: "倒數結束前，決定要不要聽完這 47 則。",
+    soft: { action: "回覆週一優先處理，手機先開飛航。" },
+    hard: { action: "打開電腦，先聽第一則就好。" },
+  }],
+  g_calm_03: [{
+    title: "房東說明年房租可以打八折，但要用他種的 100 顆高麗菜抵。",
+    desc: "倒數結束前，決定要不要接受這批高麗菜。",
+    soft: { action: "收下高麗菜，還問能不能附食譜。" },
+    hard: { action: "拒絕，請房東匯現金，高麗菜自己留著。" },
+  }],
+  g_calm_04: [{
+    title: "員工問能不能帶寵物上班，因為他的鸚鵡會幫忙回客服。",
+    desc: "倒數結束前，決定辦公室的樣子。",
+    soft: { action: "先試辦週五寵物日，順便教鸚鵡回覆範本。" },
+    hard: { action: "先維持現狀，避免過敏與客訴。" },
+  }],
+  g_calm_05: [{
+    title: "同業邀你簽「準時下班公約」，但公約寫在 3 公尺長的春聯上。",
+    desc: "倒數結束前，決定要不要帶頭正常下班，順便煩惱這張春聯要貼哪。",
+    soft: { action: "簽，還提議貼在公司門口當門神。" },
+    hard: { action: "不簽，先確認這張春聯能不能回收。" },
+  }],
+  g_calm_06: [{
+    title: "員工把會議室預約系統改成「午睡艙」，還幫你留了 13:00 的位子。",
+    desc: "倒數結束前，決定要不要躺下去。",
+    soft: { action: "先試辦一週，順便買眼罩與耳塞。" },
+    hard: { action: "拒絕，貼上「這裡是會議室，不是膠囊旅館」。" },
+  }],
+  g_calm_07: [{
+    title: "退休前倒數，掃地阿姨問你：「這台影印機跟了你十年，要不要一起退休？」",
+    desc: "倒數結束前，決定這台老機器的最後一站。",
+    soft: { action: "幫它辦退休，貼上「功成身退」，再請阿姨喝咖啡。" },
+    hard: { action: "留下來當傳家寶，下一任老闆繼續修。" },
+  }],
+  g_hustle_01: [{
+    title: "核心員工連續加班後，把辭職信夾在加班費明細裡。",
+    desc: "倒數結束前，面對團隊的極限。",
+    soft: { action: "先補休與調整排程，把辭職信退回去。" },
+    hard: { action: "先撐過這波，承諾之後再補償。" },
+  }],
+  g_hustle_02: [{
+    title: "投資人帶著對賭合約上門，說：「衝一波就能提早退休，順便幫我顧狗。」",
+    desc: "倒數結束前，面對高風險的成長機會。",
+    soft: { action: "先守住現金與主導權，狗也不接。" },
+    hard: { action: "接受對賭，換取更大的成長資源。" },
+  }],
+  g_hustle_03: [{
+    title: "前東家開高薪挖角你的核心員工，還附贈一張前東家尾牙 VIP 票。",
+    desc: "倒數結束前，面對人才流失。",
+    soft: { action: "拿出更好的條件，先把核心員工留住。" },
+    hard: { action: "祝對方發展順利，順勢精簡人事。" },
+  }],
+  g_hustle_04: [{
+    title: "員工申請育嬰留停，但要求公司幫他的仙人掌一起留停，還要每天澆水打卡。",
+    desc: "倒數結束前，面對這份跨物種的人力申請。",
+    soft: { action: "准假，還幫仙人掌貼上「留停中」標籤。" },
+    hard: { action: "請他延後，承諾之後補償仙人掌。" },
+  }],
+  g_hustle_05: [{
+    title: "大客戶要求無償追加一支「老闆變裝秀」尾牙影片，還要指定你扮成獨角獸。",
+    desc: "倒數結束前，決定要不要為了營收親自下海。",
+    soft: { action: "拒絕追加，守住報價，建議他找專業舞團。" },
+    hard: { action: "吞下追加，親自扮獨角獸跳〈科目三〉保營收。" },
+  }],
+  g_hustle_06: [{
+    title: "大客戶要求尾牙表演「老闆才藝大賽」，優勝者可以獲得更多工作。",
+    desc: "倒數結束前，決定尾牙的娛樂程度。",
+    soft: { action: "改成自願參加，優勝者獲得一天假。" },
+    hard: { action: "全員強制報名，優勝者獲得更多工作。" },
+  }],
+  g_hustle_07: [{
+    title: "退休前，銀行問你要不要把公司商譽質押，換最後一筆現金，還送一組保溫杯。",
+    desc: "倒數結束前，決定要不要押上最後的名字。",
+    soft: { action: "拒絕，保留商譽與退休生活。" },
+    hard: { action: "質押商譽，換取最後一波成長。" },
+  }],
+};
+
+for (const events of Object.values(COMPANY_STANCE_EVENTS[4])) {
+  for (const event of events) {
+    if (FINAL_STANCE_VARIANTS[event.id]) event.variants = FINAL_STANCE_VARIANTS[event.id];
+  }
+}

@@ -3,6 +3,8 @@ import {
   MOTIVATION_BASE_HEAL,
   COMPANY_INCOME_PACE_MULTIPLIERS,
   FINAL_COMPANY_INCOME_MULTIPLIER,
+  FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS,
+  STARTING_CAPITAL_CAP,
   FINAL_VISITOR_INCOME_MULTIPLIER,
   FINAL_SKY_INCOME_MULTIPLIER,
   FINAL_BOSS_INCOME_MULTIPLIER,
@@ -62,6 +64,7 @@ import {
   J_FINALE_BOSS_SCENARIOS,
   WEEKDAY_NOTES,
   BOSS_WEEKDAY_NOTES,
+  CHILL_BOSS_WEEKDAY_NOTES,
   SKY_TYPES,
   BOSS_SKY_TYPES,
 } from "./game-data.js";
@@ -80,6 +83,7 @@ import {
   getRetirementAmount,
   getEndingTitleInfo,
   getProgressRatio,
+  getStanceEndingQuote,
 } from "./game-state.js";
 
 (() => {
@@ -151,7 +155,7 @@ import {
 
   function isOvertime() {
     const target = getWorkdayTarget();
-    return target > 0 && state.today.earned > target;
+    return target > 0 && state.today.earned >= target;
   }
 
   function getCoffeeCost() {
@@ -188,6 +192,18 @@ import {
   let cachedTimeWindow = null;
 
   function getTimeWindow(progress = getWorkdayProgress()) {
+    if (isOvertime()) {
+      return {
+        id: "done",
+        window: null,
+        progress: 1,
+        clockMinutes: getWorkdayClockMinutes(1),
+        multiplier: 1,
+        label: "已達標 · 收入×1.0",
+        signText: isFinalCompany() ? "目標達成，該退休了。" : "目標達成，可以走了。",
+        tone: "done",
+      };
+    }
     const window = WORKDAY_WINDOWS.find((item) => {
       const band = getWindowProgress(item);
       return progress >= band.start && progress <= band.end;
@@ -270,6 +286,84 @@ import {
     return stance.options.find((option) => option.id === id) || null;
   }
 
+  function getFinalStanceEvents() {
+    const stance = getCompanyStance(COMPANIES.length - 1);
+    return stance ? COMPANY_STANCE_EVENTS[COMPANIES.length - 1]?.[stance.id] || [] : [];
+  }
+
+  function getFinalIncomeMultiplier() {
+    const stance = getCompanyStance(COMPANIES.length - 1);
+    return FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS[stance?.id] ?? FINAL_COMPANY_INCOME_MULTIPLIER;
+  }
+
+  function getFinalExtraBossEvent() {
+    return getFinalStanceEvents().find((event) => event.id.endsWith("_05")) || null;
+  }
+
+  function getFinalBonusBossEvent() {
+    return getFinalStanceEvents().find((event) => event.id.endsWith("_07")) || null;
+  }
+
+  function getFinalFinaleBossScenario() {
+    return J_FINALE_BOSS_SCENARIOS
+      .filter((scenario) => !state.bossFinaleSeen?.[scenario.id])
+      .sort((a, b) => (a.minProgress || 0) - (b.minProgress || 0))[0] || null;
+  }
+
+  function maybeScheduleFinalExtraBoss() {
+    if (!isFinalCompany() || state.retired || state.finalExtraBossUsed || state.finalExtraBossPending || bossOpen) return;
+    const extra = getFinalExtraBossEvent();
+    if (!extra) return;
+    const seenIds = new Set(state.finalStanceSeenIds || []);
+    if (seenIds.has(extra.id)) {
+      state.finalExtraBossUsed = true;
+      return;
+    }
+    const progress = getProgressRatio(state.coins, getRetireTarget());
+    if (progress < (extra.minProgress || 0) || progress >= 1) return;
+    state.finalExtraBossPending = true;
+    bossPressure = BOSS_PRESSURE_MAX;
+    if (!bossTimer) scheduleBoss(800);
+  }
+
+  function maybeScheduleFinalBonusBoss() {
+    if (!isFinalCompany() || state.retired || state.finalBonusBossUsed || state.finalBonusBossPending || bossOpen) return;
+    const bonus = getFinalBonusBossEvent();
+    if (!bonus) return;
+    const seenIds = new Set(state.finalStanceSeenIds || []);
+    if (seenIds.has(bonus.id)) {
+      state.finalBonusBossUsed = true;
+      return;
+    }
+    const progress = getProgressRatio(state.coins, getRetireTarget());
+    if (progress < (bonus.minProgress || 0) || progress >= 1) return;
+    state.finalBonusBossPending = true;
+    bossPressure = BOSS_PRESSURE_MAX;
+    if (!bossTimer) scheduleBoss(800);
+  }
+
+  function maybeScheduleFinalFinale() {
+    if (!isFinalCompany() || state.retired || state.finalFinaleUsed || state.finalFinalePending || bossOpen) return;
+    const finale = getFinalFinaleBossScenario();
+    if (!finale) {
+      state.finalFinaleUsed = true;
+      return;
+    }
+    const progress = getProgressRatio(state.coins, getRetireTarget());
+    if (progress < (finale.minProgress || 0) || progress >= 1) return;
+    state.finalFinalePending = true;
+    bossPressure = BOSS_PRESSURE_MAX;
+    if (!bossTimer) scheduleBoss(800);
+  }
+
+  function getCompanyWackyEvent() {
+    const stance = getCompanyStance(activeCompanyIndex);
+    const events = stance
+      ? COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id] || []
+      : RANDOM_EVENTS.weekday;
+    return events.find((event) => event.wacky) || null;
+  }
+
   function getCompanyRule(index = activeCompanyIndex) {
     const stance = getCompanyStance(index);
     if (stance) return { ...stance.effects, label: stance.title, desc: stance.desc };
@@ -278,6 +372,18 @@ import {
 
   function getBossEventPool() {
     if (isFinalCompany()) {
+      const stanceEvents = getFinalStanceEvents();
+      const queuedId = state.finalStanceQueue?.[0];
+      if (queuedId) {
+        const queued = stanceEvents.find((scenario) => scenario.id === queuedId);
+        if (queued) {
+          state.finalStanceQueue.shift();
+          state.finalStanceForcedIds = [...(state.finalStanceForcedIds || []), queued.id].slice(0, 7);
+          return { pool: [queued], intro: queued, key: `stance-queue:${queued.id}` };
+        }
+        state.finalStanceQueue = [];
+      }
+
       const progress = getProgressRatio(state.coins, getRetireTarget());
       const consequence = J_LATE_BOSS_SCENARIOS.find((scenario) => {
         const previous = scenario.requiresPrev;
@@ -287,6 +393,48 @@ import {
           && previous.choice === lastBossOutcome?.choice;
       });
       if (consequence) return { pool: [consequence], intro: consequence, key: `consequence:${consequence.id}` };
+
+      const seenIds = new Set(state.finalStanceSeenIds || []);
+      const forcedIds = new Set(state.finalStanceForcedIds || []);
+      if (state.finalExtraBossPending) {
+        const extra = getFinalExtraBossEvent();
+        if (extra && !seenIds.has(extra.id)) {
+          return { pool: [extra], intro: extra, key: `extra:${extra.id}` };
+        }
+        state.finalExtraBossPending = false;
+        state.finalExtraBossUsed = true;
+      }
+      if (state.finalBonusBossPending) {
+        const bonus = getFinalBonusBossEvent();
+        if (bonus && !seenIds.has(bonus.id)) {
+          return { pool: [bonus], intro: bonus, key: `bonus:${bonus.id}` };
+        }
+        state.finalBonusBossPending = false;
+        state.finalBonusBossUsed = true;
+      }
+      if (state.finalFinalePending) {
+        const forcedFinale = getFinalFinaleBossScenario();
+        if (forcedFinale) {
+          return { pool: [forcedFinale], intro: forcedFinale, key: `finale-extra:${forcedFinale.id}` };
+        }
+        state.finalFinalePending = false;
+        state.finalFinaleUsed = true;
+      }
+      const bonusGate = stanceEvents
+        .filter((scenario) => (scenario.minProgress || 0) >= 0.8 && progress >= scenario.minProgress && !seenIds.has(scenario.id) && !forcedIds.has(scenario.id))
+        .sort((a, b) => a.minProgress - b.minProgress)[0];
+      if (bonusGate) {
+        state.finalStanceForcedIds = [...(state.finalStanceForcedIds || []), bonusGate.id].slice(0, 7);
+        return { pool: [bonusGate], intro: bonusGate, key: `stance-bonus:${bonusGate.id}` };
+      }
+      const dueGate = stanceEvents
+        .filter((scenario) => scenario.minProgress && progress >= scenario.minProgress && !seenIds.has(scenario.id) && !forcedIds.has(scenario.id))
+        .sort((a, b) => a.minProgress - b.minProgress)[0];
+      if (dueGate && (state.finalStancePityCount || 0) < 2) {
+        state.finalStancePityCount = (state.finalStancePityCount || 0) + 1;
+        state.finalStanceForcedIds = [...(state.finalStanceForcedIds || []), dueGate.id].slice(0, 7);
+        return { pool: [dueGate], intro: dueGate, key: `stance-pity:${dueGate.id}` };
+      }
 
       const milestone = J_LATE_BOSS_SCENARIOS
         .filter((scenario) => scenario.milestone && progress >= scenario.minProgress && !state.bossMilestones?.[scenario.id])
@@ -301,12 +449,23 @@ import {
       const lateEvents = J_LATE_BOSS_SCENARIOS.filter(
         (scenario) => !scenario.milestone && !scenario.requiresPrev && progress >= scenario.minProgress,
       );
+      const eligibleStanceEvents = stanceEvents.filter(
+        (scenario) => (!scenario.minProgress || progress >= scenario.minProgress)
+          && !forcedIds.has(scenario.id)
+          && !seenIds.has(scenario.id),
+      );
       return {
-        pool: [...J_BOSS_SCENARIOS, ...lateEvents],
+        pool: [...J_BOSS_SCENARIOS, ...lateEvents, ...eligibleStanceEvents],
         intro: null,
-        key: `g:${lateEvents.map((scenario) => scenario.id).join("|")}`,
+        key: `g:${lateEvents.map((scenario) => scenario.id).join("|")}|stance:${eligibleStanceEvents.map((scenario) => scenario.id).join("|")}`,
+        weights: Object.fromEntries(eligibleStanceEvents.map((scenario) => [scenario.id, 5])),
       };
     }
+    const wacky = getCompanyWackyEvent();
+    if (wacky && (state.companyBossCounts[activeCompanyIndex] || 0) >= 1 && !state.wackySeen[activeCompanyIndex]) {
+      return { pool: [wacky], intro: wacky, key: `wacky:${activeCompanyIndex}:${wacky.id}` };
+    }
+
     const stance = getCompanyStance(activeCompanyIndex);
     const stanceEvents = stance ? COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id] || [] : [];
     if (stanceEvents.length) {
@@ -322,17 +481,20 @@ import {
     return { pool: RANDOM_EVENTS.weekday, intro: null, key: "general" };
   }
 
-  function drawBossScenario(pool, key) {
+  function drawBossScenario(pool, key, weights = {}) {
     if (bossEventBagKey !== key) {
       bossEventBag = [];
       bossEventBagKey = key;
     }
     if (!bossEventBag.length) {
-      bossEventBag = [...pool];
-      for (let index = bossEventBag.length - 1; index > 0; index -= 1) {
-        const swapIndex = Math.floor(Math.random() * (index + 1));
-        [bossEventBag[index], bossEventBag[swapIndex]] = [bossEventBag[swapIndex], bossEventBag[index]];
-      }
+      bossEventBag = pool
+        .map((scenario, index) => ({
+          scenario,
+          index,
+          rank: Math.random() ** (1 / (weights[scenario.id] || 1)),
+        }))
+        .sort((a, b) => b.rank - a.rank || a.index - b.index)
+        .map((item) => item.scenario);
       if (bossEventBag.length > 1 && bossEventBag[0].id === lastBossScenarioId) {
         [bossEventBag[0], bossEventBag[1]] = [bossEventBag[1], bossEventBag[0]];
       }
@@ -544,6 +706,11 @@ import {
     return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 5);
   }
 
+  function sanitizeStanceEventIds(raw) {
+    if (!Array.isArray(raw)) return [];
+    return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 8);
+  }
+
   function loadState() {
     let saved = null;
     try {
@@ -563,11 +730,23 @@ import {
       companyVisits: sanitizeCompanyVisits(source.companyVisits),
       rankSeen: sanitizeRankSeen(source.rankSeen),
       signatureSeen: sanitizeSignatureSeen(source.signatureSeen),
+      wackySeen: sanitizeSignatureSeen(source.wackySeen),
+      companyBossCounts: sanitizeCompanyVisits(source.companyBossCounts),
       companyRuleSeen: sanitizeCompanyRuleSeen(source.companyRuleSeen),
       companyStances: sanitizeCompanyStances(source.companyStances),
       bossMilestones: sanitizeBossMilestones(source.bossMilestones),
       bossFinaleSeen: sanitizeBossMilestones(source.bossFinaleSeen),
       recentBossIds: sanitizeRecentBossIds(source.recentBossIds),
+      finalStanceQueue: sanitizeStanceEventIds(source.finalStanceQueue),
+      finalStanceForcedIds: sanitizeStanceEventIds(source.finalStanceForcedIds),
+      finalStanceSeenIds: sanitizeStanceEventIds(source.finalStanceSeenIds),
+      finalStancePityCount: clampInt(source.finalStancePityCount ?? 0, 0, 2),
+      finalExtraBossPending: Boolean(source.finalExtraBossPending),
+      finalExtraBossUsed: Boolean(source.finalExtraBossUsed),
+      finalBonusBossPending: Boolean(source.finalBonusBossPending),
+      finalBonusBossUsed: Boolean(source.finalBonusBossUsed),
+      finalFinalePending: Boolean(source.finalFinalePending),
+      finalFinaleUsed: Boolean(source.finalFinaleUsed),
       muted: Boolean(source.muted),
       studioName: sanitizeStudioName(source.studioName),
       startingCapital: clampInt(source.startingCapital ?? 0, 0, 99999999),
@@ -719,6 +898,7 @@ import {
   let rageConfirmOpen = false;
   let retireConfirmOpen = false;
   let startScreenOpen = false;
+  let hasStartedThisSession = false;
   let bossOpen = false;
   let bossResolved = false;
   let bossTimer = null;
@@ -846,6 +1026,7 @@ import {
     whiteboardRank: $("whiteboardRank"),
     whiteboardMotto: $("whiteboardMotto"),
     muteButton: $("muteButton"),
+    homeButton: $("homeButton"),
     officeButton: $("officeButton"),
     coinCount: $("coinCount"),
     wallet: $("wallet"),
@@ -1163,7 +1344,7 @@ import {
   }
 
   function getIncomeMultiplier(source = "other") {
-    return getIncomePaceMultiplier() * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? FINAL_COMPANY_INCOME_MULTIPLIER : 1) * getIncomeSourceMultiplier(source);
+    return getIncomePaceMultiplier() * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? getFinalIncomeMultiplier() : 1) * getIncomeSourceMultiplier(source);
   }
 
   function getRetireTarget() {
@@ -1433,19 +1614,24 @@ import {
     const day = getDayModifier();
     const overtime = isOvertime();
     const posterSlot = getPosterNoteIndex();
-    const key = `${activeCompanyIndex}:${day.id}:${overtime ? "overtime" : "regular"}:${posterSlot}`;
+    const finalStanceId = isFinalCompany() ? state.companyStances[COMPANIES.length - 1] || "" : "";
+    const key = `${activeCompanyIndex}:${day.id}:${overtime ? "overtime" : "regular"}:${posterSlot}:${finalStanceId}`;
     if (key === renderedWindowKey) return;
     renderedWindowKey = key;
     dom.signSubtitle.textContent = day.signText;
-    const notes = isFinalCompany() ? BOSS_WEEKDAY_NOTES : WEEKDAY_NOTES;
+    const notes = isFinalCompany()
+      ? finalStanceId === "calm"
+        ? CHILL_BOSS_WEEKDAY_NOTES
+        : BOSS_WEEKDAY_NOTES
+      : WEEKDAY_NOTES;
     dom.posterNote.textContent = notes[posterSlot] || notes[0];
-    const chipText = overtime ? "加班中" : day.label;
-    const todayText = `時段加成 ${chipText}`;
+    const chipText = overtime ? "已達標" : day.label;
+    const todayText = overtime ? "已達標 · 收入×1.0" : `時段加成 ${chipText}`;
     dom.todayText.textContent = chipText;
     dom.todayChip.title = todayText;
     dom.todayChip.dataset.detail = todayText;
     dom.todayChip.setAttribute("aria-label", todayText);
-    dom.todayChip.dataset.tone = day.tone || "normal";
+    dom.todayChip.dataset.tone = overtime ? "done" : day.tone || "normal";
     dom.phone.classList.remove("is-friday", "is-monday");
     renderRank();
   }
@@ -1456,12 +1642,12 @@ import {
     const overtime = isOvertime();
     const clockText = overtime ? "23:00+" : formatWorkdayClock(minutes);
     dom.clockTime.textContent = clockText;
-    dom.clockDate.textContent = overtime ? "加班中" : "工作時鐘";
-    if (dom.clockZone) dom.clockZone.textContent = overtime ? "已達標" : "遊戲時間";
+    dom.clockDate.textContent = overtime ? "已達標" : "工作時鐘";
+    if (dom.clockZone) dom.clockZone.textContent = overtime ? "目標達成" : "遊戲時間";
     if (dom.startClockTime) {
       dom.startClockTime.textContent = clockText;
-      dom.startClockDate.textContent = overtime ? "加班中" : "工作時鐘";
-      if (dom.startClockZone) dom.startClockZone.textContent = overtime ? "已達標" : "遊戲時間";
+      dom.startClockDate.textContent = overtime ? "已達標" : "工作時鐘";
+      if (dom.startClockZone) dom.startClockZone.textContent = overtime ? "目標達成" : "遊戲時間";
     }
     const hourValue = minutes / 60;
     const night = isNightTime(Math.floor(hourValue), minutes % 60);
@@ -1600,15 +1786,15 @@ import {
     const day = getDayModifier();
     const office = getOfficeMultiplier();
     const total = getIncomeMultiplier();
-    const dayLabel = day.window ? day.window.label : "一般時段";
+    const dayLabel = day.window ? day.window.label : day.label;
     const pacePart = `・節奏 ×${getIncomePaceMultiplier().toFixed(2)}`;
     const officePart = office > 1 ? `・裝潢 ×${office.toFixed(2)}` : "";
-    const finalPart = isFinalCompany() ? `・工作室 ×${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)}` : "";
+    const finalPart = isFinalCompany() ? `・工作室 ×${getFinalIncomeMultiplier().toFixed(2)}` : "";
     dom.deskRankTitle.textContent = rank.title;
     dom.rankMultiplier.textContent = `x${total.toFixed(2)}`;
     dom.rankChip.title = `${rank.title}：${rank.comment}｜時段收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}${pacePart}・${dayLabel}${officePart}${finalPart}）`;
     dom.rankChip.dataset.detail = dom.rankChip.title;
-    dom.rankChip.setAttribute("aria-label", `時段收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}，節奏 ${getIncomePaceMultiplier().toFixed(2)} 倍${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，工作室 ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} 倍` : ""}`);
+    dom.rankChip.setAttribute("aria-label", `時段收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}，節奏 ${getIncomePaceMultiplier().toFixed(2)} 倍${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，工作室 ${getFinalIncomeMultiplier().toFixed(2)} 倍` : ""}`);
     scheduleDesktopSidebar();
   }
 
@@ -2067,6 +2253,9 @@ import {
       collectAllCoins("intern");
       lastInternCollectAt = now;
     }
+    maybeScheduleFinalExtraBoss();
+    maybeScheduleFinalBonusBoss();
+    maybeScheduleFinalFinale();
     if (bossPressure >= BOSS_PRESSURE_MAX) maybeStartBoss();
     renderInternChip();
 
@@ -2664,14 +2853,14 @@ import {
       const rank = getRank(state.resignCount);
       const office = getOfficeMultiplier();
       const incomeMultiplier = getIncomeMultiplier();
-      const dayLabel = day.window ? day.window.label : "一般時段";
+      const dayLabel = day.window ? day.window.label : day.label;
       const pacePart = `×${getIncomePaceMultiplier()} <span class="report-mult-source">(節奏)</span>`;
       const rankPart = `${rank.multiplier.toFixed(2)} <span class="report-mult-source">(職稱)</span>`;
       const dayPart = `${day.coinMultiplier.toFixed(2)} <span class="report-mult-source">(${dayLabel})</span>`;
       const officePart = office > 1 ? ` × ${office.toFixed(2)} <span class="report-mult-source">(裝潢)</span>` : "";
-      const finalPart = isFinalCompany() ? ` × ${FINAL_COMPANY_INCOME_MULTIPLIER.toFixed(2)} <span class="report-mult-source">(工作室)</span>` : "";
+      const finalPart = isFinalCompany() ? ` × ${getFinalIncomeMultiplier().toFixed(2)} <span class="report-mult-source">(工作室)</span>` : "";
       const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(2)}</strong>`;
-      const overtime = isOvertime() ? "（加班中）" : "";
+      const overtime = isOvertime() ? "（已達標）" : "";
       const sourceLabel = isFinalCompany() ? "員工" : "雷包";
       dom.reportDayNote.innerHTML = `
         <div class="report-note-row">
@@ -3185,7 +3374,7 @@ import {
       ? [
           ["職稱", data.rank.title],
           ["職涯稱號", data.endingTitle || "平安下莊"],
-          ["創業金（A–F 累積精神賠償）", `NT$ ${formatNumber(data.startingCapital)}`],
+          ["創業金（前四份工作累積精神賠償）", `NT$ ${formatNumber(data.startingCapital)}`],
           ["工作室淨賺", `NT$ ${formatNumber(data.deposit)}`],
           ["退休總額", `NT$ ${formatNumber(data.amount)}`],
         ]
@@ -3343,7 +3532,7 @@ import {
   }
 
   function renderStartScreen() {
-    const hasSave = hadSaveOnLoad;
+    const hasSave = hadSaveOnLoad || hasStartedThisSession;
     const company = getCompany(activeCompanyIndex);
     const rank = getRank(state.resignCount);
     dom.startScreen.dataset.mode = hasSave ? "resume" : "new";
@@ -3366,8 +3555,20 @@ import {
     dom.startScreen.hidden = false;
   }
 
+  function goHome() {
+    if (startScreenOpen) return;
+    if (isPaused()) {
+      showToast("先關閉目前視窗，再回首頁。", 2200);
+      return;
+    }
+    persist();
+    openStartScreen();
+    Sound.click();
+  }
+
   function enterGameFromStart() {
     if (!startScreenOpen) return;
+    hasStartedThisSession = true;
     startScreenOpen = false;
     setGameInert(false);
     dom.startScreen.hidden = true;
@@ -3517,6 +3718,8 @@ import {
       multiplier: getRank(state.resignCount).multiplier,
       unlockedCount: Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length,
       companyBefore: getCompany(COMPANIES.length - 1),
+      stanceId: state.companyStances[COMPANIES.length - 1] || "",
+      stanceTitle: getCompanyStance(COMPANIES.length - 1)?.title || "未表態",
       officeLevel: state.officeLevel,
       officeTheme: getOfficeLevelInfo().name,
       officeEarned: state.officeEarned,
@@ -3698,26 +3901,30 @@ import {
     resignOpen = true;
     const data = pendingResign;
     const studio = data.companyBefore?.name || state.studioName || "無名工作室";
-    dom.epilogueLead.textContent = `你正式從社畜身分退休，現在是「${studio}」的老闆。`;
+    const ownerLabel = data.stanceId ? data.stanceTitle : "老闆";
+    dom.epilogueLead.textContent = `你正式從社畜身分退休，現在是「${studio}」的${ownerLabel}。`;
     const stats = [
       ["職涯稱號", `<span class="epilogue-title-name">${data.endingTitle || "平安下莊"}</span><span class="epilogue-title-reason">（${data.endingTitleReason || "成功遊玩至退休"}）</span>`],
       ["工作室", studio],
+      ["經營風格", data.stanceTitle || "未表態"],
       ["辦公室", `Lv${data.officeLevel} ${data.officeTheme}`],
       ["累積離職／裸辭", `${data.resignCount} / ${data.rageQuitCount}`],
       ["職場事件", `處理 ${data.bossDodged + data.bossStared} · 錯過 ${data.bossCaught}`],
       ["員工來訪", `${formatNumber(data.served)} 人`],
-      ["喝過飲品", `${formatNumber(data.coffees)} 杯`],
     ];
+    const drinkStat = data.coffees > 0
+      ? `<div class="epilogue-stat"><span>喝過飲品</span><strong>${formatNumber(data.coffees)} 杯</strong></div>`
+      : `<div class="epilogue-stat epilogue-stat-empty"><strong>你沒有喝任何飲品</strong></div>`;
     dom.epilogueStats.innerHTML = stats
       .map(([label, value]) => `<div class="epilogue-stat"><span>${label}</span><strong>${value}</strong></div>`)
-      .join("");
+      .join("") + drinkStat;
     dom.epilogueAmount.textContent = `NT$ ${formatNumber(data.amount)}`;
     const startup = data.startingCapital || 0;
     dom.epilogueBreakdown.hidden = startup <= 0;
     dom.epilogueBreakdown.textContent = startup > 0
       ? `創業金 $${formatNumber(startup)} ＋ 工作室淨賺 $${formatNumber(data.deposit)}`
       : "";
-    dom.epilogueQuote.textContent = "「你沒有改變職場，你只是存夠了錢，成功買斷了自己的人生。」";
+    dom.epilogueQuote.textContent = getStanceEndingQuote(data.stanceId);
     dom.epilogueModal.hidden = false;
     dom.epilogueCertificateButton.focus();
   }
@@ -3879,6 +4086,20 @@ import {
     if (!option) return;
     state.companyStances[index] = stanceId;
     state.companyRuleSeen[index] = true;
+    if (index === COMPANIES.length - 1) {
+      const progress = getProgressRatio(state.coins, getRetireTarget());
+      const eventIds = (COMPANY_STANCE_EVENTS[index]?.[stanceId] || [])
+        .filter((event) => !event.minProgress || progress >= event.minProgress)
+        .map((event) => event.id);
+      for (let cursor = eventIds.length - 1; cursor > 0; cursor -= 1) {
+        const swapIndex = Math.floor(Math.random() * (cursor + 1));
+        [eventIds[cursor], eventIds[swapIndex]] = [eventIds[swapIndex], eventIds[cursor]];
+      }
+      state.finalStanceQueue = eventIds.slice(0, 2);
+      state.finalStanceForcedIds = [];
+      state.finalStanceSeenIds = [];
+      state.finalStancePityCount = 0;
+    }
     closeCompanyRuleModal();
     renderAll();
     showToast(`你的立場：${option.title}`, 2200, 1);
@@ -3898,7 +4119,7 @@ import {
     state.companyRuleSeen[index] = true;
     const company = getCompany(index);
     dom.companyRuleTitle.textContent = `${company.short} · ${company.name}`;
-    dom.companyRuleCompany.textContent = "公司報到";
+    dom.companyRuleCompany.textContent = index === COMPANIES.length - 1 ? "工作室報到" : "公司報到";
     dom.companyRuleLabel.textContent = stance ? stance.label : rule.label;
     dom.companyRuleDesc.textContent = stance ? stance.desc : rule.desc;
     if (stance) {
@@ -3969,7 +4190,7 @@ import {
     resignOpen = true;
     dom.resignModal.hidden = true;
     dom.studioNameInput.value = state.studioName || "無名工作室";
-    dom.studioStartupFund.textContent = `$${formatNumber(state.lifetime.compensation + state.coins)}`;
+    dom.studioStartupFund.textContent = `$${formatNumber(Math.min(state.lifetime.compensation + state.coins, STARTING_CAPITAL_CAP))}`;
     renderStudioStep();
     dom.studioModal.hidden = false;
     dom.studioNameInput.focus();
@@ -4028,7 +4249,10 @@ import {
   function finishRehire(nextCompanyIndex) {
     stopLiveEvents();
     const startsStudio = nextCompanyIndex === COMPANIES.length - 1;
-    state.lifetime.compensation += state.coins;
+    const accumulatedCompensation = state.lifetime.compensation + state.coins;
+    state.lifetime.compensation = startsStudio
+      ? Math.min(accumulatedCompensation, STARTING_CAPITAL_CAP)
+      : accumulatedCompensation;
     state.coins = 0;
     if (startsStudio) {
       state.startingCapital = state.lifetime.compensation;
@@ -4085,7 +4309,7 @@ import {
       showToast(`新公司報到：${company.short} · ${company.name}｜${getRank(state.resignCount).title}`, 4200);
     }
     showEmployeeBubble("這次應該……會不一樣吧？", 4200);
-    if (!startsStudio) maybeOpenCompanyRuleModal(activeCompanyIndex, 600);
+    maybeOpenCompanyRuleModal(activeCompanyIndex, startsStudio ? 1200 : 600);
     if (startsStudio) showOfficeHint();
     scheduleCustomer(2200);
     scheduleSky(2600);
@@ -4148,6 +4372,17 @@ import {
     dom.bossStare.dataset.detail = bossAriaLabel(scenario.hard);
   }
 
+  function applyBossVariant(scenario) {
+    if (!scenario?.variants?.length) return scenario;
+    const variant = pick(scenario.variants);
+    return {
+      ...scenario,
+      ...variant,
+      soft: { ...scenario.soft, ...variant.soft },
+      hard: { ...scenario.hard, ...variant.hard },
+    };
+  }
+
   function startBoss() {
     if (bossOpen || document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
     bossOpen = true;
@@ -4157,8 +4392,8 @@ import {
     bossDuration = firstBoss ? FIRST_BOSS_WINDOW_MS : BOSS_WINDOW_MS;
     bossDeadline = Date.now() + bossDuration;
 
-    const { pool, intro, key } = getBossEventPool();
-    const scenario = intro || drawBossScenario(pool, key);
+    const { pool, intro, key, weights } = getBossEventPool();
+    const scenario = applyBossVariant(intro || drawBossScenario(pool, key, weights));
     if (intro) {
       state.signatureSeen[activeCompanyIndex] = true;
       queueSave();
@@ -4216,12 +4451,40 @@ import {
     bossTimeout = null;
     bossCountdownTimer = null;
     if (activeBossScenario?.milestone) state.bossMilestones[activeBossScenario.id] = true;
-    if (activeBossScenario?.finale) state.bossFinaleSeen[activeBossScenario.id] = true;
+    if (activeBossScenario?.finale) {
+      state.bossFinaleSeen[activeBossScenario.id] = true;
+      state.finalFinalePending = false;
+      state.finalFinaleUsed = true;
+    }
     if (activeBossScenario) {
       state.recentBossIds = [
         activeBossScenario.id,
         ...(state.recentBossIds || []).filter((id) => id !== activeBossScenario.id),
       ].slice(0, 5);
+      state.companyBossCounts[activeCompanyIndex] = clampInt(
+        (state.companyBossCounts[activeCompanyIndex] || 0) + 1,
+        0,
+        999,
+      );
+      if (activeBossScenario.wacky) state.wackySeen[activeCompanyIndex] = true;
+      if (isFinalCompany()) {
+        const extra = getFinalExtraBossEvent();
+        if (extra?.id === activeBossScenario.id) {
+          state.finalExtraBossPending = false;
+          state.finalExtraBossUsed = true;
+        }
+        const bonus = getFinalBonusBossEvent();
+        if (bonus?.id === activeBossScenario.id) {
+          state.finalBonusBossPending = false;
+          state.finalBonusBossUsed = true;
+        }
+      }
+      if (isFinalCompany() && getFinalStanceEvents().some((event) => event.id === activeBossScenario.id)) {
+        state.finalStanceSeenIds = [
+          activeBossScenario.id,
+          ...(state.finalStanceSeenIds || []).filter((id) => id !== activeBossScenario.id),
+        ].slice(0, 7);
+      }
       recordPacingEvent(activeBossScenario, action);
     }
 
@@ -4500,6 +4763,7 @@ import {
     dom.bossExcel.addEventListener("click", () => resolveBoss("excel"));
     dom.bossStare.addEventListener("click", () => resolveBoss("stare"));
     dom.muteButton.addEventListener("click", toggleMute);
+    dom.homeButton.addEventListener("click", goHome);
 
     if (state.retired) {
       pendingResign = getRetirementData();
