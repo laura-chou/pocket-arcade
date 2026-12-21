@@ -145,6 +145,28 @@ export function getRetirementEnding(data = {}) {
   return RETIREMENT_ENDINGS.neutral;
 }
 
+
+export const CAREER_ACHIEVEMENTS = [
+  { id: "first_company", title: "第一間公司", desc: "去過至少一間公司。", check: (s) => (s.companiesSeen || 0) >= 1 },
+  { id: "all_companies", title: "五間都待過", desc: "去過全部 5 間公司。", check: (s) => (s.companiesSeen || 0) >= (s.totalCompanies || 5) },
+  { id: "all_customers", title: "雷包全圖鑑", desc: "解鎖全部 20 個職場角色。", check: (s) => (s.customersUnlocked || 0) >= (s.totalCustomers || 20) },
+  { id: "all_ranks", title: "職稱全收集", desc: "解鎖全部職稱。", check: (s) => (s.ranksSeen || 0) >= (s.totalRanks || 5) },
+  { id: "first_retire", title: "第一次退休", desc: "完成第一輪。", check: (s) => (s.runsCompleted || 0) >= 1 },
+  { id: "calm_end", title: "溫柔撤退", desc: "以佛系立場退休。", check: (s) => Boolean(s.endingsSeen?.["溫柔撤退"] || s.endingsSeen?.["邊界練習生"]) },
+  { id: "hustle_end", title: "職場本身", desc: "以慣老闆立場退休。", check: (s) => Boolean(s.endingsSeen?.["職場本身"]) },
+  { id: "both_ends", title: "兩種老闆", desc: "看過佛系與慣老闆結局。", check: (s) => Boolean((s.endingsSeen?.["溫柔撤退"] || s.endingsSeen?.["邊界練習生"]) && s.endingsSeen?.["職場本身"]) },
+  { id: "clean_run", title: "零裸辭", desc: "完成一輪且沒有情緒性裸辭。", check: (s) => (s.cleanRuns || 0) >= 1 },
+  { id: "labor_vip", title: "勞工局 VIP", desc: "硬派應對 40 次且硬漢率 ≥60%。", check: (s) => (s.bossStared || 0) >= 40 && (s.bossStared || 0) / Math.max(1, (s.bossStared || 0) + (s.bossDodged || 0)) >= 0.6 },
+  { id: "coffee80", title: "液體續命專家", desc: "喝過 80 杯飲品。", check: (s) => (s.coffees || 0) >= 80 },
+  { id: "caught30", title: "會議室受災戶", desc: "被 Boss 抓到 30 次。", check: (s) => (s.bossCaught || 0) >= 30 },
+  { id: "wacky_all", title: "無厘頭全收集", desc: "看過 5 間公司的無厘頭事件。", check: (s) => (s.wackySeenCount || 0) >= 5 },
+  { id: "office_max", title: "頂樓辦公室", desc: "把工作室裝潢到最高級。", check: (s) => (s.officeLevel || 1) >= 3 },
+];
+
+export function getNewAchievements(snapshot = {}, unlocked = {}) {
+  return CAREER_ACHIEVEMENTS.filter((achievement) => !unlocked[achievement.id] && achievement.check(snapshot));
+}
+
 export function getProgressRatio(current, target) {
   const safeTarget = toNumber(target);
   if (safeTarget <= 0) return 0;

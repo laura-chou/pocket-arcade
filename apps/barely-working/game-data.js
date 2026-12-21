@@ -897,6 +897,46 @@ export const J_BOSS_SCENARIOS = [
     },
   ];
 
+
+export const SECOND_RUN_BOSS_SCENARIOS = [
+  {
+    id: "run2_old_boss",
+    requiresRuns: 1,
+    secondRun: true,
+    title: "前老闆傳訊息問你：「要不要回來救火？這次真的會改。」",
+    desc: "第二輪限定。倒數結束前，選一個回覆方式。",
+    soft: { role: "穩健派", action: "已讀，回一張目前薪資條", reward: 45, energy: 4 },
+    hard: { role: "硬漢派", action: "回：「可以，先簽顧問約，時薪三倍。」", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "run2_groupchat",
+    requiresRuns: 1,
+    secondRun: true,
+    title: "前公司的群組忘了踢你，還把你拉進新專案。",
+    desc: "第二輪限定。倒數結束前，選一個退出方式。",
+    soft: { role: "穩健派", action: "默默退出群組，順便關閉通知", reward: 45, energy: 4 },
+    hard: { role: "硬漢派", action: "留言：「我已離職，請找現任負責人。」", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "run2_parrot",
+    requiresRuns: 1,
+    secondRun: true,
+    title: "鸚鵡出現在新公司，說牠也被挖角了。",
+    desc: "第二輪限定。倒數結束前，選一個打招呼的方式。",
+    soft: { role: "穩健派", action: "假裝不認識，先確認牠的勞健保", reward: 45, energy: 4 },
+    hard: { role: "硬漢派", action: "問牠：「這次是誰教你說共體時艱？」", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "run2_cleaner",
+    requiresRuns: 1,
+    secondRun: true,
+    title: "掃地阿姨遞給你一張名片：「我現在是競爭對手的顧問。」",
+    desc: "第二輪限定。倒數結束前，選一個回應。",
+    soft: { role: "穩健派", action: "收下名片，約她下班後聊", reward: 45, energy: 4 },
+    hard: { role: "硬漢派", action: "回：「那張影印機的退休證明，還算數嗎？」", reward: 80, energy: 8, failEnergy: -5, chance: 0.7, failReward: 0 },
+  },
+];
+
 export const J_LATE_BOSS_SCENARIOS = [
     {
       id: "g_late_01",

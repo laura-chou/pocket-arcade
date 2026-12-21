@@ -1337,11 +1337,17 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.equal(await page.locator("#collectionCustomerGrid .collection-group-head").count(), 2);
       assert.match(await page.locator("#collectionCustomerGrid").innerText(), /工作室員工/);
       assert.match(await page.locator("#collectionCustomerGrid").innerText(), /前公司雷包/);
-      assert.equal(await page.locator("#collectionProgress span").count(), 4);
+      assert.equal(await page.locator("#collectionProgress span").count(), 5);
       assert.match(await page.locator("#collectionProgress").innerText(), /前公司雷包 \d+ \/ 16/);
+      assert.match(await page.locator("#collectionProgress").innerText(), /成就 \d+ \/ 14/);
       await page.locator("#collectionTabRanks").click();
       await page.waitForTimeout(100);
       assert.match(await page.locator("#collectionRankGrid").innerText(), /職稱加成 ×1\.00/);
+      await page.locator("#collectionTabAchievements").click();
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#collectionAchievementGrid .achievement-card").count(), 14);
+      assert.match(await page.locator("#collectionAchievementTabCount").innerText(), /\/14$/);
+      assert.match(await page.locator("#collectionAchievementGrid").innerText(), /第一間公司|？？？/);
       await page.locator("#collectionClose").click();
 
       await page.evaluate(() => { setGameOffice(1, 0); window.__barelyDebug.startBoss(); });
@@ -1747,6 +1753,63 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
   }
 });
 
+test("barely-working second run reveals hidden events", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const context = await browser.newContext({ viewport: { width: 899, height: 900 } });
+    await context.addInitScript(() => {
+      localStorage.setItem("barely-working.meta.v1", JSON.stringify({
+        runsCompleted: 1,
+        cleanRuns: 1,
+        achievements: {},
+        endingsSeen: {},
+      }));
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    page.on("console", (message) => {
+      if (message.type() === "error" && !message.text().includes("favicon")) errors.push(message.text());
+    });
+    await page.goto(`${baseUrl}/apps/barely-working/?debug=1`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(500);
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        setGameCompany(0);
+        setGameResignCount(0);
+        setGameCoins(0);
+      });
+      const titles = [];
+      for (let draw = 0; draw < 24; draw += 1) {
+        await page.evaluate(() => window.__barelyDebug.startBoss());
+        await page.waitForTimeout(100);
+        titles.push(await page.locator("#bossTitle").innerText());
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(100);
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(100);
+      }
+      assert.ok(
+        titles.some((title) => /前老闆|前公司|鸚鵡|掃地阿姨/.test(title)),
+        titles.join(" | "),
+      );
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getMeta().runsCompleted), 1);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working retirement epilogue precedes certificate", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -1811,6 +1874,12 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       assert.equal(await page.locator("#epilogueCoda").isVisible(), true);
       assert.match(await page.locator("#epilogueCodaKicker").innerText(), /掃地阿姨/);
       assert.match(await page.locator("#epilogueCodaText").innerText(), /影印機的退休證明/);
+      const meta = await page.evaluate(() => window.__barelyDebug.getMeta());
+      assert.equal(meta.runsCompleted, 1);
+      assert.equal(meta.cleanRuns, 1);
+      assert.equal(meta.achievements.first_retire, true);
+      assert.equal(meta.achievements.calm_end, true);
+      assert.equal(meta.achievements.clean_run, true);
       assert.equal(await page.locator("#epilogueRestartButton").count(), 0);
       await page.locator("#epilogueCertificateButton").click();
       await page.waitForTimeout(250);
@@ -1848,6 +1917,11 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
         await page.locator(".certificate-preview-tools").evaluate((element) => getComputedStyle(element).display),
         "flex",
       );
+      await page.locator("#rehireButton").click();
+      await page.waitForTimeout(500);
+      const persistedMeta = await page.evaluate(() => window.__barelyDebug.getMeta());
+      assert.equal(persistedMeta.runsCompleted, 1);
+      assert.equal(persistedMeta.achievements.first_retire, true);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

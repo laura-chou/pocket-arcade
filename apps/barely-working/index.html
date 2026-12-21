@@ -708,7 +708,7 @@
           <div>
             <p class="modal-kicker">OFFICE ENCYCLOPEDIA</p>
             <h2 id="collectionTitle">職場圖鑑</h2>
-            <p class="modal-company" id="collectionProgress">雷包 0 / 20 · 公司 0 / 5 · 職稱 0 / 5</p>
+            <p class="modal-company" id="collectionProgress">雷包 0 / 20 · 公司 0 / 5 · 職稱 0 / 5 · 成就 0 / 14</p>
           </div>
           <div class="report-head-right">
             <button class="modal-close" id="collectionClose" type="button" aria-label="關閉職場圖鑑">
@@ -720,6 +720,7 @@
           <button class="collection-tab is-active" id="collectionTabCustomers" type="button" role="tab" aria-selected="true" aria-controls="collectionPanelCustomers" data-collection-tab="customers"><span id="collectionCustomerTabLabel">雷包</span> <span id="collectionCustomerTabCount">0/20</span></button>
           <button class="collection-tab" id="collectionTabCompanies" type="button" role="tab" aria-selected="false" aria-controls="collectionPanelCompanies" data-collection-tab="companies">公司 <span id="collectionCompanyTabCount">0/5</span></button>
           <button class="collection-tab" id="collectionTabRanks" type="button" role="tab" aria-selected="false" aria-controls="collectionPanelRanks" data-collection-tab="ranks">職稱 <span id="collectionRankTabCount">0/5</span></button>
+          <button class="collection-tab" id="collectionTabAchievements" type="button" role="tab" aria-selected="false" aria-controls="collectionPanelAchievements" data-collection-tab="achievements">成就 <span id="collectionAchievementTabCount">0/14</span></button>
         </div>
         <div class="modal-body collection-body">
           <p class="section-note">遇過、入職過、升遷過，才會解鎖。</p>
@@ -743,6 +744,13 @@
               <span id="collectionRankCount">0 / 5</span>
             </div>
             <div class="customer-grid" id="collectionRankGrid"></div>
+          </section>
+          <section class="collection-panel" id="collectionPanelAchievements" role="tabpanel" aria-labelledby="collectionTabAchievements" hidden>
+            <div class="section-head">
+              <h3>職涯成就</h3>
+              <span id="collectionAchievementCount">0 / 14</span>
+            </div>
+            <div class="customer-grid" id="collectionAchievementGrid"></div>
           </section>
         </div>
       </div>
