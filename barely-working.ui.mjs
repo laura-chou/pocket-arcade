@@ -376,7 +376,7 @@ test("barely-working uses a single pressure HUD and keeps the boss card usable",
       assert.doesNotMatch(resultText, /賭對了|賭輸了|理智/);
       await continueBoss(page);
       assert.equal(await page.locator("#bossRaid").isVisible(), false);
-      assert.equal(await page.locator("#pressureText").innerText(), "0%");
+      assert.equal(await page.locator("#pressureText").innerText(), "50%");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -1147,7 +1147,7 @@ test("barely-working boss pressure meter drives the next raid", { skip: !hasChro
       });
       await page.waitForTimeout(80);
       assert.match(await page.locator("#toast").innerText(), /壓力 80%/);
-      assert.match(await page.locator("#toast").innerText(), /收入 ×0.8、顧客變慢。喝咖啡降壓，或撐到突襲/);
+      assert.match(await page.locator("#toast").innerText(), /收入 ×0.8、顧客變慢。喝杯咖啡買回效率/);
       assert.equal(await page.locator("#pressureBar").getAttribute("data-level"), "high");
       const highIncome = await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer"));
       assert.ok(Math.abs(highIncome / baseIncome - 0.8) < 1e-9);
@@ -1155,7 +1155,14 @@ test("barely-working boss pressure meter drives the next raid", { skip: !hasChro
       await page.evaluate(() => window.__barelyDebug.clearToasts());
       await page.mouse.move(180, 300);
       await page.evaluate(() => window.__barelyDebug.setPressure(100));
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator("#bossRaid").isVisible(), false);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.pressure()), 100);
+      await page.evaluate(() => {
+        window.__barelyDebug.setPressure(0);
+        window.__barelyDebug.scheduleBoss(100);
+      });
+      await page.waitForTimeout(1300);
       assert.equal(await page.locator("#bossRaid").isVisible(), true);
       assert.equal(await page.locator("#bossTime").innerText(), "12s");
       await page.locator("#bossExcel").click();

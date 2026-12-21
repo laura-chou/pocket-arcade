@@ -341,8 +341,8 @@ export function createRenderer({
     dom.pressureBar.dataset.level = highPressure ? "high" : value >= 50 ? "mid" : "low";
     const penalty = `收入 ×${PRESSURE_HIGH_INCOME_MULTIPLIER.toFixed(1)}、顧客變慢`;
     const title = highPressure
-      ? `職場壓力 ${value}%：高壓中，${penalty}；喝咖啡降壓，或撐到 100% 觸發突襲。`
-      : `職場壓力 ${value}%：處理雷包與日常干擾會累積，喝咖啡可降低；滿了就爆發。`;
+      ? `職場壓力 ${value}%：高壓中，${penalty}；喝咖啡可買回效率。突襲事件另外計時。`
+      : `職場壓力 ${value}%：處理雷包與日常干擾會累積；80% 以上收入下降、顧客變慢，喝咖啡可降低。突襲事件另外計時。`;
     dom.pressureBar.title = title;
     dom.pressureBar.setAttribute("aria-label", title);
     renderSignMood(value);
@@ -351,7 +351,7 @@ export function createRenderer({
     refreshFace();
     if (highPressure && value < BOSS_PRESSURE_MAX && !getPressureWarned()) {
       setPressureWarned(true);
-      showToast(`壓力 ${PRESSURE_HIGH_THRESHOLD}%：${penalty}。喝咖啡降壓，或撐到突襲。`, 3200, 2, { key: "pressure" });
+      showToast(`壓力 ${PRESSURE_HIGH_THRESHOLD}%：${penalty}。喝杯咖啡買回效率。`, 3200, 2, { key: "pressure" });
     } else if (!highPressure) {
       setPressureWarned(false);
     }

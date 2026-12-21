@@ -23,6 +23,7 @@ import {
   PRESSURE_HIGH_THRESHOLD,
   PRESSURE_HIGH_INCOME_MULTIPLIER,
   PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER,
+  BOSS_PRESSURE_RELIEF,
   BOSS_PRESSURE_PER_CUSTOMER,
   BOSS_PRESSURE_PER_SKY,
   BOSS_PRESSURE_PER_COFFEE,
@@ -416,7 +417,6 @@ import { createRenderer } from "./renderer.js";
     const progress = getProgressRatio(state.coins, getRetireTarget());
     if (progress < (extra.minProgress || 0) || progress >= 1) return;
     state.finalExtraBossPending = true;
-    bossPressure = BOSS_PRESSURE_MAX;
     if (!bossTimer) scheduleBoss(800);
   }
 
@@ -432,7 +432,6 @@ import { createRenderer } from "./renderer.js";
     const progress = getProgressRatio(state.coins, getRetireTarget());
     if (progress < (bonus.minProgress || 0) || progress >= 1) return;
     state.finalBonusBossPending = true;
-    bossPressure = BOSS_PRESSURE_MAX;
     if (!bossTimer) scheduleBoss(800);
   }
 
@@ -446,7 +445,6 @@ import { createRenderer } from "./renderer.js";
     const progress = getProgressRatio(state.coins, getRetireTarget());
     if (progress < (finale.minProgress || 0) || progress >= 1) return;
     state.finalFinalePending = true;
-    bossPressure = BOSS_PRESSURE_MAX;
     if (!bossTimer) scheduleBoss(800);
   }
 
@@ -1697,7 +1695,6 @@ import { createRenderer } from "./renderer.js";
     if (!amount) return;
     bossPressure = clamp(bossPressure + amount, 0, BOSS_PRESSURE_MAX);
     renderBossPressure();
-    if (bossPressure >= BOSS_PRESSURE_MAX) maybeStartBoss();
   }
 
   function addCoins(amount, source = "other") {
@@ -1798,7 +1795,6 @@ import { createRenderer } from "./renderer.js";
     maybeScheduleFinalExtraBoss();
     maybeScheduleFinalBonusBoss();
     maybeScheduleFinalFinale();
-    if (bossPressure >= BOSS_PRESSURE_MAX) maybeStartBoss();
     renderInternChip();
 
     tickCount += 1;
@@ -3361,10 +3357,12 @@ import { createRenderer } from "./renderer.js";
   }
 
   function maybeStartBoss() {
-    if (bossOpen || bossPressure < BOSS_PRESSURE_MAX) return;
-    if (isUnpaidLeaveToday()) return;
-    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
-    if (Date.now() - lastInteractionAt > BOSS_IDLE_GRACE_MS) return;
+    if (bossOpen || document.hidden || startScreenOpen || isUnpaidLeaveToday() || state.retired) return;
+    const modalOpen = companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || !dom.resignScene.hidden;
+    if (modalOpen || Date.now() - lastInteractionAt > BOSS_IDLE_GRACE_MS) {
+      scheduleBoss(5000);
+      return;
+    }
     startBoss();
   }
 
@@ -3589,7 +3587,7 @@ import { createRenderer } from "./renderer.js";
     clearBossResultTimer();
     bossOpen = false;
     activeBossScenario = null;
-    bossPressure = 0;
+    bossPressure = clamp(bossPressure - BOSS_PRESSURE_RELIEF, 0, BOSS_PRESSURE_MAX);
     pressureWarned = false;
     renderBossPressure();
     dom.bossCard.classList.remove("is-result");
@@ -3598,6 +3596,7 @@ import { createRenderer } from "./renderer.js";
     dom.bossBar.style.width = "100%";
     if (bossReturnFocus && typeof bossReturnFocus.focus === "function") bossReturnFocus.focus();
     bossReturnFocus = null;
+    if (!startScreenOpen && !state.retired && !isUnpaidLeaveToday()) scheduleBoss(getCompanyRuleBossDelay());
   }
 
   function cancelBoss() {
@@ -3915,7 +3914,6 @@ import { createRenderer } from "./renderer.js";
     const setPressure = (value) => {
       bossPressure = clamp(toNumber(value), 0, BOSS_PRESSURE_MAX);
       renderBossPressure();
-      if (bossPressure >= BOSS_PRESSURE_MAX) maybeStartBoss();
       return bossPressure;
     };
 
@@ -3974,6 +3972,7 @@ import { createRenderer } from "./renderer.js";
       showOfficeHint,
       collectAllCoins,
       startBoss,
+      scheduleBoss: (delay = 1000) => scheduleBoss(delay),
       pressure: () => bossPressure,
       pressureGain: (source = "customer") => getBossPressureGain(source),
       incomeMultiplier: (source = "customer") => getIncomeMultiplier(source),
@@ -3991,7 +3990,7 @@ import { createRenderer } from "./renderer.js";
       getMeta: () => JSON.parse(JSON.stringify(meta)),
       getState: () => ({ ...JSON.parse(JSON.stringify(state)), pressure: bossPressure }),
     };
-    console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setPressure / setGameCompany / setGameResignCount / setGameOffice / incomeMultiplier / gameSnapshot / getPacingReport");
+    console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setPressure / setGameCompany / setGameResignCount / setGameOffice / scheduleBoss / incomeMultiplier / gameSnapshot / getPacingReport");
   }
 
   function boot() {
