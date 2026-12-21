@@ -41,17 +41,12 @@ import {
   J_FINALE_BOSS_SCENARIOS,
   FINAL_STRETCH_PROGRESS,
   FINAL_STRETCH_BOSS_DELAY_MULTIPLIER,
-  MOTIVATION_BASE_HEAL,
-  PAT_HEAL_COOLDOWN_MS,
   WORKDAY_START_MINUTES,
   WORKDAY_END_MINUTES,
   WORKDAY_WINDOWS,
   COMPANY_TIME_MULTIPLIERS,
   COMPANY_ESTIMATED_MINUTES,
   NON_FINAL_INTERVAL_SPEED_MULTIPLIER,
-  SANITY_PER_GAME_HOUR,
-  SANITY_PER_CUSTOMER,
-  SANITY_PER_BOSS,
   BOSS_PRESSURE_MAX,
   BOSS_PRESSURE_PER_CUSTOMER,
   BOSS_PRESSURE_PER_SKY,
@@ -238,23 +233,23 @@ test("中後段公司有規則與立場事件", () => {
   assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[0].effects, {
     customerSpeedMultiplier: 1.25,
     customerIncomeMultiplier: 1.25,
-    energyDrainMultiplier: 1.2,
+    pressureGainMultiplier: 1.2,
   });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[1].effects, {
     customerSpeedMultiplier: 0.95,
     customerIncomeMultiplier: 1.05,
-    energyDrainMultiplier: 0.85,
+    pressureGainMultiplier: 0.85,
   });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[0].effects, {
     customerSpeedMultiplier: 0.9,
     customerIncomeMultiplier: 0.9,
-    energyDrainMultiplier: 0.8,
+    pressureGainMultiplier: 0.8,
     bossIntervalScale: 1.2,
   });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[1].effects, {
     customerSpeedMultiplier: 1.15,
     customerIncomeMultiplier: 1.15,
-    energyDrainMultiplier: 1.2,
+    pressureGainMultiplier: 1.2,
     bossIntervalScale: 0.9,
   });
   assert.equal(BOSS_PRESSURE_MAX, 100);
@@ -339,11 +334,8 @@ test("中後段公司有規則與立場事件", () => {
   assert.deepEqual(investorBacklash.requiresPrev, { id: "g_milestone_02", choice: "hard" });
   for (const scenario of J_LATE_BOSS_SCENARIOS) {
     assert.equal(scenario.soft.reward, 45);
-    assert.equal(scenario.soft.energy, 4);
     assert.equal(scenario.hard.reward, 80);
-    assert.equal(scenario.hard.energy, 8);
     assert.equal(scenario.hard.chance, 0.7);
-    assert.equal(scenario.hard.failEnergy, -5);
   }
   assert.equal(FINAL_STRETCH_PROGRESS, 0.95);
   assert.equal(FINAL_STRETCH_BOSS_DELAY_MULTIPLIER, 0.85);
@@ -355,11 +347,8 @@ test("中後段公司有規則與立場事件", () => {
   assert.ok(J_FINALE_BOSS_SCENARIOS.every((scenario) => scenario.finale));
   for (const scenario of J_FINALE_BOSS_SCENARIOS) {
     assert.equal(scenario.soft.reward, 45);
-    assert.equal(scenario.soft.energy, 4);
     assert.equal(scenario.hard.reward, 80);
-    assert.equal(scenario.hard.energy, 8);
     assert.equal(scenario.hard.chance, 0.7);
-    assert.equal(scenario.hard.failEnergy, -5);
   }
   const inspection = J_BOSS_SCENARIOS.find((scenario) => scenario.id === "inspection");
   assert.equal(inspection.soft.role, "穩健派");
@@ -416,7 +405,6 @@ test("每間公司有專屬代表飲品與固定價格", async () => {
     "手沖單品",
   ]);
   assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.cost), [10, 30, 60, 200, 300]);
-  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.gain), [20, 30, 32, 40, 45]);
   assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.quote), [
     "只要有咖啡因，口感只是細節。",
     "這杯下去，今晚的肝就交給公司了。",
@@ -496,7 +484,7 @@ test("Lv3 的退休規劃是 2.5 萬換 4 萬減免", () => {
   assert.equal(OFFICE_LEVELS.reduce((sum, level) => sum + level.cost, 0), 35000);
 });
 
-test("硬漢派事件是 70% 成功、30% 失敗，失敗扣 5 理智", () => {
+test("硬漢派事件是 70% 成功、30% 失敗", () => {
   const scenarios = [
     ...RANDOM_EVENTS.weekday,
     ...RANDOM_EVENTS.weekend,
@@ -505,18 +493,10 @@ test("硬漢派事件是 70% 成功、30% 失敗，失敗扣 5 理智", () => {
   ];
   for (const scenario of scenarios) {
     assert.equal(scenario.soft.reward, 45);
-    assert.equal(scenario.soft.energy, 4);
     assert.equal(scenario.hard.reward, 80);
-    assert.equal(scenario.hard.energy, 8);
-    assert.equal(scenario.hard.failEnergy, -5);
     assert.equal(scenario.hard.chance, 0.7);
     assert.equal(scenario.hard.failReward, 0);
   }
-});
-
-test("自我激勵 +2、冷卻 20 秒", () => {
-  assert.equal(MOTIVATION_BASE_HEAL, 2);
-  assert.equal(PAT_HEAL_COOLDOWN_MS, 20000);
 });
 
 test("工作日只有開工與收工兩個收入時段", () => {
@@ -537,9 +517,6 @@ test("工作日只有開工與收工兩個收入時段", () => {
   assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [2, 5, 8, 10, 15]);
   assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 40);
   assert.equal(NON_FINAL_INTERVAL_SPEED_MULTIPLIER, 2.5);
-  assert.equal(SANITY_PER_GAME_HOUR, 4);
-  assert.equal(SANITY_PER_CUSTOMER, 0.5);
-  assert.equal(SANITY_PER_BOSS, 2);
 });
 
 test("emoji SVG assets 都是有效檔案", async () => {

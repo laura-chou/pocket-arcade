@@ -85,9 +85,9 @@
             <span class="wallet-value"><span id="coinCount">0</span><small>元</small></span>
           </div>
         </div>
-        <div class="sanity" id="sanity" role="progressbar" aria-label="理智線" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-          <div class="sanity-head"><span>理智線</span><span id="sanityText">100%</span></div>
-          <div class="sanity-track"><span class="sanity-fill" id="sanityFill"></span></div>
+        <div class="pressure-bar" id="pressureBar" role="progressbar" aria-label="職場壓力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="職場壓力：處理雷包與日常干擾會累積，喝咖啡可降低；滿了就爆發。">
+          <div class="pressure-head"><span>職場壓力</span><span id="pressureText">0%</span></div>
+          <div class="pressure-track"><span class="pressure-fill" id="pressureFill"></span></div>
         </div>
       </div>
 
@@ -119,12 +119,6 @@
           </svg>
           <span class="auto-chip-sky-countdown" id="autoChipSkyCountdown" hidden>0:30</span>
         </div>
-      </div>
-
-      <div class="pressure-bar" id="pressureBar" role="progressbar" aria-label="職場壓力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="職場壓力：處理雷包與日常干擾會累積，喝咖啡可降低；滿了就爆發。">
-        <span class="pressure-label">職場壓力</span>
-        <span class="pressure-track"><span class="pressure-fill" id="pressureFill"></span></span>
-        <span class="pressure-text" id="pressureText">0%</span>
       </div>
 
       <div class="resign-bar">
@@ -318,7 +312,7 @@
 
       <div class="employee-area" id="employeeArea">
         <div class="employee-bubble" id="employeeBubble" role="status" aria-live="polite"></div>
-        <button class="employee-button" id="employeeButton" type="button" aria-label="自我激勵，讓社畜說一句厭世語錄">
+        <button class="employee-button" id="employeeButton" type="button" aria-label="點人物，讓社畜說一句自我激勵語錄">
           <span class="employee-float">
             <svg class="employee" id="employee" viewBox="0 0 360 340" role="img" aria-label="坐在辦公桌前的厭世社畜">
               <defs>
@@ -603,14 +597,6 @@
         <span class="action-label" id="coffeeLabel">即溶咖啡</span>
         <span class="action-cost" id="coffeeCost">-$10</span>
       </button>
-      <button class="action action-pat" id="patButton" type="button">
-        <svg class="action-icon ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M4 5h16v11H9l-5 4V5Z"/>
-          <path d="M8 9h8M8 12h5"/>
-        </svg>
-        <span class="action-label">自我激勵</span>
-        <span class="action-cooldown" id="patCooldown" aria-hidden="true"></span>
-      </button>
       <button class="action action-report" id="reportButton" type="button">
         <svg class="action-icon ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/>
@@ -638,15 +624,15 @@
               <button class="boss-choice boss-excel" id="bossExcel" type="button">
                 <span class="boss-choice-role" id="bossSoftRole">穩健派</span>
                 <strong id="bossSoftAction">假裝正在接重要電話</strong>
-                <small id="bossSoftReward">+$45 · 理智 +8</small>
+                <small id="bossSoftReward">+$45</small>
               </button>
               <button class="boss-choice boss-stare" id="bossStare" type="button">
                 <span class="boss-choice-role" id="bossHardRole">硬漢派</span>
                 <strong id="bossHardAction">準點關機背背包閃人</strong>
-                <small id="bossHardReward">+$90 · 理智 -15</small>
+                <small id="bossHardReward">70% +$90<br>30% $0</small>
               </button>
             </div>
-            <p class="boss-hint" id="bossHint">沒按到：扣 2 理智、沒有獎金</p>
+            <p class="boss-hint" id="bossHint">沒按到：沒有獎金</p>
             <div class="boss-result" id="bossResult" hidden aria-live="polite">
               <p class="boss-result-kicker" id="bossResultKicker">事件結果</p>
               <p class="boss-result-text" id="bossResultText"></p>
@@ -857,7 +843,7 @@
         <div class="modal-body unpaid-leave-body">
           <p class="unpaid-leave-earned" id="unpaidLeaveEarned">已賺 $0，這天的收入不再增加</p>
           <div class="unpaid-leave-effects" id="unpaidLeaveEffects">
-            <p>理智回滿，直接進入下一天</p>
+            <p>職場壓力歸零，直接進入下一天</p>
             <p>員工與職場事件重新開始</p>
           </div>
           <div class="unpaid-leave-actions">

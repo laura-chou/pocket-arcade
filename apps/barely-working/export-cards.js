@@ -1,4 +1,4 @@
-import { clamp, pick } from "./game-state.js";
+import { pick } from "./game-state.js";
 import { RECEIPT_COMMENTS } from "./game-data.js";
 
 export function createCardExporter({
@@ -311,24 +311,6 @@ export function createCardExporter({
     setCanvasFont(ctx, 28, 700);
     wrapText(ctx, pick(RECEIPT_COMMENTS), margin + 26, 1178, W - margin * 2 - 52, 44, 3);
 
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#64748b";
-    setCanvasFont(ctx, 22, 800);
-    ctx.fillText("理智線剩餘", margin, 1400);
-    ctx.fillStyle = "#e2e8f0";
-    ctx.beginPath();
-    ctx.roundRect(margin + 190, 1374, W - margin * 2 - 190, 36, 18);
-    ctx.fill();
-    const sanityWidth = Math.max(8, ((W - margin * 2 - 190) * clamp(state.energy, 0, 100)) / 100);
-    ctx.fillStyle = state.energy >= 60 ? "#22c55e" : state.energy >= 30 ? "#f59e0b" : "#ef4444";
-    ctx.beginPath();
-    ctx.roundRect(margin + 190, 1374, sanityWidth, 36, 18);
-    ctx.fill();
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#1f2937";
-    setCanvasFont(ctx, 26, 900);
-    ctx.fillText(`${Math.round(state.energy)}%`, W - margin, 1402);
-
     drawBarcode(ctx, margin + 40, 1480, W - margin * 2 - 80, 130, serial);
     ctx.textAlign = "center";
     ctx.fillStyle = "#64748b";
@@ -512,7 +494,7 @@ export function createCardExporter({
     ctx.textAlign = "left";
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 800);
-    ctx.fillText(isRetire ? "退休感言" : isRage ? "理智線遺言" : "專屬厭世評語", 172, 936);
+    ctx.fillText(isRetire ? "退休感言" : isRage ? "裸辭感言" : "專屬厭世評語", 172, 936);
     ctx.fillStyle = "#1e293b";
     setCanvasFont(ctx, 30, 700);
     wrapText(ctx, data.comment, 172, 988, W - 344, 48, 3);

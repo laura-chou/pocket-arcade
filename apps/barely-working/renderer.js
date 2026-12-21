@@ -4,7 +4,6 @@ export function createRenderer({
   dom,
   state,
   getActiveCompanyIndex,
-  getPatHealAt,
   getFaceState,
   getBossPressure,
   getPressureWarned,
@@ -35,7 +34,6 @@ export function createRenderer({
   WEEKDAY_NOTES,
   BOSS_WEEKDAY_NOTES,
   CHILL_BOSS_WEEKDAY_NOTES,
-  PAT_HEAL_COOLDOWN_MS,
   BOSS_PRESSURE_MAX,
   setReceiptCopy,
   updateOfficeReadyGlow,
@@ -47,7 +45,6 @@ export function createRenderer({
 }) {
   let renderedWindowKey = "";
   let desktopSidebarFrame = 0;
-  let patCooldownTimer = null;
 
   function renderDayTheme() {
     const day = getDayModifier();
@@ -148,11 +145,11 @@ export function createRenderer({
   }
 
   function renderSignMood(value) {
-    const mood = value >= 70 ? "high" : value >= 30 ? "mid" : "low";
+    const mood = value >= 80 ? "low" : value >= 50 ? "mid" : "high";
     const copy = {
       high: ["勉強在職中", "ON DUTY", "勉強在職中，ON DUTY"],
       mid: ["靈魂已離線", "AFK", "靈魂已離線，AFK"],
-      low: ["理智斷線中", "CRITICAL", "理智斷線中，CRITICAL"],
+      low: ["壓力爆表中", "CRITICAL", "壓力爆表中，CRITICAL"],
     }[mood];
     dom.sign.dataset.mood = mood;
     dom.signZh.textContent = copy[0];
@@ -161,69 +158,14 @@ export function createRenderer({
     dom.sign.setAttribute("aria-label", copy[2]);
   }
 
-  function renderSanity() {
-    const value = Math.round(clamp(state.energy, 0, 100));
-    dom.sanityFill.style.width = `${clamp(state.energy, 0, 100)}%`;
-    dom.sanityText.textContent = `${value}%`;
-    dom.sanity.setAttribute("aria-valuenow", String(value));
-    dom.sanity.dataset.level = value >= 70 ? "high" : value >= 30 ? "mid" : "low";
-    renderSleepControls();
-    renderSignMood(value);
-    dom.rageButton.hidden = state.energy > 0;
-    refreshFace();
-    renderResign();
-    scheduleDesktopSidebar();
-  }
-
   function renderSleepControls() {
     const away = isUnpaidLeaveToday();
-    const full = state.energy >= 100;
-    const cooling = Date.now() < getPatHealAt();
+    const noPressure = getBossPressure() <= 0;
     dom.phone.classList.toggle("is-unpaid-leave", away);
-    for (const button of [dom.coffeeButton, dom.patButton, dom.employeeButton]) {
-      const disabled = away
-        || (button === dom.coffeeButton && full)
-        || (button === dom.patButton && (cooling || full));
-      button.disabled = disabled;
-      button.setAttribute("aria-disabled", String(disabled));
-    }
-  }
-
-  function renderPatCooldown() {
-    const remaining = Math.max(0, Math.ceil((getPatHealAt() - Date.now()) / 1000));
-    if (!remaining) {
-      endPatCooldown();
-      return;
-    }
-    dom.patButton.style.setProperty("--pat-cooldown-ms", `${PAT_HEAL_COOLDOWN_MS}ms`);
-    dom.patButton.classList.add("is-cooling");
-    dom.patButton.disabled = true;
-    dom.patButton.setAttribute("aria-disabled", "true");
-    if (dom.patCooldown) dom.patCooldown.textContent = `冷卻 ${remaining}s`;
-  }
-
-  function startPatCooldown() {
-    if (patCooldownTimer) window.clearInterval(patCooldownTimer);
-    dom.patButton.classList.remove("is-cooling");
-    void dom.patButton.offsetWidth;
-    renderPatCooldown();
-    patCooldownTimer = window.setInterval(() => {
-      try {
-        renderPatCooldown();
-      } catch (error) {
-        console.error("[barely-working] pat cooldown", error);
-      }
-    }, 250);
-  }
-
-  function endPatCooldown() {
-    if (patCooldownTimer) {
-      window.clearInterval(patCooldownTimer);
-      patCooldownTimer = null;
-    }
-    dom.patButton.classList.remove("is-cooling");
-    if (dom.patCooldown) dom.patCooldown.textContent = "";
-    renderSleepControls();
+    dom.coffeeButton.disabled = away || noPressure;
+    dom.coffeeButton.setAttribute("aria-disabled", String(dom.coffeeButton.disabled));
+    dom.employeeButton.disabled = away;
+    dom.employeeButton.setAttribute("aria-disabled", String(away));
   }
 
   function renderRank() {
@@ -314,7 +256,7 @@ export function createRenderer({
     const ready = diff <= 0;
     const away = isUnpaidLeaveToday();
     const nextDay = away && atFinalCompany;
-    const ragePriority = state.energy <= 0 && !ready && !away;
+    const ragePriority = getBossPressure() >= 80 && !ready && !away;
     dom.resignButton.hidden = false;
     dom.resignButton.disabled = !ready || away;
     dom.resignButton.classList.toggle("ready", ready && !away);
@@ -351,10 +293,10 @@ export function createRenderer({
       dom.rageButton.title = "重新開始工作日";
     } else if (atFinalCompany) {
       dom.rageButton.innerHTML = "今日放無薪假";
-      dom.rageButton.title = "理智線歸零，剩下的收入停止";
+      dom.rageButton.title = "職場壓力 ≥80，剩下的收入停止";
     } else {
       dom.rageButton.innerHTML = `<span class="resign-fire" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3c1.5 4.5-2.5 5.5-2.5 9A2.5 2.5 0 0 0 12 14.5c1.7 0 3-1.3 3-3 0-1.2-.5-2.2-1.2-3.1 3.1 1.1 5.2 4 5.2 7.1A7 7 0 0 1 5 15.5c0-4.8 3.2-7.8 7-12.5Z"/></svg></span>情緒性裸辭`;
-      dom.rageButton.title = "理智線歸零，情緒性裸辭";
+      dom.rageButton.title = "職場壓力 ≥80，情緒性裸辭";
     }
   }
 
@@ -367,25 +309,21 @@ export function createRenderer({
   }
 
   function refreshFace() {
-    const { isFree, patUntil, bossFaceUntil, freeWord, bossFaceWord, patWord } = getFaceState();
-    const pat = !isFree && patUntil > Date.now();
+    const { isFree, bossFaceUntil, freeWord, bossFaceWord } = getFaceState();
     const bossFace = !isFree && bossFaceUntil > Date.now();
     const capitalist = isFinalCompany();
-    dom.employee.classList.toggle("is-low", state.energy < 30);
-    dom.employee.classList.toggle("is-pat", pat);
+    dom.employee.classList.toggle("is-low", getBossPressure() >= 80);
     dom.employee.classList.toggle("is-free", isFree);
-    dom.employee.classList.remove("is-sleeping");
+    dom.employee.classList.remove("is-sleeping", "is-pat");
     dom.employee.classList.toggle("is-capitalist", capitalist);
     dom.employeeButton.disabled = false;
     dom.employee.setAttribute("aria-label", capitalist ? "坐在辦公桌前的厭世老闆" : "坐在辦公桌前的厭世社畜");
-    dom.employeeButton.setAttribute("aria-label", capitalist ? "自我激勵，讓老闆說一句厭世語錄" : "自我激勵，讓社畜說一句厭世語錄");
+    dom.employeeButton.setAttribute("aria-label", capitalist ? "點老闆，說一句自我激勵語錄" : "點社畜，說一句自我激勵語錄");
 
     if (isFree) {
       dom.faceText.textContent = freeWord || "自由";
     } else if (bossFace) {
       dom.faceText.textContent = bossFaceWord;
-    } else if (pat) {
-      dom.faceText.textContent = patWord;
     } else {
       dom.faceText.textContent = capitalist ? "資方" : "社畜";
     }
@@ -401,6 +339,10 @@ export function createRenderer({
     const title = `職場壓力 ${value}%：處理雷包與日常干擾會累積，喝咖啡可降低；滿了就爆發。`;
     dom.pressureBar.title = title;
     dom.pressureBar.setAttribute("aria-label", title);
+    renderSignMood(value);
+    renderSleepControls();
+    renderResign();
+    refreshFace();
     if (value >= 80 && value < BOSS_PRESSURE_MAX && !getPressureWarned()) {
       setPressureWarned(true);
       showToast("壓力 80%：快爆了，喝杯咖啡壓一下。", 3000, 2, { key: "pressure" });
@@ -412,7 +354,6 @@ export function createRenderer({
   function renderAll() {
     renderClock();
     renderCoins();
-    renderSanity();
     renderBossPressure();
     renderRank();
     renderCompany();
@@ -450,11 +391,7 @@ export function createRenderer({
     renderCoffeeBadge,
     renderCoins,
     renderSignMood,
-    renderSanity,
     renderSleepControls,
-    renderPatCooldown,
-    startPatCooldown,
-    endPatCooldown,
     renderRank,
     fitEventStat,
     fitDesktopEventStat,
