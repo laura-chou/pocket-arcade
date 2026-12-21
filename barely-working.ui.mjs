@@ -961,7 +961,7 @@ test("barely-working intern unlock and auto-collect chip", { skip: !hasChromium 
       await page.waitForTimeout(100);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       assert.equal(await page.locator("#companyRuleTitle").innerText(), "D 公司 · 家族實業");
-      assert.equal(await page.locator(".company-rule-report-hint").innerText(), "選一個立場；之後可在生存明細查看。");
+      assert.equal(await page.locator(".company-rule-report-hint").innerText(), "選一個立場；選後鎖定，之後可在生存明細查看。");
       assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
       assert.match(await page.locator("#companyRuleInternBody").innerText(), /每 60 秒/);
       await page.locator("#companyRuleEffects .company-rule-choice").first().click();
@@ -1087,6 +1087,10 @@ test("barely-working company stance choice changes the active rule", { skip: !ha
       await page.waitForTimeout(100);
       assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 2);
       assert.equal(await page.locator("#companyRuleConfirm").isVisible(), false);
+      assert.equal(await page.locator("#companyRuleClose").isVisible(), false);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       await page.locator('#companyRuleEffects .company-rule-choice[data-stance="boundary"]').click();
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
@@ -1097,7 +1101,9 @@ test("barely-working company stance choice changes the active rule", { skip: !ha
       await page.locator("#reportRuleButton").click();
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
+      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 1);
       assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="boundary"]').evaluate((element) => element.classList.contains("is-selected")), true);
+      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="boundary"]').isDisabled(), true);
       await page.locator("#companyRuleClose").click();
       assert.deepEqual(errors, []);
     } finally {
@@ -1407,7 +1413,9 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
           await page.waitForTimeout(150);
           assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
           assert.equal(await page.locator("#companyRuleIntern").isVisible(), false);
-          await page.locator("#companyRuleEffects .company-rule-choice").first().click();
+          assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 1);
+          assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").first().isDisabled(), true);
+          await page.locator("#companyRuleClose").click();
           await page.waitForTimeout(100);
         }
 
@@ -1515,7 +1523,9 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       assert.equal(await page.locator("#reportModal").isVisible(), false);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
-      await page.locator("#companyRuleEffects .company-rule-choice").first().click();
+      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 1);
+      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").first().isDisabled(), true);
+      await page.locator("#companyRuleClose").click();
       await page.waitForTimeout(100);
 
       await page.reload({ waitUntil: "networkidle" });
@@ -1687,10 +1697,20 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         await page.keyboard.press("Escape");
         await page.waitForTimeout(120);
       }
-      await page.evaluate(() => window.__barelyDebug.openCompanyRule(4));
-      await page.waitForTimeout(100);
-      await page.locator("#companyRuleEffects .company-rule-choice").nth(1).click();
-      await page.waitForTimeout(100);
+      await page.addInitScript(() => {
+        if (!sessionStorage.getItem("barely-hustle-seeded")) {
+          const key = "barely-working.save.v2";
+          const save = JSON.parse(localStorage.getItem(key) || "{}");
+          save.companyStances = { ...(save.companyStances || {}), 4: "hustle" };
+          save.companyRuleSeen = { ...(save.companyRuleSeen || {}), 4: true };
+          localStorage.setItem(key, JSON.stringify(save));
+          sessionStorage.setItem("barely-hustle-seeded", "1");
+        }
+      });
+      await page.reload({ waitUntil: "networkidle" });
+      await page.waitForTimeout(300);
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
       const hustleNotes = [
         "開會\n記得\n畫大餅",
         "預算\n還能\n再砍半",

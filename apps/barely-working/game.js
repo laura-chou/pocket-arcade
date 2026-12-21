@@ -891,6 +891,7 @@ import {
   let officeOpen = false;
   let internOpen = false;
   let companyRuleOpen = false;
+  let companyRuleIndex = activeCompanyIndex;
   let lastAutoCollectAt = 0;
   let lastAiSkyAt = Date.now();
   let lastInternCollectAt = 0;
@@ -4055,8 +4056,11 @@ import {
     return row;
   }
 
-  function renderCompanyStanceChoices(index, stance) {
-    const buttons = stance.options.map((option) => {
+  function renderCompanyStanceChoices(index, stance, { readOnly = false } = {}) {
+    const options = readOnly
+      ? stance.options.filter((option) => option.id === state.companyStances[index])
+      : stance.options;
+    const buttons = options.map((option) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "company-rule-choice";
@@ -4074,13 +4078,18 @@ import {
       effects.append(...companyRuleEffectRows(option.effects).map(createCompanyRuleEffectRow));
 
       button.append(title, desc, effects);
-      button.addEventListener("click", () => chooseCompanyStance(index, option.id));
+      if (readOnly) {
+        button.disabled = true;
+      } else {
+        button.addEventListener("click", () => chooseCompanyStance(index, option.id));
+      }
       return button;
     });
     dom.companyRuleEffects.replaceChildren(...buttons);
   }
 
   function chooseCompanyStance(index, stanceId) {
+    if (state.companyStances[index]) return;
     const stance = COMPANY_STANCE_OPTIONS[index];
     const option = stance?.options.find((item) => item.id === stanceId);
     if (!option) return;
@@ -4109,21 +4118,27 @@ import {
   function openCompanyRuleModal(index = activeCompanyIndex, force = false) {
     const stance = COMPANY_STANCE_OPTIONS[index] || null;
     const rule = getCompanyRule(index);
+    const selectedStance = getCompanyStance(index);
+    const readOnly = Boolean(selectedStance);
+    const needsStance = Boolean(stance && !selectedStance);
     if ((!stance && !rule) || companyRuleOpen) return false;
-    if (!force && state.companyRuleSeen[index]) return false;
+    if (!force && state.companyRuleSeen[index] && !needsStance) return false;
     if (!force && index !== activeCompanyIndex) return false;
     if (startScreenOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || bossOpen || !dom.resignScene.hidden) return false;
 
     modalReturnFocus = document.activeElement;
     companyRuleOpen = true;
-    state.companyRuleSeen[index] = true;
+    companyRuleIndex = index;
+    if (!stance) state.companyRuleSeen[index] = true;
     const company = getCompany(index);
     dom.companyRuleTitle.textContent = `${company.short} · ${company.name}`;
     dom.companyRuleCompany.textContent = index === COMPANIES.length - 1 ? "工作室報到" : "公司報到";
-    dom.companyRuleLabel.textContent = stance ? stance.label : rule.label;
-    dom.companyRuleDesc.textContent = stance ? stance.desc : rule.desc;
+    dom.companyRuleLabel.textContent = readOnly ? selectedStance.title : stance ? stance.label : rule.label;
+    dom.companyRuleDesc.textContent = readOnly ? selectedStance.desc : stance ? stance.desc : rule.desc;
     if (stance) {
-      renderCompanyStanceChoices(index, stance);
+      renderCompanyStanceChoices(index, stance, { readOnly });
+      const hint = dom.companyRuleModal.querySelector(".company-rule-report-hint");
+      if (hint) hint.textContent = readOnly ? "立場已鎖定；之後可在生存明細查看。" : "選一個立場；選後鎖定，之後可在生存明細查看。";
     } else {
       dom.companyRuleEffects.replaceChildren(
         ...companyRuleEffectRows(rule).map(createCompanyRuleEffectRow),
@@ -4135,9 +4150,10 @@ import {
       state.internHintSeen = true;
       dom.companyRuleInternBody.textContent = `每 ${INTERN_COLLECT_INTERVAL_MS / 1000} 秒會幫你收走桌上的金幣。`;
     }
-    dom.companyRuleConfirm.hidden = true;
+    dom.companyRuleClose.hidden = Boolean(stance && !readOnly);
+    dom.companyRuleConfirm.hidden = !readOnly;
     const footer = dom.companyRuleConfirm.closest(".modal-footer");
-    if (footer) footer.hidden = true;
+    if (footer) footer.hidden = !readOnly;
     dom.companyRuleModal.hidden = false;
     Sound.click();
     const focusTarget = stance
@@ -4150,6 +4166,12 @@ import {
 
   function closeCompanyRuleModal() {
     if (!companyRuleOpen) return;
+    const stance = COMPANY_STANCE_OPTIONS[companyRuleIndex] || null;
+    if (stance && !state.companyStances[companyRuleIndex]) {
+      showToast("請先選一個立場。", 2200, 1);
+      return;
+    }
+    if (stance) state.companyRuleSeen[companyRuleIndex] = true;
     companyRuleOpen = false;
     dom.companyRuleModal.hidden = true;
     Sound.click();
@@ -4158,7 +4180,9 @@ import {
   }
 
   function maybeOpenCompanyRuleModal(index = activeCompanyIndex, delay = 0) {
-    if (!COMPANY_RULES[index] || state.companyRuleSeen[index]) return;
+    const stance = COMPANY_STANCE_OPTIONS[index] || null;
+    const needsStance = Boolean(stance && !state.companyStances[index]);
+    if ((!COMPANY_RULES[index] && !stance) || (state.companyRuleSeen[index] && !needsStance)) return;
     window.setTimeout(() => openCompanyRuleModal(index), delay);
   }
 

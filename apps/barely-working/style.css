@@ -3555,6 +3555,16 @@ button, a { font-family: inherit; }
 
 .company-rule-choice:active { transform: scale(0.99); }
 
+.company-rule-choice:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.company-rule-choice:disabled:hover {
+  border-color: #f59e0b;
+  background: #fff;
+}
+
 .company-rule-choice.is-selected {
   border-color: #f59e0b;
   box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
