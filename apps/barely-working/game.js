@@ -999,6 +999,7 @@ import {
   let lastBossOutcome = null;
   let bossEventBag = [];
   let bossEventBagKey = "";
+  let lastBossTickSecond = null;
   let lastInteractionAt = Date.now();
   let desktopSidebarFrame = 0;
   let detailTarget = null;
@@ -1681,20 +1682,47 @@ import {
       this.tone({ freq: 988, type: "sine", dur: 0.13, vol: 0.07, delay: 0.07 });
     },
 
-    bossAlert() {
-      this.tone({ freq: 880, type: "square", dur: 0.12, vol: 0.12 });
-      this.tone({ freq: 660, type: "square", dur: 0.14, vol: 0.1, delay: 0.16 });
-      this.tone({ freq: 880, type: "square", dur: 0.12, vol: 0.12, delay: 0.34 });
+    bossAlert({ finale = false } = {}) {
+      this.tone({ freq: finale ? 70 : 110, to: finale ? 42 : 55, type: "sine", dur: finale ? 0.8 : 0.55, vol: 0.16 });
+      this.tone({ freq: finale ? 140 : 220, to: finale ? 70 : 110, type: "triangle", dur: 0.3, vol: 0.08, delay: 0.04 });
+      this.tone({ freq: 880, type: "square", dur: 0.1, vol: 0.09 });
+      this.tone({ freq: 660, type: "square", dur: 0.12, vol: 0.08, delay: 0.16 });
+      this.tone({ freq: 880, type: "square", dur: 0.1, vol: 0.09, delay: 0.34 });
+      this.noise({ dur: 0.22, vol: 0.07, filterFreq: 1200 });
+      if (finale) {
+        this.tone({ freq: 55, to: 40, type: "sine", dur: 0.9, vol: 0.14, delay: 0.2 });
+        this.noise({ dur: 0.4, vol: 0.06, filterFreq: 500, delay: 0.2 });
+        this.tone({ freq: 1046.5, type: "sine", dur: 0.14, vol: 0.05, delay: 0.62 });
+      }
     },
 
-    bossGood() {
-      this.tone({ freq: 660, to: 990, type: "triangle", dur: 0.18, vol: 0.12 });
-      this.tone({ freq: 1320, type: "sine", dur: 0.14, vol: 0.08, delay: 0.12 });
+    bossTick(seconds = 5) {
+      const urgent = seconds <= 3;
+      this.tone({ freq: urgent ? 1200 : 800, type: "square", dur: 0.035, vol: urgent ? 0.08 : 0.05 });
+      if (urgent) this.tone({ freq: 1600, type: "square", dur: 0.03, vol: 0.05, delay: 0.03 });
     },
 
-    bossBad() {
-      this.tone({ freq: 220, to: 120, type: "sawtooth", dur: 0.3, vol: 0.12 });
-      this.noise({ dur: 0.18, vol: 0.1, filterFreq: 420 });
+    bossGood({ hard = false } = {}) {
+      if (hard) {
+        this.tone({ freq: 180, to: 80, type: "sine", dur: 0.18, vol: 0.16 });
+        this.noise({ dur: 0.08, vol: 0.12, filterFreq: 420 });
+        this.tone({ freq: 660, to: 990, type: "triangle", dur: 0.2, vol: 0.1, delay: 0.08 });
+        this.tone({ freq: 1320, type: "sine", dur: 0.16, vol: 0.07, delay: 0.2 });
+        return;
+      }
+      this.tone({ freq: 520, type: "square", dur: 0.03, vol: 0.05 });
+      this.tone({ freq: 620, type: "square", dur: 0.03, vol: 0.05, delay: 0.06 });
+      this.tone({ freq: 740, to: 990, type: "triangle", dur: 0.18, vol: 0.1, delay: 0.12 });
+      this.tone({ freq: 1320, type: "sine", dur: 0.14, vol: 0.06, delay: 0.24 });
+    },
+
+    bossBad({ caught = false } = {}) {
+      this.tone({ freq: caught ? 260 : 220, to: caught ? 90 : 120, type: "sawtooth", dur: caught ? 0.4 : 0.3, vol: 0.13 });
+      this.noise({ dur: caught ? 0.3 : 0.18, vol: 0.1, filterFreq: caught ? 700 : 420 });
+      if (caught) {
+        this.tone({ freq: 120, to: 60, type: "sine", dur: 0.35, vol: 0.12, delay: 0.08 });
+        this.noise({ dur: 0.18, vol: 0.06, filterFreq: 1600, delay: 0.16 });
+      }
     },
   };
 
@@ -4572,7 +4600,8 @@ import {
     dom.phone.classList.add("is-boss");
     hideDetail();
     dom.bossExcel.focus();
-    Sound.bossAlert();
+    lastBossTickSecond = null;
+    Sound.bossAlert({ finale: Boolean(scenario.finale) });
     announce(`${scenario.title} ${scenario.desc}`);
 
     bossCountdownTimer = window.setInterval(updateBossCountdown, 100);
@@ -4581,8 +4610,13 @@ import {
 
   function updateBossCountdown() {
     const remaining = Math.max(0, bossDeadline - Date.now());
+    const seconds = Math.ceil(remaining / 1000);
+    if (seconds !== lastBossTickSecond) {
+      lastBossTickSecond = seconds;
+      if (seconds > 0 && seconds <= 5) Sound.bossTick(seconds);
+    }
     const percent = Math.round(clamp((remaining / bossDuration) * 100, 0, 100));
-    dom.bossTime.textContent = `${Math.ceil(remaining / 1000)}s`;
+    dom.bossTime.textContent = `${seconds}s`;
     dom.bossBar.style.width = `${percent}%`;
     dom.bossCountdown.setAttribute("aria-valuenow", String(percent));
     if (remaining <= 0) {
@@ -4668,15 +4702,15 @@ import {
       const rewardLine = `${reward ? `+$${formatNumber(reward)}` : "+$0"}、${bossEnergyLabel(energyDelta)}`;
       message = `你${choice.action}${note}。\n${outcome}，${rewardLine}`;
       face = action === "excel" ? "心虛" : success ? "挑釁" : "錯過";
-      if (success) Sound.bossGood();
-      else Sound.bossBad();
+      if (success) Sound.bossGood({ hard: action === "stare" });
+      else Sound.bossBad({ caught: false });
     } else {
       lastBossOutcome = null;
       state.today.bossCaught += 1;
       state.lifetime.bossCaught += 1;
       message = "你來不及反應\n+$0、理智 -2";
       face = "錯過";
-      Sound.bossBad();
+      Sound.bossBad({ caught: true });
     }
 
     if (reward) addCoins(reward, "boss");
