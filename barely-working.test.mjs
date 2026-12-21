@@ -11,6 +11,7 @@ import {
   getRetirementAmount,
   getEndingTitle,
   getEndingTitleInfo,
+  getRetirementEnding,
   getStanceEndingQuote,
 } from "./apps/barely-working/game-state.js";
 import {
@@ -131,6 +132,25 @@ test("職涯稱號附帶可讀的解鎖條件", () => {
     title: "平安下莊",
     reason: "成功遊玩至退休",
   });
+});
+
+
+test("退休結局依立場與裸辭次數分流", () => {
+  assert.equal(getRetirementEnding({ stanceId: "calm", rageQuitCount: 0 }).title, "溫柔撤退");
+  assert.equal(getRetirementEnding({ stanceId: "calm", rageQuitCount: 1 }).title, "邊界練習生");
+  assert.equal(getRetirementEnding({ stanceId: "hustle" }).title, "職場本身");
+  assert.equal(getRetirementEnding({}).title, "平安下莊");
+  for (const ending of [
+    getRetirementEnding({ stanceId: "calm" }),
+    getRetirementEnding({ stanceId: "calm", rageQuitCount: 1 }),
+    getRetirementEnding({ stanceId: "hustle" }),
+    getRetirementEnding({}),
+  ]) {
+    assert.ok(ending.lead);
+    assert.ok(ending.quote);
+    assert.ok(ending.codaKicker);
+    assert.ok(ending.coda);
+  }
 });
 
 test("工作室立場有各自的退休評語與便利貼", () => {

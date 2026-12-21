@@ -5499,6 +5499,30 @@ a:focus-visible {
   line-height: 1.7;
 }
 
+.epilogue-coda {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.epilogue-coda-kicker {
+  margin: 0 0 4px;
+  color: #b45309;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.epilogue-coda-text {
+  margin: 0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
 .epilogue-focus {
   display: flex;
   align-items: baseline;

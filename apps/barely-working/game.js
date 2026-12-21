@@ -83,6 +83,7 @@ import {
   getRetirementAmount,
   getEndingTitleInfo,
   getProgressRatio,
+  getRetirementEnding,
   getStanceEndingQuote,
 } from "./game-state.js";
 
@@ -1111,6 +1112,9 @@ import {
     epilogueLead: $("epilogueLead"),
     epilogueStats: $("epilogueStats"),
     epilogueQuote: $("epilogueQuote"),
+    epilogueCoda: $("epilogueCoda"),
+    epilogueCodaKicker: $("epilogueCodaKicker"),
+    epilogueCodaText: $("epilogueCodaText"),
     epilogueAmount: $("epilogueAmount"),
     epilogueBreakdown: $("epilogueBreakdown"),
     epilogueCertificateButton: $("epilogueCertificateButton"),
@@ -3375,6 +3379,7 @@ import {
       ? [
           ["職稱", data.rank.title],
           ["職涯稱號", data.endingTitle || "平安下莊"],
+          ["退休結局", data.endingName || "平安下莊"],
           ["創業金（前四份工作累積精神賠償）", `NT$ ${formatNumber(data.startingCapital)}`],
           ["工作室淨賺", `NT$ ${formatNumber(data.deposit)}`],
           ["退休總額", `NT$ ${formatNumber(data.amount)}`],
@@ -3729,12 +3734,21 @@ import {
       bossDodged: state.lifetime.bossDodged,
       bossStared: state.lifetime.bossStared,
       bossCaught: state.lifetime.bossCaught,
+      finaleId: Object.keys(state.bossFinaleSeen || {})[0] || "",
       comment: "這次不是離職，是畢業。",
       serial: `BW-${getRunCode()}-${randInt(1000, 9999)}`,
     };
     const ending = getEndingTitleInfo(data);
+    const retirementEnding = getRetirementEnding(data);
     data.endingTitle = ending.title;
     data.endingTitleReason = ending.reason;
+    data.endingName = retirementEnding.title;
+    data.endingReason = retirementEnding.reason;
+    data.endingLead = retirementEnding.lead;
+    data.endingQuote = retirementEnding.quote;
+    data.endingCodaKicker = retirementEnding.codaKicker;
+    data.endingCoda = retirementEnding.coda;
+    data.comment = retirementEnding.quote;
     return data;
   }
 
@@ -3903,9 +3917,10 @@ import {
     const data = pendingResign;
     const studio = data.companyBefore?.name || state.studioName || "無名工作室";
     const ownerLabel = data.stanceId ? data.stanceTitle : "老闆";
-    dom.epilogueLead.textContent = `你正式從社畜身分退休，現在是「${studio}」的${ownerLabel}。`;
+    dom.epilogueLead.textContent = data.endingLead || `你正式從社畜身分退休，現在是「${studio}」的${ownerLabel}。`;
     const stats = [
       ["職涯稱號", `<span class="epilogue-title-name">${data.endingTitle || "平安下莊"}</span><span class="epilogue-title-reason">（${data.endingTitleReason || "成功遊玩至退休"}）</span>`],
+      ["退休結局", `<span class="epilogue-title-name">${data.endingName || "平安下莊"}</span><span class="epilogue-title-reason">（${data.endingReason || "成功遊玩至退休"}）</span>`],
       ["工作室", studio],
       ["經營風格", data.stanceTitle || "未表態"],
       ["辦公室", `Lv${data.officeLevel} ${data.officeTheme}`],
@@ -3925,7 +3940,10 @@ import {
     dom.epilogueBreakdown.textContent = startup > 0
       ? `創業金 $${formatNumber(startup)} ＋ 工作室淨賺 $${formatNumber(data.deposit)}`
       : "";
-    dom.epilogueQuote.textContent = getStanceEndingQuote(data.stanceId);
+    dom.epilogueQuote.textContent = data.endingQuote || getStanceEndingQuote(data.stanceId);
+    dom.epilogueCoda.hidden = !data.endingCoda;
+    dom.epilogueCodaKicker.textContent = data.endingCodaKicker || "";
+    dom.epilogueCodaText.textContent = data.endingCoda || "";
     dom.epilogueModal.hidden = false;
     dom.epilogueCertificateButton.focus();
   }

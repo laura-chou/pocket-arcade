@@ -101,6 +101,50 @@ export function getEndingTitleInfo(data = {}) {
   return { title, reason: ENDING_TITLE_REASONS[title] || ENDING_TITLE_REASONS["平安下莊"] };
 }
 
+
+export const RETIREMENT_ENDINGS = {
+  calm_clean: {
+    title: "溫柔撤退",
+    reason: "佛系立場 · 0 次情緒性裸辭",
+    lead: "你把工作室留成一間晚上七點會關燈的公司。",
+    quote: "「你沒有把員工變成家人，你只是把他們當人。」",
+    codaKicker: "最後一位訪客：掃地阿姨",
+    coda: "她把影印機的退休證明放在桌上，說：「這台比你早退休，但你們都值得。」",
+  },
+  calm_rage: {
+    title: "邊界練習生",
+    reason: "佛系立場 · 至少 1 次情緒性裸辭",
+    lead: "你還是會爆炸，但這次沒有把整間公司一起炸掉。",
+    quote: "「界線不是一次畫好的，是每次想離職時，再畫一次。」",
+    codaKicker: "最後一位訪客：前員工",
+    coda: "他遞給你一張手寫卡片：「謝謝你讓我準時下班，也謝謝你後來學會不情緒性離職。」",
+  },
+  hustle: {
+    title: "職場本身",
+    reason: "慣老闆立場",
+    lead: "營業額漂亮，辦公室燈火通明。你終於變成別人履歷上的那一行。",
+    quote: "「你把公司做大，也把自己做成了職場本身。」",
+    codaKicker: "最後一位訪客：鸚鵡",
+    coda: "牠站在櫃台，對最後一位面試者說：「共體時艱。」",
+  },
+  neutral: {
+    title: "平安下莊",
+    reason: "未表態或舊存檔",
+    lead: "你沒有成為傳奇，也沒有變成警世案例。",
+    quote: "「你沒有改變職場，你只是成功買斷了自己的人生。」",
+    codaKicker: "最後一位訪客：影印機",
+    coda: "它印出最後一張紙：「本日已下班。」",
+  },
+};
+
+export function getRetirementEnding(data = {}) {
+  if (data.stanceId === "calm") {
+    return (data.rageQuitCount || 0) > 0 ? RETIREMENT_ENDINGS.calm_rage : RETIREMENT_ENDINGS.calm_clean;
+  }
+  if (data.stanceId === "hustle") return RETIREMENT_ENDINGS.hustle;
+  return RETIREMENT_ENDINGS.neutral;
+}
+
 export function getProgressRatio(current, target) {
   const safeTarget = toNumber(target);
   if (safeTarget <= 0) return 0;
