@@ -431,7 +431,7 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
       await page.locator("#coffeeButton").click();
       await page.waitForTimeout(80);
       const latteState = await page.evaluate(() => window.__barelyDebug.getState());
-      assert.equal(latteState.pressure, 38);
+      assert.equal(latteState.pressure, 26);
       assert.equal(latteState.coins, 99940);
       assert.equal(await page.locator("#employeeBubble").innerText(), "加了奶，是給靈魂最後的溫柔。");
 
@@ -441,7 +441,7 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
       await page.waitForTimeout(80);
       let state = await page.evaluate(() => window.__barelyDebug.getState());
       assert.equal(state.today.coffees, 1);
-      assert.equal(state.pressure, 38);
+      assert.equal(state.pressure, 26);
       assert.equal(state.coins, 990);
       assert.equal(await page.locator("#coffeeCost").innerText(), "-$10");
       assert.equal(await page.locator("#employeeBubble").innerText(), "只要有咖啡因，口感只是細節。");
@@ -450,7 +450,7 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
       await page.waitForTimeout(80);
       state = await page.evaluate(() => window.__barelyDebug.getState());
       assert.equal(state.today.coffees, 2);
-      assert.equal(state.pressure, 26);
+      assert.equal(state.pressure, 2);
       assert.equal(state.coins, 980);
       assert.equal(await page.locator("#coffeeCost").innerText(), "-$10");
 
@@ -463,7 +463,7 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
       await page.locator("#coffeeButton").click();
       await page.waitForTimeout(80);
       state = await page.evaluate(() => window.__barelyDebug.getState());
-      assert.equal(state.pressure, 68);
+      assert.equal(state.pressure, 56);
       assert.equal(await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer")), normalIncome);
       assert.equal(await page.evaluate(() => window.__barelyDebug.customerDelayMultiplier()), 1);
 

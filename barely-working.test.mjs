@@ -256,7 +256,7 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(BOSS_PRESSURE_MAX, 100);
   assert.ok(BOSS_PRESSURE_PER_CUSTOMER > 0);
   assert.ok(BOSS_PRESSURE_PER_SKY > 0);
-  assert.ok(BOSS_PRESSURE_PER_COFFEE > 0);
+  assert.equal(BOSS_PRESSURE_PER_COFFEE, 24);
   assert.ok(FINAL_BOSS_PRESSURE_PER_CUSTOMER > 0);
   assert.ok(FINAL_BOSS_PRESSURE_PER_SKY > 0);
   assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS), ["1", "2", "3", "4"]);
