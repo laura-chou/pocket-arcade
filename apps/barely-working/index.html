@@ -85,8 +85,11 @@
             <span class="wallet-value"><span id="coinCount">0</span><small>元</small></span>
           </div>
         </div>
-        <div class="pressure-bar" id="pressureBar" role="progressbar" aria-label="職場壓力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="職場壓力：處理雷包與日常干擾會累積；80% 以上收入 ×0.8、顧客變慢，喝咖啡可降低。突襲事件另外計時。">
-          <div class="pressure-head"><span>職場壓力</span><span id="pressureText">0%</span></div>
+        <div class="pressure-bar" id="pressureBar" role="progressbar" aria-label="職場壓力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="職場壓力：處理雷包與日常干擾會累積；80% 以上收入 -20%、雷包或員工出現變慢，喝咖啡可降低。突襲事件另外計時。">
+          <div class="pressure-head">
+            <span class="pressure-heading"><span>職場壓力</span><span class="pressure-effect" id="pressureEffect">效率正常</span></span>
+            <span id="pressureText">0%</span>
+          </div>
           <div class="pressure-track"><span class="pressure-fill" id="pressureFill"></span></div>
         </div>
       </div>
@@ -890,7 +893,7 @@
         <div class="modal-body unpaid-leave-body">
           <div class="unpaid-leave-effects" id="rageConfirmEffects">
             <p>你會離開目前公司</p>
-            <p>存款歸零，前往下一家公司</p>
+            <p>存款歸零（轉入累計賠償），前往下一家公司</p>
             <p>職稱與累計紀錄保留</p>
           </div>
           <div class="unpaid-leave-actions">

@@ -346,9 +346,11 @@ test("barely-working uses a single pressure HUD and keeps the boss card usable",
       assert.equal(await page.locator("#sanity").count(), 0);
       assert.equal(await page.locator("#pressureBar").isVisible(), true);
       assert.equal(await page.locator("#pressureText").innerText(), "0%");
+      assert.equal(await page.locator("#pressureEffect").innerText(), "效率正常");
 
       await page.evaluate(() => { setGameCompany(0); setPressure(80); window.__barelyDebug.startBoss(); });
       await page.waitForTimeout(200);
+      assert.equal(await page.locator("#pressureEffect").innerText(), "收入 -20% | 雷包出現變慢");
       const bossLayout = await page.evaluate(() => {
         const phone = document.querySelector("#phone").getBoundingClientRect();
         const card = document.querySelector(".boss-card").getBoundingClientRect();
@@ -373,10 +375,12 @@ test("barely-working uses a single pressure HUD and keeps the boss card usable",
       assert.equal(await page.locator("#bossContinue").count(), 0);
       const resultText = await page.locator("#bossResultText").innerText();
       assert.match(resultText, /\n/);
+      assert.match(resultText, /壓力 -30/);
       assert.doesNotMatch(resultText, /賭對了|賭輸了|理智/);
       await continueBoss(page);
       assert.equal(await page.locator("#bossRaid").isVisible(), false);
       assert.equal(await page.locator("#pressureText").innerText(), "50%");
+      assert.equal(await page.locator("#pressureEffect").innerText(), "效率正常");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -573,6 +577,7 @@ test("barely-working rage quit advances to the next company", { skip: !hasChromi
       await page.locator("#rageButton").click({ force: true });
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#rageConfirmModal").isVisible(), true);
+      assert.match(await page.locator("#rageConfirmEffects").innerText(), /存款歸零（轉入累計賠償），前往下一家公司/);
       await page.locator("#rageConfirmConfirm").click();
       await page.locator("#rehireButton").waitFor({ state: "visible", timeout: 7000 });
       await page.locator("#rehireButton").click();
@@ -1147,7 +1152,7 @@ test("barely-working boss pressure meter drives the next raid", { skip: !hasChro
       });
       await page.waitForTimeout(80);
       assert.match(await page.locator("#toast").innerText(), /壓力 80%/);
-      assert.match(await page.locator("#toast").innerText(), /收入 ×0.8、顧客變慢。喝杯咖啡買回效率/);
+      assert.match(await page.locator("#toast").innerText(), /收入 -20% \| 雷包出現變慢。喝杯咖啡買回效率/);
       assert.equal(await page.locator("#pressureBar").getAttribute("data-level"), "high");
       const highIncome = await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer"));
       assert.ok(Math.abs(highIncome / baseIncome - 0.8) < 1e-9);
@@ -1987,6 +1992,12 @@ test("barely-working desktop operations layout", { skip: !hasChromium }, async (
       });
       await page.waitForTimeout(300);
 
+      await page.evaluate(() => setPressure(80));
+      await page.waitForTimeout(80);
+      assert.equal(await page.locator("#pressureEffect").innerText(), "收入 -20% | 員工出現變慢");
+      await page.evaluate(() => setPressure(0));
+      await page.waitForTimeout(80);
+      assert.equal(await page.locator("#pressureEffect").innerText(), "效率正常");
       assert.match(await page.locator("#desktopReportStats").innerText(), /營業收入/);
       assert.equal(await page.locator("#walletLabel").innerText(), "營運資金");
       assert.match(await page.locator("#desktopReportDayNote").innerText(), /收入來源\s+員工 ×2.00｜日常干擾 ×0.85｜突發事件 ×0.92/);

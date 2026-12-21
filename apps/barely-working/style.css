@@ -962,7 +962,30 @@ button, a { font-family: inherit; }
   letter-spacing: 0.05em;
 }
 
+.pressure-heading {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pressure-heading > span:first-child { flex: 0 0 auto; }
+
+.pressure-effect {
+  min-width: 0;
+  overflow: hidden;
+  color: currentColor;
+  font-size: 0.92em;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 0.62;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 #pressureText {
+  flex: 0 0 auto;
   color: #9a3412;
   font-size: 10px;
   font-weight: 900;
@@ -1203,7 +1226,7 @@ button, a { font-family: inherit; }
 .resign-fire {
   display: inline-flex;
   align-items: center;
-  margin-right: 0;
+  margin-right: 2px;
   transform: translateY(1px);
   filter: drop-shadow(0 0 5px rgba(251, 146, 60, 0.6));
 }
@@ -1223,6 +1246,9 @@ button, a { font-family: inherit; }
 }
 
 .rage-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 46%;
   width: auto;
   min-width: 0;
@@ -4416,6 +4442,7 @@ a:focus-visible {
 @media (max-width: 340px) {
   .boss-actions { grid-template-columns: 1fr; }
   .boss-card h2 { font-size: 16px; }
+  .pressure-effect { line-height: 1.1; white-space: normal; }
 }
 
 @media (max-width: 370px) and (max-height: 700px) {
@@ -4555,6 +4582,9 @@ a:focus-visible {
   .clock-date { font-size: 10px; }
   .clock-zone { font-size: 9px; }
   .pressure-head { font-size: 10px; }
+  .hud { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  .pressure-heading { gap: 4px; }
+  .pressure-effect { font-size: 8.5px; }
   .action-label { font-size: 11px; }
   .customer-bubble { font-size: 10px; }
 

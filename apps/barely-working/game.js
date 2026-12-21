@@ -1106,6 +1106,7 @@ import { createRenderer } from "./renderer.js";
     pressureBar: $("pressureBar"),
     pressureFill: $("pressureFill"),
     pressureText: $("pressureText"),
+    pressureEffect: $("pressureEffect"),
     autoChip: $("autoChip"),
     autoChipFull: $("autoChipFull"),
     autoChipShort: $("autoChipShort"),
@@ -3554,6 +3555,9 @@ import { createRenderer } from "./renderer.js";
       face = "錯過";
       Sound.bossBad({ caught: true });
     }
+
+    const pressureRelief = Math.min(bossPressure, BOSS_PRESSURE_RELIEF);
+    if (pressureRelief > 0) message += `\n壓力 -${pressureRelief}`;
 
     if (reward) addCoins(reward, "boss");
     showBossFace(face);
