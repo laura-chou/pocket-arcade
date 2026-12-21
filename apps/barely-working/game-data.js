@@ -29,6 +29,7 @@ export const WORKDAY_WINDOWS = [
   },
 ];
 export const NON_FINAL_INTERVAL_SPEED_MULTIPLIER = 2.5;
+export const NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER = 1.5;
 export const COMPANY_TIME_MULTIPLIERS = [
   { morning: 1.1, evening: 1.2 },
   { morning: 1.2, evening: 1.5 },

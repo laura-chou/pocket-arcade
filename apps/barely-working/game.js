@@ -14,6 +14,7 @@ import {
   FINAL_STRETCH_PROGRESS,
   FINAL_STRETCH_BOSS_DELAY_MULTIPLIER,
   NON_FINAL_INTERVAL_SPEED_MULTIPLIER,
+  NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER,
   BOSS_MIN_MS,
   BOSS_MAX_MS,
   BOSS_WINDOW_MS,
@@ -628,7 +629,7 @@ import { createRenderer } from "./renderer.js";
 
   function getCompanyRuleBossDelay() {
     const scale = getCompanyRule()?.bossIntervalScale ?? 1;
-    const pace = isFinalCompany() ? 1 : NON_FINAL_INTERVAL_SPEED_MULTIPLIER;
+    const pace = isFinalCompany() ? 1 : NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER;
     const finalStretch = isFinalCompany()
       && getProgressRatio(state.coins, getRetireTarget()) >= FINAL_STRETCH_PROGRESS;
     const finalScale = finalStretch ? FINAL_STRETCH_BOSS_DELAY_MULTIPLIER : 1;

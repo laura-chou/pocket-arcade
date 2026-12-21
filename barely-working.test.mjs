@@ -47,6 +47,7 @@ import {
   COMPANY_TIME_MULTIPLIERS,
   COMPANY_ESTIMATED_MINUTES,
   NON_FINAL_INTERVAL_SPEED_MULTIPLIER,
+  NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER,
   BOSS_PRESSURE_MAX,
   BOSS_PRESSURE_PER_CUSTOMER,
   BOSS_PRESSURE_PER_SKY,
@@ -517,6 +518,7 @@ test("工作日只有開工與收工兩個收入時段", () => {
   assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [2, 5, 8, 10, 15]);
   assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 40);
   assert.equal(NON_FINAL_INTERVAL_SPEED_MULTIPLIER, 2.5);
+  assert.equal(NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER, 1.5);
 });
 
 test("emoji SVG assets 都是有效檔案", async () => {
