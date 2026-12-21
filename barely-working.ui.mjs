@@ -450,6 +450,19 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
       assert.equal(state.coins, 980);
       assert.equal(await page.locator("#coffeeCost").innerText(), "-$10");
 
+      const normalIncome = await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer"));
+      await page.evaluate(() => setPressure(80));
+      await page.waitForTimeout(80);
+      const pressuredIncome = await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer"));
+      assert.ok(Math.abs(pressuredIncome / normalIncome - 0.8) < 1e-9);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.customerDelayMultiplier()), 1.4);
+      await page.locator("#coffeeButton").click();
+      await page.waitForTimeout(80);
+      state = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(state.pressure, 68);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer")), normalIncome);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.customerDelayMultiplier()), 1);
+
       await page.evaluate(() => setPressure(0));
       await page.waitForTimeout(100);
       assert.equal(await page.locator("#coffeeButton").isDisabled(), true);
@@ -1122,17 +1135,23 @@ test("barely-working boss pressure meter drives the next raid", { skip: !hasChro
       await page.waitForTimeout(300);
       assert.equal(await page.locator("#pressureBar").isVisible(), true);
       assert.equal(await page.locator("#pressureText").innerText(), "0%");
+      const baseIncome = await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer"));
       await page.evaluate(() => window.__barelyDebug.setPressure(55));
       await page.waitForTimeout(80);
       assert.equal(await page.locator("#pressureText").innerText(), "55%");
       assert.equal(await page.evaluate(() => window.__barelyDebug.pressure()), 55);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer")), baseIncome);
       await page.evaluate(() => {
         window.__barelyDebug.clearToasts();
         window.__barelyDebug.setPressure(80);
       });
       await page.waitForTimeout(80);
       assert.match(await page.locator("#toast").innerText(), /壓力 80%/);
+      assert.match(await page.locator("#toast").innerText(), /收入 ×0.8、顧客變慢。喝咖啡降壓，或撐到突襲/);
       assert.equal(await page.locator("#pressureBar").getAttribute("data-level"), "high");
+      const highIncome = await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer"));
+      assert.ok(Math.abs(highIncome / baseIncome - 0.8) < 1e-9);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.customerDelayMultiplier()), 1.4);
       await page.evaluate(() => window.__barelyDebug.clearToasts());
       await page.mouse.move(180, 300);
       await page.evaluate(() => window.__barelyDebug.setPressure(100));

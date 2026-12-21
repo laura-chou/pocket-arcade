@@ -20,6 +20,9 @@ import {
   FIRST_BOSS_WINDOW_MS,
   BOSS_IDLE_GRACE_MS,
   BOSS_PRESSURE_MAX,
+  PRESSURE_HIGH_THRESHOLD,
+  PRESSURE_HIGH_INCOME_MULTIPLIER,
+  PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER,
   BOSS_PRESSURE_PER_CUSTOMER,
   BOSS_PRESSURE_PER_SKY,
   BOSS_PRESSURE_PER_COFFEE,
@@ -614,10 +617,15 @@ import { createRenderer } from "./renderer.js";
     return 1;
   }
 
+  function getPressureCustomerDelayMultiplier() {
+    return bossPressure >= PRESSURE_HIGH_THRESHOLD ? PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER : 1;
+  }
+
   function getCompanyRuleCustomerDelay() {
     const speed = getCompanyRule()?.customerSpeedMultiplier ?? 1;
     const pace = isFinalCompany() ? 1 : NON_FINAL_INTERVAL_SPEED_MULTIPLIER;
-    return Math.max(1500, Math.round(randInt(VISITOR_MIN, VISITOR_MAX) / speed / pace));
+    const pressure = getPressureCustomerDelayMultiplier();
+    return Math.max(1500, Math.round(randInt(VISITOR_MIN, VISITOR_MAX) / speed / pace * pressure));
   }
 
   function getCompanyRuleBossDelay() {
@@ -1428,8 +1436,12 @@ import { createRenderer } from "./renderer.js";
     return COMPANY_INCOME_PACE_MULTIPLIERS[activeCompanyIndex] ?? COMPANY_INCOME_PACE_MULTIPLIERS[0];
   }
 
+  function getPressureIncomeMultiplier() {
+    return bossPressure >= PRESSURE_HIGH_THRESHOLD ? PRESSURE_HIGH_INCOME_MULTIPLIER : 1;
+  }
+
   function getIncomeMultiplier(source = "other") {
-    return getIncomePaceMultiplier() * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? getFinalIncomeMultiplier() : 1) * getIncomeSourceMultiplier(source);
+    return getIncomePaceMultiplier() * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? getFinalIncomeMultiplier() : 1) * getIncomeSourceMultiplier(source) * getPressureIncomeMultiplier();
   }
 
   function getRetireTarget() {
@@ -1618,6 +1630,8 @@ import { createRenderer } from "./renderer.js";
     BOSS_WEEKDAY_NOTES,
     CHILL_BOSS_WEEKDAY_NOTES,
     BOSS_PRESSURE_MAX,
+    PRESSURE_HIGH_THRESHOLD,
+    PRESSURE_HIGH_INCOME_MULTIPLIER,
     setReceiptCopy,
     updateOfficeReadyGlow,
     checkRetirementMilestone,
@@ -2359,13 +2373,15 @@ import { createRenderer } from "./renderer.js";
       const dayPart = `${day.coinMultiplier.toFixed(2)} <span class="report-mult-source">(${dayLabel})</span>`;
       const officePart = office > 1 ? ` × ${office.toFixed(2)} <span class="report-mult-source">(裝潢)</span>` : "";
       const finalPart = isFinalCompany() ? ` × ${getFinalIncomeMultiplier().toFixed(2)} <span class="report-mult-source">(工作室)</span>` : "";
+      const pressure = getPressureIncomeMultiplier();
+      const pressurePart = pressure < 1 ? ` × ${pressure.toFixed(2)} <span class="report-mult-source">(高壓)</span>` : "";
       const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(2)}</strong>`;
       const overtime = isOvertime() ? "（已達標）" : "";
       const sourceLabel = isFinalCompany() ? "員工" : "雷包";
       dom.reportDayNote.innerHTML = `
         <div class="report-note-row">
           <span class="report-note-label">收入倍率</span>
-          <span class="report-note-value">${pacePart} × ${rankPart} × ${dayPart}${officePart}${finalPart} = ${total}${overtime}</span>
+          <span class="report-note-value">${pacePart} × ${rankPart} × ${dayPart}${officePart}${finalPart}${pressurePart} = ${total}${overtime}</span>
         </div>
         <div class="report-note-row">
           <span class="report-note-label">收入來源</span>
@@ -3960,6 +3976,9 @@ import { createRenderer } from "./renderer.js";
       startBoss,
       pressure: () => bossPressure,
       pressureGain: (source = "customer") => getBossPressureGain(source),
+      incomeMultiplier: (source = "customer") => getIncomeMultiplier(source),
+      pressureIncomeMultiplier: () => getPressureIncomeMultiplier(),
+      customerDelayMultiplier: () => getPressureCustomerDelayMultiplier(),
       setPressure,
 
       toast: (text, duration, priority, options) => showToast(text, duration, priority, options),
@@ -3972,7 +3991,7 @@ import { createRenderer } from "./renderer.js";
       getMeta: () => JSON.parse(JSON.stringify(meta)),
       getState: () => ({ ...JSON.parse(JSON.stringify(state)), pressure: bossPressure }),
     };
-    console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setPressure / setGameCompany / setGameResignCount / setGameOffice / gameSnapshot / getPacingReport");
+    console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setPressure / setGameCompany / setGameResignCount / setGameOffice / incomeMultiplier / gameSnapshot / getPacingReport");
   }
 
   function boot() {

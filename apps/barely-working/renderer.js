@@ -35,6 +35,8 @@ export function createRenderer({
   BOSS_WEEKDAY_NOTES,
   CHILL_BOSS_WEEKDAY_NOTES,
   BOSS_PRESSURE_MAX,
+  PRESSURE_HIGH_THRESHOLD,
+  PRESSURE_HIGH_INCOME_MULTIPLIER,
   setReceiptCopy,
   updateOfficeReadyGlow,
   checkRetirementMilestone,
@@ -332,21 +334,25 @@ export function createRenderer({
   function renderBossPressure() {
     if (!dom.pressureBar) return;
     const value = Math.round(clamp(getBossPressure(), 0, BOSS_PRESSURE_MAX));
+    const highPressure = value >= PRESSURE_HIGH_THRESHOLD;
     dom.pressureFill.style.width = `${value}%`;
     dom.pressureText.textContent = `${value}%`;
     dom.pressureBar.setAttribute("aria-valuenow", String(value));
-    dom.pressureBar.dataset.level = value >= 80 ? "high" : value >= 50 ? "mid" : "low";
-    const title = `職場壓力 ${value}%：處理雷包與日常干擾會累積，喝咖啡可降低；滿了就爆發。`;
+    dom.pressureBar.dataset.level = highPressure ? "high" : value >= 50 ? "mid" : "low";
+    const penalty = `收入 ×${PRESSURE_HIGH_INCOME_MULTIPLIER.toFixed(1)}、顧客變慢`;
+    const title = highPressure
+      ? `職場壓力 ${value}%：高壓中，${penalty}；喝咖啡降壓，或撐到 100% 觸發突襲。`
+      : `職場壓力 ${value}%：處理雷包與日常干擾會累積，喝咖啡可降低；滿了就爆發。`;
     dom.pressureBar.title = title;
     dom.pressureBar.setAttribute("aria-label", title);
     renderSignMood(value);
     renderSleepControls();
     renderResign();
     refreshFace();
-    if (value >= 80 && value < BOSS_PRESSURE_MAX && !getPressureWarned()) {
+    if (highPressure && value < BOSS_PRESSURE_MAX && !getPressureWarned()) {
       setPressureWarned(true);
-      showToast("壓力 80%：快爆了，喝杯咖啡壓一下。", 3000, 2, { key: "pressure" });
-    } else if (value < 80) {
+      showToast(`壓力 ${PRESSURE_HIGH_THRESHOLD}%：${penalty}。喝咖啡降壓，或撐到突襲。`, 3200, 2, { key: "pressure" });
+    } else if (!highPressure) {
       setPressureWarned(false);
     }
   }
