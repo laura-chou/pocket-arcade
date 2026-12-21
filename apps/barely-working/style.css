@@ -5047,7 +5047,7 @@ a:focus-visible {
     grid-template-areas:
       "status status"
       "stage sidebar"
-      "controls controls";
+      "controls sidebar";
   }
 
   .status { grid-area: status; }

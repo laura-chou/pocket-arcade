@@ -1951,15 +1951,30 @@ test("barely-working desktop operations layout", { skip: !hasChromium }, async (
       await page.waitForTimeout(300);
 
       assert.equal(await page.locator("#desktopSidebar").isVisible(), true);
-      const layout = await page.evaluate(() => ({
-        sidebarWidth: document.querySelector("#desktopSidebar").getBoundingClientRect().width,
-        stageWidth: document.querySelector("#stage").getBoundingClientRect().width,
-        overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        overflowY: document.documentElement.scrollHeight - document.documentElement.clientHeight,
-      }));
+      const layout = await page.evaluate(() => {
+        const phone = document.querySelector(".phone").getBoundingClientRect();
+        const sidebar = document.querySelector("#desktopSidebar").getBoundingClientRect();
+        const stage = document.querySelector("#stage").getBoundingClientRect();
+        const coffee = document.querySelector("#coffeeButton").getBoundingClientRect();
+        return {
+          phoneWidth: phone.width,
+          phoneBottom: phone.bottom,
+          sidebarWidth: sidebar.width,
+          sidebarHeight: sidebar.height,
+          sidebarBottom: sidebar.bottom,
+          stageWidth: stage.width,
+          stageHeight: stage.height,
+          coffeeWidth: coffee.width,
+          overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          overflowY: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+        };
+      });
       assert.ok(layout.sidebarWidth >= 330);
       assert.ok(layout.stageWidth > layout.sidebarWidth);
       assert.ok(layout.stageWidth < 800);
+      assert.ok(layout.coffeeWidth <= layout.stageWidth);
+      assert.ok(layout.sidebarHeight > layout.stageHeight + 50);
+      assert.ok(Math.abs(layout.sidebarBottom - layout.phoneBottom) <= 2);
       assert.equal(layout.overflowX, 0);
       assert.equal(layout.overflowY, 0);
 
