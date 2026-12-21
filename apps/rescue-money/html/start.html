@@ -60,7 +60,7 @@
   } from "../js/utils.js";
   import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece
   } from "../js/start.js";
-  import { getJackpotGrowth, isJackpotAvailable } from "../js/lotto.js";
+  import { isJackpotAvailable } from "../js/lotto.js";
   import { addTime, getDeadline, getFallDurationRange, getNextGameState, getSpawnRange,
     getTimerRemaining, GAME_EVENTS } from "../js/game.js";
 
@@ -332,11 +332,10 @@
           });
         } else {
           audioEffect("disappoint");
-          const growth = result.growth ?? getJackpotGrowth(before, jackpot);
           await showDialog({
             html: `<img style="width:90px" src="${pathName}images/lose-money.png" alt="沒中獎"/>
                     <h1 style="margin-bottom:0">獎金池累積中</h1>
-                    <h3 style="margin-bottom:0">$${moneyFormat(growth)} → $${moneyFormat(jackpot)}</h3>
+                    <h3 style="margin-bottom:0">$${moneyFormat(before)} → $${moneyFormat(jackpot)}</h3>
                     <p>下一局再來挑戰</p>`,
             timer: 4200,
             showConfirmButton: false,

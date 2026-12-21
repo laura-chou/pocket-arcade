@@ -11,12 +11,3 @@ export const isJackpotAvailable = (jackpot, min = 1) => {
   const amount = parseMoney(jackpot);
   return amount !== null && amount >= BigInt(min);
 };
-
-export const getJackpotGrowth = (before, after) => {
-  const previous = parseMoney(before);
-  const next = parseMoney(after);
-  if (previous === null || next === null || next <= previous) {
-    return 0n;
-  }
-  return next - previous;
-};
