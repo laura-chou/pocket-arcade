@@ -51,7 +51,6 @@ import {
   QUOTES,
   BOSS_QUOTES,
   RAGE_COMMENTS,
-  RECEIPT_COMMENTS,
   RANKS,
   COMPANIES,
   COMPANY_RULES,
@@ -87,12 +86,70 @@ import {
   getRetirementEnding,
   getStanceEndingQuote,
 } from "./game-state.js";
+import { createSound } from "./audio.js";
+import { createCardExporter } from "./export-cards.js";
+import { createRenderer } from "./renderer.js";
 
 (() => {
   "use strict";
 
   const SAVE_KEY = "barely-working.save.v2";
   const META_KEY = "barely-working.meta.v1";
+
+  const activeTimers = new Set();
+
+  function reportRuntimeError(label, error) {
+    console.error(`[barely-working] ${label}`, error);
+  }
+
+  function safeRun(label, fn) {
+    try {
+      const result = fn();
+      if (result && typeof result.catch === "function") {
+        result.catch((error) => reportRuntimeError(label, error));
+      }
+      return result;
+    } catch (error) {
+      reportRuntimeError(label, error);
+      return undefined;
+    }
+  }
+
+  function safeTimeout(label, callback, delay) {
+    const id = window.setTimeout(() => {
+      activeTimers.delete(id);
+      safeRun(label, callback);
+    }, delay);
+    activeTimers.add(id);
+    return id;
+  }
+
+  function safeInterval(label, callback, delay) {
+    const id = window.setInterval(() => safeRun(label, callback), delay);
+    activeTimers.add(id);
+    return id;
+  }
+
+  function clearSafeTimer(id) {
+    if (!id) return;
+    window.clearTimeout(id);
+    window.clearInterval(id);
+    activeTimers.delete(id);
+  }
+
+  function clearAllSafeTimers() {
+    for (const id of activeTimers) {
+      window.clearTimeout(id);
+      window.clearInterval(id);
+    }
+    activeTimers.clear();
+  }
+
+  function bind(target, type, handler, label = type, options) {
+    if (!target) return;
+    target.addEventListener(type, (event) => safeRun(label, () => handler(event)), options);
+  }
+
 
   function sanitizeFlagMap(raw) {
     const output = {};
@@ -902,7 +959,6 @@ import {
   let patUntil = 0;
   let patWord = "還行";
   let patHealAt = 0;
-  let patCooldownTimer = null;
   let bossFaceWord = "";
   let bossFaceUntil = 0;
   let freeWord = "";
@@ -919,6 +975,7 @@ import {
   const TOAST_MAX_QUEUE = 4;
   let bubbleTimer = null;
   let saveTimer = null;
+  let mainLoopTimer = null;
   let tickCount = 0;
   let lastTickAt = Date.now();
   let sanityDrainAccumulator = 0;
@@ -964,7 +1021,6 @@ import {
   let bossEventBagKey = "";
   let lastBossTickSecond = null;
   let lastInteractionAt = Date.now();
-  let desktopSidebarFrame = 0;
   let detailTarget = null;
 
   const pacing = {
@@ -1422,7 +1478,7 @@ import {
 
   function queueSave() {
     if (saveTimer) return;
-    saveTimer = window.setTimeout(() => {
+    saveTimer = safeTimeout("timer", () => {
       saveTimer = null;
       persist();
     }, 120);
@@ -1443,14 +1499,14 @@ import {
 
   function displayToast(toast) {
     if (toastTimer) {
-      window.clearTimeout(toastTimer);
+      clearSafeTimer(toastTimer);
       toastTimer = null;
     }
     activeToast = toast;
     dom.toast.textContent = toast.text;
     dom.toast.classList.add("show");
     announce(toast.text);
-    toastTimer = window.setTimeout(() => {
+    toastTimer = safeTimeout("timer", () => {
       dom.toast.classList.remove("show");
       toastTimer = null;
       activeToast = null;
@@ -1491,7 +1547,7 @@ import {
   }
 
   function clearToasts() {
-    if (toastTimer) window.clearTimeout(toastTimer);
+    if (toastTimer) clearSafeTimer(toastTimer);
     toastTimer = null;
     activeToast = null;
     toastQueue = [];
@@ -1514,473 +1570,113 @@ import {
   }
 
   function showEmployeeBubble(text, duration = 4200) {
-    if (bubbleTimer) window.clearTimeout(bubbleTimer);
+    if (bubbleTimer) clearSafeTimer(bubbleTimer);
     dom.employeeBubble.textContent = text;
     positionEmployeeBubble();
     dom.employeeBubble.classList.add("show");
     dom.phone.classList.add("has-employee-bubble");
-    bubbleTimer = window.setTimeout(() => {
+    bubbleTimer = safeTimeout("timer", () => {
       dom.employeeBubble.classList.remove("show");
       dom.phone.classList.remove("has-employee-bubble");
       bubbleTimer = null;
     }, duration);
   }
 
-  const Sound = {
-    ctx: null,
-    master: null,
-    noiseBuffer: null,
+  const Sound = createSound({ isMuted: () => state.muted });
 
-    init() {
-      if (this.ctx) {
-        if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
-        return;
-      }
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) return;
-      this.ctx = new AudioContext();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = state.muted ? 0 : 0.3;
-      this.master.connect(this.ctx.destination);
+  const Cards = createCardExporter({
+    state,
+    dom,
+    getCompany,
+    getRank,
+    getCompanyDrink,
+    getCoffeeSpend,
+    getRunCode,
+    getReceiptTitle,
+    getReceiptButtonLabel,
+    getMoneyLabel,
+    getIncomeMultiplier,
+    isFinalCompany,
+    getActiveCompanyIndex: () => activeCompanyIndex,
+    formatNumber,
+    randInt,
+    Sound,
+    showToast,
+  });
+  const { generateReceipt, setReceiptCopy, resetReceiptState, drawCertificate } = Cards;
 
-      const length = Math.floor(this.ctx.sampleRate * 0.4);
-      this.noiseBuffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
-      const data = this.noiseBuffer.getChannelData(0);
-      for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
-    },
-
-    setMuted(muted) {
-      if (!this.ctx || !this.master) return;
-      this.master.gain.setTargetAtTime(muted ? 0 : 0.3, this.ctx.currentTime, 0.02);
-    },
-
-    tone({ freq = 440, to = freq, type = "sine", dur = 0.15, vol = 0.2, delay = 0, attack = 0.006 }) {
-      if (!this.ctx || state.muted) return;
-      const ctx = this.ctx;
-      const start = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(Math.max(1, freq), start);
-      if (to !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(1, to), start + dur);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), start + attack);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-      osc.connect(gain).connect(this.master);
-      osc.start(start);
-      osc.stop(start + dur + 0.03);
-    },
-
-    noise({ dur = 0.15, vol = 0.2, filterFreq = 900, delay = 0 }) {
-      if (!this.ctx || state.muted || !this.noiseBuffer) return;
-      const ctx = this.ctx;
-      const start = ctx.currentTime + delay;
-      const source = ctx.createBufferSource();
-      source.buffer = this.noiseBuffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.value = filterFreq;
-      filter.Q.value = 1.1;
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(vol, start + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-      source.connect(filter).connect(gain).connect(this.master);
-      source.start(start);
-      source.stop(start + dur + 0.02);
-    },
-
-    coin() {
-      this.tone({ freq: 1318.5, type: "sine", dur: 0.08, vol: 0.16 });
-      this.tone({ freq: 1760, type: "sine", dur: 0.12, vol: 0.14, delay: 0.055 });
-      this.tone({ freq: 2093, type: "triangle", dur: 0.08, vol: 0.06, delay: 0.1 });
-    },
-
-    click() {
-      this.tone({ freq: 620, to: 760, type: "triangle", dur: 0.06, vol: 0.1 });
-    },
-
-    pat() {
-      this.tone({ freq: 190, to: 130, type: "sine", dur: 0.16, vol: 0.14 });
-      this.noise({ dur: 0.05, vol: 0.05, filterFreq: 600 });
-    },
-
-    splat() {
-      this.noise({ dur: 0.14, vol: 0.16, filterFreq: 700 });
-      this.tone({ freq: 760, to: 220, type: "square", dur: 0.1, vol: 0.05 });
-    },
-
-    coffee() {
-      this.noise({ dur: 0.42, vol: 0.12, filterFreq: 1300 });
-      this.tone({ freq: 210, to: 520, type: "sawtooth", dur: 0.35, vol: 0.045 });
-      this.tone({ freq: 880, to: 1320, type: "sine", dur: 0.12, vol: 0.06, delay: 0.34 });
-    },
-
-    stamp() {
-      this.tone({ freq: 120, to: 42, type: "sine", dur: 0.34, vol: 0.32 });
-      this.noise({ dur: 0.16, vol: 0.22, filterFreq: 260 });
-      this.tone({ freq: 78, to: 38, type: "triangle", dur: 0.42, vol: 0.18, delay: 0.02 });
-    },
-
-    freedom() {
-      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, index) => {
-        this.tone({ freq, type: "triangle", dur: 0.28, vol: 0.12, delay: 0.08 + index * 0.075 });
-      });
-    },
-
-    error() {
-      this.tone({ freq: 150, to: 105, type: "square", dur: 0.16, vol: 0.08 });
-    },
-
-    unlock() {
-      this.tone({ freq: 880, type: "sine", dur: 0.1, vol: 0.1 });
-      this.tone({ freq: 1174.7, type: "sine", dur: 0.14, vol: 0.1, delay: 0.08 });
-    },
-
-    customer() {
-      this.tone({ freq: 740, type: "sine", dur: 0.09, vol: 0.08 });
-      this.tone({ freq: 988, type: "sine", dur: 0.13, vol: 0.07, delay: 0.07 });
-    },
-
-    bossAlert({ finale = false } = {}) {
-      this.tone({ freq: finale ? 70 : 110, to: finale ? 42 : 55, type: "sine", dur: finale ? 0.8 : 0.55, vol: 0.16 });
-      this.tone({ freq: finale ? 140 : 220, to: finale ? 70 : 110, type: "triangle", dur: 0.3, vol: 0.08, delay: 0.04 });
-      this.tone({ freq: 880, type: "square", dur: 0.1, vol: 0.09 });
-      this.tone({ freq: 660, type: "square", dur: 0.12, vol: 0.08, delay: 0.16 });
-      this.tone({ freq: 880, type: "square", dur: 0.1, vol: 0.09, delay: 0.34 });
-      this.noise({ dur: 0.22, vol: 0.07, filterFreq: 1200 });
-      if (finale) {
-        this.tone({ freq: 55, to: 40, type: "sine", dur: 0.9, vol: 0.14, delay: 0.2 });
-        this.noise({ dur: 0.4, vol: 0.06, filterFreq: 500, delay: 0.2 });
-        this.tone({ freq: 1046.5, type: "sine", dur: 0.14, vol: 0.05, delay: 0.62 });
-      }
-    },
-
-    bossTick(seconds = 5) {
-      const urgent = seconds <= 3;
-      this.tone({ freq: urgent ? 1200 : 800, type: "square", dur: 0.035, vol: urgent ? 0.08 : 0.05 });
-      if (urgent) this.tone({ freq: 1600, type: "square", dur: 0.03, vol: 0.05, delay: 0.03 });
-    },
-
-    bossGood({ hard = false } = {}) {
-      if (hard) {
-        this.tone({ freq: 180, to: 80, type: "sine", dur: 0.18, vol: 0.16 });
-        this.noise({ dur: 0.08, vol: 0.12, filterFreq: 420 });
-        this.tone({ freq: 660, to: 990, type: "triangle", dur: 0.2, vol: 0.1, delay: 0.08 });
-        this.tone({ freq: 1320, type: "sine", dur: 0.16, vol: 0.07, delay: 0.2 });
-        return;
-      }
-      this.tone({ freq: 520, type: "square", dur: 0.03, vol: 0.05 });
-      this.tone({ freq: 620, type: "square", dur: 0.03, vol: 0.05, delay: 0.06 });
-      this.tone({ freq: 740, to: 990, type: "triangle", dur: 0.18, vol: 0.1, delay: 0.12 });
-      this.tone({ freq: 1320, type: "sine", dur: 0.14, vol: 0.06, delay: 0.24 });
-    },
-
-    bossBad({ caught = false } = {}) {
-      this.tone({ freq: caught ? 260 : 220, to: caught ? 90 : 120, type: "sawtooth", dur: caught ? 0.4 : 0.3, vol: 0.13 });
-      this.noise({ dur: caught ? 0.3 : 0.18, vol: 0.1, filterFreq: caught ? 700 : 420 });
-      if (caught) {
-        this.tone({ freq: 120, to: 60, type: "sine", dur: 0.35, vol: 0.12, delay: 0.08 });
-        this.noise({ dur: 0.18, vol: 0.06, filterFreq: 1600, delay: 0.16 });
-      }
-    },
-  };
-
-  let renderedWindowKey = "";
-
-  function renderDayTheme() {
-    const day = getDayModifier();
-    const overtime = isOvertime();
-    const posterSlot = getPosterNoteIndex();
-    const finalStanceId = isFinalCompany() ? state.companyStances[COMPANIES.length - 1] || "" : "";
-    const key = `${activeCompanyIndex}:${day.id}:${overtime ? "overtime" : "regular"}:${posterSlot}:${finalStanceId}`;
-    if (key === renderedWindowKey) return;
-    renderedWindowKey = key;
-    dom.signSubtitle.textContent = day.signText;
-    const notes = isFinalCompany()
-      ? finalStanceId === "calm"
-        ? CHILL_BOSS_WEEKDAY_NOTES
-        : BOSS_WEEKDAY_NOTES
-      : WEEKDAY_NOTES;
-    dom.posterNote.textContent = notes[posterSlot] || notes[0];
-    const chipText = overtime ? "已達標" : day.label;
-    const todayText = overtime ? "已達標 · 收入×1.0" : `時段加成 ${chipText}`;
-    dom.todayText.textContent = chipText;
-    dom.todayChip.title = todayText;
-    dom.todayChip.dataset.detail = todayText;
-    dom.todayChip.setAttribute("aria-label", todayText);
-    dom.todayChip.dataset.tone = overtime ? "done" : day.tone || "normal";
-    dom.phone.classList.remove("is-friday", "is-monday");
-    renderRank();
-  }
-
-  function renderClock() {
-    const progress = getWorkdayProgress();
-    const minutes = getWorkdayClockMinutes(progress);
-    const overtime = isOvertime();
-    const clockText = overtime ? "23:00+" : formatWorkdayClock(minutes);
-    dom.clockTime.textContent = clockText;
-    dom.clockDate.textContent = overtime ? "已達標" : "工作時鐘";
-    if (dom.clockZone) dom.clockZone.textContent = overtime ? "目標達成" : "遊戲時間";
-    if (dom.startClockTime) {
-      dom.startClockTime.textContent = clockText;
-      dom.startClockDate.textContent = overtime ? "已達標" : "工作時鐘";
-      if (dom.startClockZone) dom.startClockZone.textContent = overtime ? "目標達成" : "遊戲時間";
-    }
-    const hourValue = minutes / 60;
-    const night = isNightTime(Math.floor(hourValue), minutes % 60);
-    const afternoon = !night && hourValue >= 13 && hourValue < 17;
-    const sunset = !night && hourValue >= 17 && hourValue < 18.5;
-    const daypart = hourValue < 11 ? "morning" : hourValue < 17 ? "noon" : "evening";
-    dom.phone.dataset.daypart = daypart;
-    dom.phone.classList.toggle("is-night", night);
-    dom.phone.classList.toggle("is-afternoon", afternoon);
-    dom.phone.classList.toggle("is-sunset", sunset);
-    document.body.classList.toggle("is-night", night);
-    renderDeskCalendar();
-    renderDayTheme();
-  }
-
-  function renderDeskCalendar(now = new Date()) {
-    if (!dom.calendarCountdown || !dom.deskCalendar) return;
-    const weekdayIndex = now.getDay();
-    const weekdayLabels = ["Lazy Sun.", "Blue Mon.", "Taco Tue.", "Hump Day", "Fri. Eve", "TGIF", "Chill Sat."];
-    dom.calendarCountdown.textContent = weekdayLabels[weekdayIndex] || "Lazy Sun.";
-    dom.deskCalendar.classList.toggle("is-friday", weekdayIndex === 5);
-  }
-
-  function renderDeskProgress() {
-    if (!dom.deskFileStack) return;
-    const level = state.lifetime.dodged >= 30 ? 3 : state.lifetime.dodged >= 10 ? 2 : 1;
-    dom.deskFileStack.dataset.level = String(level);
-  }
-
-  function renderCoffeeBadge() {
-    const drink = getCompanyDrink();
-    const cost = getCoffeeCost();
-    const broke = state.coins < cost;
-    dom.coffeeButton.classList.toggle("is-broke", broke);
-    dom.coffeeButton.style.setProperty("--drink-tone", drink.tone);
-    dom.coffeeLabel.textContent = drink.name;
-    dom.coffeeCost.hidden = false;
-    dom.coffeeCost.textContent = broke
-      ? `還差 $${formatNumber(cost - state.coins)}`
-      : `-$${formatNumber(cost)}`;
-    dom.coffeeButton.setAttribute(
-      "aria-label",
-      broke ? `${drink.name}，還差 $${formatNumber(cost - state.coins)}` : `${drink.name}，花費 $${formatNumber(cost)}`,
-    );
-    if (dom.coffeeIcon) {
-      dom.coffeeIcon.innerHTML = `<img src="assets/drinks/${drink.icon}" alt="" loading="eager" decoding="async">`;
-    }
-    if (dom.deskDrinkImage) {
-      dom.deskDrinkImage.src = `assets/drinks/${drink.icon}`;
-    }
-  }
-
-  function renderCoins() {
-    dom.coinCount.textContent = formatNumber(state.coins);
-    renderCoffeeBadge();
-    renderResign();
-    updateOfficeReadyGlow();
-    scheduleDesktopSidebar();
-  }
-
-  function renderSignMood(value) {
-    const mood = value >= 70 ? "high" : value >= 30 ? "mid" : "low";
-    const copy = {
-      high: ["勉強在職中", "ON DUTY", "勉強在職中，ON DUTY"],
-      mid: ["靈魂已離線", "AFK", "靈魂已離線，AFK"],
-      low: ["理智斷線中", "CRITICAL", "理智斷線中，CRITICAL"],
-    }[mood];
-    dom.sign.dataset.mood = mood;
-    dom.signZh.textContent = copy[0];
-    dom.signEn.textContent = copy[1];
-    dom.signSubtitle.textContent = getDayModifier().signText;
-    dom.sign.setAttribute("aria-label", copy[2]);
-  }
-
-  function renderSanity() {
-    const value = Math.round(clamp(state.energy, 0, 100));
-    dom.sanityFill.style.width = `${clamp(state.energy, 0, 100)}%`;
-    dom.sanityText.textContent = `${value}%`;
-    dom.sanity.setAttribute("aria-valuenow", String(value));
-    dom.sanity.dataset.level = value >= 70 ? "high" : value >= 30 ? "mid" : "low";
-    renderSleepControls();
-    renderSignMood(value);
-    dom.rageButton.hidden = state.energy > 0;
-    refreshFace();
-    renderResign();
-    scheduleDesktopSidebar();
-  }
-
-  function renderSleepControls() {
-    const away = isUnpaidLeaveToday();
-    const full = state.energy >= 100;
-    const cooling = Date.now() < patHealAt;
-    dom.phone.classList.toggle("is-unpaid-leave", away);
-    for (const button of [dom.coffeeButton, dom.patButton, dom.employeeButton]) {
-      const disabled = away
-        || (button === dom.coffeeButton && full)
-        || (button === dom.patButton && (cooling || full));
-      button.disabled = disabled;
-      button.setAttribute("aria-disabled", String(disabled));
-    }
-  }
-
-  function renderPatCooldown() {
-    const remaining = Math.max(0, Math.ceil((patHealAt - Date.now()) / 1000));
-    if (!remaining) {
-      endPatCooldown();
-      return;
-    }
-    dom.patButton.style.setProperty("--pat-cooldown-ms", `${PAT_HEAL_COOLDOWN_MS}ms`);
-    dom.patButton.classList.add("is-cooling");
-    dom.patButton.disabled = true;
-    dom.patButton.setAttribute("aria-disabled", "true");
-    if (dom.patCooldown) dom.patCooldown.textContent = `冷卻 ${remaining}s`;
-  }
-
-  function startPatCooldown() {
-    if (patCooldownTimer) window.clearInterval(patCooldownTimer);
-    dom.patButton.classList.remove("is-cooling");
-    void dom.patButton.offsetWidth;
-    renderPatCooldown();
-    patCooldownTimer = window.setInterval(renderPatCooldown, 250);
-  }
-
-  function endPatCooldown() {
-    if (patCooldownTimer) {
-      window.clearInterval(patCooldownTimer);
-      patCooldownTimer = null;
-    }
-    dom.patButton.classList.remove("is-cooling");
-    if (dom.patCooldown) dom.patCooldown.textContent = "";
-    renderSleepControls();
-  }
-
-  function renderRank() {
-    const rank = getRank(state.resignCount);
-    const day = getDayModifier();
-    const office = getOfficeMultiplier();
-    const total = getIncomeMultiplier();
-    const dayLabel = day.window ? day.window.label : day.label;
-    const pacePart = `・節奏 ×${getIncomePaceMultiplier().toFixed(2)}`;
-    const officePart = office > 1 ? `・裝潢 ×${office.toFixed(2)}` : "";
-    const finalPart = isFinalCompany() ? `・工作室 ×${getFinalIncomeMultiplier().toFixed(2)}` : "";
-    dom.deskRankTitle.textContent = rank.title;
-    dom.rankMultiplier.textContent = `x${total.toFixed(2)}`;
-    dom.rankChip.title = `${rank.title}：${rank.comment}｜時段收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}${pacePart}・${dayLabel}${officePart}${finalPart}）`;
-    dom.rankChip.dataset.detail = dom.rankChip.title;
-    dom.rankChip.setAttribute("aria-label", `時段收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}，節奏 ${getIncomePaceMultiplier().toFixed(2)} 倍${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，工作室 ${getFinalIncomeMultiplier().toFixed(2)} 倍` : ""}`);
-    scheduleDesktopSidebar();
-  }
-
-  function getReceiptTargets() {
-    return [
-      {
-        title: dom.receiptTitle,
-        image: dom.receiptImage,
-        empty: dom.receiptEmpty,
-        preview: dom.receiptPreview,
-        download: dom.downloadReceipt,
-        button: dom.makeReceiptButton,
-      },
-      {
-        title: dom.desktopReceiptTitle,
-        image: dom.desktopReceiptImage,
-        empty: dom.desktopReceiptEmpty,
-        preview: dom.desktopReceiptPreview,
-        download: dom.desktopDownloadReceipt,
-        button: dom.desktopMakeReceiptButton,
-      },
-    ].filter((target) => target.image && target.empty && target.download && target.button);
-  }
-
-  function setReceiptCopy() {
-    const boss = isFinalCompany();
-    const emptyHTML = boss
-      ? "還沒生成收據。<br>按下面按鈕，把營運成果印出來。"
-      : "還沒生成收據。<br>按下面按鈕，把委屈印出來。";
-    const alt = boss ? "營業收據" : "精神賠償收據";
-    const title = getReceiptTitle();
-    const label = getReceiptButtonLabel();
-    for (const target of getReceiptTargets()) {
-      if (target.title) target.title.textContent = title;
-      target.empty.innerHTML = emptyHTML;
-      target.image.alt = alt;
-      if (target.image.hidden) target.button.textContent = label;
-    }
-  }
-
-  function resetReceiptState() {
-    for (const target of getReceiptTargets()) {
-      target.image.hidden = true;
-      target.image.removeAttribute("src");
-      target.empty.hidden = false;
-      target.download.hidden = true;
-      target.download.removeAttribute("href");
-      target.button.textContent = getReceiptButtonLabel();
-      target.preview.classList.remove("has-receipt");
-      target.preview.scrollTop = 0;
-    }
-  }
-
-  function fitEventStat(container) {
-    const value = container?.querySelector(".stat-card-event .stat-value");
-    if (!value) return;
-    value.style.fontSize = "";
-    value.style.whiteSpace = "nowrap";
-    let size = parseFloat(getComputedStyle(value).fontSize) || 21;
-    while (value.scrollWidth > value.clientWidth + 0.5 && size > 8) {
-      size = Math.max(8, size - 0.5);
-      value.style.fontSize = `${size}px`;
-    }
-    if (value.scrollWidth > value.clientWidth + 0.5) value.style.whiteSpace = "normal";
-  }
-
-  function fitDesktopEventStat() {
-    fitEventStat(dom.desktopReportStats);
-  }
-
-  function fitReportEventStat() {
-    if (!dom.reportModal || dom.reportModal.hidden) return;
-    fitEventStat(dom.reportStats);
-  }
-
-  function renderDesktopSidebar() {
-    if (!dom.desktopSidebar) return;
-    renderReport();
-    dom.desktopReportStats.innerHTML = dom.reportStats.innerHTML;
-    dom.desktopReportItems.innerHTML = dom.reportItems.innerHTML;
-    dom.desktopReportDayNote.innerHTML = dom.reportDayNote.innerHTML;
-    fitDesktopEventStat();
-  }
-
-  function scheduleDesktopSidebar() {
-    if (!dom.desktopSidebar || desktopSidebarFrame) return;
-    desktopSidebarFrame = window.requestAnimationFrame(() => {
-      desktopSidebarFrame = 0;
-      renderDesktopSidebar();
-    });
-  }
-
-  function renderCompany() {
-    const company = getCompany(activeCompanyIndex);
-    const boss = isFinalCompany();
-    COMPANIES.forEach((item) => dom.phone.classList.toggle(item.className, item.className === company.className));
-    dom.whiteboardKicker.textContent = `${company.short} · ${company.name}`;
-    dom.whiteboardRank.textContent = company.kpi;
-    dom.whiteboardMotto.textContent = company.motto;
-    dom.whiteboardMotto.title = company.motto;
-    dom.walletLabel.textContent = getWalletLabel();
-    dom.wallet.title = isFinalCompany() ? "營運資金：創業基金＋營業收入－支出" : "精神賠償金";
-    const reportLabel = boss ? "營運明細" : "生存明細";
-    dom.reportButtonLabel.textContent = reportLabel;
-    dom.reportButton.setAttribute("aria-label", reportLabel);
-    dom.deskReportButton.setAttribute("aria-label", `查看${reportLabel}`);
-    setReceiptCopy();
-  }
+  const Renderer = createRenderer({
+    dom,
+    state,
+    getActiveCompanyIndex: () => activeCompanyIndex,
+    getPatHealAt: () => patHealAt,
+    getFaceState: () => ({ isFree, patUntil, bossFaceUntil, freeWord, bossFaceWord, patWord }),
+    getBossPressure: () => bossPressure,
+    getPressureWarned: () => pressureWarned,
+    setPressureWarned: (value) => { pressureWarned = value; },
+    getCompany,
+    getCompanyDrink,
+    getPosterNoteIndex,
+    getWalletLabel,
+    getCoffeeCost,
+    getWorkdayProgress,
+    getWorkdayClockMinutes,
+    getDayModifier,
+    getRank,
+    getOfficeMultiplier,
+    getIncomeMultiplier,
+    getIncomePaceMultiplier,
+    getFinalIncomeMultiplier,
+    getRetireTarget,
+    getResignThreshold,
+    getProgressRatio,
+    isFinalCompany,
+    isOvertime,
+    isUnpaidLeaveToday,
+    isNightTime,
+    formatNumber,
+    formatWorkdayClock,
+    COMPANIES,
+    WEEKDAY_NOTES,
+    BOSS_WEEKDAY_NOTES,
+    CHILL_BOSS_WEEKDAY_NOTES,
+    PAT_HEAL_COOLDOWN_MS,
+    BOSS_PRESSURE_MAX,
+    setReceiptCopy,
+    updateOfficeReadyGlow,
+    checkRetirementMilestone,
+    renderReport,
+    renderOffice,
+    renderInternChip,
+    showToast,
+  });
+  const {
+    renderDayTheme,
+    renderClock,
+    renderDeskCalendar,
+    renderDeskProgress,
+    renderCoffeeBadge,
+    renderCoins,
+    renderSignMood,
+    renderSanity,
+    renderSleepControls,
+    renderPatCooldown,
+    startPatCooldown,
+    endPatCooldown,
+    renderRank,
+    fitEventStat,
+    fitDesktopEventStat,
+    fitReportEventStat,
+    renderDesktopSidebar,
+    scheduleDesktopSidebar,
+    renderCompany,
+    renderResign,
+    renderMute,
+    refreshFace,
+    renderBossPressure,
+    renderAll,
+    trapFocus,
+  } = Renderer;
 
   function checkRetirementMilestone(progress) {
     const index = getRetirementMilestoneIndex(progress);
@@ -1999,66 +1695,7 @@ import {
             : "退休進度 25%：第一桶金到手。";
     showToast(message, 3200, 2, { key: "retirement-milestone" });
     dom.resignButton.classList.add("is-milestone");
-    window.setTimeout(() => dom.resignButton.classList.remove("is-milestone"), 1400);
-  }
-
-  function renderResign() {
-    const atFinalCompany = isFinalCompany();
-    const threshold = atFinalCompany ? getRetireTarget() : getResignThreshold(state.resignCount);
-    const diff = Math.max(0, threshold - state.coins);
-    const ready = diff <= 0;
-    const away = isUnpaidLeaveToday();
-    const nextDay = away && atFinalCompany;
-    const ragePriority = state.energy <= 0 && !ready && !away;
-    dom.resignButton.hidden = false;
-    dom.resignButton.disabled = !ready || away;
-    dom.resignButton.classList.toggle("ready", ready && !away);
-    dom.resignButton.classList.toggle("has-deficit", !ready);
-    const progress = getProgressRatio(state.coins, threshold);
-    const percent = Math.round(progress * 100);
-    const progressLabel = `<span class="resign-sub"><strong class="resign-percent">${percent}%</strong> · 還差 ${formatNumber(diff)}</span>`;
-    if (atFinalCompany) checkRetirementMilestone(progress);
-    const icon = '<span class="resign-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></svg></span>';
-    if (atFinalCompany) {
-      dom.resignButton.innerHTML = ready
-        ? `<span class="resign-main">${icon}光榮退休</span>`
-        : `<span class="resign-main">${icon}光榮退休</span>${progressLabel}`;
-      dom.resignButton.title = ready
-        ? `已存到 $${formatNumber(threshold)}，可以退休`
-        : `退休進度 ${percent}%，需要 $${formatNumber(threshold)}`;
-    } else {
-      dom.resignButton.innerHTML = ready
-        ? `<span class="resign-main">${icon}光榮離職</span>`
-        : `<span class="resign-main">${icon} 提離職</span>${progressLabel}`;
-      dom.resignButton.title = ready
-        ? `已存到 $${formatNumber(threshold)}，可以光榮離職`
-        : `提離職進度 ${percent}%，第 ${state.resignCount + 1} 次離職需要 $${formatNumber(threshold)}`;
-    }
-    dom.resignButton.setAttribute(
-      "aria-label",
-      ready
-        ? `${atFinalCompany ? "光榮退休" : "光榮離職"}，已存到 $${formatNumber(threshold)}`
-        : `${atFinalCompany ? "光榮退休" : "提離職"}進度 ${percent}%，存款 $${formatNumber(state.coins)} / $${formatNumber(threshold)}`,
-    );
-    dom.rageButton.hidden = !ragePriority && !nextDay;
-    if (nextDay) {
-      dom.rageButton.innerHTML = "隔天再來";
-      dom.rageButton.title = "重新開始工作日";
-    } else if (atFinalCompany) {
-      dom.rageButton.innerHTML = "今日放無薪假";
-      dom.rageButton.title = "理智線歸零，剩下的收入停止";
-    } else {
-      dom.rageButton.innerHTML = `<span class="resign-fire" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3c1.5 4.5-2.5 5.5-2.5 9A2.5 2.5 0 0 0 12 14.5c1.7 0 3-1.3 3-3 0-1.2-.5-2.2-1.2-3.1 3.1 1.1 5.2 4 5.2 7.1A7 7 0 0 1 5 15.5c0-4.8 3.2-7.8 7-12.5Z"/></svg></span>情緒性裸辭`;
-      dom.rageButton.title = "理智線歸零，情緒性裸辭";
-    }
-  }
-
-  function renderMute() {
-    for (const button of [dom.muteButton, dom.startMuteButton]) {
-      if (!button) continue;
-      button.setAttribute("aria-pressed", String(state.muted));
-      button.setAttribute("aria-label", state.muted ? "開啟音效" : "關閉音效");
-    }
+    safeTimeout("timer", () => dom.resignButton.classList.remove("is-milestone"), 1400);
   }
 
   function toggleMute() {
@@ -2070,68 +1707,11 @@ import {
     queueSave();
   }
 
-  function refreshFace() {
-    const pat = !isFree && patUntil > Date.now();
-    const bossFace = !isFree && bossFaceUntil > Date.now();
-    const capitalist = isFinalCompany();
-    dom.employee.classList.toggle("is-low", state.energy < 30);
-    dom.employee.classList.toggle("is-pat", pat);
-    dom.employee.classList.toggle("is-free", isFree);
-    dom.employee.classList.remove("is-sleeping");
-    dom.employee.classList.toggle("is-capitalist", capitalist);
-    dom.employeeButton.disabled = false;
-    dom.employee.setAttribute("aria-label", capitalist ? "坐在辦公桌前的厭世老闆" : "坐在辦公桌前的厭世社畜");
-    dom.employeeButton.setAttribute("aria-label", capitalist ? "自我激勵，讓老闆說一句厭世語錄" : "自我激勵，讓社畜說一句厭世語錄");
-
-    if (isFree) {
-      dom.faceText.textContent = freeWord || "自由";
-    } else if (bossFace) {
-      dom.faceText.textContent = bossFaceWord;
-    } else if (pat) {
-      dom.faceText.textContent = patWord;
-    } else {
-      dom.faceText.textContent = capitalist ? "資方" : "社畜";
-    }
-  }
-
-  function renderBossPressure() {
-    if (!dom.pressureBar) return;
-    const value = Math.round(clamp(bossPressure, 0, BOSS_PRESSURE_MAX));
-    dom.pressureFill.style.width = `${value}%`;
-    dom.pressureText.textContent = `${value}%`;
-    dom.pressureBar.setAttribute("aria-valuenow", String(value));
-    dom.pressureBar.dataset.level = value >= 80 ? "high" : value >= 50 ? "mid" : "low";
-    const title = `職場壓力 ${value}%：處理雷包與日常干擾會累積，喝咖啡可降低；滿了就爆發。`;
-    dom.pressureBar.title = title;
-    dom.pressureBar.setAttribute("aria-label", title);
-    if (value >= 80 && value < BOSS_PRESSURE_MAX && !pressureWarned) {
-      pressureWarned = true;
-      showToast("壓力 80%：快爆了，喝杯咖啡壓一下。", 3000, 2, { key: "pressure" });
-    } else if (value < 80) {
-      pressureWarned = false;
-    }
-  }
-
   function addBossPressure(amount) {
     if (!amount) return;
     bossPressure = clamp(bossPressure + amount, 0, BOSS_PRESSURE_MAX);
     renderBossPressure();
     if (bossPressure >= BOSS_PRESSURE_MAX) maybeStartBoss();
-  }
-
-  function renderAll() {
-    renderClock();
-    renderCoins();
-    renderSanity();
-    renderBossPressure();
-    renderRank();
-    renderCompany();
-    renderMute();
-    renderDeskProgress();
-    renderSleepControls();
-    renderOffice();
-    renderInternChip();
-    scheduleDesktopSidebar();
   }
 
   function addCoins(amount, source = "other") {
@@ -2177,7 +1757,7 @@ import {
       heart.style.animationDelay = `${rand(0, 0.5)}s`;
       heart.style.fontSize = `${rand(14, 22)}px`;
       dom.hearts.appendChild(heart);
-      window.setTimeout(() => heart.remove(), 2800);
+      safeTimeout("timer", () => heart.remove(), 2800);
     }
   }
 
@@ -2197,7 +1777,7 @@ import {
       void dom.employeeLaptopLayer.offsetWidth;
       dom.employeeLaptopLayer.classList.add("pat");
     }
-    window.setTimeout(() => {
+    safeTimeout("timer", () => {
       dom.employeeButton.classList.remove("pat");
       dom.employeeLaptopLayer?.classList.remove("pat");
     }, 620);
@@ -2218,7 +1798,7 @@ import {
     patUntil = now + 500;
     patWord = pick(["還行", "忍住"]);
     refreshFace();
-    window.setTimeout(refreshFace, 520);
+    safeTimeout("timer", refreshFace, 520);
 
     const quote = pick(getDialogueQuotes());
     showEmployeeBubble(quote);
@@ -2347,16 +1927,16 @@ import {
       Sound.init();
       Sound.setMuted(state.muted);
     };
-    document.addEventListener("pointerdown", unlock, { capture: true });
-    document.addEventListener("keydown", unlock, { capture: true });
-    document.addEventListener("pointermove", () => {
+    bind(document, "pointerdown", unlock, "audio-unlock", { capture: true });
+    bind(document, "keydown", unlock, "audio-unlock", { capture: true });
+    bind(document, "pointermove", () => {
       lastInteractionAt = Date.now();
-    }, { passive: true });
+    }, "audio-unlock", { passive: true });
   }
 
   function scheduleCustomer(delay) {
-    if (customerTimer) window.clearTimeout(customerTimer);
-    customerTimer = window.setTimeout(() => {
+    if (customerTimer) clearSafeTimer(customerTimer);
+    customerTimer = safeTimeout("timer", () => {
       customerTimer = null;
       bringCustomer();
     }, delay);
@@ -2414,7 +1994,7 @@ import {
     }
     queueSave();
 
-    customerLeaveTimer = window.setTimeout(leaveCustomer, VISITOR_STAY_MS);
+    customerLeaveTimer = safeTimeout("timer", leaveCustomer, VISITOR_STAY_MS);
   }
 
   function leaveCustomer() {
@@ -2423,7 +2003,7 @@ import {
     if (element) {
       element.classList.remove("in");
       element.classList.add("out");
-      window.setTimeout(() => element.remove(), 780);
+      safeTimeout("timer", () => element.remove(), 780);
     }
     const count = rollCustomerCoins(activeCustomer);
     spawnCoins(count);
@@ -2451,12 +2031,12 @@ import {
       coin.style.bottom = `${rand(0, 6)}px`;
       coin.textContent = `$${value}`;
       coin.setAttribute("aria-label", `收取 $${value} ${getMoneyLabel()}`);
-      coin.addEventListener("mouseenter", () => collectCoin(coin));
-      coin.addEventListener("focus", () => collectCoin(coin));
-      coin.addEventListener("click", () => collectCoin(coin));
-      coin.addEventListener("keydown", (event) => {
+      bind(coin, "mouseenter", () => collectCoin(coin), "coin");
+      bind(coin, "focus", () => collectCoin(coin), "coin");
+      bind(coin, "click", () => collectCoin(coin), "coin");
+      bind(coin, "keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") collectCoin(coin);
-      });
+      }, "coin");
       dom.coinLayer.appendChild(coin);
     }
   }
@@ -2473,7 +2053,7 @@ import {
       flyCoin(element);
     }
     element.classList.add("collected");
-    window.setTimeout(() => element.remove(), 300);
+    safeTimeout("timer", () => element.remove(), 300);
   }
 
   function collectAllCoins(source = "studio") {
@@ -2515,7 +2095,7 @@ import {
       );
       animation.onfinish = () => coin.remove();
     }
-    window.setTimeout(() => coin.remove(), 760);
+    safeTimeout("timer", () => coin.remove(), 760);
   }
 
   function floatText(text, x, y) {
@@ -2525,7 +2105,7 @@ import {
     element.style.left = `${x}px`;
     element.style.top = `${y}px`;
     document.body.appendChild(element);
-    window.setTimeout(() => element.remove(), 900);
+    safeTimeout("timer", () => element.remove(), 900);
   }
 
   function floatSanityGain(gain) {
@@ -2535,33 +2115,25 @@ import {
   }
 
   function setupCoinCollection() {
-    document.addEventListener(
-      "pointermove",
-      (event) => {
-        if (event.pointerType !== "mouse") return;
-        const target = document.elementFromPoint(event.clientX, event.clientY);
-        const coin = target?.closest(".coin");
-        if (coin) collectCoin(coin);
-      },
-      { passive: true },
-    );
+    bind(document, "pointermove", (event) => {
+      if (event.pointerType !== "mouse") return;
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      const coin = target?.closest(".coin");
+      if (coin) collectCoin(coin);
+    }, "coin-pointer", { passive: true });
 
-    document.addEventListener(
-      "touchmove",
-      (event) => {
-        const touch = event.touches[0];
-        if (!touch) return;
-        const target = document.elementFromPoint(touch.clientX, touch.clientY);
-        const coin = target?.closest(".coin");
-        if (coin) collectCoin(coin);
-      },
-      { passive: true },
-    );
+    bind(document, "touchmove", (event) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      const target = document.elementFromPoint(touch.clientX, touch.clientY);
+      const coin = target?.closest(".coin");
+      if (coin) collectCoin(coin);
+    }, "coin-touch", { passive: true });
   }
 
   function scheduleSky(delay) {
-    if (skyTimer) window.clearTimeout(skyTimer);
-    skyTimer = window.setTimeout(() => {
+    if (skyTimer) clearSafeTimer(skyTimer);
+    skyTimer = safeTimeout("timer", () => {
       skyTimer = null;
       spawnSkyObject();
     }, delay);
@@ -2595,10 +2167,10 @@ import {
     const top = rand(6, Math.max(24, stageHeight * 0.42 - 84));
     button.style.top = `${top}px`;
     button.style.animationDuration = `${rand(9, 14)}s`;
-    button.addEventListener("click", () => hitSkyObject(button));
-    button.addEventListener("animationend", (event) => {
+    bind(button, "click", () => hitSkyObject(button), "sky");
+    bind(button, "animationend", (event) => {
       if (event.animationName === "skyDrift") button.remove();
-    });
+    }, "sky");
     dom.skyLayer.appendChild(button);
     scheduleSky(randInt(7000, 12000));
   }
@@ -2647,9 +2219,9 @@ import {
       dropWhenBusy: true,
       dropOnPreempt: true,
     });
-    window.setTimeout(() => hideDetail(button), 0);
+    safeTimeout("timer", () => hideDetail(button), 0);
     button.classList.add("poof");
-    window.setTimeout(() => button.remove(), 320);
+    safeTimeout("timer", () => button.remove(), 320);
     queueSave();
   }
 
@@ -2664,7 +2236,7 @@ import {
       dot.style.setProperty("--dx", `${rand(-34, 34)}px`);
       dot.style.setProperty("--dy", `${rand(-42, 18)}px`);
       document.body.appendChild(dot);
-      window.setTimeout(() => dot.remove(), 560);
+      safeTimeout("timer", () => dot.remove(), 560);
     }
   }
 
@@ -2685,7 +2257,7 @@ import {
   function openRuleFromReport() {
     const index = activeCompanyIndex;
     if (reportOpen) closeReport();
-    window.setTimeout(() => openCompanyRuleModal(index, true), 0);
+    safeTimeout("timer", () => openCompanyRuleModal(index, true), 0);
   }
 
   function closeReport() {
@@ -3063,518 +2635,6 @@ import {
     }).join("");
   }
 
-  async function generateReceipt() {
-    const targets = getReceiptTargets();
-    const buttons = targets.map((target) => target.button);
-    if (!targets.length || buttons.some((button) => button.disabled)) return;
-    buttons.forEach((button) => {
-      button.disabled = true;
-      button.textContent = "列印中……";
-    });
-    try {
-      await document.fonts.ready;
-      const canvas = document.createElement("canvas");
-      canvas.width = 1200;
-      canvas.height = 2160;
-      const ctx = canvas.getContext("2d");
-      drawReceipt(ctx, canvas);
-      const url = canvas.toDataURL("image/jpeg", 0.92);
-      const filename = `barely-working-receipt-${getRunCode()}.jpg`;
-      for (const target of targets) {
-        target.image.src = url;
-        target.image.hidden = false;
-        target.empty.hidden = true;
-        target.download.href = url;
-        target.download.download = filename;
-        target.download.hidden = false;
-        target.preview.classList.add("has-receipt");
-        target.preview.scrollTop = 0;
-        target.button.textContent = "重新生成收據";
-      }
-      Sound.tone({ freq: 660, to: 990, type: "triangle", dur: 0.18, vol: 0.08 });
-      showToast("收據已生成，可以下載了。", 2200);
-    } catch {
-      buttons.forEach((button) => { button.textContent = getReceiptButtonLabel(); });
-      showToast("收據生成失敗，請再試一次。", 2600);
-    } finally {
-      buttons.forEach((button) => { button.disabled = false; });
-    }
-  }
-
-  function setCanvasFont(ctx, size, weight = 700) {
-    ctx.font = `${weight} ${size}px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif`;
-  }
-
-  function drawDashedLine(ctx, x1, y1, x2, y2, dash = [10, 8], color = "#94a3b8", width = 2) {
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.setLineDash(dash);
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
-    const chars = [...text];
-    const lines = [];
-    let line = "";
-    for (const char of chars) {
-      const test = line + char;
-      if (ctx.measureText(test).width > maxWidth && line) {
-        lines.push(line);
-        line = char;
-        if (lines.length >= maxLines - 1) break;
-      } else {
-        line = test;
-      }
-    }
-    if (line && lines.length < maxLines) lines.push(line);
-    lines.forEach((item, index) => ctx.fillText(item, x, y + index * lineHeight));
-    return y + lines.length * lineHeight;
-  }
-
-  function drawZigzagPaper(ctx, width, height, tooth = 26) {
-    ctx.beginPath();
-    ctx.moveTo(0, tooth);
-    for (let x = 0; x < width; x += tooth * 2) {
-      ctx.lineTo(x + tooth, 0);
-      ctx.lineTo(Math.min(width, x + tooth * 2), tooth);
-    }
-    ctx.lineTo(width, height - tooth);
-    for (let x = width; x > 0; x -= tooth * 2) {
-      ctx.lineTo(Math.max(0, x - tooth), height);
-      ctx.lineTo(Math.max(0, x - tooth * 2), height - tooth);
-    }
-    ctx.closePath();
-  }
-
-  function drawBarcode(ctx, x, y, width, height, seedText) {
-    const chars = String(seedText).replace(/\D/g, "") || "20261210";
-    ctx.save();
-    ctx.fillStyle = "#1f2937";
-    let cursor = x;
-    for (let i = 0; cursor < x + width; i += 1) {
-      const unit = (chars.charCodeAt(i % chars.length) % 4) + 1;
-      const barWidth = unit * 3;
-      ctx.fillRect(cursor, y, barWidth, height);
-      cursor += barWidth + 5;
-    }
-    ctx.restore();
-  }
-
-  function drawReceipt(ctx, canvas) {
-    const W = canvas.width;
-    const H = canvas.height;
-    const margin = 100;
-    const rank = getRank(state.resignCount);
-    const company = getCompany(activeCompanyIndex);
-    const serial = `BW-${getRunCode()}-${randInt(1000, 9999)}`;
-    const drink = getCompanyDrink();
-    const coffeeSpend = getCoffeeSpend();
-    const net = state.today.earned - coffeeSpend;
-    const bossHandled = state.today.bossDodged + state.today.bossStared;
-
-    ctx.clearRect(0, 0, W, H);
-    ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.26)";
-    ctx.shadowBlur = 30;
-    ctx.shadowOffsetY = 12;
-    ctx.fillStyle = "#f8f4e8";
-    drawZigzagPaper(ctx, W, H);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    drawZigzagPaper(ctx, W, H);
-    ctx.clip();
-    ctx.fillStyle = "rgba(120, 90, 40, 0.035)";
-    for (let y = 30; y < H; y += 5) ctx.fillRect(0, y, W, 1);
-    ctx.restore();
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#1f2937";
-    setCanvasFont(ctx, 60, 900);
-    ctx.fillText(isFinalCompany() ? "營業收據" : "精神賠償收據", W / 2, 155);
-    setCanvasFont(ctx, 24, 700);
-    ctx.fillStyle = "#64748b";
-    ctx.fillText(isFinalCompany() ? "REVENUE RECEIPT" : "MENTAL COMPENSATION RECEIPT", W / 2, 205);
-
-    ctx.save();
-    ctx.translate(W - 210, 190);
-    ctx.rotate(-0.17);
-    ctx.strokeStyle = "#dc2626";
-    ctx.lineWidth = 6;
-    ctx.strokeRect(-92, -38, 184, 76);
-    ctx.fillStyle = "#dc2626";
-    setCanvasFont(ctx, 32, 900);
-    ctx.fillText("已核銷", 0, 11);
-    ctx.restore();
-
-    drawDashedLine(ctx, margin, 250, W - margin, 250, [12, 10], "#94a3b8", 3);
-
-    let y = 330;
-    const info = [
-      ["職稱 / 公司", `${rank.title} · ${company.short}`],
-      ["收入倍率", `x${getIncomeMultiplier().toFixed(2)}`],
-    ];
-    for (const [label, value] of info) {
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#64748b";
-      setCanvasFont(ctx, 27, 700);
-      ctx.fillText(label, margin, y);
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#1f2937";
-      setCanvasFont(ctx, 28, 700);
-      ctx.fillText(value, W - margin, y);
-      y += 50;
-    }
-
-    drawDashedLine(ctx, margin, 450, W - margin, 450, [12, 10], "#94a3b8", 3);
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#1f2937";
-    setCanvasFont(ctx, 32, 900);
-    ctx.fillText("明細", margin, 510);
-
-    const servedLabel = isFinalCompany() ? "員工來訪" : "雷包來訪";
-    const items = [
-      [drink.name, `x${state.today.coffees}`, `-$${formatNumber(getCoffeeSpend())}`],
-      ["自我激勵", `x${state.today.pats}`, "$0"],
-      [servedLabel, `x${state.today.served}`, `+$${formatNumber(state.today.customerEarned)}`],
-      ["日常干擾處理數", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
-      ["職場事件", `已處理 ${bossHandled}・錯過 ${state.today.bossCaught}`, `+$${formatNumber(state.today.bossEarned)}`],
-      [getMoneyLabel(), "", `+$${formatNumber(state.today.earned)}`],
-    ];
-
-    y = 575;
-    for (const [label, qty, amount] of items) {
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#334155";
-      setCanvasFont(ctx, 27, 700);
-      ctx.fillText(label, margin, y);
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#64748b";
-      setCanvasFont(ctx, 23, 700);
-      ctx.fillText(qty, W / 2, y);
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#1f2937";
-      setCanvasFont(ctx, 27, 900);
-      ctx.fillText(amount, W - margin, y);
-      y += 52;
-    }
-
-    drawDashedLine(ctx, margin, 900, W - margin, 900, [12, 10], "#94a3b8", 3);
-
-    ctx.fillStyle = "#fef3c7";
-    ctx.strokeStyle = "#b45309";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(margin, 940, W - margin * 2, 120, 14);
-    ctx.fill();
-    ctx.stroke();
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#78350f";
-    setCanvasFont(ctx, 32, 900);
-    ctx.fillText(isFinalCompany() ? "淨收入" : "淨賠償", margin + 28, 1000);
-    ctx.textAlign = "right";
-    setCanvasFont(ctx, 40, 900);
-    ctx.fillText(`${net < 0 ? "-" : ""}$${formatNumber(Math.abs(net))}`, W - margin - 28, 1002);
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#92400e";
-    setCanvasFont(ctx, 20, 700);
-    const netSource = isFinalCompany() ? "營業收入" : "精神賠償";
-    ctx.fillText(`= ${netSource} − ${drink.name}`, margin + 28, 1036);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(margin, 1080, W - margin * 2, 250, 14);
-    ctx.fill();
-    ctx.stroke();
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#64748b";
-    setCanvasFont(ctx, 22, 800);
-    ctx.fillText("老闆評語", margin + 26, 1126);
-    ctx.fillStyle = "#1f2937";
-    setCanvasFont(ctx, 28, 700);
-    wrapText(ctx, pick(RECEIPT_COMMENTS), margin + 26, 1178, W - margin * 2 - 52, 44, 3);
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#64748b";
-    setCanvasFont(ctx, 22, 800);
-    ctx.fillText("理智線剩餘", margin, 1400);
-    ctx.fillStyle = "#e2e8f0";
-    ctx.beginPath();
-    ctx.roundRect(margin + 190, 1374, W - margin * 2 - 190, 36, 18);
-    ctx.fill();
-    const sanityWidth = Math.max(8, ((W - margin * 2 - 190) * clamp(state.energy, 0, 100)) / 100);
-    ctx.fillStyle = state.energy >= 60 ? "#22c55e" : state.energy >= 30 ? "#f59e0b" : "#ef4444";
-    ctx.beginPath();
-    ctx.roundRect(margin + 190, 1374, sanityWidth, 36, 18);
-    ctx.fill();
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#1f2937";
-    setCanvasFont(ctx, 26, 900);
-    ctx.fillText(`${Math.round(state.energy)}%`, W - margin, 1402);
-
-    drawBarcode(ctx, margin + 40, 1480, W - margin * 2 - 80, 130, serial);
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#64748b";
-    setCanvasFont(ctx, 22, 700);
-    ctx.fillText(serial, W / 2, 1652);
-
-    ctx.fillStyle = "#1f2937";
-    setCanvasFont(ctx, 28, 900);
-    ctx.fillText(isFinalCompany() ? "辛苦了，明天也勉強營業中。" : "辛苦了，明天也勉強在職中。", W / 2, 1840);
-    ctx.fillStyle = "#64748b";
-    setCanvasFont(ctx, 22, 700);
-    ctx.fillText("本收據僅供心靈報帳使用，無法抵稅。", W / 2, 1890);
-    setCanvasFont(ctx, 20, 700);
-    ctx.fillText("統一編號 94879487", W / 2, 1945);
-  }
-
-  function installRoundRectPolyfill() {
-    if (typeof CanvasRenderingContext2D === "undefined") return;
-    if (CanvasRenderingContext2D.prototype.roundRect) return;
-    CanvasRenderingContext2D.prototype.roundRect = function roundRect(x, y, width, height, radius) {
-      const r = Math.min(Math.abs(radius), width / 2, height / 2);
-      this.beginPath();
-      this.moveTo(x + r, y);
-      this.arcTo(x + width, y, x + width, y + height, r);
-      this.arcTo(x + width, y + height, x, y + height, r);
-      this.arcTo(x, y + height, x, y, r);
-      this.arcTo(x, y, x + width, y, r);
-      this.closePath();
-      return this;
-    };
-  }
-
-  installRoundRectPolyfill();
-
-  function drawRetireCompanyStamp(ctx, cx, cy, name) {
-    const size = 190;
-    const half = size / 2;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(-0.04);
-
-    ctx.strokeStyle = "#dc2626";
-    ctx.lineWidth = 7;
-    ctx.strokeRect(-half, -half, size, size);
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-half + 11, -half + 11, size - 22, size - 22);
-    ctx.strokeRect(-half + 17, -half + 17, size - 34, size - 34);
-
-    ctx.fillStyle = "#dc2626";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    const cleanName = (name || "無名工作室").trim();
-    const companyChars = [...cleanName].slice(0, 8);
-    const count = companyChars.length;
-    const innerHeight = size - 46;
-    const maxLineHeight = 25;
-    const lineHeight = Math.min(maxLineHeight, innerHeight / Math.max(count, 1));
-    const fontSize = Math.min(23, Math.floor(lineHeight * 0.92));
-
-    setCanvasFont(ctx, fontSize, 900);
-    companyChars.forEach((char, index) => {
-      const y = (index - (count - 1) / 2) * lineHeight;
-      ctx.fillText(char, 40, y);
-    });
-
-    setCanvasFont(ctx, 32, 900);
-    const stampSuffix = ["之", "印"];
-    const suffixGap = 48;
-    stampSuffix.forEach((char, index) => {
-      const y = (index - 0.5) * suffixGap;
-      ctx.fillText(char, -40, y);
-    });
-
-    ctx.restore();
-  }
-
-  function drawCertificate(canvas, data) {
-    const W = canvas.width;
-    const H = canvas.height;
-    const ctx = canvas.getContext("2d");
-    const isRage = data.type === "rage";
-    const isRetire = data.type === "retire";
-    const company = data.companyBefore || getCompany(activeCompanyIndex);
-    const title = isRetire ? "退休證明" : "離職證明";
-    const subtitle = isRetire
-      ? "功成身退 · 本輪工作室營運結束。"
-      : isRage
-        ? "情緒性裸辭 · 非自願，但非常甘願。"
-        : "光榮離職 · 自願性離職。";
-    const stampText = isRetire
-      ? "功成身退・核准"
-      : isRage
-        ? "精神崩潰・強制休養"
-        : "老子不幹了・核准";
-
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#fffdf5";
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = "rgba(100, 116, 139, 0.035)";
-    for (let y = 20; y < H; y += 6) ctx.fillRect(0, y, W, 1);
-
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 12;
-    ctx.strokeRect(48, 48, W - 96, H - 96);
-    ctx.strokeStyle = "#b45309";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(82, 82, W - 164, H - 164);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#1e293b";
-    setCanvasFont(ctx, 72, 900);
-    ctx.fillText(title, W / 2, 235);
-
-    ctx.fillStyle = "#64748b";
-    setCanvasFont(ctx, 26, 700);
-    ctx.fillText(subtitle, W / 2, 300);
-
-    drawDashedLine(ctx, 130, 360, W - 130, 360, [12, 10], "#94a3b8", 3);
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#1e293b";
-    setCanvasFont(ctx, 34, 700);
-    ctx.fillText(`茲證明 ${company.name} ${isRetire ? "老闆" : "員工"}`, 150, 460);
-
-    const totalResigns = data.resignCount + data.rageQuitCount;
-    const lines = isRetire
-      ? [
-          ["職稱", data.rank.title],
-          ["職涯稱號", data.endingTitle || "平安下莊"],
-          ["退休結局", data.endingName || "平安下莊"],
-          ["創業金（前四份工作累積精神賠償）", `NT$ ${formatNumber(data.startingCapital)}`],
-          ["工作室淨賺", `NT$ ${formatNumber(data.deposit)}`],
-          ["退休總額", `NT$ ${formatNumber(data.amount)}`],
-        ]
-      : [
-          ["職稱", data.rank.title],
-          ["累計離職次數", `${totalResigns} 次`, `光榮離職 ${data.resignCount} 次 · 情緒性裸辭 ${data.rageQuitCount} 次`],
-          ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
-        ];
-
-    const lineStep = lines.length > 4 ? 64 : 80;
-    let y = 540;
-    for (const [label, value, subline] of lines) {
-      const isRetireTotal = isRetire && label === "退休總額";
-      if (isRetireTotal) {
-        ctx.fillStyle = "#fffbeb";
-        ctx.strokeStyle = "#fcd34d";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(130, y - 44, W - 260, 66, 12);
-        ctx.fill();
-        ctx.stroke();
-      }
-      ctx.textAlign = "left";
-      ctx.fillStyle = isRetireTotal ? "#92400e" : "#64748b";
-      setCanvasFont(ctx, isRetireTotal ? 30 : 26, 700);
-      ctx.fillText(label, 150, y);
-      ctx.textAlign = "right";
-      ctx.fillStyle = isRetireTotal ? "#b45309" : "#1e293b";
-      setCanvasFont(ctx, isRetireTotal ? 38 : 30, 900);
-      ctx.fillText(value, W - 150, y);
-      if (subline) {
-        ctx.textAlign = "left";
-        ctx.fillStyle = "#94a3b8";
-        setCanvasFont(ctx, 20, 700);
-        ctx.fillText(subline, 150, y + 30);
-      }
-      if (!isRetireTotal) drawDashedLine(ctx, 150, y + (subline ? 50 : 18), W - 150, y + (subline ? 50 : 18), [4, 7], "#e2e8f0", 2);
-      y += subline ? lineStep + 20 : lineStep;
-    }
-
-    ctx.fillStyle = "#f8fafc";
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(140, 880, W - 280, 250, 14);
-    ctx.fill();
-    ctx.stroke();
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#64748b";
-    setCanvasFont(ctx, 22, 800);
-    ctx.fillText(isRetire ? "退休感言" : isRage ? "理智線遺言" : "專屬厭世評語", 172, 936);
-    ctx.fillStyle = "#1e293b";
-    setCanvasFont(ctx, 30, 700);
-    wrapText(ctx, data.comment, 172, 988, W - 344, 48, 3);
-
-    const signEmployeeX = W / 2 - 200;
-    const signCompanyX = W / 2 + 200;
-    const signLineHalf = 160;
-
-    ctx.strokeStyle = "#94a3b8";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(signEmployeeX - signLineHalf, 1300);
-    ctx.lineTo(signEmployeeX + signLineHalf, 1300);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(signCompanyX - signLineHalf, 1300);
-    ctx.lineTo(signCompanyX + signLineHalf, 1300);
-    ctx.stroke();
-    ctx.fillStyle = "#64748b";
-    setCanvasFont(ctx, 20, 700);
-    ctx.textAlign = "center";
-    ctx.fillText(isRetire ? "負責人簽章" : "員工簽章", signEmployeeX, 1340);
-    ctx.fillText("公司章", signCompanyX, 1340);
-
-    ctx.save();
-    ctx.translate(signEmployeeX, 1264);
-    ctx.rotate(-0.08);
-    ctx.fillStyle = "#1d4ed8";
-    setCanvasFont(ctx, 44, 700);
-    ctx.textAlign = "center";
-    ctx.fillText(isRetire ? "資方" : "社畜", 0, 0);
-    ctx.restore();
-
-    drawRetireCompanyStamp(ctx, signCompanyX, 1248, company.name);
-
-    ctx.textAlign = "center";
-    ctx.strokeStyle = "#dc2626";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(350, 1530, 500, 74);
-    ctx.fillStyle = "#dc2626";
-    setCanvasFont(ctx, 30, 900);
-    ctx.fillText(stampText, W / 2, 1578);
-
-    drawBarcode(ctx, 220, 1670, W - 440, 100, data.serial);
-    ctx.fillStyle = "#64748b";
-    setCanvasFont(ctx, 20, 700);
-    ctx.fillText(data.serial, W / 2, 1812);
-
-    ctx.fillStyle = "#1e293b";
-    setCanvasFont(ctx, 26, 900);
-    ctx.fillText(
-      isRetire
-        ? "恭喜登出，祝您下輩子不用再打卡。"
-        : isRage
-          ? "先休息，世界不會因此停止運轉。"
-          : "祝你下一份工作，至少準時下班。",
-      W / 2,
-      1900,
-    );
-    ctx.fillStyle = "#94a3b8";
-    setCanvasFont(ctx, 18, 700);
-    ctx.fillText(
-      isRetire
-        ? "本證明僅供心靈退休使用，實際歇業登記請洽會計師。"
-        : "本證明僅供心靈離職使用，實際勞健保請洽 HR。",
-      W / 2,
-      1945,
-    );
-  }
-
   function clearCoinEffects() {
     dom.coinLayer.innerHTML = "";
     document.querySelectorAll(".flying-coin, .float-text").forEach((element) => element.remove());
@@ -3588,22 +2648,22 @@ import {
 
   function stopLiveEvents() {
     if (bossTimer) {
-      window.clearTimeout(bossTimer);
+      clearSafeTimer(bossTimer);
       bossTimer = null;
     }
     cancelBoss();
     if (skyTimer) {
-      window.clearTimeout(skyTimer);
+      clearSafeTimer(skyTimer);
       skyTimer = null;
     }
     dom.skyLayer.innerHTML = "";
     clearCoinEffects();
     if (customerTimer) {
-      window.clearTimeout(customerTimer);
+      clearSafeTimer(customerTimer);
       customerTimer = null;
     }
     if (activeCustomer) {
-      window.clearTimeout(customerLeaveTimer);
+      clearSafeTimer(customerLeaveTimer);
       customerLeaveTimer = null;
       dom.customerLayer.innerHTML = "";
       activeCustomer = null;
@@ -3773,7 +2833,7 @@ import {
     sanityDrainAccumulator = 0;
     lastWorkdayClockMinutes = getWorkdayClockMinutes(0);
     zeroAnnounced = false;
-    renderedWindowKey = "";
+    Renderer.invalidate();
     resetReceiptState();
     if (isFinalCompany()) lastAiSkyAt = Date.now();
     renderAll();
@@ -3911,7 +2971,7 @@ import {
   }
 
   function runResignScene(type) {
-    resignTimers.forEach((timer) => window.clearTimeout(timer));
+    resignTimers.forEach((timer) => clearSafeTimer(timer));
     resignTimers = [];
 
     const isRetire = type === "retire";
@@ -3941,20 +3001,20 @@ import {
     requestAnimationFrame(() => dom.resignScene.classList.add("show"));
 
     resignTimers.push(
-      window.setTimeout(() => {
+      safeTimeout("timer", () => {
         dom.resignScene.classList.add("stamped");
         Sound.stamp();
       }, 700),
     );
     resignTimers.push(
-      window.setTimeout(() => {
+      safeTimeout("timer", () => {
         dom.resignScene.classList.add("flash");
         spawnConfetti();
         Sound.freedom();
       }, 1400),
     );
     resignTimers.push(
-      window.setTimeout(() => {
+      safeTimeout("timer", () => {
         endResignScene();
       }, 3200),
     );
@@ -3973,7 +3033,7 @@ import {
       piece.style.width = `${rand(5, 10)}px`;
       piece.style.height = `${rand(9, 17)}px`;
       dom.confettiLayer.appendChild(piece);
-      window.setTimeout(() => piece.remove(), 2600);
+      safeTimeout("timer", () => piece.remove(), 2600);
     }
   }
 
@@ -4096,7 +3156,7 @@ import {
   function restartGame() {
     resetting = true;
     if (saveTimer) {
-      window.clearTimeout(saveTimer);
+      clearSafeTimer(saveTimer);
       saveTimer = null;
     }
     try {
@@ -4130,7 +3190,7 @@ import {
     if (state.officeHintSeen) return;
     state.officeHintSeen = true;
     dom.officeButton.classList.add("is-hinting");
-    window.setTimeout(() => dom.officeButton.classList.remove("is-hinting"), 6200);
+    safeTimeout("timer", () => dom.officeButton.classList.remove("is-hinting"), 6200);
     showToast("右上角沙發圖示可以裝潢辦公室", 4200, 2);
     queueSave();
   }
@@ -4182,7 +3242,7 @@ import {
       if (readOnly) {
         button.disabled = true;
       } else {
-        button.addEventListener("click", () => chooseCompanyStance(index, option.id));
+        bind(button, "click", () => chooseCompanyStance(index, option.id), "stance");
       }
       return button;
     });
@@ -4284,7 +3344,7 @@ import {
     const stance = COMPANY_STANCE_OPTIONS[index] || null;
     const needsStance = Boolean(stance && !state.companyStances[index]);
     if ((!COMPANY_RULES[index] && !stance) || (state.companyRuleSeen[index] && !needsStance)) return;
-    window.setTimeout(() => openCompanyRuleModal(index), delay);
+    safeTimeout("timer", () => openCompanyRuleModal(index), delay);
   }
 
   function openInternModal() {
@@ -4439,13 +3499,13 @@ import {
     scheduleCustomer(2200);
     scheduleSky(2600);
     scheduleBoss(getCompanyRuleBossDelay());
-    window.setTimeout(() => clearStaleCoins(activeCompanyIndex), 1000);
+    safeTimeout("timer", () => clearStaleCoins(activeCompanyIndex), 1000);
     queueSave();
   }
 
   function scheduleBoss(delay = getCompanyRuleBossDelay()) {
-    if (bossTimer) window.clearTimeout(bossTimer);
-    bossTimer = window.setTimeout(() => {
+    if (bossTimer) clearSafeTimer(bossTimer);
+    bossTimer = safeTimeout("timer", () => {
       bossTimer = null;
       maybeStartBoss();
     }, Math.max(1000, delay));
@@ -4546,8 +3606,8 @@ import {
     Sound.bossAlert({ finale: Boolean(scenario.finale) });
     announce(`${scenario.title} ${scenario.desc}`);
 
-    bossCountdownTimer = window.setInterval(updateBossCountdown, 100);
-    bossTimeout = window.setTimeout(() => resolveBoss("caught"), bossDuration);
+    bossCountdownTimer = safeInterval("timer", updateBossCountdown, 100);
+    bossTimeout = safeTimeout("timer", () => resolveBoss("caught"), bossDuration);
   }
 
   function updateBossCountdown() {
@@ -4562,7 +3622,7 @@ import {
     dom.bossBar.style.width = `${percent}%`;
     dom.bossCountdown.setAttribute("aria-valuenow", String(percent));
     if (remaining <= 0) {
-      window.clearInterval(bossCountdownTimer);
+      clearSafeTimer(bossCountdownTimer);
       bossCountdownTimer = null;
     }
   }
@@ -4571,14 +3631,14 @@ import {
     bossFaceWord = word;
     bossFaceUntil = Date.now() + 1700;
     refreshFace();
-    window.setTimeout(refreshFace, 1750);
+    safeTimeout("timer", refreshFace, 1750);
   }
 
   function resolveBoss(action) {
     if (!bossOpen || bossResolved) return;
     bossResolved = true;
-    window.clearTimeout(bossTimeout);
-    window.clearInterval(bossCountdownTimer);
+    clearSafeTimer(bossTimeout);
+    clearSafeTimer(bossCountdownTimer);
     bossTimeout = null;
     bossCountdownTimer = null;
     if (activeBossScenario?.milestone) state.bossMilestones[activeBossScenario.id] = true;
@@ -4674,18 +3734,18 @@ import {
     dom.bossResult.focus();
     scheduleBossResultClose(5000);
     queueSave();
-    if (state.energy <= 0) window.setTimeout(onSanityZero, 1200);
+    if (state.energy <= 0) safeTimeout("timer", onSanityZero, 1200);
   }
 
   function clearBossResultTimer() {
     if (!bossResultTimer) return;
-    window.clearTimeout(bossResultTimer);
+    clearSafeTimer(bossResultTimer);
     bossResultTimer = null;
   }
 
   function scheduleBossResultClose(delay) {
     clearBossResultTimer();
-    bossResultTimer = window.setTimeout(closeBoss, delay);
+    bossResultTimer = safeTimeout("timer", closeBoss, delay);
   }
 
   function closeBoss() {
@@ -4708,8 +3768,8 @@ import {
     bossOpen = false;
     activeBossScenario = null;
     bossResolved = true;
-    window.clearTimeout(bossTimeout);
-    window.clearInterval(bossCountdownTimer);
+    clearSafeTimer(bossTimeout);
+    clearSafeTimer(bossCountdownTimer);
     clearBossResultTimer();
     bossTimeout = null;
     bossCountdownTimer = null;
@@ -4802,19 +3862,7 @@ import {
                       : collectionOpen
                         ? dom.collectionModal
                         : dom.resignModal;
-    const focusable = [...modal.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(
-      (element) => element.offsetParent !== null,
-    );
-    if (!focusable.length) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    trapFocus(event, modal);
   }
 
   function init() {
@@ -4826,75 +3874,75 @@ import {
       lastAiSkyAt = Date.now();
     } else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
 
-    dom.coffeeButton.addEventListener("click", drinkCoffee);
-    dom.patButton.addEventListener("click", patEmployee);
-    dom.employeeButton.addEventListener("click", quoteEmployee);
-    dom.deskFileStack.addEventListener("click", openCollection);
-    dom.reportButton.addEventListener("click", openReport);
-    dom.deskReportButton.addEventListener("click", openReport);
-    dom.reportRuleButton.addEventListener("click", openRuleFromReport);
-    dom.desktopReportRuleButton.addEventListener("click", openRuleFromReport);
-    dom.officeButton.addEventListener("click", openOffice);
-    dom.officeClose.addEventListener("click", closeOffice);
-    dom.officeModal.querySelector(".modal-backdrop")?.addEventListener("click", closeOffice);
-    dom.officeUpgrade.addEventListener("click", upgradeOffice);
-    dom.reportClose.addEventListener("click", closeReport);
-    dom.reportModal.querySelector(".modal-backdrop")?.addEventListener("click", closeReport);
-    dom.startButton.addEventListener("click", enterGameFromStart);
-    dom.startMuteButton.addEventListener("click", toggleMute);
-    dom.unpaidLeaveCancel.addEventListener("click", closeUnpaidLeaveModal);
-    dom.unpaidLeaveConfirm.addEventListener("click", confirmUnpaidLeave);
-    dom.unpaidLeaveModal.querySelector(".modal-backdrop")?.addEventListener("click", closeUnpaidLeaveModal);
-    dom.collectionButton.addEventListener("click", openCollection);
-    dom.collectionClose.addEventListener("click", closeCollection);
-    dom.collectionModal.querySelector(".modal-backdrop")?.addEventListener("click", closeCollection);
+    bind(dom.coffeeButton, "click", drinkCoffee, "coffeeButton");
+    bind(dom.patButton, "click", patEmployee, "patButton");
+    bind(dom.employeeButton, "click", quoteEmployee, "employeeButton");
+    bind(dom.deskFileStack, "click", openCollection, "deskFileStack");
+    bind(dom.reportButton, "click", openReport, "reportButton");
+    bind(dom.deskReportButton, "click", openReport, "deskReportButton");
+    bind(dom.reportRuleButton, "click", openRuleFromReport, "reportRuleButton");
+    bind(dom.desktopReportRuleButton, "click", openRuleFromReport, "desktopReportRuleButton");
+    bind(dom.officeButton, "click", openOffice, "officeButton");
+    bind(dom.officeClose, "click", closeOffice, "officeClose");
+    bind(dom.officeModal.querySelector(".modal-backdrop"), "click", closeOffice, "officeModal");
+    bind(dom.officeUpgrade, "click", upgradeOffice, "officeUpgrade");
+    bind(dom.reportClose, "click", closeReport, "reportClose");
+    bind(dom.reportModal.querySelector(".modal-backdrop"), "click", closeReport, "reportModal");
+    bind(dom.startButton, "click", enterGameFromStart, "startButton");
+    bind(dom.startMuteButton, "click", toggleMute, "startMuteButton");
+    bind(dom.unpaidLeaveCancel, "click", closeUnpaidLeaveModal, "unpaidLeaveCancel");
+    bind(dom.unpaidLeaveConfirm, "click", confirmUnpaidLeave, "unpaidLeaveConfirm");
+    bind(dom.unpaidLeaveModal.querySelector(".modal-backdrop"), "click", closeUnpaidLeaveModal, "unpaidLeaveModal");
+    bind(dom.collectionButton, "click", openCollection, "collectionButton");
+    bind(dom.collectionClose, "click", closeCollection, "collectionClose");
+    bind(dom.collectionModal.querySelector(".modal-backdrop"), "click", closeCollection, "collectionModal");
     dom.collectionModal.querySelectorAll("[data-collection-tab]").forEach((button) => {
-      button.addEventListener("click", () => switchCollectionTab(button.dataset.collectionTab));
+      bind(button, "click", () => switchCollectionTab(button.dataset.collectionTab), "collection-tab");
     });
-    dom.makeReceiptButton.addEventListener("click", generateReceipt);
-    dom.desktopMakeReceiptButton.addEventListener("click", generateReceipt);
+    bind(dom.makeReceiptButton, "click", generateReceipt, "makeReceiptButton");
+    bind(dom.desktopMakeReceiptButton, "click", generateReceipt, "desktopMakeReceiptButton");
     dom.downloadReceipt.addEventListener("click", () => Sound.click());
     dom.desktopDownloadReceipt.addEventListener("click", () => Sound.click());
     dom.downloadCertificate.addEventListener("click", () => Sound.click());
-    dom.certificateZoomButton.addEventListener("click", () => {
+    bind(dom.certificateZoomButton, "click", () => {
       Sound.click();
       toggleCertificateZoom();
-    });
-    dom.rehireButton.addEventListener("click", rehire);
-    dom.epilogueCertificateButton.addEventListener("click", openCertificateFromEpilogue);
-    dom.epilogueModal.querySelector(".modal-backdrop")?.addEventListener("click", openCertificateFromEpilogue);
-    dom.startStudioButton.addEventListener("click", handleStudioPrimary);
-    dom.studioBackButton.addEventListener("click", backToStudioName);
-    dom.internClose.addEventListener("click", closeInternModal);
-    dom.internModal.querySelector(".modal-backdrop")?.addEventListener("click", closeInternModal);
-    dom.companyRuleClose.addEventListener("click", closeCompanyRuleModal);
-    dom.companyRuleConfirm.addEventListener("click", closeCompanyRuleModal);
-    dom.companyRuleModal.querySelector(".modal-backdrop")?.addEventListener("click", closeCompanyRuleModal);
-    dom.studioNameInput.addEventListener("keydown", (event) => {
+    }, "certificateZoom");
+    bind(dom.rehireButton, "click", rehire, "rehireButton");
+    bind(dom.epilogueCertificateButton, "click", openCertificateFromEpilogue, "epilogueCertificateButton");
+    bind(dom.epilogueModal.querySelector(".modal-backdrop"), "click", openCertificateFromEpilogue, "epilogueModal");
+    bind(dom.startStudioButton, "click", handleStudioPrimary, "startStudioButton");
+    bind(dom.studioBackButton, "click", backToStudioName, "studioBackButton");
+    bind(dom.internClose, "click", closeInternModal, "internClose");
+    bind(dom.internModal.querySelector(".modal-backdrop"), "click", closeInternModal, "internModal");
+    bind(dom.companyRuleClose, "click", closeCompanyRuleModal, "companyRuleClose");
+    bind(dom.companyRuleConfirm, "click", closeCompanyRuleModal, "companyRuleConfirm");
+    bind(dom.companyRuleModal.querySelector(".modal-backdrop"), "click", closeCompanyRuleModal, "companyRuleModal");
+    bind(dom.studioNameInput, "keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
         handleStudioPrimary();
       }
-    });
-    dom.resignButton.addEventListener("click", () => {
+    }, "studioNameInput");
+    bind(dom.resignButton, "click", () => {
       if (isFinalCompany()) openRetireConfirm();
       else startResign("glory");
-    });
-    dom.rageButton.addEventListener("click", () => {
+    }, "resignButton");
+    bind(dom.rageButton, "click", () => {
       if (isUnpaidLeaveToday()) startNextDay();
       else if (isFinalCompany()) openUnpaidLeaveModal();
       else openRageConfirm();
-    });
-    dom.rageConfirmCancel.addEventListener("click", closeRageConfirm);
-    dom.rageConfirmConfirm.addEventListener("click", confirmRageQuit);
-    dom.rageConfirmModal.querySelector(".modal-backdrop")?.addEventListener("click", closeRageConfirm);
-    dom.retireConfirmCancel.addEventListener("click", closeRetireConfirm);
-    dom.retireConfirmStart.addEventListener("click", confirmRetirement);
-    dom.retireConfirmModal.querySelector(".modal-backdrop")?.addEventListener("click", closeRetireConfirm);
-    dom.bossExcel.addEventListener("click", () => resolveBoss("excel"));
-    dom.bossStare.addEventListener("click", () => resolveBoss("stare"));
-    dom.muteButton.addEventListener("click", toggleMute);
-    dom.homeButton.addEventListener("click", goHome);
+    }, "rageButton");
+    bind(dom.rageConfirmCancel, "click", closeRageConfirm, "rageConfirmCancel");
+    bind(dom.rageConfirmConfirm, "click", confirmRageQuit, "rageConfirmConfirm");
+    bind(dom.rageConfirmModal.querySelector(".modal-backdrop"), "click", closeRageConfirm, "rageConfirmModal");
+    bind(dom.retireConfirmCancel, "click", closeRetireConfirm, "retireConfirmCancel");
+    bind(dom.retireConfirmStart, "click", confirmRetirement, "retireConfirmStart");
+    bind(dom.retireConfirmModal.querySelector(".modal-backdrop"), "click", closeRetireConfirm, "retireConfirmModal");
+    bind(dom.bossExcel, "click", () => resolveBoss("excel"), "bossExcel");
+    bind(dom.bossStare, "click", () => resolveBoss("stare"), "bossStare");
+    bind(dom.muteButton, "click", toggleMute, "muteButton");
+    bind(dom.homeButton, "click", goHome, "homeButton");
 
     if (state.retired) {
       pendingResign = getRetirementData();
@@ -4904,25 +3952,21 @@ import {
     }
     openStartScreen();
 
-    document.addEventListener("keydown", handleKeydown);
-    document.addEventListener("pointerover", handleDetailPointerOver);
-    document.addEventListener("pointerout", handleDetailPointerOut);
-    document.addEventListener("focusin", handleDetailFocusIn);
-    document.addEventListener("focusout", handleDetailFocusOut);
-    document.addEventListener("click", handleDetailClick);
-    window.addEventListener("scroll", () => hideDetail(), true);
-    window.addEventListener("resize", () => {
+    bind(document, "keydown", handleKeydown, "keydown");
+    bind(document, "pointerover", handleDetailPointerOver, "pointerover");
+    bind(document, "pointerout", handleDetailPointerOut, "pointerout");
+    bind(document, "focusin", handleDetailFocusIn, "focusin");
+    bind(document, "focusout", handleDetailFocusOut, "focusout");
+    bind(document, "click", handleDetailClick, "detail-click");
+    bind(window, "scroll", () => hideDetail(), "scroll", true);
+    bind(window, "resize", () => {
       hideDetail();
       scheduleDesktopSidebar();
       fitReportEventStat();
-    });
-    document.addEventListener("visibilitychange", () => {
+    }, "resize-layout");
+    bind(document, "visibilitychange", () => {
       if (document.hidden) {
-        cancelBoss();
-        if (bossTimer) {
-          window.clearTimeout(bossTimer);
-          bossTimer = null;
-        }
+        stopLiveEvents();
         persist();
       } else {
         lastTickAt = Date.now();
@@ -4930,14 +3974,25 @@ import {
         if (!startScreenOpen && !skyTimer) scheduleSky(1600);
         if (!startScreenOpen && !bossOpen && !bossTimer) scheduleBoss(8000);
       }
-    });
-    window.addEventListener("pagehide", persist);
-    window.addEventListener("beforeunload", persist);
-    window.addEventListener("resize", () => window.requestAnimationFrame(positionEmployeeBubble));
+    }, "visibilitychange");
+    bind(window, "pagehide", (event) => {
+      persist();
+      stopLiveEvents();
+      if (!event.persisted) {
+        clearAllSafeTimers();
+        mainLoopTimer = null;
+      }
+    }, "pagehide");
+    bind(window, "beforeunload", persist, "beforeunload");
+    bind(window, "pageshow", () => {
+      lastTickAt = Date.now();
+      if (!mainLoopTimer) mainLoopTimer = safeInterval("tick", tick, 1000);
+    }, "pageshow");
+    bind(window, "resize", () => window.requestAnimationFrame(positionEmployeeBubble), "resize");
 
-    window.setInterval(tick, 1000);
+    mainLoopTimer = safeInterval("tick", tick, 1000);
 
-    window.setTimeout(() => {
+    safeTimeout("timer", () => {
       if (!startScreenOpen && !reportOpen && !collectionOpen && !resignOpen && !bossOpen && !isUnpaidLeaveToday()) {
         showEmployeeBubble(isFinalCompany() ? "今天也……勉強當老闆吧。" : "今天也……勉強上班吧。", 2800);
       }
@@ -4953,14 +4008,14 @@ import {
     const setProgress = (value) => {
       const target = getWorkdayTarget();
       state.today.earned = clampInt(target * clamp(Number(value) || 0, 0, 1), 0, 99999999);
-      renderedWindowKey = "";
+      Renderer.invalidate();
       renderAll();
       queueSave();
       return getWorkdayProgress();
     };
 
     const setTime = () => {
-      renderedWindowKey = "";
+      Renderer.invalidate();
       renderAll();
       return formatWorkdayClock(getWorkdayClockMinutes());
     };
@@ -5011,7 +4066,7 @@ import {
         lastAutoCollectAt = Date.now();
         lastAiSkyAt = Date.now();
       } else if (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX) lastInternCollectAt = Date.now();
-      renderedWindowKey = "";
+      Renderer.invalidate();
       resetReceiptState();
       renderAll();
       refreshFace();
@@ -5112,6 +4167,19 @@ import {
     console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setGameEnergy / setGameCompany / setGameResignCount / setGameOffice / gameSnapshot / getPacingReport");
   }
 
-  init();
-  installDebugApi();
+  function boot() {
+    window.addEventListener("error", (event) => reportRuntimeError("window.error", event.error || event.message));
+    window.addEventListener("unhandledrejection", (event) => reportRuntimeError("unhandledrejection", event.reason));
+    const start = () => {
+      safeRun("init", init);
+      safeRun("installDebugApi", installDebugApi);
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", start, { once: true });
+    } else {
+      start();
+    }
+  }
+
+  boot();
 })();
