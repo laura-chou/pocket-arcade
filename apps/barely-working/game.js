@@ -86,8 +86,6 @@ import {
   getProgressRatio,
   getRetirementEnding,
   getStanceEndingQuote,
-  CAREER_ACHIEVEMENTS,
-  getNewAchievements,
 } from "./game-state.js";
 
 (() => {
@@ -115,8 +113,6 @@ import {
     const source = saved && typeof saved === "object" ? saved : {};
     return {
       runsCompleted: clampInt(source.runsCompleted ?? 0, 0, 9999),
-      cleanRuns: clampInt(source.cleanRuns ?? 0, 0, 9999),
-      achievements: sanitizeFlagMap(source.achievements),
       endingsSeen: sanitizeFlagMap(source.endingsSeen),
     };
   }
@@ -129,37 +125,6 @@ import {
     } catch {
       /* localStorage can be unavailable */
     }
-  }
-
-  function getAchievementSnapshot() {
-    const companiesSeen = COMPANIES.filter((_, index) => (state.companyVisits[index] || 0) > 0).length;
-    const customersUnlocked = COLLEAGUES.filter((customer) => state.unlocked[customer.id]).length;
-    const ranksSeen = RANKS.filter((_, index) => state.rankSeen[index]).length;
-    const wackySeenCount = COMPANIES.filter((_, index) => state.wackySeen[index]).length;
-    return {
-      runsCompleted: meta.runsCompleted,
-      cleanRuns: meta.cleanRuns,
-      endingsSeen: meta.endingsSeen,
-      companiesSeen,
-      customersUnlocked,
-      totalCustomers: COLLEAGUES.length,
-      ranksSeen,
-      totalRanks: RANKS.length,
-      bossStared: state.lifetime.bossStared,
-      bossDodged: state.lifetime.bossDodged,
-      bossCaught: state.lifetime.bossCaught,
-      coffees: state.lifetime.coffees,
-      officeLevel: state.officeLevel,
-      wackySeenCount,
-    };
-  }
-
-  function refreshAchievements() {
-    const unlocked = getNewAchievements(getAchievementSnapshot(), meta.achievements);
-    if (!unlocked.length) return;
-    for (const achievement of unlocked) meta.achievements[achievement.id] = true;
-    saveMeta();
-    showToast(`成就解鎖：${unlocked.map((achievement) => achievement.title).join("、")}`, 3600, 1);
   }
 
   function getSecondRunEvents() {
@@ -634,13 +599,11 @@ import {
 
   function markCompanyVisit(index) {
     state.companyVisits[index] = (state.companyVisits[index] || 0) + 1;
-    refreshAchievements();
   }
 
   function markRankSeen(index) {
     const safeIndex = Math.min(Math.max(0, Math.floor(toNumber(index))), RANKS.length - 1);
     state.rankSeen[safeIndex] = true;
-    refreshAchievements();
   }
 
   function addCompanyCustomers(index) {
@@ -1178,15 +1141,12 @@ import {
     collectionCustomerTabCount: $("collectionCustomerTabCount"),
     collectionCompanyTabCount: $("collectionCompanyTabCount"),
     collectionRankTabCount: $("collectionRankTabCount"),
-    collectionAchievementTabCount: $("collectionAchievementTabCount"),
     collectionCustomerCount: $("collectionCustomerCount"),
     collectionCompanyCount: $("collectionCompanyCount"),
     collectionRankCount: $("collectionRankCount"),
-    collectionAchievementCount: $("collectionAchievementCount"),
     collectionCustomerGrid: $("collectionCustomerGrid"),
     collectionCompanyGrid: $("collectionCompanyGrid"),
     collectionRankGrid: $("collectionRankGrid"),
-    collectionAchievementGrid: $("collectionAchievementGrid"),
     receiptPreview: $("receiptPreview"),
     receiptEmpty: $("receiptEmpty"),
     receiptImage: $("receiptImage"),
@@ -2302,7 +2262,6 @@ import {
     spawnHearts(10, "fire");
     showEmployeeBubble(getCompanyDrink().quote || "這杯下去，今晚的肝就交給公司了。", 3200);
     renderSanity();
-    refreshAchievements();
     queueSave();
     floatSanityGain(gain);
   }
@@ -2453,7 +2412,6 @@ import {
       Sound.unlock();
       showToast(`圖鑑解鎖：${customer.name}`, 2400, 1);
     }
-    refreshAchievements();
     queueSave();
 
     customerLeaveTimer = window.setTimeout(leaveCustomer, VISITOR_STAY_MS);
@@ -2909,7 +2867,6 @@ import {
     const message = `辦公室升級：Lv${next.level} ${next.name}，收入 ${formatOfficeMultiplier(next.multiplier)}，退休門檻 $${formatNumber(targetBefore)} ➔ $${formatNumber(targetAfter)}。${next.upgradeNote ? ` ${next.upgradeNote}` : ""}`;
     showToast(message, 3200, 3, { key: "office-upgrade", replace: true });
     announce(message);
-    refreshAchievements();
     queueSave();
   }
 
@@ -3034,7 +2991,6 @@ import {
   }
 
   function renderCollection() {
-    refreshAchievements();
     const finalCompany = isFinalCompany();
     const studioEmployees = getStudioEmployees();
     const formerColleagues = COLLEAGUES.filter((visitor) => !isStudioEmployee(visitor));
@@ -3049,7 +3005,6 @@ import {
     const unlockedCustomers = countUnlocked(collectionVisitors);
     const seenCompanies = COMPANIES.filter((_, index) => (state.companyVisits[index] || 0) > 0).length;
     const seenRanks = RANKS.filter((_, index) => state.rankSeen[index]).length;
-    const unlockedAchievements = CAREER_ACHIEVEMENTS.filter((achievement) => meta.achievements[achievement.id]).length;
     const currentRankIndex = Math.min(state.resignCount, RANKS.length - 1);
     const customerNoun = finalCompany ? "員工／雷包" : "雷包";
 
@@ -3061,23 +3016,19 @@ import {
           `前公司雷包 ${countUnlocked(formerColleagues)} / ${formerColleagues.length}`,
           `公司 ${seenCompanies} / ${COMPANIES.length}`,
           `職稱 ${seenRanks} / ${RANKS.length}`,
-          `成就 ${unlockedAchievements} / ${CAREER_ACHIEVEMENTS.length}`,
         ]
       : [
           `${customerNoun} ${unlockedCustomers} / ${collectionVisitors.length}`,
           `公司 ${seenCompanies} / ${COMPANIES.length}`,
           `職稱 ${seenRanks} / ${RANKS.length}`,
-          `成就 ${unlockedAchievements} / ${CAREER_ACHIEVEMENTS.length}`,
         ];
     dom.collectionProgress.innerHTML = progressItems.map((item) => `<span>${item}</span>`).join("");
     dom.collectionCustomerTabCount.textContent = `${unlockedCustomers}/${collectionVisitors.length}`;
     dom.collectionCompanyTabCount.textContent = `${seenCompanies}/${COMPANIES.length}`;
     dom.collectionRankTabCount.textContent = `${seenRanks}/${RANKS.length}`;
-    dom.collectionAchievementTabCount.textContent = `${unlockedAchievements}/${CAREER_ACHIEVEMENTS.length}`;
     dom.collectionCustomerCount.textContent = `${unlockedCustomers} / ${collectionVisitors.length}`;
     dom.collectionCompanyCount.textContent = `${seenCompanies} / ${COMPANIES.length}`;
     dom.collectionRankCount.textContent = `${seenRanks} / ${RANKS.length}`;
-    dom.collectionAchievementCount.textContent = `${unlockedAchievements} / ${CAREER_ACHIEVEMENTS.length}`;
 
     dom.collectionCustomerGrid.innerHTML = groups.map((group) => {
       const heading = finalCompany
@@ -3102,13 +3053,6 @@ import {
       const rule = getCompanyRule(index);
       const ruleText = rule ? ` · ${rule.label}` : "";
       return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${display.motto} · ${display.kpi}${ruleText}${rule ? `｜${rule.desc}` : ""}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div><p class="customer-card-desc">${display.motto} · ${display.kpi}${ruleText}</p><span class="customer-card-visits">${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次</span></article>`;
-    }).join("");
-
-    const achievementIcon = `<svg class="achievement-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4h8v4a4 4 0 0 1-8 0V4Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3M12 12v5M8 21h8M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
-    dom.collectionAchievementGrid.innerHTML = CAREER_ACHIEVEMENTS.map((achievement) => {
-      const unlocked = Boolean(meta.achievements[achievement.id]);
-      const detail = `${achievement.title}｜${achievement.desc}｜${unlocked ? "已解鎖" : "尚未解鎖"}`;
-      return `<article class="customer-card collection-card achievement-card${unlocked ? "" : " locked"}" tabindex="0" data-detail="${escapeAttr(detail)}">${achievementIcon}<div class="customer-card-top"><span class="customer-card-name">${unlocked ? achievement.title : "？？？"}</span></div><p class="customer-card-desc">${unlocked ? achievement.desc : "還沒解鎖的職涯成就。"}</p><span class="customer-card-visits">${unlocked ? "已解鎖" : "未解鎖"}</span></article>`;
     }).join("");
 
     dom.collectionRankGrid.innerHTML = RANKS.map((rank, index) => {
@@ -3886,9 +3830,7 @@ import {
     state.retirementRecorded = true;
     meta.runsCompleted += 1;
     meta.endingsSeen[data.endingName || "平安下莊"] = true;
-    if ((data.rageQuitCount || 0) === 0) meta.cleanRuns += 1;
     saveMeta();
-    refreshAchievements();
     persist();
   }
 
@@ -4748,7 +4690,6 @@ import {
 
   function closeBoss() {
     clearBossResultTimer();
-    refreshAchievements();
     bossOpen = false;
     activeBossScenario = null;
     bossPressure = 0;
@@ -4962,7 +4903,6 @@ import {
       return;
     }
     openStartScreen();
-    refreshAchievements();
 
     document.addEventListener("keydown", handleKeydown);
     document.addEventListener("pointerover", handleDetailPointerOver);
@@ -5167,7 +5107,6 @@ import {
       snapshot,
       getPacingReport: () => buildPacingReport(),
       getMeta: () => JSON.parse(JSON.stringify(meta)),
-      refreshAchievements,
       getState: () => JSON.parse(JSON.stringify(state)),
     };
     console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setGameEnergy / setGameCompany / setGameResignCount / setGameOffice / gameSnapshot / getPacingReport");

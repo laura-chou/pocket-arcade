@@ -3396,7 +3396,7 @@ button, a { font-family: inherit; }
 
 .collection-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
   padding: 8px 14px;
   border-bottom: 1px solid var(--line);
@@ -3444,22 +3444,6 @@ button, a { font-family: inherit; }
   border-color: #38bdf8;
   box-shadow: inset 0 0 0 1px #bae6fd;
 }
-
-.achievement-card {
-  position: relative;
-  padding-left: 30px;
-}
-
-.achievement-card .achievement-icon {
-  position: absolute;
-  top: 10px;
-  left: 9px;
-  width: 16px;
-  height: 16px;
-  color: #b45309;
-}
-
-.achievement-card.locked .achievement-icon { color: #94a3b8; }
 
 .collection-card .customer-card-name { font-size: 8.5px; }
 

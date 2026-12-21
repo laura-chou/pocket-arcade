@@ -13,8 +13,6 @@ import {
   getEndingTitleInfo,
   getRetirementEnding,
   getStanceEndingQuote,
-  CAREER_ACHIEVEMENTS,
-  getNewAchievements,
 } from "./apps/barely-working/game-state.js";
 import {
   AUTO_COLLECT_INTERVAL_MS,
@@ -139,27 +137,13 @@ test("職涯稱號附帶可讀的解鎖條件", () => {
 
 
 
-test("職涯成就與第二輪隱藏事件資料完整", () => {
-  assert.equal(CAREER_ACHIEVEMENTS.length, 14);
-  assert.equal(new Set(CAREER_ACHIEVEMENTS.map((achievement) => achievement.id)).size, 14);
+test("第二輪隱藏事件資料完整", () => {
   assert.equal(SECOND_RUN_BOSS_SCENARIOS.length, 4);
   for (const event of SECOND_RUN_BOSS_SCENARIOS) {
     assert.equal(event.requiresRuns, 1);
     assert.equal(event.secondRun, true);
     assert.ok(event.title && event.soft && event.hard);
   }
-  assert.deepEqual(
-    getNewAchievements({ companiesSeen: 1, totalCompanies: 5 }, {}).map((achievement) => achievement.id),
-    ["first_company"],
-  );
-  assert.deepEqual(
-    getNewAchievements({ endingsSeen: { 溫柔撤退: true, 職場本身: true } }, {}).map((achievement) => achievement.id),
-    ["calm_end", "hustle_end", "both_ends"],
-  );
-  assert.deepEqual(
-    getNewAchievements({ companiesSeen: 5 }, { first_company: true }).map((achievement) => achievement.id),
-    ["all_companies"],
-  );
 });
 
 test("退休結局依立場與裸辭次數分流", () => {

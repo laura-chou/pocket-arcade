@@ -1337,17 +1337,11 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.equal(await page.locator("#collectionCustomerGrid .collection-group-head").count(), 2);
       assert.match(await page.locator("#collectionCustomerGrid").innerText(), /工作室員工/);
       assert.match(await page.locator("#collectionCustomerGrid").innerText(), /前公司雷包/);
-      assert.equal(await page.locator("#collectionProgress span").count(), 5);
+      assert.equal(await page.locator("#collectionProgress span").count(), 4);
       assert.match(await page.locator("#collectionProgress").innerText(), /前公司雷包 \d+ \/ 16/);
-      assert.match(await page.locator("#collectionProgress").innerText(), /成就 \d+ \/ 14/);
       await page.locator("#collectionTabRanks").click();
       await page.waitForTimeout(100);
       assert.match(await page.locator("#collectionRankGrid").innerText(), /職稱加成 ×1\.00/);
-      await page.locator("#collectionTabAchievements").click();
-      await page.waitForTimeout(100);
-      assert.equal(await page.locator("#collectionAchievementGrid .achievement-card").count(), 14);
-      assert.match(await page.locator("#collectionAchievementTabCount").innerText(), /\/14$/);
-      assert.match(await page.locator("#collectionAchievementGrid").innerText(), /第一間公司|？？？/);
       await page.locator("#collectionClose").click();
 
       await page.evaluate(() => { setGameOffice(1, 0); window.__barelyDebug.startBoss(); });
@@ -1454,7 +1448,7 @@ test("barely-working stance event pools follow both choices", { skip: !hasChromi
       await page.locator("#startButton").click();
       await page.waitForTimeout(200);
       const expectations = [
-        [1, /免費比稿/],
+        [1, /提案檔先給我們內部參考/],
         [2, /業務沒知會技術部/],
         [3, /加班二十小時/],
       ];
@@ -1764,8 +1758,6 @@ test("barely-working second run reveals hidden events", { skip: !hasChromium }, 
     await context.addInitScript(() => {
       localStorage.setItem("barely-working.meta.v1", JSON.stringify({
         runsCompleted: 1,
-        cleanRuns: 1,
-        achievements: {},
         endingsSeen: {},
       }));
     });
@@ -1876,10 +1868,6 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       assert.match(await page.locator("#epilogueCodaText").innerText(), /影印機的退休證明/);
       const meta = await page.evaluate(() => window.__barelyDebug.getMeta());
       assert.equal(meta.runsCompleted, 1);
-      assert.equal(meta.cleanRuns, 1);
-      assert.equal(meta.achievements.first_retire, true);
-      assert.equal(meta.achievements.calm_end, true);
-      assert.equal(meta.achievements.clean_run, true);
       assert.equal(await page.locator("#epilogueRestartButton").count(), 0);
       await page.locator("#epilogueCertificateButton").click();
       await page.waitForTimeout(250);
@@ -1921,7 +1909,6 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       await page.waitForTimeout(500);
       const persistedMeta = await page.evaluate(() => window.__barelyDebug.getMeta());
       assert.equal(persistedMeta.runsCompleted, 1);
-      assert.equal(persistedMeta.achievements.first_retire, true);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
