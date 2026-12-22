@@ -871,6 +871,7 @@ import { createRenderer } from "./renderer.js";
       officeEarned: clampInt(source.officeEarned ?? 0, 0, 999999999),
       internHintSeen: Boolean(source.internHintSeen),
       officeHintSeen: Boolean(source.officeHintSeen),
+      officeUpgradeHintSeen: Boolean(source.officeUpgradeHintSeen),
       today: {
         ...freshToday(),
         earned: clampInt(todaySource.earned, 0, 99999999),
@@ -2182,10 +2183,22 @@ import { createRenderer } from "./renderer.js";
     };
   }
 
+  function showOfficeUpgradeHint(upgrade) {
+    if (state.officeUpgradeHintSeen || !upgrade?.canUpgrade || upgrade.current.level !== 1) return;
+    state.officeUpgradeHintSeen = true;
+    const nextTarget = Math.max(0, RETIRE_THRESHOLD - (upgrade.next.retireDiscount || 0));
+    const saving = Math.max(0, getRetireTarget() - nextTarget);
+    dom.officeButton.classList.add("is-hinting");
+    safeTimeout("timer", () => dom.officeButton.classList.remove("is-hinting"), 6200);
+    showToast(`辦公室可升級：退休目標 -$${formatNumber(saving)}（點右上角沙發）`, 5200, 2);
+    queueSave();
+  }
+
   function updateOfficeReadyGlow() {
     const upgrade = getOfficeUpgradeState();
     const ready = Boolean(upgrade?.canUpgrade);
     dom.officeButton.classList.toggle("is-upgrade-ready", ready);
+    if (ready) showOfficeUpgradeHint(upgrade);
     if (!isFinalCompany()) return;
     const current = upgrade?.current || getOfficeLevelInfo();
     dom.officeButton.title = `裝潢辦公室：Lv${current.level} ${current.name}${ready ? "（可升級）" : ""}`;

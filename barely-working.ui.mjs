@@ -1323,9 +1323,13 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       await page.evaluate(() => setGameCoins(30000));
       await page.waitForTimeout(150);
       assert.match(await page.locator("#officeButton").getAttribute("class"), /is-upgrade-ready/);
+      assert.match(await page.locator("#officeButton").getAttribute("class"), /is-hinting/);
       assert.match(await page.locator("#officeButton").getAttribute("title"), /可升級/);
+      assert.equal(await page.locator("#toast").innerText(), "辦公室可升級：退休目標 -$20,000（點右上角沙發）");
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().officeUpgradeHintSeen), true);
       assert.match(await page.locator("#officeCondition").innerText(), /已達成 ✓/);
       assert.equal(await page.locator("#officeUpgrade").isDisabled(), false);
+      await page.evaluate(() => window.__barelyDebug.clearToasts());
       await page.locator("#officeUpgrade").click();
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#officeCurrent").innerText(), "Lv2 北歐植栽風");
