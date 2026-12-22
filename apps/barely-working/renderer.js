@@ -13,6 +13,7 @@ export function createRenderer({
   getPosterNoteIndex,
   getWalletLabel,
   getCoffeeCost,
+  getCoffeePressureRelief,
   getWorkdayProgress,
   getWorkdayClockMinutes,
   getDayModifier,
@@ -341,11 +342,15 @@ export function createRenderer({
     dom.pressureBar.dataset.level = highPressure ? "high" : value >= 50 ? "mid" : "low";
     const targetLabel = isFinalCompany() ? "員工" : "雷包";
     const incomeLoss = Math.round((1 - PRESSURE_HIGH_INCOME_MULTIPLIER) * 100);
+    const coffeeRelief = getCoffeePressureRelief();
     const penalty = `收入 -${incomeLoss}% | ${targetLabel}出現變慢`;
+    const coffeeHint = coffeeRelief > 0 ? `喝咖啡可降 ${coffeeRelief}%。` : "";
     const title = highPressure
-      ? `職場壓力 ${value}%：高壓中，${penalty}；喝咖啡可買回效率。突襲事件另外計時。`
-      : `職場壓力 ${value}%：處理雷包與日常干擾會累積；80% 以上${penalty}，喝咖啡可降低。突襲事件另外計時。`;
+      ? `職場壓力 ${value}%：高壓中，${penalty}；${coffeeHint}突襲事件另外計時。`
+      : `職場壓力 ${value}%：處理雷包與日常干擾會累積；60% 開始注意、${PRESSURE_HIGH_THRESHOLD}% 以上${penalty}，${coffeeHint}突襲事件另外計時。`;
     dom.pressureEffect.textContent = highPressure ? penalty : "效率正常";
+    if (dom.pressureThresholds) dom.pressureThresholds.textContent = `60 注意 · ${PRESSURE_HIGH_THRESHOLD} 失控`;
+    if (dom.pressureCoffee) dom.pressureCoffee.textContent = coffeeRelief > 0 ? `咖啡 -${coffeeRelief}` : "咖啡已達標";
     dom.pressureBar.title = title;
     dom.pressureBar.setAttribute("aria-label", title);
     renderSignMood(value);

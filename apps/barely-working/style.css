@@ -1012,6 +1012,34 @@ button, a { font-family: inherit; }
   transition: width 0.3s ease, background-color 0.3s ease;
 }
 
+.pressure-marker {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  z-index: 2;
+  width: 1px;
+  background: rgba(120, 53, 15, 0.45);
+  pointer-events: none;
+}
+
+.pressure-marker-high {
+  width: 2px;
+  background: #b91c1c;
+}
+
+.pressure-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: #9a3412;
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.pressure-meta span:last-child { white-space: nowrap; }
+
 .pressure-bar[data-level="mid"] .pressure-fill { background: #f59e0b; }
 .pressure-bar[data-level="high"] .pressure-fill { background: #ef4444; animation: pressureFillPulse 1.1s ease-in-out infinite; }
 .pressure-bar[data-level="high"] {
@@ -3021,6 +3049,7 @@ button, a { font-family: inherit; }
   margin-top: 0;
   padding-top: 14px;
   border-top: 1px dashed #fca5a5;
+  cursor: pointer;
 }
 
 .boss-card.is-result .boss-main {
@@ -3046,6 +3075,7 @@ button, a { font-family: inherit; }
 }
 
 .boss-result:focus { outline: none; }
+.boss-result:focus-visible { outline: 2px solid #ef4444; outline-offset: 3px; }
 .boss-result[hidden] { display: none; }
 
 .boss-result-kicker {
@@ -3287,6 +3317,17 @@ button, a { font-family: inherit; }
 
 .report-mult-source { font-weight: 800; }
 
+.report-note-stance .report-note-value > strong { display: block; }
+
+.stance-history {
+  display: block;
+  margin-top: 2px;
+  color: #475569;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
 .modal-close {
   display: grid;
   place-items: center;
@@ -3317,7 +3358,7 @@ button, a { font-family: inherit; }
 
 .collection-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
   padding: 8px 14px;
   border-bottom: 1px solid var(--line);
@@ -3369,6 +3410,26 @@ button, a { font-family: inherit; }
 .collection-card .customer-card-name { font-size: 8.5px; }
 
 .collection-card .customer-card-desc { min-height: 22px; }
+
+.ending-card-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: #92400e;
+}
+
+.ending-card-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 .modal-body {
   min-height: 0;
@@ -3488,6 +3549,7 @@ button, a { font-family: inherit; }
 
 .company-rule-choice.is-selected {
   border-color: #f59e0b;
+  background: #fffbeb;
   box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
 }
 
@@ -4582,6 +4644,7 @@ a:focus-visible {
   .clock-date { font-size: 10px; }
   .clock-zone { font-size: 9px; }
   .pressure-head { font-size: 10px; }
+  .pressure-meta { font-size: 8px; }
   .hud { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
   .pressure-heading { gap: 4px; }
   .pressure-effect { font-size: 8.5px; }
@@ -4590,6 +4653,8 @@ a:focus-visible {
 
   .modal-kicker { font-size: 8px; }
   .modal-company { font-size: 9px; }
+  .collection-tab { font-size: 8px; }
+  .collection-tab span { font-size: 7px; }
   .modal-head h2 { font-size: 18px; }
   .stat-label,
   .stat-value small,

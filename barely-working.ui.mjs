@@ -60,8 +60,10 @@ function localCalendarLabel() {
 async function continueBoss(page) {
   assert.equal(await page.locator("#bossContinue").count(), 0);
   assert.equal(await page.locator("#bossResult").isVisible(), true);
+  assert.match(await page.locator("#bossResultKicker").innerText(), /點擊或按 Enter 關閉/);
   assert.match(await page.locator("#bossResultKicker").innerText(), /5 秒後自動關閉/);
-  await page.locator("#bossRaid").waitFor({ state: "hidden", timeout: 7000 });
+  await page.locator("#bossResult").press("Enter");
+  await page.locator("#bossRaid").waitFor({ state: "hidden", timeout: 3000 });
 }
 
 test("barely-working UI smoke", { skip: !hasChromium }, async () => {
@@ -347,6 +349,9 @@ test("barely-working uses a single pressure HUD and keeps the boss card usable",
       assert.equal(await page.locator("#pressureBar").isVisible(), true);
       assert.equal(await page.locator("#pressureText").innerText(), "0%");
       assert.equal(await page.locator("#pressureEffect").innerText(), "效率正常");
+      assert.equal(await page.locator("#pressureThresholds").innerText(), "60 注意 · 80 失控");
+      assert.equal(await page.locator("#pressureCoffee").innerText(), "咖啡 -24");
+      assert.equal(await page.locator(".pressure-marker").count(), 2);
 
       await page.evaluate(() => { setGameCompany(0); setPressure(80); window.__barelyDebug.startBoss(); });
       await page.waitForTimeout(200);
@@ -1363,11 +1368,17 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.equal(await page.locator("#collectionCustomerGrid .collection-group-head").count(), 2);
       assert.match(await page.locator("#collectionCustomerGrid").innerText(), /工作室員工/);
       assert.match(await page.locator("#collectionCustomerGrid").innerText(), /前公司雷包/);
-      assert.equal(await page.locator("#collectionProgress span").count(), 4);
+      assert.equal(await page.locator("#collectionProgress span").count(), 5);
       assert.match(await page.locator("#collectionProgress").innerText(), /前公司雷包 \d+ \/ 16/);
+      assert.equal(await page.locator("#collectionEndingTabCount").innerText(), "0/4");
       await page.locator("#collectionTabRanks").click();
       await page.waitForTimeout(100);
       assert.match(await page.locator("#collectionRankGrid").innerText(), /職稱加成 ×1\.00/);
+      await page.locator("#collectionTabEndings").click();
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#collectionEndingGrid .collection-card").count(), 4);
+      assert.equal(await page.locator("#collectionEndingGrid .locked").count(), 4);
+      assert.match(await page.locator("#collectionEndingGrid").innerText(), /還沒解鎖的退休稱號/);
       await page.locator("#collectionClose").click();
 
       await page.evaluate(() => { setGameOffice(1, 0); window.__barelyDebug.startBoss(); });
@@ -1436,12 +1447,15 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
         }
         await page.waitForTimeout(100);
         assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
+        if (company === 3) assert.equal(await page.locator("#pressureCoffee").innerText(), "咖啡 -31");
 
         if (company === 1) {
           await page.locator("#reportButton").click();
           await page.waitForTimeout(150);
           assert.equal(await page.locator("#reportRuleButton").isVisible(), true);
           assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+雷包 ×1.15｜日常干擾 ×1.15｜突發事件 ×0.90/);
+          assert.match(await page.locator("#reportDayNote").innerText(), /立場累積\s+保守 1｜反抗 0/);
+          assert.match(await page.locator("#reportDayNote").innerText(), /B 接受舞台/);
           await page.locator("#reportRuleButton").click();
           await page.waitForTimeout(150);
           assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
@@ -1858,6 +1872,12 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       await page.waitForTimeout(100);
       assert.equal(await page.locator("#companyRuleConfirm").innerText(), "確認經營方向");
       assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")), true);
+      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').getAttribute("aria-pressed"), "true");
+      await page.evaluate(() => window.__barelyDebug.clearToasts());
+      await page.locator("#companyRuleModal .modal-backdrop").click({ position: { x: 8, y: 8 } });
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
+      assert.match(await page.locator("#toast").innerText(), /請先確認經營方向/);
       await page.locator("#companyRuleConfirm").click();
       await page.waitForTimeout(100);
       await page.locator("#resignButton").click({ force: true });
@@ -1978,7 +1998,10 @@ test("barely-working founder choice defaults to majority and can flip the 2:2 ti
       await page.locator('#companyRuleEffects .company-rule-choice[data-stance="hustle"]').click();
       await page.waitForTimeout(100);
       assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="hustle"]').evaluate((element) => element.classList.contains("is-selected")), true);
+      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="hustle"]').getAttribute("aria-pressed"), "true");
       assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")), false);
+      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').getAttribute("aria-pressed"), "false");
+      assert.equal(await page.evaluate(() => document.activeElement?.dataset.stance), "hustle");
       await page.locator("#companyRuleConfirm").click();
       await page.waitForTimeout(100);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().companyStances[4]), "hustle");
@@ -1991,6 +2014,54 @@ test("barely-working founder choice defaults to majority and can flip the 2:2 ti
       assert.equal(await page.locator("#epilogueStats .epilogue-title-reason").innerText(), "保守 2 | 反抗 2");
       assert.equal(await page.locator("#epilogueQuote").innerText(), "看起來很敢，其實每一步都在計算怎麼全身而退。");
       assert.match(await page.locator("#epilogueLead").innerText(), /營業額漂亮/);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working retirement title gallery unlocks recorded endings", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const context = await browser.newContext({ viewport: { width: 899, height: 900 } });
+    await context.addInitScript(() => {
+      localStorage.setItem("barely-working.meta.v1", JSON.stringify({
+        runsCompleted: 2,
+        endingsSeen: { "體制內模範生": true, "職場整頓大師": true },
+      }));
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    page.on("console", (message) => {
+      if (message.type() === "error" && !message.text().includes("favicon")) errors.push(message.text());
+    });
+    await page.goto(`${baseUrl}/apps/barely-working/?debug=1`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(500);
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.locator("#collectionButton").click();
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#collectionEndingTabCount").innerText(), "2/4");
+      assert.match(await page.locator("#collectionProgress").innerText(), /退休 2 \/ 4/);
+      await page.locator("#collectionTabEndings").click();
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#collectionEndingGrid .collection-card").count(), 4);
+      assert.equal(await page.locator("#collectionEndingGrid .ending-card").count(), 2);
+      assert.equal(await page.locator("#collectionEndingGrid .locked").count(), 2);
+      assert.equal(await page.locator("#collectionEndingGrid .ending-card-icon svg").count(), 2);
+      assert.match(await page.locator("#collectionEndingGrid").innerText(), /體制內模範生/);
+      assert.match(await page.locator("#collectionEndingGrid").innerText(), /職場整頓大師/);
+      assert.match(await page.locator("#collectionEndingGrid").innerText(), /B～E 全選保守/);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

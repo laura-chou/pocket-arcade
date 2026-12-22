@@ -11,6 +11,9 @@ import {
   getRetirementAmount,
   getFounderDefaultStance,
   getRetirementTitleInfo,
+  RETIREMENT_TITLE_ORDER,
+  RETIREMENT_TITLE_CONDITIONS,
+  RETIREMENT_TITLE_QUOTES,
   getRetirementEnding,
 } from "./apps/barely-working/game-state.js";
 import {
@@ -105,6 +108,19 @@ test("退休結局依 B-E 立場計票決定", () => {
     getRetirementTitleInfo({ 1: "stage", 2: "stable", 3: "loyal", 4: "calm" }).quote,
     "恭喜，你成功把老闆的畫餅，消化成了自己的信仰。",
   );
+});
+
+test("退休稱號圖鑑資料完整", () => {
+  assert.deepEqual(RETIREMENT_TITLE_ORDER, [
+    "體制內模範生",
+    "口嫌體正直社畜",
+    "精緻利己主義者",
+    "職場整頓大師",
+  ]);
+  for (const title of RETIREMENT_TITLE_ORDER) {
+    assert.ok(RETIREMENT_TITLE_QUOTES[title]);
+    assert.ok(RETIREMENT_TITLE_CONDITIONS[title]);
+  }
 });
 
 test("E 預設方向依 B-D 多數決定", () => {

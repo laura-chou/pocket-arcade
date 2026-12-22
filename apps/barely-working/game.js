@@ -83,6 +83,10 @@ import {
   getRetirementAmount,
   getFounderDefaultStance,
   getRetirementTitleInfo,
+  getStanceCounts,
+  RETIREMENT_TITLE_ORDER,
+  RETIREMENT_TITLE_CONDITIONS,
+  RETIREMENT_TITLE_QUOTES,
   getProgressRatio,
   getRetirementEnding,
 } from "./game-state.js";
@@ -380,6 +384,20 @@ import { createRenderer } from "./renderer.js";
     const stance = COMPANY_STANCE_OPTIONS[index];
     if (!stance || !id) return null;
     return stance.options.find((option) => option.id === id) || null;
+  }
+
+  function getStanceHistory() {
+    return [1, 2, 3, 4]
+      .map((index) => {
+        const stance = getCompanyStance(index);
+        const short = getCompany(index).short.replace(/\s*公司$/, "");
+        return stance ? `${short} ${stance.title}` : null;
+      })
+      .filter(Boolean);
+  }
+
+  function getCoffeePressureRelief() {
+    return Math.max(0, Math.round(BOSS_PRESSURE_PER_COFFEE * (getCompanyRule()?.coffeePressureMultiplier ?? 1)));
   }
 
   function getFinalStanceEvents() {
@@ -1110,6 +1128,8 @@ import { createRenderer } from "./renderer.js";
     pressureFill: $("pressureFill"),
     pressureText: $("pressureText"),
     pressureEffect: $("pressureEffect"),
+    pressureThresholds: $("pressureThresholds"),
+    pressureCoffee: $("pressureCoffee"),
     autoChip: $("autoChip"),
     autoChipFull: $("autoChipFull"),
     autoChipShort: $("autoChipShort"),
@@ -1185,12 +1205,15 @@ import { createRenderer } from "./renderer.js";
     collectionCustomerTabCount: $("collectionCustomerTabCount"),
     collectionCompanyTabCount: $("collectionCompanyTabCount"),
     collectionRankTabCount: $("collectionRankTabCount"),
+    collectionEndingTabCount: $("collectionEndingTabCount"),
     collectionCustomerCount: $("collectionCustomerCount"),
     collectionCompanyCount: $("collectionCompanyCount"),
     collectionRankCount: $("collectionRankCount"),
+    collectionEndingCount: $("collectionEndingCount"),
     collectionCustomerGrid: $("collectionCustomerGrid"),
     collectionCompanyGrid: $("collectionCompanyGrid"),
     collectionRankGrid: $("collectionRankGrid"),
+    collectionEndingGrid: $("collectionEndingGrid"),
     receiptPreview: $("receiptPreview"),
     receiptEmpty: $("receiptEmpty"),
     receiptImage: $("receiptImage"),
@@ -1610,6 +1633,7 @@ import { createRenderer } from "./renderer.js";
     getPosterNoteIndex,
     getWalletLabel,
     getCoffeeCost,
+    getCoffeePressureRelief,
     getWorkdayProgress,
     getWorkdayClockMinutes,
     getDayModifier,
@@ -2378,6 +2402,15 @@ import { createRenderer } from "./renderer.js";
       const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(2)}</strong>`;
       const overtime = isOvertime() ? "（已達標）" : "";
       const sourceLabel = isFinalCompany() ? "員工" : "雷包";
+      const stanceCounts = getStanceCounts(state.companyStances);
+      const stanceHistory = getStanceHistory();
+      const stanceTotal = stanceCounts.conservative + stanceCounts.rebellious;
+      const stanceRow = stanceTotal
+        ? `<div class="report-note-row report-note-stance">
+            <span class="report-note-label">立場累積</span>
+            <span class="report-note-value"><strong>保守 ${stanceCounts.conservative}｜反抗 ${stanceCounts.rebellious}</strong><span class="stance-history">${stanceHistory.join(" · ")}</span></span>
+          </div>`
+        : "";
       dom.reportDayNote.innerHTML = `
         <div class="report-note-row">
           <span class="report-note-label">收入倍率</span>
@@ -2386,7 +2419,7 @@ import { createRenderer } from "./renderer.js";
         <div class="report-note-row">
           <span class="report-note-label">收入來源</span>
           <span class="report-note-value">${sourceLabel} ×${getIncomeSourceMultiplier("customer").toFixed(2)}｜日常干擾 ×${getIncomeSourceMultiplier("sky").toFixed(2)}｜突發事件 ×${getIncomeSourceMultiplier("boss").toFixed(2)}</span>
-        </div>`;
+        </div>${stanceRow}`;
     }
     fitReportEventStat();
   }
@@ -2428,6 +2461,16 @@ import { createRenderer } from "./renderer.js";
     Sound.click();
   }
 
+  function retirementTitleIconMarkup(title) {
+    const icons = {
+      "體制內模範生": '<path d="M6 4h12v16l-3-2-3 2-3-2-3 2V4Z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+      "口嫌體正直社畜": '<path d="M4 5h16v11H8l-4 3V5Z"/><path d="M8 9h8M8 12h5"/>',
+      "精緻利己主義者": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M16 15h0"/>',
+      "職場整頓大師": '<path d="M12 3c1.5 4.5-2.5 5.5-2.5 9A2.5 2.5 0 0 0 12 14.5c1.7 0 3-1.3 3-3 0-1.2-.5-2.2-1.2-3.1 3.1 1.1 5.2 4 5.2 7.1A7 7 0 0 1 5 15.5c0-4.8 3.2-7.8 7-12.5Z"/>',
+    };
+    return `<span class="ending-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${icons[title] || icons["體制內模範生"]}</svg></span>`;
+  }
+
   function renderCollection() {
     const finalCompany = isFinalCompany();
     const studioEmployees = getStudioEmployees();
@@ -2443,6 +2486,7 @@ import { createRenderer } from "./renderer.js";
     const unlockedCustomers = countUnlocked(collectionVisitors);
     const seenCompanies = COMPANIES.filter((_, index) => (state.companyVisits[index] || 0) > 0).length;
     const seenRanks = RANKS.filter((_, index) => state.rankSeen[index]).length;
+    const seenEndings = RETIREMENT_TITLE_ORDER.filter((title) => meta.endingsSeen[title]).length;
     const currentRankIndex = Math.min(state.resignCount, RANKS.length - 1);
     const customerNoun = finalCompany ? "員工／雷包" : "雷包";
 
@@ -2454,19 +2498,23 @@ import { createRenderer } from "./renderer.js";
           `前公司雷包 ${countUnlocked(formerColleagues)} / ${formerColleagues.length}`,
           `公司 ${seenCompanies} / ${COMPANIES.length}`,
           `職稱 ${seenRanks} / ${RANKS.length}`,
+          `退休 ${seenEndings} / ${RETIREMENT_TITLE_ORDER.length}`,
         ]
       : [
           `${customerNoun} ${unlockedCustomers} / ${collectionVisitors.length}`,
           `公司 ${seenCompanies} / ${COMPANIES.length}`,
           `職稱 ${seenRanks} / ${RANKS.length}`,
+          `退休 ${seenEndings} / ${RETIREMENT_TITLE_ORDER.length}`,
         ];
     dom.collectionProgress.innerHTML = progressItems.map((item) => `<span>${item}</span>`).join("");
     dom.collectionCustomerTabCount.textContent = `${unlockedCustomers}/${collectionVisitors.length}`;
     dom.collectionCompanyTabCount.textContent = `${seenCompanies}/${COMPANIES.length}`;
     dom.collectionRankTabCount.textContent = `${seenRanks}/${RANKS.length}`;
+    dom.collectionEndingTabCount.textContent = `${seenEndings}/${RETIREMENT_TITLE_ORDER.length}`;
     dom.collectionCustomerCount.textContent = `${unlockedCustomers} / ${collectionVisitors.length}`;
     dom.collectionCompanyCount.textContent = `${seenCompanies} / ${COMPANIES.length}`;
     dom.collectionRankCount.textContent = `${seenRanks} / ${RANKS.length}`;
+    dom.collectionEndingCount.textContent = `${seenEndings} / ${RETIREMENT_TITLE_ORDER.length}`;
 
     dom.collectionCustomerGrid.innerHTML = groups.map((group) => {
       const heading = finalCompany
@@ -2498,6 +2546,15 @@ import { createRenderer } from "./renderer.js";
         return `<article class="customer-card collection-card locked" tabindex="0" data-detail="？？？｜還沒解鎖的職稱。再離職幾次，就會看見。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒解鎖的職稱。再離職幾次，就會看見。</p></article>`;
       }
       return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${rank.title}｜職稱加成 ×${rank.multiplier.toFixed(2)}｜${rank.comment}｜${index === currentRankIndex ? "目前職稱" : "已解鎖"}`)}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${rank.title}</span></div><p class="customer-card-desc">職稱加成 ×${rank.multiplier.toFixed(2)} — ${rank.comment}</p><span class="customer-card-visits">${index === currentRankIndex ? "目前職稱" : "已解鎖"}</span></article>`;
+    }).join("");
+
+    dom.collectionEndingGrid.innerHTML = RETIREMENT_TITLE_ORDER.map((title) => {
+      if (!meta.endingsSeen[title]) {
+        return `<article class="customer-card collection-card locked" tabindex="0" data-detail="？？？｜還沒解鎖的退休稱號。走完一輪，才知道自己變成誰。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒解鎖的退休稱號。走完一輪，才知道自己變成誰。</p></article>`;
+      }
+      const quote = RETIREMENT_TITLE_QUOTES[title] || "";
+      const condition = RETIREMENT_TITLE_CONDITIONS[title] || "";
+      return `<article class="customer-card collection-card ending-card" tabindex="0" data-detail="${escapeAttr(`${title}｜${condition}｜${quote}`)}"><div class="customer-card-top">${retirementTitleIconMarkup(title)}<span class="customer-card-name">${title}</span></div><p class="customer-card-desc">${quote}</p><span class="customer-card-visits">${condition}</span></article>`;
     }).join("");
   }
 
@@ -3081,6 +3138,7 @@ import { createRenderer } from "./renderer.js";
       button.type = "button";
       button.className = "company-rule-choice";
       button.dataset.stance = option.id;
+      button.setAttribute("aria-pressed", String(selectedId === option.id));
       if (selectedId === option.id) button.classList.add("is-selected");
 
       const title = document.createElement("span");
@@ -3113,6 +3171,7 @@ import { createRenderer } from "./renderer.js";
     pendingStanceChoice = stanceId;
     dom.companyRuleDesc.textContent = option.desc;
     renderCompanyStanceChoices(index, stance, { selectOnly: true, selectedId: stanceId });
+    dom.companyRuleEffects.querySelector(`[data-stance="${stanceId}"]`)?.focus();
     Sound.click();
   }
 
@@ -3214,7 +3273,8 @@ import { createRenderer } from "./renderer.js";
     if (!companyRuleOpen) return;
     const stance = COMPANY_STANCE_OPTIONS[companyRuleIndex] || null;
     if (stance && !state.companyStances[companyRuleIndex]) {
-      showToast("請先選一個立場。", 2200, 1);
+      const isFounderChoice = companyRuleIndex === COMPANIES.length - 1;
+      showToast(isFounderChoice ? "請先確認經營方向。" : "請先選一個立場。", 2200, 1);
       return;
     }
     if (stance) state.companyRuleSeen[companyRuleIndex] = true;
@@ -3599,10 +3659,11 @@ import { createRenderer } from "./renderer.js";
     dom.bossActions.hidden = true;
     dom.bossHint.hidden = true;
     dom.bossCard.classList.add("is-result");
-    dom.bossResultKicker.textContent = "事件結果 · 5 秒後自動關閉";
+    dom.bossResultKicker.textContent = "事件結果 · 點擊或按 Enter 關閉 · 5 秒後自動關閉";
     dom.bossResultText.textContent = message;
     dom.bossResult.hidden = false;
     dom.bossResult.setAttribute("tabindex", "-1");
+    dom.bossResult.setAttribute("aria-label", "事件結果，點擊或按 Enter 關閉");
     dom.bossResult.focus();
     scheduleBossResultClose(5000);
     queueSave();
@@ -3655,7 +3716,7 @@ import { createRenderer } from "./renderer.js";
   function handleKeydown(event) {
     if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return;
     if (bossOpen && bossResolved) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" || event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         closeBoss();
       }
@@ -3812,6 +3873,7 @@ import { createRenderer } from "./renderer.js";
     bind(dom.retireConfirmModal.querySelector(".modal-backdrop"), "click", closeRetireConfirm, "retireConfirmModal");
     bind(dom.bossExcel, "click", () => resolveBoss("excel"), "bossExcel");
     bind(dom.bossStare, "click", () => resolveBoss("stare"), "bossStare");
+    bind(dom.bossResult, "click", closeBoss, "bossResult");
     bind(dom.muteButton, "click", toggleMute, "muteButton");
     bind(dom.homeButton, "click", goHome, "homeButton");
 

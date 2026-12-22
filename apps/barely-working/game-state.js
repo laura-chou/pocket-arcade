@@ -81,6 +81,15 @@ export const RETIREMENT_TITLE_QUOTES = {
   "職場整頓大師": "你沒成為當年討厭的大人，你直接成了人資眼中的頭痛人物。",
 };
 
+export const RETIREMENT_TITLE_ORDER = Object.keys(RETIREMENT_TITLE_QUOTES);
+
+export const RETIREMENT_TITLE_CONDITIONS = {
+  "體制內模範生": "B～E 全選保守",
+  "口嫌體正直社畜": "保守 3 票，或 2:2 時工作室選佛系",
+  "精緻利己主義者": "保守 1 票，或 2:2 時工作室選慣老闆",
+  "職場整頓大師": "B～E 全選反抗",
+};
+
 export function getStanceCounts(stances = {}, indices = [1, 2, 3, 4]) {
   const counts = { conservative: 0, rebellious: 0 };
   for (const index of indices) {
