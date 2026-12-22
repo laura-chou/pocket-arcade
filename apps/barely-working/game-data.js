@@ -50,16 +50,18 @@ export const PRESSURE_HIGH_THRESHOLD = 80;
 export const PRESSURE_HIGH_INCOME_MULTIPLIER = 0.8;
 export const PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER = 1.4;
 export const BOSS_PRESSURE_RELIEF = 30;
-export const FINAL_BOSS_PRESSURE_RELIEF = 20;
 export const BOSS_PRESSURE_PER_CUSTOMER = 14;
 export const BOSS_PRESSURE_PER_SKY = 8;
 export const BOSS_PRESSURE_PER_COFFEE = 24;
 export const FINAL_COFFEE_PRESSURE_RELIEF = 18;
 export const FINAL_BOSS_PRESSURE_PER_CUSTOMER = 10;
 export const FINAL_BOSS_PRESSURE_PER_SKY = 5;
+export const FINAL_EVENT_SOFT_PRESSURE = -8;
+export const FINAL_EVENT_HARD_PRESSURE = 10;
+export const FINAL_EVENT_TIMEOUT_PRESSURE = 5;
 export const PUBLIC_REST_PRESSURE_THRESHOLD = 60;
 export const PUBLIC_REST_PRESSURE_RELIEF = 30;
-export const PUBLIC_REST_DURATION_MS = 12000;
+export const PUBLIC_REST_INCOME_MULTIPLIER = 0.9;
 export const VISITOR_STAY_MS = 3000;
 export const VISITOR_MIN = 5000;
 export const VISITOR_MAX = 8000;
@@ -362,6 +364,26 @@ const createStanceEvent = (event) => ({
   ...event,
   soft: { role: "穩健派", reward: 45, ...event.soft },
   hard: { role: "硬漢派", reward: 80, chance: 0.7, failReward: 0, ...event.hard },
+});
+
+const finalClientEditEvent = createStanceEvent({
+  id: "g_client_edit",
+  title: "客戶凌晨三點傳訊：「這版感覺不對，早上要。」",
+  desc: "倒數結束前，決定怎麼回應這份急件。",
+  soft: {
+    role: "加錢就改",
+    action: "打開報價單：急件可以，先補加班費。",
+    reward: 120,
+    pressure: 10,
+  },
+  hard: {
+    role: "直接開噴",
+    action: "回：「這不是改稿，是重生，請找別家。」",
+    reward: 0,
+    chance: null,
+    pressure: -12,
+  },
+  minProgress: 0.2,
 });
 
 export const COMPANY_STANCE_EVENTS = {
@@ -754,6 +776,7 @@ export const COMPANY_STANCE_EVENTS = {
         hard: { role: "先顧現金流", action: "拿去墊便當，順便測最後一次卡紙。" },
         minProgress: 0.9,
       }),
+      finalClientEditEvent,
     ],
     hustle: [
       createStanceEvent({
@@ -813,6 +836,7 @@ export const COMPANY_STANCE_EVENTS = {
         hard: { role: "簽下去", action: "質押商譽，換取最後一波成長。" },
         minProgress: 0.9,
       }),
+      finalClientEditEvent,
     ],
   },
 
@@ -1253,6 +1277,12 @@ export const BOSS_SKY_TYPES = [
   ];
 
 const FINAL_STANCE_VARIANTS = {
+  g_client_edit: [{
+    title: "客戶凌晨三點傳訊：「這版感覺不對，早上要。」還附上 12 張參考圖。",
+    desc: "倒數結束前，決定怎麼回應這份急件與參考圖。",
+    soft: { action: "打開報價單：急件可以，先補加班費，參考圖另計。" },
+    hard: { action: "回：「這不是改稿，是重生，請找別家。」" },
+  }],
   g_calm_01: [{
     title: "員工把加薪申請夾在生日卡片裡，問你：「老闆，這是願望還是通知？」",
     desc: "倒數結束前，面對這份很難退回的卡片。",

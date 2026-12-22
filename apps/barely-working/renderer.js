@@ -1,5 +1,5 @@
 import { clamp } from "./game-state.js";
-import { PUBLIC_REST_DURATION_MS, PUBLIC_REST_PRESSURE_THRESHOLD } from "./game-data.js";
+import { PUBLIC_REST_INCOME_MULTIPLIER, PUBLIC_REST_PRESSURE_THRESHOLD } from "./game-data.js";
 
 export function createRenderer({
   dom,
@@ -300,7 +300,7 @@ export function createRenderer({
       dom.rageButton.title = "重新開始工作日";
     } else if (atFinalCompany) {
       dom.rageButton.innerHTML = "公休";
-      dom.rageButton.title = `壓力 ≥${PUBLIC_REST_PRESSURE_THRESHOLD}，可公休一次；收入暫停 ${PUBLIC_REST_DURATION_MS / 1000} 秒`;
+      dom.rageButton.title = `壓力 ≥${PUBLIC_REST_PRESSURE_THRESHOLD}，可公休一次；今日剩餘收入 -${Math.round((1 - PUBLIC_REST_INCOME_MULTIPLIER) * 100)}%`;
     } else {
       dom.rageButton.innerHTML = `<span class="resign-fire" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3c1.5 4.5-2.5 5.5-2.5 9A2.5 2.5 0 0 0 12 14.5c1.7 0 3-1.3 3-3 0-1.2-.5-2.2-1.2-3.1 3.1 1.1 5.2 4 5.2 7.1A7 7 0 0 1 5 15.5c0-4.8 3.2-7.8 7-12.5Z"/></svg></span>情緒性裸辭`;
       dom.rageButton.title = "職場壓力 ≥80，情緒性裸辭";

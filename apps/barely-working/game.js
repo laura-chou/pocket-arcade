@@ -25,7 +25,6 @@ import {
   PRESSURE_HIGH_INCOME_MULTIPLIER,
   PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER,
   BOSS_PRESSURE_RELIEF,
-  FINAL_BOSS_PRESSURE_RELIEF,
   BOSS_PRESSURE_PER_CUSTOMER,
   BOSS_PRESSURE_PER_SKY,
   BOSS_PRESSURE_PER_COFFEE,
@@ -34,7 +33,10 @@ import {
   FINAL_BOSS_PRESSURE_PER_SKY,
   PUBLIC_REST_PRESSURE_THRESHOLD,
   PUBLIC_REST_PRESSURE_RELIEF,
-  PUBLIC_REST_DURATION_MS,
+  FINAL_EVENT_SOFT_PRESSURE,
+  FINAL_EVENT_HARD_PRESSURE,
+  FINAL_EVENT_TIMEOUT_PRESSURE,
+  PUBLIC_REST_INCOME_MULTIPLIER,
   VISITOR_STAY_MS,
   VISITOR_MIN,
   VISITOR_MAX,
@@ -407,7 +409,13 @@ import { createRenderer } from "./renderer.js";
   }
 
   function getBossPressureRelief() {
-    return isFinalCompany() ? FINAL_BOSS_PRESSURE_RELIEF : BOSS_PRESSURE_RELIEF;
+    return BOSS_PRESSURE_RELIEF;
+  }
+
+  function getChoicePressure(choice, action) {
+    if (!isFinalCompany()) return null;
+    if (choice?.pressure != null) return choice.pressure;
+    return action === "excel" ? FINAL_EVENT_SOFT_PRESSURE : FINAL_EVENT_HARD_PRESSURE;
   }
 
   function getFinalStanceEvents() {
@@ -435,7 +443,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function maybeScheduleFinalExtraBoss() {
-    if (!isFinalCompany() || state.retired || publicRestActive || state.finalExtraBossUsed || state.finalExtraBossPending || bossOpen) return;
+    if (!isFinalCompany() || state.retired || state.finalExtraBossUsed || state.finalExtraBossPending || bossOpen) return;
     const extra = getFinalExtraBossEvent();
     if (!extra) return;
     const seenIds = new Set(state.finalStanceSeenIds || []);
@@ -450,7 +458,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function maybeScheduleFinalBonusBoss() {
-    if (!isFinalCompany() || state.retired || publicRestActive || state.finalBonusBossUsed || state.finalBonusBossPending || bossOpen) return;
+    if (!isFinalCompany() || state.retired || state.finalBonusBossUsed || state.finalBonusBossPending || bossOpen) return;
     const bonus = getFinalBonusBossEvent();
     if (!bonus) return;
     const seenIds = new Set(state.finalStanceSeenIds || []);
@@ -465,7 +473,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function maybeScheduleFinalFinale() {
-    if (!isFinalCompany() || state.retired || publicRestActive || state.finalFinaleUsed || state.finalFinalePending || bossOpen) return;
+    if (!isFinalCompany() || state.retired || state.finalFinaleUsed || state.finalFinalePending || bossOpen) return;
     const finale = getFinalFinaleBossScenario();
     if (!finale) {
       state.finalFinaleUsed = true;
@@ -1021,13 +1029,13 @@ import { createRenderer } from "./renderer.js";
   let lastAiSkyAt = Date.now();
   let lastInternCollectAt = 0;
   let unpaidLeaveOpen = false;
-  let publicRestActive = false;
   let rageConfirmOpen = false;
   let retireConfirmOpen = false;
   let startScreenOpen = false;
   let hasStartedThisSession = false;
   let bossOpen = false;
   let bossResolved = false;
+  let bossPressureApplied = false;
   let bossTimer = null;
   let bossTimeout = null;
   let bossCountdownTimer = null;
@@ -1355,7 +1363,7 @@ import { createRenderer } from "./renderer.js";
   };
 
   function isPaused() {
-    return document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || publicRestActive || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden;
+    return document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden;
   }
 
   function isTypingTarget(target) {
@@ -1479,7 +1487,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function getIncomeMultiplier(source = "other") {
-    return getIncomePaceMultiplier() * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? getFinalIncomeMultiplier() : 1) * getIncomeSourceMultiplier(source) * getPressureIncomeMultiplier();
+    return getIncomePaceMultiplier() * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? getFinalIncomeMultiplier() : 1) * getIncomeSourceMultiplier(source) * getPressureIncomeMultiplier() * (state.today.publicRest ? PUBLIC_REST_INCOME_MULTIPLIER : 1);
   }
 
   function getRetireTarget() {
@@ -1866,7 +1874,7 @@ import { createRenderer } from "./renderer.js";
 
   function bringCustomer() {
     if (isUnpaidLeaveToday()) return;
-    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || publicRestActive || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) {
+    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) {
       scheduleCustomer(1800);
       return;
     }
@@ -2052,7 +2060,7 @@ import { createRenderer } from "./renderer.js";
 
   function spawnSkyObject() {
     if (isUnpaidLeaveToday()) return;
-    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || publicRestActive || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) {
+    if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) {
       scheduleSky(2200);
       return;
     }
@@ -2425,6 +2433,7 @@ import { createRenderer } from "./renderer.js";
       const finalPart = isFinalCompany() ? ` × ${getFinalIncomeMultiplier().toFixed(2)} <span class="report-mult-source">(工作室)</span>` : "";
       const pressure = getPressureIncomeMultiplier();
       const pressurePart = pressure < 1 ? ` × ${pressure.toFixed(2)} <span class="report-mult-source">(高壓)</span>` : "";
+      const restPart = state.today.publicRest ? ` × ${PUBLIC_REST_INCOME_MULTIPLIER.toFixed(2)} <span class="report-mult-source">(公休)</span>` : "";
       const total = `<strong class="report-mult-total">×${incomeMultiplier.toFixed(2)}</strong>`;
       const overtime = isOvertime() ? "（已達標）" : "";
       const sourceLabel = isFinalCompany() ? "員工" : "雷包";
@@ -2452,7 +2461,7 @@ import { createRenderer } from "./renderer.js";
       dom.reportDayNote.innerHTML = `
         <div class="report-note-row">
           <span class="report-note-label">收入倍率</span>
-          <span class="report-note-value">${pacePart} × ${rankPart} × ${dayPart}${officePart}${finalPart}${pressurePart} = ${total}${overtime}</span>
+          <span class="report-note-value">${pacePart} × ${rankPart} × ${dayPart}${officePart}${finalPart}${pressurePart}${restPart} = ${total}${overtime}</span>
         </div>
         <div class="report-note-row">
           <span class="report-note-label">收入來源</span>
@@ -2693,8 +2702,8 @@ import { createRenderer } from "./renderer.js";
     if (!isFinalCompany() || bossPressure < PUBLIC_REST_PRESSURE_THRESHOLD || state.today.publicRest || isUnpaidLeaveToday()) return;
     modalReturnFocus = document.activeElement;
     unpaidLeaveOpen = true;
-    const seconds = PUBLIC_REST_DURATION_MS / 1000;
-    dom.unpaidLeaveEarned.textContent = `目前壓力 ${Math.round(bossPressure)}%，公休後 -${PUBLIC_REST_PRESSURE_RELIEF}，收入暫停 ${seconds} 秒`;
+    const incomePenalty = Math.round((1 - PUBLIC_REST_INCOME_MULTIPLIER) * 100);
+    dom.unpaidLeaveEarned.textContent = `目前壓力 ${Math.round(bossPressure)}%，公休後 -${PUBLIC_REST_PRESSURE_RELIEF}，今日剩餘收入 -${incomePenalty}%`;
     dom.unpaidLeaveModal.hidden = false;
     Sound.click();
     dom.unpaidLeaveCancel.focus();
@@ -2777,29 +2786,13 @@ import { createRenderer } from "./renderer.js";
     if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen) return;
     if (!isFinalCompany() || bossPressure < PUBLIC_REST_PRESSURE_THRESHOLD || state.today.publicRest || isUnpaidLeaveToday()) return;
     state.today.publicRest = true;
-    publicRestActive = true;
-    state.finalExtraBossPending = false;
-    state.finalBonusBossPending = false;
-    state.finalFinalePending = false;
     bossPressure = clamp(bossPressure - PUBLIC_REST_PRESSURE_RELIEF, 0, BOSS_PRESSURE_MAX);
     pressureWarned = false;
-    stopLiveEvents();
     renderAll();
     refreshFace();
-    showToast(`公休中：收入暫停 ${PUBLIC_REST_DURATION_MS / 1000} 秒，壓力 -${PUBLIC_REST_PRESSURE_RELIEF}。`, PUBLIC_REST_DURATION_MS, 2);
+    const incomePenalty = Math.round((1 - PUBLIC_REST_INCOME_MULTIPLIER) * 100);
+    showToast(`公休生效：壓力 -${PUBLIC_REST_PRESSURE_RELIEF}，今日剩餘收入 -${incomePenalty}%。`, 2800, 2);
     queueSave();
-    safeTimeout("timer", () => {
-      publicRestActive = false;
-      if (!state.retired && isFinalCompany() && !isUnpaidLeaveToday()) {
-        scheduleCustomer(1200);
-        scheduleSky(1600);
-        scheduleBoss(getCompanyRuleBossDelay());
-      }
-      renderAll();
-      refreshFace();
-      showToast("公休結束，繼續上班。", 1800, 1);
-      queueSave();
-    }, PUBLIC_REST_DURATION_MS);
   }
 
   function startNextDay() {
@@ -3518,7 +3511,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function maybeStartBoss() {
-    if (bossOpen || document.hidden || startScreenOpen || publicRestActive || isUnpaidLeaveToday() || state.retired) return;
+    if (bossOpen || document.hidden || startScreenOpen || isUnpaidLeaveToday() || state.retired) return;
     const modalOpen = companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || !dom.resignScene.hidden;
     if (modalOpen || Date.now() - lastInteractionAt > BOSS_IDLE_GRACE_MS) {
       scheduleBoss(5000);
@@ -3527,22 +3520,32 @@ import { createRenderer } from "./renderer.js";
     startBoss();
   }
 
-  function bossRewardLabel(choice) {
-    const note = choice.note ? `（${choice.note}）` : "";
-    if (choice.chance != null) {
-      const success = Math.round(choice.chance * 100);
-      return `${success}% +$${formatNumber(getIncomePreview(choice.reward, "boss"))}<br>${100 - success}% $${formatNumber(choice.failReward || 0)}${note}`;
-    }
-    return `+$${formatNumber(getIncomePreview(choice.reward, "boss"))}${note}`;
+  function bossPressureLabel(choice, action) {
+    const change = getChoicePressure(choice, action);
+    if (change == null) return "";
+    return change < 0 ? `壓力 -${Math.abs(change)}` : `壓力 +${change}`;
   }
 
-  function bossAriaLabel(choice) {
-    const note = choice.note ? `，${choice.note}` : "";
+  function bossRewardLabel(choice, action) {
+    const note = choice.note ? `（${choice.note}）` : "";
+    const pressure = bossPressureLabel(choice, action);
+    const pressureLine = pressure ? `<br>${pressure}` : "";
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
-      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}，${100 - success}% 機率獲得 $${formatNumber(choice.failReward || 0)}${note}`;
+      return `${success}% +$${formatNumber(getIncomePreview(choice.reward, "boss"))}<br>${100 - success}% $${formatNumber(choice.failReward || 0)}${pressureLine}${note}`;
     }
-    return `${choice.role}：${choice.action}，獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}${note}`;
+    return `+$${formatNumber(getIncomePreview(choice.reward, "boss"))}${pressureLine}${note}`;
+  }
+
+  function bossAriaLabel(choice, action) {
+    const note = choice.note ? `，${choice.note}` : "";
+    const pressure = bossPressureLabel(choice, action);
+    const pressureNote = pressure ? `，${pressure}` : "";
+    if (choice.chance != null) {
+      const success = Math.round(choice.chance * 100);
+      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}，${100 - success}% 機率獲得 $${formatNumber(choice.failReward || 0)}${pressureNote}${note}`;
+    }
+    return `${choice.role}：${choice.action}，獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}${pressureNote}${note}`;
   }
 
   function renderBossScenario(scenario) {
@@ -3552,12 +3555,12 @@ import { createRenderer } from "./renderer.js";
     dom.bossHardRole.textContent = scenario.hard.role;
     dom.bossSoftAction.textContent = scenario.soft.action;
     dom.bossHardAction.textContent = scenario.hard.action;
-    dom.bossSoftReward.innerHTML = bossRewardLabel(scenario.soft);
-    dom.bossHardReward.innerHTML = bossRewardLabel(scenario.hard);
-    dom.bossExcel.setAttribute("aria-label", bossAriaLabel(scenario.soft));
-    dom.bossStare.setAttribute("aria-label", bossAriaLabel(scenario.hard));
-    dom.bossExcel.dataset.detail = bossAriaLabel(scenario.soft);
-    dom.bossStare.dataset.detail = bossAriaLabel(scenario.hard);
+    dom.bossSoftReward.innerHTML = bossRewardLabel(scenario.soft, "excel");
+    dom.bossHardReward.innerHTML = bossRewardLabel(scenario.hard, "stare");
+    dom.bossExcel.setAttribute("aria-label", bossAriaLabel(scenario.soft, "excel"));
+    dom.bossStare.setAttribute("aria-label", bossAriaLabel(scenario.hard, "stare"));
+    dom.bossExcel.dataset.detail = bossAriaLabel(scenario.soft, "excel");
+    dom.bossStare.dataset.detail = bossAriaLabel(scenario.hard, "stare");
   }
 
   function applyBossVariant(scenario) {
@@ -3572,9 +3575,10 @@ import { createRenderer } from "./renderer.js";
   }
 
   function startBoss() {
-    if (bossOpen || document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || publicRestActive || rageConfirmOpen || retireConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
+    if (bossOpen || document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
     bossOpen = true;
     bossResolved = false;
+    bossPressureApplied = false;
     bossReturnFocus = document.activeElement;
     const firstBoss = state.lifetime.bossDodged + state.lifetime.bossStared + state.lifetime.bossCaught === 0;
     bossDuration = firstBoss ? FIRST_BOSS_WINDOW_MS : BOSS_WINDOW_MS;
@@ -3716,8 +3720,22 @@ import { createRenderer } from "./renderer.js";
       Sound.bossBad({ caught: true });
     }
 
-    const pressureRelief = Math.min(bossPressure, getBossPressureRelief());
-    if (pressureRelief > 0) message += `\n壓力 -${pressureRelief}`;
+    if (isFinalCompany()) {
+      const choice = action === "excel" || action === "stare"
+        ? activeBossScenario[action === "excel" ? "soft" : "hard"]
+        : null;
+      const pressureChange = choice ? getChoicePressure(choice, action) : FINAL_EVENT_TIMEOUT_PRESSURE;
+      const before = bossPressure;
+      bossPressure = clamp(bossPressure + pressureChange, 0, BOSS_PRESSURE_MAX);
+      const actual = Math.round((bossPressure - before) * 10) / 10;
+      message += actual === 0
+        ? "\n壓力不變"
+        : `\n壓力 ${actual > 0 ? "+" : "-"}${Math.abs(actual)}`;
+      bossPressureApplied = true;
+    } else {
+      const pressureRelief = Math.min(bossPressure, getBossPressureRelief());
+      if (pressureRelief > 0) message += `\n壓力 -${pressureRelief}`;
+    }
 
     if (reward) addCoins(reward, "boss");
     showBossFace(face);
@@ -3752,7 +3770,10 @@ import { createRenderer } from "./renderer.js";
     clearBossResultTimer();
     bossOpen = false;
     activeBossScenario = null;
-    bossPressure = clamp(bossPressure - getBossPressureRelief(), 0, BOSS_PRESSURE_MAX);
+    if (!bossPressureApplied) {
+      bossPressure = clamp(bossPressure - getBossPressureRelief(), 0, BOSS_PRESSURE_MAX);
+    }
+    bossPressureApplied = false;
     pressureWarned = false;
     renderBossPressure();
     dom.bossCard.classList.remove("is-result");
@@ -4159,7 +4180,7 @@ import { createRenderer } from "./renderer.js";
       snapshot,
       getPacingReport: () => buildPacingReport(),
       getMeta: () => JSON.parse(JSON.stringify(meta)),
-      getState: () => ({ ...JSON.parse(JSON.stringify(state)), pressure: bossPressure, publicRestActive }),
+      getState: () => ({ ...JSON.parse(JSON.stringify(state)), pressure: bossPressure }),
     };
     console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setPressure / setGameCompany / setGameResignCount / setGameOffice / scheduleBoss / incomeMultiplier / gameSnapshot / getPacingReport");
   }

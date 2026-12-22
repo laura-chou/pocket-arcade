@@ -55,10 +55,12 @@ import {
   BOSS_PRESSURE_PER_SKY,
   BOSS_PRESSURE_PER_COFFEE,
   FINAL_COFFEE_PRESSURE_RELIEF,
-  FINAL_BOSS_PRESSURE_RELIEF,
+  FINAL_EVENT_SOFT_PRESSURE,
+  FINAL_EVENT_HARD_PRESSURE,
+  FINAL_EVENT_TIMEOUT_PRESSURE,
   PUBLIC_REST_PRESSURE_THRESHOLD,
   PUBLIC_REST_PRESSURE_RELIEF,
-  PUBLIC_REST_DURATION_MS,
+  PUBLIC_REST_INCOME_MULTIPLIER,
   FINAL_BOSS_PRESSURE_PER_CUSTOMER,
   FINAL_BOSS_PRESSURE_PER_SKY,
   COMPANY_INCOME_PACE_MULTIPLIERS,
@@ -181,10 +183,23 @@ test("E 立場有自己的 KPI 與 Motto", () => {
 
 test("E 的壓力與公休數值", () => {
   assert.equal(FINAL_COFFEE_PRESSURE_RELIEF, 18);
-  assert.equal(FINAL_BOSS_PRESSURE_RELIEF, 20);
+  assert.equal(FINAL_EVENT_SOFT_PRESSURE, -8);
+  assert.equal(FINAL_EVENT_HARD_PRESSURE, 10);
+  assert.equal(FINAL_EVENT_TIMEOUT_PRESSURE, 5);
   assert.equal(PUBLIC_REST_PRESSURE_THRESHOLD, 60);
   assert.equal(PUBLIC_REST_PRESSURE_RELIEF, 30);
-  assert.equal(PUBLIC_REST_DURATION_MS, 12000);
+  assert.equal(PUBLIC_REST_INCOME_MULTIPLIER, 0.9);
+});
+
+test("E 的客戶改稿事件是收入與壓力取捨", () => {
+  const event = COMPANY_STANCE_EVENTS[4].calm.find((item) => item.id === "g_client_edit");
+  assert.ok(event);
+  assert.equal(event.soft.role, "加錢就改");
+  assert.equal(event.soft.pressure, 10);
+  assert.ok(event.soft.reward > 0);
+  assert.equal(event.hard.role, "直接開噴");
+  assert.equal(event.hard.reward, 0);
+  assert.equal(event.hard.pressure, -12);
 });
 
 test("新遊戲的今日與累計狀態是乾淨的", () => {
@@ -291,7 +306,7 @@ test("中後段公司有規則與立場事件", () => {
     1: { stage: 6, boundary: 6 },
     2: { pivot: 8, stable: 7 },
     3: { loyal: 8, leave: 8 },
-    4: { calm: 7, hustle: 7 },
+    4: { calm: 8, hustle: 8 },
   };
   for (const [index, stanceIds] of Object.entries(expectedStances)) {
     assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS[index]), stanceIds);
@@ -324,16 +339,18 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(COMPANY_STANCE_EVENTS[4].hustle[0].hard.role, "繼續衝");
   assert.deepEqual(
     COMPANY_STANCE_EVENTS[4].calm.map((event) => event.minProgress),
-    [undefined, undefined, 0.25, 0.5, 0.7, 0.8, 0.9],
+    [undefined, undefined, 0.25, 0.5, 0.7, 0.8, 0.9, 0.2],
   );
   assert.deepEqual(
     COMPANY_STANCE_EVENTS[4].hustle.map((event) => event.minProgress),
-    [undefined, undefined, 0.25, 0.5, 0.7, 0.8, 0.9],
+    [undefined, undefined, 0.25, 0.5, 0.7, 0.8, 0.9, 0.2],
   );
   assert.equal(COMPANY_STANCE_EVENTS[4].calm[4].id, "g_calm_05");
   assert.equal(COMPANY_STANCE_EVENTS[4].hustle[4].id, "g_hustle_05");
   assert.equal(COMPANY_STANCE_EVENTS[4].calm[6].id, "g_calm_07");
   assert.equal(COMPANY_STANCE_EVENTS[4].hustle[6].id, "g_hustle_07");
+  assert.equal(COMPANY_STANCE_EVENTS[4].calm[7].id, "g_client_edit");
+  assert.equal(COMPANY_STANCE_EVENTS[4].hustle[7].id, "g_client_edit");
   assert.equal(RANDOM_EVENTS.weekday.filter((event) => event.wacky).length, 1);
   for (const index of [1, 2, 3]) {
     for (const stanceId of expectedStances[index]) {
@@ -389,7 +406,7 @@ test("中後段公司有規則與立場事件", () => {
 test("E 公司每個立場事件都有第二套文案", () => {
   for (const stance of ["calm", "hustle"]) {
     const events = COMPANY_STANCE_EVENTS[4][stance];
-    assert.equal(events.length, 7);
+    assert.equal(events.length, 8);
     for (const event of events) {
       assert.ok(event.variants?.length, event.id);
       assert.notEqual(event.variants[0].title, event.title, event.id);
@@ -518,12 +535,16 @@ test("硬漢派事件是 70% 成功、30% 失敗", () => {
     ...J_BOSS_SCENARIOS,
     ...Object.values(COMPANY_STANCE_EVENTS).flatMap((stances) => Object.values(stances)).flat(),
   ];
-  for (const scenario of scenarios) {
+  for (const scenario of scenarios.filter((item) => item.id !== "g_client_edit")) {
     assert.equal(scenario.soft.reward, 45);
     assert.equal(scenario.hard.reward, 80);
     assert.equal(scenario.hard.chance, 0.7);
     assert.equal(scenario.hard.failReward, 0);
   }
+  const clientEdit = scenarios.find((scenario) => scenario.id === "g_client_edit");
+  assert.equal(clientEdit.soft.reward, 120);
+  assert.equal(clientEdit.hard.reward, 0);
+  assert.equal(clientEdit.hard.chance, null);
 });
 
 test("工作日只有開工與收工兩個收入時段", () => {
