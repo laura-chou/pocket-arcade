@@ -6,6 +6,7 @@ import {
   FINAL_VISITOR_INCOME_MULTIPLIER,
   FINAL_SKY_INCOME_MULTIPLIER,
   FINAL_BOSS_INCOME_MULTIPLIER,
+  BOSS_FAIL_COST_CAP,
   WORKDAY_START_MINUTES,
   WORKDAY_END_MINUTES,
   WORKDAY_WINDOWS,
@@ -3467,6 +3468,12 @@ import { createRenderer } from "./renderer.js";
     return change < 0 ? `壓力 -${Math.abs(change)}` : `壓力 +${change}`;
   }
 
+  function getBossFailCost(choice) {
+    const percent = choice?.failCostPercent ?? 0;
+    if (!percent) return 0;
+    return Math.min(BOSS_FAIL_COST_CAP, Math.max(0, Math.round(state.coins * percent)));
+  }
+
   function bossRewardLabel(choice, action) {
     const note = choice.note ? `（${choice.note}）` : "";
     const pressure = bossPressureLabel(choice, action);
@@ -3474,8 +3481,9 @@ import { createRenderer } from "./renderer.js";
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
       const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
-      const failLine = choice.failCost
-        ? `-$${formatNumber(choice.failCost)}`
+      const failCost = getBossFailCost(choice);
+      const failLine = failCost
+        ? `-$${formatNumber(failCost)}`
         : `$${formatNumber(choice.failReward || 0)}`;
       return `${success}% +$${formatNumber(reward)}<br>${100 - success}% ${failLine}${pressureLine}${note}`;
     }
@@ -3490,8 +3498,9 @@ import { createRenderer } from "./renderer.js";
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
       const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
-      const failText = choice.failCost
-        ? `損失 $${formatNumber(choice.failCost)}`
+      const failCost = getBossFailCost(choice);
+      const failText = failCost
+        ? `損失 $${formatNumber(failCost)}`
         : `獲得 $${formatNumber(choice.failReward || 0)}`;
       return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(reward)}，${100 - success}% 機率${failText}${pressureNote}${note}`;
     }
@@ -3650,9 +3659,7 @@ import { createRenderer } from "./renderer.js";
       const success = choice.chance == null || Math.random() < choice.chance;
       const baseReward = success ? choice.reward : (choice.failReward || 0);
       reward = baseReward ? getIncome(baseReward, "boss") : 0;
-      penalty = !success && choice.failCost
-        ? Math.min(state.coins, Math.max(0, Math.round(choice.failCost)))
-        : 0;
+      penalty = success ? 0 : getBossFailCost(choice);
       if (penalty) spendCoins(penalty);
       if (action === "excel") {
         state.today.bossDodged += 1;

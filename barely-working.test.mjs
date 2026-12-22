@@ -28,6 +28,8 @@ import {
   COMPANY_DRINKS,
   COMPANY_STANCE_EVENTS,
   FINAL_BUSINESS_EVENTS,
+  BOSS_FAIL_COST_PERCENT,
+  BOSS_FAIL_COST_CAP,
   SECOND_RUN_BOSS_SCENARIOS,
   BOSS_WEEKDAY_NOTES,
   CHILL_BOSS_WEEKDAY_NOTES,
@@ -345,23 +347,25 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(COMPANY_STANCE_EVENTS[3].leave[6].id, "f_self_13");
   assert.equal(COMPANY_STANCE_EVENTS[3].loyal[6].variantOf, "f_loyal_10");
   assert.equal(COMPANY_STANCE_EVENTS[3].leave[6].variantOf, "f_self_09");
-  const sharedIds = ["g_biz_01", "g_biz_02", "g_biz_03", "g_biz_04", "g_biz_05", "g_biz_06", "g_biz_07", "g_biz_08", "g_biz_09"];
+  const sharedIds = ["g_biz_01", "g_biz_02", "g_biz_03", "g_biz_04", "g_biz_05", "g_biz_06", "g_biz_07", "g_biz_08"];
   assert.deepEqual(
     COMPANY_STANCE_EVENTS[4].calm.map((event) => event.id),
-    [...sharedIds, "g_calm_01", "g_calm_02", "g_calm_03"],
+    [...sharedIds, "g_calm_01", "g_calm_02", "g_calm_03", "g_calm_04"],
   );
   assert.deepEqual(
     COMPANY_STANCE_EVENTS[4].hustle.map((event) => event.id),
-    [...sharedIds, "g_hustle_01", "g_hustle_02", "g_hustle_03"],
+    [...sharedIds, "g_hustle_01", "g_hustle_02", "g_hustle_03", "g_hustle_04"],
   );
-  assert.equal(FINAL_BUSINESS_EVENTS.length, 15);
-  assert.equal(new Set(FINAL_BUSINESS_EVENTS.map((event) => event.id)).size, 15);
+  assert.equal(FINAL_BUSINESS_EVENTS.length, 16);
+  assert.equal(new Set(FINAL_BUSINESS_EVENTS.map((event) => event.id)).size, 16);
   assert.ok(FINAL_BUSINESS_EVENTS.every((event) => /^g_(biz|calm|hustle)_/.test(event.id)));
   for (const stance of ["calm", "hustle"]) {
     const gambles = COMPANY_STANCE_EVENTS[4][stance].filter((event) => event.hard.chance === 0.5);
     assert.deepEqual(gambles.map((event) => event.id), ["g_biz_02", "g_biz_04", "g_biz_06", "g_biz_07"]);
-    assert.ok(gambles.every((event) => event.hard.failCost > 0));
+    assert.ok(gambles.every((event) => event.hard.failCostPercent === BOSS_FAIL_COST_PERCENT));
+    assert.deepEqual(gambles.map((event) => event.hard.reward), [280, 240, 300, 500]);
   }
+  assert.equal(BOSS_FAIL_COST_CAP, 12000);
   assert.ok(FINAL_BUSINESS_EVENTS.every((event) => !event.soft.cost && !event.hard.cost));
   assert.ok(FINAL_BUSINESS_EVENTS.some((event) => event.finale));
   assert.equal(RANDOM_EVENTS.weekday.filter((event) => event.wacky).length, 1);

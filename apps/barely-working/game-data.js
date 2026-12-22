@@ -6,6 +6,8 @@ export const STARTING_CAPITAL_CAP = 6900;
 export const FINAL_VISITOR_INCOME_MULTIPLIER = 2;
 export const FINAL_SKY_INCOME_MULTIPLIER = 0.85;
 export const FINAL_BOSS_INCOME_MULTIPLIER = 0.92;
+export const BOSS_FAIL_COST_PERCENT = 0.05;
+export const BOSS_FAIL_COST_CAP = 12000;
 export const WORKDAY_START_MINUTES = 8 * 60;
 export const WORKDAY_END_MINUTES = 23 * 60;
 export const WORKDAY_WINDOWS = [
@@ -386,7 +388,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
     desc: "倒數結束前，決定要不要先收訂金再開工。",
     minProgress: 0.05,
     soft: { role: "收訂金再接", action: "先收訂金與追加費用，再排時程。", reward: 100, pressure: 10 },
-    hard: { role: "不收訂金先做", action: "先做出來，賭客戶會認帳。", reward: 260, chance: 0.5, failReward: 0, failCost: 40, pressure: 11 },
+    hard: { role: "不收訂金先做", action: "先做出來，賭客戶會認帳。", reward: 280, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 11 },
   }),
   createBusinessEvent({
     id: "g_biz_03",
@@ -402,7 +404,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
     desc: "倒數結束前，決定要跟價，還是賭對手先倒。",
     minProgress: 0.35,
     soft: { role: "小幅跟價", action: "小幅跟價，保住基本盤。", reward: 80, pressure: 8 },
-    hard: { role: "玩價格戰", action: "跟它玩價格戰，賭對手先倒。", reward: 240, chance: 0.5, failReward: 0, failCost: 30, pressure: 10 },
+    hard: { role: "玩價格戰", action: "跟它玩價格戰，賭對手先倒。", reward: 240, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 10 },
   }),
   createBusinessEvent({
     id: "g_biz_05",
@@ -418,7 +420,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
     desc: "倒數結束前，決定要照價收費，還是賭一波免費曝光。",
     minProgress: 0.7,
     soft: { role: "照價收費", action: "照價收費，拒絕白嫖。", reward: 100, pressure: 10 },
-    hard: { role: "免費接案", action: "免費接案還倒貼贈品，賭一波曝光。", reward: 280, chance: 0.5, failReward: 0, failCost: 50, pressure: 12 },
+    hard: { role: "免費接案", action: "免費接案還倒貼贈品，賭一波曝光。", reward: 300, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 12 },
   }),
   createBusinessEvent({
     id: "g_biz_07",
@@ -426,7 +428,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
     desc: "倒數結束前，決定要拒絕對賭，還是簽下去兼當保姆。",
     minProgress: 0.85,
     soft: { role: "拒絕對賭", action: "拒絕並把狗請走，守住主導權。", reward: 0, pressure: -8 },
-    hard: { role: "簽下去兼保姆", action: "簽下對賭，順便當狗的保姆。", reward: 600, chance: 0.5, failReward: 0, failCost: 100, pressure: 20 },
+    hard: { role: "簽下去兼保姆", action: "簽下對賭，順便當狗的保姆。", reward: 500, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 20 },
   }),
   createBusinessEvent({
     id: "g_biz_08",
@@ -436,14 +438,6 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
     finale: true,
     soft: { role: "賣掉", action: "賣掉工作室，解鎖財富自由收購結局。", reward: 500, pressure: -8 },
     hard: { role: "拒絕獨立上市", action: "拒絕收購，開啟獨立上市終局挑戰。", reward: 0, pressure: 10 },
-  }),
-  createBusinessEvent({
-    id: "g_biz_09",
-    title: "離職員工在網路發文：「這間工作室只會用『共體時艱』當薪水。」",
-    desc: "倒數結束前，決定要自己處理公關，還是自嘲玩梗。",
-    minProgress: 0.75,
-    soft: { role: "自己處理公關", action: "自己寫聲明，先把話說清楚。", reward: 0, pressure: -8 },
-    hard: { role: "自嘲玩梗", action: "自嘲玩梗，推出共體時艱周邊。", reward: 60, pressure: 6 },
   }),
 ];
 
@@ -472,6 +466,14 @@ export const FINAL_CALM_BUSINESS_EVENTS = [
     soft: { role: "支持進修", action: "支持進修，調整排程，少接一點急件。", reward: 0, pressure: -10 },
     hard: { role: "先撐旺季", action: "拒絕進修，先撐過旺季再說。", reward: 60, pressure: 8 },
   }),
+  createBusinessEvent({
+    id: "g_calm_04",
+    title: "離職員工在網路發文：「這間工作室只會用『共體時艱』當薪水。」",
+    desc: "佛系經營：自己把話說清楚，還是讓團隊先好好睡一覺？",
+    minProgress: 0.75,
+    soft: { role: "自己寫聲明", action: "自己寫聲明，先安撫團隊，再把事情說清楚。", reward: 0, pressure: -8 },
+    hard: { role: "自嘲玩梗", action: "自嘲玩梗，推出共體時艱周邊。", reward: 60, pressure: 6 },
+  }),
 ];
 
 export const FINAL_HUSTLE_BUSINESS_EVENTS = [
@@ -499,6 +501,14 @@ export const FINAL_HUSTLE_BUSINESS_EVENTS = [
     soft: { role: "談展延", action: "拿訂單與報表談展延，先把現金流撐住。", reward: 0, pressure: -8 },
     hard: { role: "砍低毛利案", action: "砍掉低毛利案件，要求客戶預付。", reward: 80, pressure: 10 },
   }),
+  createBusinessEvent({
+    id: "g_hustle_04",
+    title: "離職員工在網路發文：「這間工作室只會用『共體時艱』當薪水。」",
+    desc: "慣老闆經營：找公關洗版面，還是自嘲玩梗賺流量？",
+    minProgress: 0.75,
+    soft: { role: "找公關公司", action: "找公關公司，先把版面洗乾淨。", reward: 0, pressure: -8 },
+    hard: { role: "自嘲玩梗", action: "自嘲玩梗，推出共體時艱周邊。", reward: 60, pressure: 6 },
+  }),
 ];
 
 export const FINAL_BUSINESS_EVENTS = [
@@ -512,13 +522,11 @@ const FINAL_SHARED_STANCE_TEXT = {
     g_biz_01: { hard: { action: "加錢改，但先排加班費，不讓團隊熬夜。" } },
     g_biz_06: { soft: { action: "照價收費，順便談長期合作。" } },
     g_biz_07: { soft: { action: "拒絕並把狗請走，介紹寵物旅館。" } },
-    g_biz_09: { soft: { action: "自己寫聲明，先讓團隊好好睡一覺。" } },
   },
   hustle: {
     g_biz_01: { hard: { action: "加錢改，叫員工今晚留下。" } },
     g_biz_06: { soft: { action: "照價收費，先拿到現金再說。" } },
     g_biz_07: { soft: { action: "先把狗留下，再談對賭。" } },
-    g_biz_09: { soft: { action: "找公關公司，先把版面洗乾淨。" } },
   },
 };
 
