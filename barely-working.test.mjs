@@ -54,6 +54,11 @@ import {
   BOSS_PRESSURE_PER_CUSTOMER,
   BOSS_PRESSURE_PER_SKY,
   BOSS_PRESSURE_PER_COFFEE,
+  FINAL_COFFEE_PRESSURE_RELIEF,
+  FINAL_BOSS_PRESSURE_RELIEF,
+  PUBLIC_REST_PRESSURE_THRESHOLD,
+  PUBLIC_REST_PRESSURE_RELIEF,
+  PUBLIC_REST_DURATION_MS,
   FINAL_BOSS_PRESSURE_PER_CUSTOMER,
   FINAL_BOSS_PRESSURE_PER_SKY,
   COMPANY_INCOME_PACE_MULTIPLIERS,
@@ -166,11 +171,28 @@ test("工作室立場有各自的便利貼", () => {
   assert.notDeepEqual(CHILL_BOSS_WEEKDAY_NOTES, BOSS_WEEKDAY_NOTES);
 });
 
+test("E 立場有自己的 KPI 與 Motto", () => {
+  const [calm, hustle] = COMPANY_STANCE_OPTIONS[4].options;
+  assert.equal(calm.kpi, "KPI：有呼吸就好");
+  assert.equal(calm.motto, "工作不是生活");
+  assert.equal(hustle.kpi, "KPI：把公司當家");
+  assert.equal(hustle.motto, "工作就是生活");
+});
+
+test("E 的壓力與公休數值", () => {
+  assert.equal(FINAL_COFFEE_PRESSURE_RELIEF, 18);
+  assert.equal(FINAL_BOSS_PRESSURE_RELIEF, 20);
+  assert.equal(PUBLIC_REST_PRESSURE_THRESHOLD, 60);
+  assert.equal(PUBLIC_REST_PRESSURE_RELIEF, 30);
+  assert.equal(PUBLIC_REST_DURATION_MS, 12000);
+});
+
 test("新遊戲的今日與累計狀態是乾淨的", () => {
   const today = createFreshToday();
   const lifetime = createFreshLifetime();
   assert.equal(today.earned, 0);
   assert.equal(today.unpaidLeave, false);
+  assert.equal(today.publicRest, false);
   assert.equal(lifetime.earned, 0);
   assert.equal(lifetime.compensation, 0);
 });

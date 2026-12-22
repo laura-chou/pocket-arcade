@@ -37,6 +37,7 @@ export function createFreshToday() {
     bossCaught: 0,
     customers: [],
     unpaidLeave: false,
+    publicRest: false,
   };
 }
 

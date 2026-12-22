@@ -122,7 +122,7 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
       assert.equal(daylight.kpi, "KPI：明年一定調薪");
       assert.ok(daylight.kpiScrollWidth <= daylight.kpiClientWidth + 1);
       assert.equal(daylight.overflowX, 0);
-      assert.match(daylight.unpaidLeave, /員工與職場事件重新開始/);
+      assert.match(daylight.unpaidLeave, /收入與事件暫停 12 秒/);
 
       await page.evaluate(() => setGameProgress(0.9));
       await page.waitForTimeout(300);
@@ -642,7 +642,7 @@ test("barely-working rage quit advances to the next company", { skip: !hasChromi
   }
 });
 
-test("barely-working unpaid leave starts the next day immediately", { skip: !hasChromium }, async () => {
+test("barely-working public rest pauses events and reduces pressure", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -655,29 +655,40 @@ test("barely-working unpaid leave starts the next day immediately", { skip: !has
       await page.waitForTimeout(200);
       await page.evaluate(() => { setGameCompany(4); setPressure(80); });
       await page.waitForTimeout(150);
-      assert.match(await page.locator("#rageButton").innerText(), /今日放無薪假/);
+      assert.equal(await page.locator("#rageButton").innerText(), "公休");
       await page.locator("#rageButton").click({ force: true });
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#unpaidLeaveModal").isVisible(), true);
-      assert.match(await page.locator("#unpaidLeaveEarned").innerText(), /^已賺 \$/);
-      assert.match(await page.locator("#unpaidLeaveEffects").innerText(), /職場壓力歸零，直接進入下一天/);
+      assert.match(await page.locator("#unpaidLeaveEarned").innerText(), /目前壓力 80%，公休後 -30，收入暫停 12 秒/);
+      assert.match(await page.locator("#unpaidLeaveEffects").innerText(), /壓力 -30/);
+      assert.match(await page.locator("#unpaidLeaveEffects").innerText(), /收入與事件暫停 12 秒/);
 
       await page.locator("#unpaidLeaveConfirm").click();
       await page.waitForTimeout(350);
       const next = await page.evaluate(() => ({
-        unpaidLeave: window.__barelyDebug.getState().today.unpaidLeave,
+        publicRest: window.__barelyDebug.getState().today.publicRest,
+        publicRestActive: window.__barelyDebug.getState().publicRestActive,
         pressure: window.__barelyDebug.getState().pressure,
-        clock: document.querySelector("#clockTime").textContent,
         employee: getComputedStyle(document.querySelector("#employee")).visibility,
         modalHidden: document.querySelector("#unpaidLeaveModal").hidden,
         rageHidden: document.querySelector("#rageButton").hidden,
       }));
-      assert.equal(next.unpaidLeave, false);
-      assert.equal(next.pressure, 0);
-      assert.equal(next.clock, "08:00");
+      assert.equal(next.publicRest, true);
+      assert.equal(next.publicRestActive, true);
+      assert.equal(next.pressure, 50);
       assert.equal(next.employee, "visible");
       assert.equal(next.modalHidden, true);
       assert.equal(next.rageHidden, true);
+
+      await page.waitForTimeout(12500);
+      const resumed = await page.evaluate(() => ({
+        publicRestActive: window.__barelyDebug.getState().publicRestActive,
+        publicRest: window.__barelyDebug.getState().today.publicRest,
+        rageHidden: document.querySelector("#rageButton").hidden,
+      }));
+      assert.equal(resumed.publicRestActive, false);
+      assert.equal(resumed.publicRest, true);
+      assert.equal(resumed.rageHidden, true);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -1250,6 +1261,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
         setGameOffice(1, 0);
       });
       await page.waitForTimeout(200);
+      assert.equal(await page.locator("#pressureCoffee").innerText(), "咖啡 -18");
       const basePressureGain = await page.evaluate(() => window.__barelyDebug.pressureGain("sky"));
 
       await page.evaluate(() => {
@@ -1492,6 +1504,22 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
         await page.waitForTimeout(100);
         assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
         if (company === 3) assert.equal(await page.locator("#pressureCoffee").innerText(), "咖啡 -31");
+        if (company === 4) {
+          assert.equal(await page.locator("#whiteboardRank").innerText(), "KPI：有呼吸就好");
+          assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作不是生活");
+          assert.ok(
+            await page.locator("#whiteboardRank").evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
+          );
+          await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 4: "hustle" }));
+          await page.waitForTimeout(100);
+          assert.equal(await page.locator("#whiteboardRank").innerText(), "KPI：把公司當家");
+          assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作就是生活");
+          await page.locator("#reportButton").click();
+          await page.waitForTimeout(100);
+          assert.match(await page.locator("#reportDayNote").innerText(), /KPI：把公司當家｜工作就是生活/);
+          await page.locator("#reportClose").click();
+          await page.waitForTimeout(100);
+        }
 
         if (company === 1) {
           await page.locator("#reportButton").click();
@@ -1512,12 +1540,19 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
           await page.waitForTimeout(100);
         }
 
+        if (company === 4) await page.evaluate(() => setPressure(40));
         await page.evaluate(() => window.__barelyDebug.startBoss());
         await page.waitForTimeout(150);
         assert.equal(await page.locator("#bossRaid").isVisible(), true);
         assert.match(await page.locator("#bossTitle").innerText(), new RegExp(bossCopy));
-        await page.keyboard.press("Escape");
-        await page.waitForTimeout(200);
+        if (company === 4) {
+          await page.locator("#bossExcel").click({ force: true });
+          await page.waitForTimeout(200);
+          assert.match(await page.locator("#bossResultText").innerText(), /壓力 -20/);
+        } else {
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(200);
+        }
         await continueBoss(page);
       }
       assert.deepEqual(errors, []);

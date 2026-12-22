@@ -50,11 +50,16 @@ export const PRESSURE_HIGH_THRESHOLD = 80;
 export const PRESSURE_HIGH_INCOME_MULTIPLIER = 0.8;
 export const PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER = 1.4;
 export const BOSS_PRESSURE_RELIEF = 30;
+export const FINAL_BOSS_PRESSURE_RELIEF = 20;
 export const BOSS_PRESSURE_PER_CUSTOMER = 14;
 export const BOSS_PRESSURE_PER_SKY = 8;
 export const BOSS_PRESSURE_PER_COFFEE = 24;
+export const FINAL_COFFEE_PRESSURE_RELIEF = 18;
 export const FINAL_BOSS_PRESSURE_PER_CUSTOMER = 10;
 export const FINAL_BOSS_PRESSURE_PER_SKY = 5;
+export const PUBLIC_REST_PRESSURE_THRESHOLD = 60;
+export const PUBLIC_REST_PRESSURE_RELIEF = 30;
+export const PUBLIC_REST_DURATION_MS = 12000;
 export const VISITOR_STAY_MS = 3000;
 export const VISITOR_MIN = 5000;
 export const VISITOR_MAX = 8000;
@@ -336,12 +341,16 @@ export const COMPANY_STANCE_OPTIONS = {
       {
         id: "calm",
         title: "佛系老闆",
+        kpi: "KPI：有呼吸就好",
+        motto: "工作不是生活",
         desc: "顧客慢一點、收入少一點，但壓力累積低，突發事件也比較少。",
         effects: { customerSpeedMultiplier: 0.9, customerIncomeMultiplier: 0.9, pressureGainMultiplier: 0.8, bossIntervalScale: 1.2 },
       },
       {
         id: "hustle",
         title: "慣老闆",
+        kpi: "KPI：把公司當家",
+        motto: "工作就是生活",
         desc: "顧客快一點、收入高一點，但壓力累積高，突發事件也更密集。",
         effects: { customerSpeedMultiplier: 1.15, customerIncomeMultiplier: 1.15, pressureGainMultiplier: 1.2, bossIntervalScale: 0.9 },
       },

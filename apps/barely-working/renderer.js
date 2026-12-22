@@ -1,4 +1,5 @@
 import { clamp } from "./game-state.js";
+import { PUBLIC_REST_DURATION_MS, PUBLIC_REST_PRESSURE_THRESHOLD } from "./game-data.js";
 
 export function createRenderer({
   dom,
@@ -9,6 +10,7 @@ export function createRenderer({
   getPressureWarned,
   setPressureWarned,
   getCompany,
+  getCompanyStance,
   getCompanyDrink,
   getPosterNoteIndex,
   getWalletLabel,
@@ -238,11 +240,12 @@ export function createRenderer({
   function renderCompany() {
     const company = getCompany(getActiveCompanyIndex());
     const boss = isFinalCompany();
+    const stance = boss ? getCompanyStance() : null;
     COMPANIES.forEach((item) => dom.phone.classList.toggle(item.className, item.className === company.className));
     dom.whiteboardKicker.textContent = `${company.short} · ${company.name}`;
-    dom.whiteboardRank.textContent = company.kpi;
-    dom.whiteboardMotto.textContent = company.motto;
-    dom.whiteboardMotto.title = company.motto;
+    dom.whiteboardRank.textContent = stance?.kpi || company.kpi;
+    dom.whiteboardMotto.textContent = stance?.motto || company.motto;
+    dom.whiteboardMotto.title = stance?.motto || company.motto;
     dom.walletLabel.textContent = getWalletLabel();
     dom.wallet.title = isFinalCompany() ? "營運資金：創業基金＋營業收入－支出" : "精神賠償金";
     const reportLabel = boss ? "營運明細" : "生存明細";
@@ -259,7 +262,8 @@ export function createRenderer({
     const ready = diff <= 0;
     const away = isUnpaidLeaveToday();
     const nextDay = away && atFinalCompany;
-    const ragePriority = getBossPressure() >= 80 && !ready && !away;
+    const restAvailable = atFinalCompany && getBossPressure() >= PUBLIC_REST_PRESSURE_THRESHOLD && !state.today.publicRest && !away && !ready;
+    const ragePriority = !atFinalCompany && getBossPressure() >= 80 && !ready && !away;
     dom.resignButton.hidden = false;
     dom.resignButton.disabled = !ready || away;
     dom.resignButton.classList.toggle("ready", ready && !away);
@@ -290,13 +294,13 @@ export function createRenderer({
         ? `${atFinalCompany ? "光榮退休" : "光榮離職"}，已存到 $${formatNumber(threshold)}`
         : `${atFinalCompany ? "光榮退休" : "提離職"}進度 ${percent}%，存款 $${formatNumber(state.coins)} / $${formatNumber(threshold)}`,
     );
-    dom.rageButton.hidden = !ragePriority && !nextDay;
+    dom.rageButton.hidden = !restAvailable && !ragePriority && !nextDay;
     if (nextDay) {
       dom.rageButton.innerHTML = "隔天再來";
       dom.rageButton.title = "重新開始工作日";
     } else if (atFinalCompany) {
-      dom.rageButton.innerHTML = "今日放無薪假";
-      dom.rageButton.title = "職場壓力 ≥80，剩下的收入停止";
+      dom.rageButton.innerHTML = "公休";
+      dom.rageButton.title = `壓力 ≥${PUBLIC_REST_PRESSURE_THRESHOLD}，可公休一次；收入暫停 ${PUBLIC_REST_DURATION_MS / 1000} 秒`;
     } else {
       dom.rageButton.innerHTML = `<span class="resign-fire" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3c1.5 4.5-2.5 5.5-2.5 9A2.5 2.5 0 0 0 12 14.5c1.7 0 3-1.3 3-3 0-1.2-.5-2.2-1.2-3.1 3.1 1.1 5.2 4 5.2 7.1A7 7 0 0 1 5 15.5c0-4.8 3.2-7.8 7-12.5Z"/></svg></span>情緒性裸辭`;
       dom.rageButton.title = "職場壓力 ≥80，情緒性裸辭";
