@@ -441,8 +441,7 @@ export function createCardExporter({
     const lines = isRetire
       ? [
           ["職稱", data.rank.title],
-          ["職涯稱號", data.endingTitle || "平安下莊"],
-          ["退休結局", data.endingName || "平安下莊"],
+          ["退休結局", `${data.endingTitle}（保守 ${data.endingConservative} | 反抗 ${data.endingRebellious}）`],
           ["創業金（前四份工作累積精神賠償）", `NT$ ${formatNumber(data.startingCapital)}`],
           ["工作室淨賺", `NT$ ${formatNumber(data.deposit)}`],
           ["退休總額", `NT$ ${formatNumber(data.amount)}`],

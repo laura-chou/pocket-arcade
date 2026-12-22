@@ -1,4 +1,4 @@
-import { COLLEAGUES, COMPANY_UNLOCK_RESIGNS, RANKS } from "./game-data.js";
+import { RANKS } from "./game-data.js";
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const toNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -63,86 +63,75 @@ export function getRetirementAmount(coins) {
   return clampInt(coins, 0, 99999999);
 }
 
-export const STANCE_ENDING_QUOTES = {
-  calm: "「把員工當人，也把自己當人。在這個業界，你活得像個都市傳說。」",
-  hustle: "「把公司做大，把良心縮小。你沒有改變職場，你只是成了職場本身。」",
+export const STANCE_ALIGNMENTS = {
+  stage: "conservative",
+  boundary: "rebellious",
+  stable: "conservative",
+  pivot: "rebellious",
+  loyal: "conservative",
+  leave: "rebellious",
+  calm: "conservative",
+  hustle: "rebellious",
 };
 
-export const DEFAULT_ENDING_QUOTE = "「你沒有改變職場，你只是存夠了錢，成功買斷了自己的人生。」";
-
-export function getStanceEndingQuote(stanceId) {
-  return STANCE_ENDING_QUOTES[stanceId] || DEFAULT_ENDING_QUOTE;
-}
-
-export const ENDING_TITLE_REASONS = {
-  "職場觀察家": "解鎖所有同事圖鑑",
-  "離職單批發商": "情緒性裸辭至少 2 次",
-  "勞工局 VIP": "硬派應對至少 40 次 · 硬漢率 ≥60%",
-  "液體續命專家": "喝過至少 80 杯飲品",
-  "會議室受災戶": "被 Boss 抓到至少 30 次",
-  "完美轉身大師": "0 次裸辭 · 光榮離職至少 4 次",
-  "平安下莊": "成功遊玩至退休",
+export const RETIREMENT_TITLE_QUOTES = {
+  "體制內模範生": "恭喜，你成功把老闆的畫餅，消化成了自己的信仰。",
+  "口嫌體正直社畜": "嘴上喊著要掀桌，最後還是默默把桌上的文件整理好了。",
+  "精緻利己主義者": "看起來很敢，其實每一步都在計算怎麼全身而退。",
+  "職場整頓大師": "你沒成為當年討厭的大人，你直接成了人資眼中的頭痛人物。",
 };
 
-export function getEndingTitle(data = {}) {
-  const handled = (data.bossDodged || 0) + (data.bossStared || 0);
-  const hardRatio = handled ? (data.bossStared || 0) / handled : 0;
-  if ((data.unlockedCount || 0) >= COLLEAGUES.length) return "職場觀察家";
-  if ((data.rageQuitCount || 0) >= 2) return "離職單批發商";
-  if ((data.bossStared || 0) >= 40 && hardRatio >= 0.6) return "勞工局 VIP";
-  if ((data.coffees || 0) >= 80) return "液體續命專家";
-  if ((data.bossCaught || 0) >= 30) return "會議室受災戶";
-  if ((data.rageQuitCount || 0) === 0 && (data.resignCount || 0) >= COMPANY_UNLOCK_RESIGNS) return "完美轉身大師";
-  return "平安下莊";
+export function getStanceCounts(stances = {}, indices = [1, 2, 3, 4]) {
+  const counts = { conservative: 0, rebellious: 0 };
+  for (const index of indices) {
+    const alignment = STANCE_ALIGNMENTS[stances[index]];
+    if (alignment) counts[alignment] += 1;
+  }
+  return counts;
 }
 
-export function getEndingTitleInfo(data = {}) {
-  const title = getEndingTitle(data);
-  return { title, reason: ENDING_TITLE_REASONS[title] || ENDING_TITLE_REASONS["平安下莊"] };
+export function getFounderDefaultStance(stances = {}) {
+  const counts = getStanceCounts(stances, [1, 2, 3]);
+  return counts.conservative >= counts.rebellious ? "calm" : "hustle";
 }
 
+export function getRetirementTitleInfo(stances = {}) {
+  const counts = getStanceCounts(stances);
+  const founder = stances[4] || getFounderDefaultStance(stances);
+  let title = "職場整頓大師";
+  if (counts.conservative === 4) title = "體制內模範生";
+  else if (counts.conservative === 3) title = "口嫌體正直社畜";
+  else if (counts.conservative === 2) title = founder === "calm" ? "口嫌體正直社畜" : "精緻利己主義者";
+  else if (counts.conservative === 1) title = "精緻利己主義者";
+  return {
+    title,
+    quote: RETIREMENT_TITLE_QUOTES[title],
+    conservative: counts.conservative,
+    rebellious: counts.rebellious,
+  };
+}
 
 export const RETIREMENT_ENDINGS = {
   calm_clean: {
-    title: "溫柔撤退",
-    reason: "佛系立場 · 0 次情緒性裸辭",
     lead: "你把工作室留成一間晚上七點會關燈的公司。",
-    quote: "「你沒有把員工變成家人，你只是把他們當人。」",
     codaKicker: "最後一位訪客：掃地阿姨",
     coda: "她把影印機的退休證明放在桌上，說：「這台比你早退休，但你們都值得。」",
   },
   calm_rage: {
-    title: "邊界練習生",
-    reason: "佛系立場 · 至少 1 次情緒性裸辭",
     lead: "你還是會爆炸，但這次沒有把整間公司一起炸掉。",
-    quote: "「界線不是一次畫好的，是每次想離職時，再畫一次。」",
     codaKicker: "最後一位訪客：前員工",
     coda: "他遞給你一張手寫卡片：「謝謝你讓我準時下班，也謝謝你後來學會不情緒性離職。」",
   },
   hustle: {
-    title: "職場本身",
-    reason: "慣老闆立場",
     lead: "營業額漂亮，辦公室燈火通明。你終於變成別人履歷上的那一行。",
-    quote: "「你把公司做大，也把自己做成了職場本身。」",
     codaKicker: "最後一位訪客：鸚鵡",
     coda: "牠站在櫃台，對最後一位面試者說：「共體時艱。」",
-  },
-  neutral: {
-    title: "平安下莊",
-    reason: "未表態或舊存檔",
-    lead: "你沒有成為傳奇，也沒有變成警世案例。",
-    quote: "「你沒有改變職場，你只是成功買斷了自己的人生。」",
-    codaKicker: "最後一位訪客：影印機",
-    coda: "它印出最後一張紙：「本日已下班。」",
   },
 };
 
 export function getRetirementEnding(data = {}) {
-  if (data.stanceId === "calm") {
-    return (data.rageQuitCount || 0) > 0 ? RETIREMENT_ENDINGS.calm_rage : RETIREMENT_ENDINGS.calm_clean;
-  }
   if (data.stanceId === "hustle") return RETIREMENT_ENDINGS.hustle;
-  return RETIREMENT_ENDINGS.neutral;
+  return (data.rageQuitCount || 0) > 0 ? RETIREMENT_ENDINGS.calm_rage : RETIREMENT_ENDINGS.calm_clean;
 }
 
 

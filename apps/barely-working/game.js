@@ -81,10 +81,10 @@ import {
   createFreshToday,
   createFreshLifetime,
   getRetirementAmount,
-  getEndingTitleInfo,
+  getFounderDefaultStance,
+  getRetirementTitleInfo,
   getProgressRatio,
   getRetirementEnding,
-  getStanceEndingQuote,
 } from "./game-state.js";
 import { createSound } from "./audio.js";
 import { createCardExporter } from "./export-cards.js";
@@ -612,6 +612,7 @@ import { createRenderer } from "./renderer.js";
     const rule = getCompanyRule();
     if (!rule) return 1;
     if (source === "customer") return rule.customerIncomeMultiplier ?? 1;
+    if (source === "sky") return rule.skyIncomeMultiplier ?? 1;
     if (source === "boss") return rule.bossIncomeMultiplier ?? 1;
     return 1;
   }
@@ -985,6 +986,7 @@ import { createRenderer } from "./renderer.js";
   let internOpen = false;
   let companyRuleOpen = false;
   let companyRuleIndex = activeCompanyIndex;
+  let pendingStanceChoice = null;
   let lastAutoCollectAt = 0;
   let lastAiSkyAt = Date.now();
   let lastInternCollectAt = 0;
@@ -2730,17 +2732,16 @@ import { createRenderer } from "./renderer.js";
       comment: "這次不是離職，是畢業。",
       serial: `BW-${getRunCode()}-${randInt(1000, 9999)}`,
     };
-    const ending = getEndingTitleInfo(data);
+    const ending = getRetirementTitleInfo(state.companyStances);
     const retirementEnding = getRetirementEnding(data);
     data.endingTitle = ending.title;
-    data.endingTitleReason = ending.reason;
-    data.endingName = retirementEnding.title;
-    data.endingReason = retirementEnding.reason;
+    data.endingQuote = ending.quote;
+    data.endingConservative = ending.conservative;
+    data.endingRebellious = ending.rebellious;
     data.endingLead = retirementEnding.lead;
-    data.endingQuote = retirementEnding.quote;
     data.endingCodaKicker = retirementEnding.codaKicker;
     data.endingCoda = retirementEnding.coda;
-    data.comment = retirementEnding.quote;
+    data.comment = ending.quote;
     return data;
   }
 
@@ -2748,7 +2749,7 @@ import { createRenderer } from "./renderer.js";
     if (state.retirementRecorded) return;
     state.retirementRecorded = true;
     meta.runsCompleted += 1;
-    meta.endingsSeen[data.endingName || "平安下莊"] = true;
+    meta.endingsSeen[data.endingTitle] = true;
     saveMeta();
     persist();
   }
@@ -2917,10 +2918,8 @@ import { createRenderer } from "./renderer.js";
     const ownerLabel = data.stanceId ? data.stanceTitle : "老闆";
     dom.epilogueLead.textContent = data.endingLead || `你正式從社畜身分退休，現在是「${studio}」的${ownerLabel}。`;
     const stats = [
-      ["職涯稱號", `<span class="epilogue-title-name">${data.endingTitle || "平安下莊"}</span><span class="epilogue-title-reason">（${data.endingTitleReason || "成功遊玩至退休"}）</span>`],
-      ["退休結局", `<span class="epilogue-title-name">${data.endingName || "平安下莊"}</span><span class="epilogue-title-reason">（${data.endingReason || "成功遊玩至退休"}）</span>`],
+      ["退休結局", `<span class="epilogue-title-name">${data.endingTitle}</span><span class="epilogue-title-reason">保守 ${data.endingConservative} | 反抗 ${data.endingRebellious}</span>`],
       ["工作室", studio],
-      ["經營風格", data.stanceTitle || "未表態"],
       ["辦公室", `Lv${data.officeLevel} ${data.officeTheme}`],
       ["累積離職／裸辭", `${data.resignCount} / ${data.rageQuitCount}`],
       ["職場事件", `處理 ${data.bossDodged + data.bossStared} · 錯過 ${data.bossCaught}`],
@@ -2938,7 +2937,7 @@ import { createRenderer } from "./renderer.js";
     dom.epilogueBreakdown.textContent = startup > 0
       ? `創業金 $${formatNumber(startup)} ＋ 工作室淨賺 $${formatNumber(data.deposit)}`
       : "";
-    dom.epilogueQuote.textContent = data.endingQuote || getStanceEndingQuote(data.stanceId);
+    dom.epilogueQuote.textContent = data.endingQuote;
     dom.epilogueCoda.hidden = !data.endingCoda;
     dom.epilogueCodaKicker.textContent = data.endingCodaKicker || "";
     dom.epilogueCodaText.textContent = data.endingCoda || "";
@@ -3054,6 +3053,7 @@ import { createRenderer } from "./renderer.js";
     const rows = [];
     if (rule.customerSpeedMultiplier) rows.push(["雷包出現速度", `×${rule.customerSpeedMultiplier.toFixed(2)}`]);
     if (rule.customerIncomeMultiplier) rows.push(["雷包收入", `×${rule.customerIncomeMultiplier.toFixed(2)}`]);
+    if (rule.skyIncomeMultiplier) rows.push(["日常事件收入", `×${rule.skyIncomeMultiplier.toFixed(2)}`]);
     if (rule.pressureGainMultiplier) rows.push(["壓力累積", `×${rule.pressureGainMultiplier.toFixed(2)}`]);
     if (rule.bossIntervalScale) rows.push(["突發事件出現間隔", `×${rule.bossIntervalScale.toFixed(2)}`]);
     if (rule.bossIncomeMultiplier) rows.push(["突發事件收入", `×${rule.bossIncomeMultiplier.toFixed(2)}`]);
@@ -3072,16 +3072,16 @@ import { createRenderer } from "./renderer.js";
     return row;
   }
 
-  function renderCompanyStanceChoices(index, stance, { readOnly = false } = {}) {
+  function renderCompanyStanceChoices(index, stance, { readOnly = false, selectOnly = false, selectedId = state.companyStances[index] } = {}) {
     const options = readOnly
-      ? stance.options.filter((option) => option.id === state.companyStances[index])
+      ? stance.options.filter((option) => option.id === selectedId)
       : stance.options;
     const buttons = options.map((option) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "company-rule-choice";
       button.dataset.stance = option.id;
-      if (state.companyStances[index] === option.id) button.classList.add("is-selected");
+      if (selectedId === option.id) button.classList.add("is-selected");
 
       const title = document.createElement("span");
       title.className = "company-rule-choice-title";
@@ -3096,12 +3096,32 @@ import { createRenderer } from "./renderer.js";
       button.append(title, desc, effects);
       if (readOnly) {
         button.disabled = true;
+      } else if (selectOnly) {
+        bind(button, "click", () => selectCompanyStanceChoice(index, option.id), "stance");
       } else {
         bind(button, "click", () => chooseCompanyStance(index, option.id), "stance");
       }
       return button;
     });
     dom.companyRuleEffects.replaceChildren(...buttons);
+  }
+
+  function selectCompanyStanceChoice(index, stanceId) {
+    const stance = COMPANY_STANCE_OPTIONS[index];
+    const option = stance?.options.find((item) => item.id === stanceId);
+    if (!option) return;
+    pendingStanceChoice = stanceId;
+    dom.companyRuleDesc.textContent = option.desc;
+    renderCompanyStanceChoices(index, stance, { selectOnly: true, selectedId: stanceId });
+    Sound.click();
+  }
+
+  function confirmCompanyRule() {
+    if (companyRuleIndex === COMPANIES.length - 1 && !state.companyStances[companyRuleIndex] && pendingStanceChoice) {
+      chooseCompanyStance(companyRuleIndex, pendingStanceChoice);
+      return;
+    }
+    closeCompanyRuleModal();
   }
 
   function chooseCompanyStance(index, stanceId) {
@@ -3137,6 +3157,7 @@ import { createRenderer } from "./renderer.js";
     const selectedStance = getCompanyStance(index);
     const readOnly = Boolean(selectedStance);
     const needsStance = Boolean(stance && !selectedStance);
+    const isFounderChoice = index === COMPANIES.length - 1 && needsStance;
     if ((!stance && !rule) || companyRuleOpen) return false;
     if (!force && state.companyRuleSeen[index] && !needsStance) return false;
     if (!force && index !== activeCompanyIndex) return false;
@@ -3145,6 +3166,7 @@ import { createRenderer } from "./renderer.js";
     modalReturnFocus = document.activeElement;
     companyRuleOpen = true;
     companyRuleIndex = index;
+    pendingStanceChoice = isFounderChoice ? getFounderDefaultStance(state.companyStances) : null;
     if (!stance) state.companyRuleSeen[index] = true;
     const company = getCompany(index);
     dom.companyRuleTitle.textContent = `${company.short} · ${company.name}`;
@@ -3152,9 +3174,16 @@ import { createRenderer } from "./renderer.js";
     dom.companyRuleLabel.textContent = readOnly ? selectedStance.title : stance ? stance.label : rule.label;
     dom.companyRuleDesc.textContent = readOnly ? selectedStance.desc : stance ? stance.desc : rule.desc;
     if (stance) {
-      renderCompanyStanceChoices(index, stance, { readOnly });
+      const selectedId = readOnly ? selectedStance.id : pendingStanceChoice;
+      renderCompanyStanceChoices(index, stance, { readOnly, selectOnly: isFounderChoice, selectedId });
       const hint = dom.companyRuleModal.querySelector(".company-rule-report-hint");
-      if (hint) hint.textContent = readOnly ? "立場已鎖定；之後可在生存明細查看。" : "選一個立場；選後鎖定，之後可在生存明細查看。";
+      if (hint) {
+        hint.textContent = readOnly
+          ? "立場已鎖定；之後可在生存明細查看。"
+          : isFounderChoice
+            ? "已預設延續多數；你可以改成另一邊，確認後計入第四票。"
+            : "選一個立場；選後鎖定，之後可在生存明細查看。";
+      }
     } else {
       dom.companyRuleEffects.replaceChildren(
         ...companyRuleEffectRows(rule).map(createCompanyRuleEffectRow),
@@ -3167,13 +3196,14 @@ import { createRenderer } from "./renderer.js";
       dom.companyRuleInternBody.textContent = `每 ${INTERN_COLLECT_INTERVAL_MS / 1000} 秒會幫你收走桌上的金幣。`;
     }
     dom.companyRuleClose.hidden = Boolean(stance && !readOnly);
-    dom.companyRuleConfirm.hidden = !readOnly;
+    dom.companyRuleConfirm.hidden = !readOnly && !isFounderChoice;
+    dom.companyRuleConfirm.textContent = isFounderChoice ? "確認經營方向" : "知道了";
     const footer = dom.companyRuleConfirm.closest(".modal-footer");
-    if (footer) footer.hidden = !readOnly;
+    if (footer) footer.hidden = !readOnly && !isFounderChoice;
     dom.companyRuleModal.hidden = false;
     Sound.click();
     const focusTarget = stance
-      ? dom.companyRuleEffects.querySelector(".company-rule-choice")
+      ? dom.companyRuleEffects.querySelector(".company-rule-choice.is-selected") || dom.companyRuleEffects.querySelector(".company-rule-choice")
       : dom.companyRuleClose;
     focusTarget?.focus();
     queueSave();
@@ -3189,6 +3219,7 @@ import { createRenderer } from "./renderer.js";
     }
     if (stance) state.companyRuleSeen[companyRuleIndex] = true;
     companyRuleOpen = false;
+    pendingStanceChoice = null;
     dom.companyRuleModal.hidden = true;
     Sound.click();
     if (modalReturnFocus && typeof modalReturnFocus.focus === "function") modalReturnFocus.focus();
@@ -3756,7 +3787,7 @@ import { createRenderer } from "./renderer.js";
     bind(dom.internClose, "click", closeInternModal, "internClose");
     bind(dom.internModal.querySelector(".modal-backdrop"), "click", closeInternModal, "internModal");
     bind(dom.companyRuleClose, "click", closeCompanyRuleModal, "companyRuleClose");
-    bind(dom.companyRuleConfirm, "click", closeCompanyRuleModal, "companyRuleConfirm");
+    bind(dom.companyRuleConfirm, "click", confirmCompanyRule, "companyRuleConfirm");
     bind(dom.companyRuleModal.querySelector(".modal-backdrop"), "click", closeCompanyRuleModal, "companyRuleModal");
     bind(dom.studioNameInput, "keydown", (event) => {
       if (event.key === "Enter") {
@@ -3958,6 +3989,11 @@ import { createRenderer } from "./renderer.js";
       setCoins,
       setLifetimeEarned,
       setCompany,
+      setCompanyStances: (stances) => {
+        state.companyStances = sanitizeCompanyStances(stances);
+        renderAll();
+        queueSave();
+      },
       setResignCount,
       setStartingCapital: (value) => {
         state.startingCapital = clampInt(value, 0, 99999999);

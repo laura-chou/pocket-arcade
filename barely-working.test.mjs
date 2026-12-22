@@ -9,10 +9,9 @@ import {
   getRank,
   getResignThreshold,
   getRetirementAmount,
-  getEndingTitle,
-  getEndingTitleInfo,
+  getFounderDefaultStance,
+  getRetirementTitleInfo,
   getRetirementEnding,
-  getStanceEndingQuote,
 } from "./apps/barely-working/game-state.js";
 import {
   AUTO_COLLECT_INTERVAL_MS,
@@ -86,52 +85,33 @@ test("退休金額只計算目前存款，不重複加創業金", () => {
   assert.equal(getRetirementAmount(-10), 0);
 });
 
-test("職涯稱號依統計與優先順序決定", () => {
-  assert.equal(getEndingTitle({ unlockedCount: COLLEAGUES.length }), "職場觀察家");
-  assert.equal(getEndingTitle({ rageQuitCount: 2 }), "離職單批發商");
-  assert.equal(getEndingTitle({ bossStared: 40, bossDodged: 26 }), "勞工局 VIP");
-  assert.equal(getEndingTitle({ coffees: 80 }), "液體續命專家");
-  assert.equal(getEndingTitle({ bossCaught: 30 }), "會議室受災戶");
-  assert.equal(getEndingTitle({ resignCount: 4 }), "完美轉身大師");
-  assert.equal(getEndingTitle(), "平安下莊");
-
-  assert.equal(getEndingTitle({ unlockedCount: COLLEAGUES.length, rageQuitCount: 2 }), "職場觀察家");
-  assert.equal(getEndingTitle({ rageQuitCount: 2, bossStared: 40, bossDodged: 1 }), "離職單批發商");
-  assert.equal(getEndingTitle({ bossStared: 39, bossDodged: 27, coffees: 80 }), "液體續命專家");
+test("退休結局依 B-E 立場計票決定", () => {
+  const cases = [
+    [{ 1: "stage", 2: "stable", 3: "loyal", 4: "calm" }, "體制內模範生", 4, 0],
+    [{ 1: "stage", 2: "stable", 3: "loyal", 4: "hustle" }, "口嫌體正直社畜", 3, 1],
+    [{ 1: "stage", 2: "pivot", 3: "leave", 4: "calm" }, "口嫌體正直社畜", 2, 2],
+    [{ 1: "stage", 2: "stable", 3: "leave", 4: "hustle" }, "精緻利己主義者", 2, 2],
+    [{ 1: "stage", 2: "pivot", 3: "leave", 4: "hustle" }, "精緻利己主義者", 1, 3],
+    [{ 1: "boundary", 2: "pivot", 3: "leave", 4: "hustle" }, "職場整頓大師", 0, 4],
+  ];
+  for (const [stances, title, conservative, rebellious] of cases) {
+    const info = getRetirementTitleInfo(stances);
+    assert.equal(info.title, title);
+    assert.equal(info.conservative, conservative);
+    assert.equal(info.rebellious, rebellious);
+    assert.ok(info.quote);
+  }
+  assert.equal(
+    getRetirementTitleInfo({ 1: "stage", 2: "stable", 3: "loyal", 4: "calm" }).quote,
+    "恭喜，你成功把老闆的畫餅，消化成了自己的信仰。",
+  );
 });
 
-test("職涯稱號附帶可讀的解鎖條件", () => {
-  assert.deepEqual(getEndingTitleInfo({ unlockedCount: COLLEAGUES.length }), {
-    title: "職場觀察家",
-    reason: "解鎖所有同事圖鑑",
-  });
-  assert.deepEqual(getEndingTitleInfo({ rageQuitCount: 2 }), {
-    title: "離職單批發商",
-    reason: "情緒性裸辭至少 2 次",
-  });
-  assert.deepEqual(getEndingTitleInfo({ bossStared: 40, bossDodged: 26 }), {
-    title: "勞工局 VIP",
-    reason: "硬派應對至少 40 次 · 硬漢率 ≥60%",
-  });
-  assert.deepEqual(getEndingTitleInfo({ coffees: 80 }), {
-    title: "液體續命專家",
-    reason: "喝過至少 80 杯飲品",
-  });
-  assert.deepEqual(getEndingTitleInfo({ bossCaught: 30 }), {
-    title: "會議室受災戶",
-    reason: "被 Boss 抓到至少 30 次",
-  });
-  assert.deepEqual(getEndingTitleInfo({ resignCount: 6 }), {
-    title: "完美轉身大師",
-    reason: "0 次裸辭 · 光榮離職至少 4 次",
-  });
-  assert.deepEqual(getEndingTitleInfo(), {
-    title: "平安下莊",
-    reason: "成功遊玩至退休",
-  });
+test("E 預設方向依 B-D 多數決定", () => {
+  assert.equal(getFounderDefaultStance({ 1: "stage", 2: "stable", 3: "leave" }), "calm");
+  assert.equal(getFounderDefaultStance({ 1: "stage", 2: "pivot", 3: "leave" }), "hustle");
+  assert.equal(getFounderDefaultStance({ 1: "boundary", 2: "pivot", 3: "leave" }), "hustle");
 });
-
-
 
 test("第二輪隱藏事件資料完整", () => {
   assert.equal(SECOND_RUN_BOSS_SCENARIOS.length, 4);
@@ -142,28 +122,21 @@ test("第二輪隱藏事件資料完整", () => {
   }
 });
 
-test("退休結局依立場與裸辭次數分流", () => {
-  assert.equal(getRetirementEnding({ stanceId: "calm", rageQuitCount: 0 }).title, "溫柔撤退");
-  assert.equal(getRetirementEnding({ stanceId: "calm", rageQuitCount: 1 }).title, "邊界練習生");
-  assert.equal(getRetirementEnding({ stanceId: "hustle" }).title, "職場本身");
-  assert.equal(getRetirementEnding({}).title, "平安下莊");
-  for (const ending of [
-    getRetirementEnding({ stanceId: "calm" }),
-    getRetirementEnding({ stanceId: "calm", rageQuitCount: 1 }),
-    getRetirementEnding({ stanceId: "hustle" }),
-    getRetirementEnding({}),
-  ]) {
-    assert.ok(ending.lead);
-    assert.ok(ending.quote);
-    assert.ok(ending.codaKicker);
-    assert.ok(ending.coda);
-  }
+test("退休結局保留工作室描述與收尾", () => {
+  const calm = getRetirementEnding({ stanceId: "calm", rageQuitCount: 0 });
+  assert.equal(calm.lead, "你把工作室留成一間晚上七點會關燈的公司。");
+  assert.equal(calm.codaKicker, "最後一位訪客：掃地阿姨");
+  assert.equal(calm.title, undefined);
+  assert.equal(calm.quote, undefined);
+  const calmRage = getRetirementEnding({ stanceId: "calm", rageQuitCount: 1 });
+  assert.match(calmRage.lead, /還是會爆炸/);
+  assert.equal(calmRage.codaKicker, "最後一位訪客：前員工");
+  const hustle = getRetirementEnding({ stanceId: "hustle" });
+  assert.match(hustle.lead, /營業額漂亮/);
+  assert.equal(hustle.codaKicker, "最後一位訪客：鸚鵡");
 });
 
-test("工作室立場有各自的退休評語與便利貼", () => {
-  assert.equal(getStanceEndingQuote("calm"), "「把員工當人，也把自己當人。在這個業界，你活得像個都市傳說。」");
-  assert.equal(getStanceEndingQuote("hustle"), "「把公司做大，把良心縮小。你沒有改變職場，你只是成了職場本身。」");
-  assert.match(getStanceEndingQuote(""), /買斷了自己的人生/);
+test("工作室立場有各自的便利貼", () => {
   assert.deepEqual(CHILL_BOSS_WEEKDAY_NOTES, [
     "準時\n下班\n別加班",
     "公司\n沒倒\n就算贏",
@@ -218,7 +191,7 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(COMPANY_RULES[2].label, "擁抱變化");
   assert.equal(COMPANY_RULES[3].label, "明年一定調薪");
   assert.equal(COMPANY_RULES[4].label, "工作室經營方向");
-  assert.match(COMPANY_RULES[1].desc, /雷包來得更快/);
+  assert.match(COMPANY_RULES[1].desc, /雷包與日常收入較高/);
   assert.doesNotMatch(COMPANY_RULES[1].desc, /Boss/);
   assert.deepEqual(Object.keys(COMPANY_STANCE_OPTIONS), ["1", "2", "3", "4"]);
   for (let index = 1; index < 5; index += 1) {
@@ -228,18 +201,33 @@ test("中後段公司有規則與立場事件", () => {
     assert.ok(stance.options.every((option) => Object.keys(option.effects).length > 0));
   }
   assert.deepEqual(COMPANY_STANCE_OPTIONS[1].options[0].effects, {
-    customerSpeedMultiplier: 1.3,
-    customerIncomeMultiplier: 0.85,
+    customerIncomeMultiplier: 1.15,
+    skyIncomeMultiplier: 1.15,
+    bossIntervalScale: 1.2,
+    bossIncomeMultiplier: 0.9,
+    pressureGainMultiplier: 0.9,
+  });
+  assert.deepEqual(COMPANY_STANCE_OPTIONS[1].options[1].effects, {
+    customerIncomeMultiplier: 0.9,
+    skyIncomeMultiplier: 0.9,
+    bossIntervalScale: 0.85,
+    bossIncomeMultiplier: 1.2,
+    pressureGainMultiplier: 1.1,
   });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[0].effects, {
-    customerSpeedMultiplier: 1.25,
-    customerIncomeMultiplier: 1.25,
-    pressureGainMultiplier: 1.2,
+    customerSpeedMultiplier: 1.15,
+    customerIncomeMultiplier: 0.9,
+    skyIncomeMultiplier: 0.9,
+    bossIntervalScale: 0.85,
+    bossIncomeMultiplier: 1.2,
+    pressureGainMultiplier: 1.1,
   });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[1].effects, {
-    customerSpeedMultiplier: 0.95,
-    customerIncomeMultiplier: 1.05,
-    pressureGainMultiplier: 0.85,
+    customerIncomeMultiplier: 1.15,
+    skyIncomeMultiplier: 1.15,
+    bossIntervalScale: 1.2,
+    bossIncomeMultiplier: 0.9,
+    pressureGainMultiplier: 0.9,
   });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[0].effects, {
     customerSpeedMultiplier: 0.9,

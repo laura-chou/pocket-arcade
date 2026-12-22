@@ -1110,7 +1110,7 @@ test("barely-working company stance choice changes the active rule", { skip: !ha
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().companyStances[1]), "boundary");
       await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
-      assert.match(await page.locator("#reportDayNote").innerText(), /雷包 ×1\.05/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /雷包 ×0\.90｜日常干擾 ×0\.90｜突發事件 ×1\.20/);
       await page.locator("#reportRuleButton").click();
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
@@ -1418,15 +1418,22 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
 
         await page.evaluate((index) => window.__barelyDebug.openCompanyRule(index), company);
         await page.waitForTimeout(100);
+        const isFounder = company === 4;
         assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
         assert.equal(await page.locator("#companyRuleTitle").innerText(), title);
         assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 2);
-        assert.equal(await page.locator("#companyRuleConfirm").isVisible(), false);
+        assert.equal(await page.locator("#companyRuleConfirm").isVisible(), isFounder);
         assert.match(await page.locator("#companyRuleLabel").innerText(), new RegExp(rule));
-        assert.match(await page.locator("#companyRuleDesc").innerText(), /雷包|突發事件|咖啡/);
+        assert.match(await page.locator("#companyRuleDesc").innerText(), /收入|突襲|咖啡|跟著衝|老闆/);
         assert.equal(await page.locator("#companyRuleIntern").isVisible(), hasIntern);
         assert.ok(await page.locator("#companyRuleEffects .company-rule-effect").count() > 0);
-        await page.locator("#companyRuleEffects .company-rule-choice").first().click();
+        if (isFounder) {
+          assert.equal(await page.locator("#companyRuleConfirm").innerText(), "確認經營方向");
+          assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")), true);
+          await page.locator("#companyRuleConfirm").click();
+        } else {
+          await page.locator("#companyRuleEffects .company-rule-choice").first().click();
+        }
         await page.waitForTimeout(100);
         assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
 
@@ -1434,7 +1441,7 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
           await page.locator("#reportButton").click();
           await page.waitForTimeout(150);
           assert.equal(await page.locator("#reportRuleButton").isVisible(), true);
-          assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+雷包 ×0.85｜日常干擾 ×1.00｜突發事件 ×1.00/);
+          assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+雷包 ×1.15｜日常干擾 ×1.15｜突發事件 ×0.90/);
           await page.locator("#reportRuleButton").click();
           await page.waitForTimeout(150);
           assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
@@ -1667,7 +1674,7 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
       });
       await page.evaluate(() => window.__barelyDebug.openCompanyRule(4));
       await page.waitForTimeout(100);
-      await page.locator("#companyRuleEffects .company-rule-choice").first().click();
+      await page.locator("#companyRuleConfirm").click();
       await page.waitForTimeout(100);
       const calmNotes = [
         "準時\n下班\n別加班",
@@ -1844,11 +1851,14 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
         setGameOffice(3, 200000);
         setGameCoins(420000);
         window.__barelyDebug.setStartingCapital(6400);
+        window.__barelyDebug.setCompanyStances({ 1: "stage", 2: "stable", 3: "loyal" });
       });
       await page.waitForTimeout(200);
       await page.evaluate(() => window.__barelyDebug.openCompanyRule(4));
       await page.waitForTimeout(100);
-      await page.locator("#companyRuleEffects .company-rule-choice").first().click();
+      assert.equal(await page.locator("#companyRuleConfirm").innerText(), "確認經營方向");
+      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")), true);
+      await page.locator("#companyRuleConfirm").click();
       await page.waitForTimeout(100);
       await page.locator("#resignButton").click({ force: true });
       await page.waitForTimeout(200);
@@ -1874,19 +1884,16 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       assert.match(await page.locator("#epilogueAmount").innerText(), /NT\$ 420,000/);
       assert.equal(await page.locator("#epilogueBreakdown").isVisible(), true);
       assert.equal(await page.locator("#epilogueBreakdown").innerText(), "創業金 $6,400 ＋ 工作室淨賺 $413,600");
-      assert.equal(await page.locator("#epilogueStats .epilogue-stat").count(), 9);
-      assert.match(await page.locator("#epilogueStats").innerText(), /職涯稱號/);
+      assert.equal(await page.locator("#epilogueStats .epilogue-stat").count(), 7);
+      assert.doesNotMatch(await page.locator("#epilogueStats").innerText(), /職涯稱號|經營風格|特殊成就/);
       assert.match(await page.locator("#epilogueStats").innerText(), /退休結局/);
-      assert.match(await page.locator("#epilogueStats").innerText(), /經營風格\s*佛系老闆/);
-      assert.equal(await page.locator("#epilogueStats .epilogue-title-name").nth(0).innerText(), "完美轉身大師");
-      assert.equal(await page.locator("#epilogueStats .epilogue-title-reason").nth(0).innerText(), "（0 次裸辭 · 光榮離職至少 4 次）");
-      assert.equal(await page.locator("#epilogueStats .epilogue-title-name").nth(1).innerText(), "溫柔撤退");
-      assert.equal(await page.locator("#epilogueStats .epilogue-title-reason").nth(1).innerText(), "（佛系立場 · 0 次情緒性裸辭）");
+      assert.equal(await page.locator("#epilogueStats .epilogue-title-name").innerText(), "體制內模範生");
+      assert.equal(await page.locator("#epilogueStats .epilogue-title-reason").innerText(), "保守 4 | 反抗 0");
       assert.match(await page.locator("#epilogueStats").innerText(), /Lv3/);
       assert.match(await page.locator("#epilogueStats").innerText(), /員工來訪/);
       assert.doesNotMatch(await page.locator("#epilogueStats").innerText(), /顧客來訪|喝過飲品/);
       assert.equal(await page.locator("#epilogueStats .epilogue-stat-empty strong").innerText(), "你沒有喝任何飲品");
-      assert.match(await page.locator("#epilogueQuote").innerText(), /把他們當人/);
+      assert.equal(await page.locator("#epilogueQuote").innerText(), "恭喜，你成功把老闆的畫餅，消化成了自己的信仰。");
       assert.equal(await page.locator("#epilogueCoda").isVisible(), true);
       assert.match(await page.locator("#epilogueCodaKicker").innerText(), /掃地阿姨/);
       assert.match(await page.locator("#epilogueCodaText").innerText(), /影印機的退休證明/);
@@ -1933,6 +1940,57 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       await page.waitForTimeout(500);
       const persistedMeta = await page.evaluate(() => window.__barelyDebug.getMeta());
       assert.equal(persistedMeta.runsCompleted, 1);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working founder choice defaults to majority and can flip the 2:2 tie", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        setGameTime("2026-12-10T04:00:00Z");
+        setGameCompany(4);
+        setGameResignCount(4);
+        setGameOffice(3, 200000);
+        setGameCoins(420000);
+        window.__barelyDebug.setStartingCapital(6400);
+        window.__barelyDebug.setCompanyStances({ 1: "stage", 2: "stable", 3: "leave" });
+      });
+      await page.waitForTimeout(200);
+      await page.evaluate(() => window.__barelyDebug.openCompanyRule(4));
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#companyRuleConfirm").innerText(), "確認經營方向");
+      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")), true);
+      await page.locator('#companyRuleEffects .company-rule-choice[data-stance="hustle"]').click();
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="hustle"]').evaluate((element) => element.classList.contains("is-selected")), true);
+      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")), false);
+      await page.locator("#companyRuleConfirm").click();
+      await page.waitForTimeout(100);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().companyStances[4]), "hustle");
+      await page.locator("#resignButton").click({ force: true });
+      await page.waitForTimeout(150);
+      await page.locator("#retireConfirmStart").click();
+      await page.waitForTimeout(3700);
+      assert.equal(await page.locator("#epilogueModal").isVisible(), true);
+      assert.equal(await page.locator("#epilogueStats .epilogue-title-name").innerText(), "精緻利己主義者");
+      assert.equal(await page.locator("#epilogueStats .epilogue-title-reason").innerText(), "保守 2 | 反抗 2");
+      assert.equal(await page.locator("#epilogueQuote").innerText(), "看起來很敢，其實每一步都在計算怎麼全身而退。");
+      assert.match(await page.locator("#epilogueLead").innerText(), /營業額漂亮/);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
