@@ -27,6 +27,7 @@ import {
   COMPANY_STANCE_OPTIONS,
   COMPANY_DRINKS,
   COMPANY_STANCE_EVENTS,
+  FINAL_BUSINESS_EVENTS,
   SECOND_RUN_BOSS_SCENARIOS,
   BOSS_WEEKDAY_NOTES,
   CHILL_BOSS_WEEKDAY_NOTES,
@@ -117,12 +118,23 @@ test("退休結局依 B-E 立場計票決定", () => {
   );
 });
 
+test("E 終局選擇會改寫退休稱號與結局", () => {
+  const sold = getRetirementTitleInfo({ 1: "stage", 2: "stable", 3: "loyal", 4: "calm" }, "sold");
+  assert.equal(sold.title, "財富自由");
+  assert.equal(getRetirementEnding({ finalBusinessOutcome: "sold" }).codaKicker, "最後一位訪客：二手車業務");
+  const independent = getRetirementTitleInfo({ 1: "boundary", 2: "pivot", 3: "leave", 4: "hustle" }, "independent");
+  assert.equal(independent.title, "獨立上市");
+  assert.equal(getRetirementEnding({ finalBusinessOutcome: "independent" }).codaKicker, "最後一位訪客：交易所警衛");
+});
+
 test("退休稱號圖鑑資料完整", () => {
   assert.deepEqual(RETIREMENT_TITLE_ORDER, [
     "體制內模範生",
     "口嫌體正直社畜",
     "精緻利己主義者",
     "職場整頓大師",
+    "財富自由",
+    "獨立上市",
   ]);
   for (const title of RETIREMENT_TITLE_ORDER) {
     assert.ok(RETIREMENT_TITLE_QUOTES[title]);
@@ -192,14 +204,14 @@ test("E 的壓力與公休數值", () => {
 });
 
 test("E 的客戶改稿事件是收入與壓力取捨", () => {
-  const event = COMPANY_STANCE_EVENTS[4].calm.find((item) => item.id === "g_client_edit");
+  const event = COMPANY_STANCE_EVENTS[4].calm.find((item) => item.id === "g_biz_01");
   assert.ok(event);
-  assert.equal(event.soft.role, "加錢就改");
-  assert.equal(event.soft.pressure, 10);
-  assert.ok(event.soft.reward > 0);
-  assert.equal(event.hard.role, "直接開噴");
-  assert.equal(event.hard.reward, 0);
-  assert.equal(event.hard.pressure, -12);
+  assert.equal(event.soft.role, "直接開噴");
+  assert.equal(event.soft.reward, 0);
+  assert.equal(event.soft.pressure, -12);
+  assert.equal(event.hard.role, "加錢就改");
+  assert.ok(event.hard.reward > 0);
+  assert.equal(event.hard.pressure, 10);
 });
 
 test("新遊戲的今日與累計狀態是乾淨的", () => {
@@ -306,7 +318,7 @@ test("中後段公司有規則與立場事件", () => {
     1: { stage: 6, boundary: 6 },
     2: { pivot: 8, stable: 7 },
     3: { loyal: 8, leave: 8 },
-    4: { calm: 8, hustle: 8 },
+    4: { calm: 12, hustle: 12 },
   };
   for (const [index, stanceIds] of Object.entries(expectedStances)) {
     assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS[index]), stanceIds);
@@ -333,24 +345,24 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(COMPANY_STANCE_EVENTS[3].leave[6].id, "f_self_13");
   assert.equal(COMPANY_STANCE_EVENTS[3].loyal[6].variantOf, "f_loyal_10");
   assert.equal(COMPANY_STANCE_EVENTS[3].leave[6].variantOf, "f_self_09");
-  assert.equal(COMPANY_STANCE_EVENTS[4].calm[0].id, "g_calm_01");
-  assert.equal(COMPANY_STANCE_EVENTS[4].hustle[0].id, "g_hustle_01");
-  assert.equal(COMPANY_STANCE_EVENTS[4].calm[0].soft.role, "員工優先");
-  assert.equal(COMPANY_STANCE_EVENTS[4].hustle[0].hard.role, "繼續衝");
   assert.deepEqual(
-    COMPANY_STANCE_EVENTS[4].calm.map((event) => event.minProgress),
-    [undefined, undefined, 0.25, 0.5, 0.7, 0.8, 0.9, 0.2],
+    COMPANY_STANCE_EVENTS[4].calm.map((event) => event.id),
+    FINAL_BUSINESS_EVENTS.map((event) => event.id),
   );
   assert.deepEqual(
-    COMPANY_STANCE_EVENTS[4].hustle.map((event) => event.minProgress),
-    [undefined, undefined, 0.25, 0.5, 0.7, 0.8, 0.9, 0.2],
+    COMPANY_STANCE_EVENTS[4].hustle.map((event) => event.id),
+    FINAL_BUSINESS_EVENTS.map((event) => event.id),
   );
-  assert.equal(COMPANY_STANCE_EVENTS[4].calm[4].id, "g_calm_05");
-  assert.equal(COMPANY_STANCE_EVENTS[4].hustle[4].id, "g_hustle_05");
-  assert.equal(COMPANY_STANCE_EVENTS[4].calm[6].id, "g_calm_07");
-  assert.equal(COMPANY_STANCE_EVENTS[4].hustle[6].id, "g_hustle_07");
-  assert.equal(COMPANY_STANCE_EVENTS[4].calm[7].id, "g_client_edit");
-  assert.equal(COMPANY_STANCE_EVENTS[4].hustle[7].id, "g_client_edit");
+  assert.equal(FINAL_BUSINESS_EVENTS.length, 12);
+  assert.equal(new Set(FINAL_BUSINESS_EVENTS.map((event) => event.id)).size, 12);
+  assert.ok(FINAL_BUSINESS_EVENTS.every((event) => event.id.startsWith("g_biz_")));
+  assert.deepEqual(
+    FINAL_BUSINESS_EVENTS.filter((event) => event.hard.chance === 0.5).map((event) => event.id),
+    ["g_biz_02", "g_biz_05", "g_biz_09", "g_biz_11"],
+  );
+  assert.ok(FINAL_BUSINESS_EVENTS.some((event) => event.soft.cost === 30));
+  assert.ok(FINAL_BUSINESS_EVENTS.some((event) => event.soft.cost || event.hard.cost));
+  assert.ok(FINAL_BUSINESS_EVENTS.some((event) => event.finale));
   assert.equal(RANDOM_EVENTS.weekday.filter((event) => event.wacky).length, 1);
   for (const index of [1, 2, 3]) {
     for (const stanceId of expectedStances[index]) {
@@ -360,8 +372,8 @@ test("中後段公司有規則與立場事件", () => {
       );
     }
   }
-  assert.equal(COMPANY_STANCE_EVENTS[4].calm.filter((event) => event.wacky).length, 4);
-  assert.equal(COMPANY_STANCE_EVENTS[4].hustle.filter((event) => event.wacky).length, 3);
+  assert.equal(COMPANY_STANCE_EVENTS[4].calm.filter((event) => event.wacky).length, 0);
+  assert.equal(COMPANY_STANCE_EVENTS[4].hustle.filter((event) => event.wacky).length, 0);
   assert.equal(J_BOSS_SCENARIOS.length, 5);
   assert.equal(J_LATE_BOSS_SCENARIOS.length, 14);
   assert.deepEqual(
@@ -403,15 +415,14 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(resignation.hard.note, undefined);
 });
 
-test("E 公司每個立場事件都有第二套文案", () => {
+test("E 公司是純商戰事件池", () => {
+  const oldWorkplaceIds = ["resignation", "inspection", "database", "office_ac", "black_heart_post"];
   for (const stance of ["calm", "hustle"]) {
     const events = COMPANY_STANCE_EVENTS[4][stance];
-    assert.equal(events.length, 8);
-    for (const event of events) {
-      assert.ok(event.variants?.length, event.id);
-      assert.notEqual(event.variants[0].title, event.title, event.id);
-      assert.equal(event.variants[0].id, undefined, event.id);
-    }
+    assert.equal(events.length, 12);
+    assert.ok(events.every((event) => event.id.startsWith("g_biz_")));
+    assert.ok(events.every((event) => !oldWorkplaceIds.includes(event.id)));
+    assert.ok(events.every((event) => event.soft && event.hard));
   }
 });
 
@@ -535,16 +546,12 @@ test("硬漢派事件是 70% 成功、30% 失敗", () => {
     ...J_BOSS_SCENARIOS,
     ...Object.values(COMPANY_STANCE_EVENTS).flatMap((stances) => Object.values(stances)).flat(),
   ];
-  for (const scenario of scenarios.filter((item) => item.id !== "g_client_edit")) {
+  for (const scenario of scenarios.filter((item) => !item.id.startsWith("g_biz_"))) {
     assert.equal(scenario.soft.reward, 45);
     assert.equal(scenario.hard.reward, 80);
     assert.equal(scenario.hard.chance, 0.7);
     assert.equal(scenario.hard.failReward, 0);
   }
-  const clientEdit = scenarios.find((scenario) => scenario.id === "g_client_edit");
-  assert.equal(clientEdit.soft.reward, 120);
-  assert.equal(clientEdit.hard.reward, 0);
-  assert.equal(clientEdit.hard.chance, null);
 });
 
 test("工作日只有開工與收工兩個收入時段", () => {

@@ -338,14 +338,14 @@ export const COMPANY_STANCE_OPTIONS = {
   },
   4: {
     label: "工作室經營方向",
-    desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？這會影響顧客、收入、壓力與突發事件。",
+    desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？這會影響顧客、收入、壓力與商戰事件。",
     options: [
       {
         id: "calm",
         title: "佛系老闆",
         kpi: "KPI：有呼吸就好",
         motto: "工作不是生活",
-        desc: "顧客慢一點、收入少一點，但壓力累積低，突發事件也比較少。",
+        desc: "顧客慢一點、收入少一點，但壓力累積低，商戰事件也比較少。",
         effects: { customerSpeedMultiplier: 0.9, customerIncomeMultiplier: 0.9, pressureGainMultiplier: 0.8, bossIntervalScale: 1.2 },
       },
       {
@@ -353,7 +353,7 @@ export const COMPANY_STANCE_OPTIONS = {
         title: "慣老闆",
         kpi: "KPI：把公司當家",
         motto: "工作就是生活",
-        desc: "顧客快一點、收入高一點，但壓力累積高，突發事件也更密集。",
+        desc: "顧客快一點、收入高一點，但壓力累積高，商戰事件也更密集。",
         effects: { customerSpeedMultiplier: 1.15, customerIncomeMultiplier: 1.15, pressureGainMultiplier: 1.2, bossIntervalScale: 0.9 },
       },
     ],
@@ -366,25 +366,110 @@ const createStanceEvent = (event) => ({
   hard: { role: "硬漢派", reward: 80, chance: 0.7, failReward: 0, ...event.hard },
 });
 
-const finalClientEditEvent = createStanceEvent({
-  id: "g_client_edit",
-  title: "客戶凌晨三點傳訊：「這版感覺不對，早上要。」",
-  desc: "倒數結束前，決定怎麼回應這份急件。",
-  soft: {
-    role: "加錢就改",
-    action: "打開報價單：急件可以，先補加班費。",
-    reward: 120,
-    pressure: 10,
-  },
-  hard: {
-    role: "直接開噴",
-    action: "回：「這不是改稿，是重生，請找別家。」",
-    reward: 0,
-    chance: null,
-    pressure: -12,
-  },
-  minProgress: 0.2,
+const createBusinessEvent = (event) => ({
+  ...event,
+  soft: { role: "穩健派", reward: 0, chance: null, ...event.soft },
+  hard: { role: "硬漢派", reward: 0, chance: null, ...event.hard },
 });
+
+export const FINAL_BUSINESS_EVENTS = [
+  createBusinessEvent({
+    id: "g_biz_01",
+    title: "客戶凌晨三點改稿：「這版感覺不對，早上要。」",
+    desc: "倒數結束前，決定要接這份急件，還是把界線畫清楚。",
+    soft: { role: "直接開噴", action: "回：「這不是改稿，是重生，請找別家。」", reward: 0, pressure: -12 },
+    hard: { role: "加錢就改", action: "打開報價單：急件可以，先補加班費。", reward: 120, pressure: 10 },
+  }),
+  createBusinessEvent({
+    id: "g_biz_02",
+    title: "客戶臨時追加：「順便再做一個版本，預算一樣。」",
+    desc: "倒數結束前，決定要不要先收訂金再開工。",
+    minProgress: 0.05,
+    soft: { role: "收訂金再接", action: "先收訂金與追加費用，再排時程。", reward: 100, pressure: 10 },
+    hard: { role: "不收訂金先做", action: "先做出來，賭客戶會認帳。", reward: 220, chance: 0.5, failReward: 0, pressure: 11 },
+  }),
+  createBusinessEvent({
+    id: "g_biz_03",
+    title: "奧客殺價：「你們工作室看起來很閒，算便宜一點啦！」",
+    desc: "倒數結束前，決定要維持行情，還是先求開張。",
+    minProgress: 0.15,
+    soft: { role: "直接送客", action: "維持行情，請他去比價。", reward: 0, pressure: -8 },
+    hard: { role: "含淚打折", action: "先求開張，打八折接案。", reward: 90, pressure: 8 },
+  }),
+  createBusinessEvent({
+    id: "g_biz_04",
+    title: "對手用「每天準時下班」挖角你的王牌員工",
+    desc: "倒數結束前，決定要花錢留人，還是收違約金放人。",
+    minProgress: 0.25,
+    soft: { role: "加薪留人", action: "加薪並調整工時，先把人留下。", cost: 30, pressure: -10 },
+    hard: { role: "收違約金放人", action: "收下違約金，順勢精簡人事。", reward: 80, pressure: 10 },
+  }),
+  createBusinessEvent({
+    id: "g_biz_05",
+    title: "競爭對手削價競爭，還送免費保固",
+    desc: "倒數結束前，決定要跟價，還是賭對手先倒。",
+    minProgress: 0.35,
+    soft: { role: "小幅跟價", action: "小幅跟價，保住基本盤。", reward: 80, pressure: 8 },
+    hard: { role: "玩價格戰", action: "跟它玩價格戰，賭對手先倒。", reward: 200, chance: 0.5, failReward: 0, pressure: 10 },
+  }),
+  createBusinessEvent({
+    id: "g_biz_06",
+    title: "稅務突襲：「這筆發票看起來像小說。」",
+    desc: "倒數結束前，決定要補件繳稅，還是硬拗週轉。",
+    minProgress: 0.45,
+    soft: { role: "乖乖補件繳稅", action: "花錢補件，先把帳做乾淨。", cost: 30, pressure: -8 },
+    hard: { role: "硬拗", action: "硬拗，省下補件費先拿去週轉。", reward: 60, pressure: 10 },
+  }),
+  createBusinessEvent({
+    id: "g_biz_07",
+    title: "工作室冷氣在最熱那天徹底罷工，員工集體中暑邊緣",
+    desc: "倒數結束前，決定要花錢急修，還是省下維修費。",
+    minProgress: 0.55,
+    soft: { role: "立刻急修", action: "叫師傅急件搶修，先讓團隊降溫。", cost: 20, pressure: -8 },
+    hard: { role: "發扇子省錢", action: "發扇子心靜自然涼，省下維修費。", reward: 50, pressure: 10 },
+  }),
+  createBusinessEvent({
+    id: "g_biz_08",
+    title: "交件前十分鐘全公司大跳電，檔案完全沒存到",
+    desc: "倒數結束前，決定要花錢救援，還是裝死拖交期。",
+    minProgress: 0.65,
+    soft: { role: "資料救援", action: "花錢請專家，先把檔案救回來。", cost: 30, pressure: -8 },
+    hard: { role: "裝網路斷線", action: "裝作網路斷線，省下救援費再拖交期。", reward: 50, pressure: 10 },
+  }),
+  createBusinessEvent({
+    id: "g_biz_09",
+    title: "百萬網紅想找你們合作，但要求「用曝光度抵費用」",
+    desc: "倒數結束前，決定要照價收費，還是賭一波免費曝光。",
+    minProgress: 0.7,
+    soft: { role: "照價收費", action: "照價收費，拒絕白嫖。", reward: 100, pressure: 10 },
+    hard: { role: "免費接案", action: "免費接案還倒貼贈品，賭一波曝光。", reward: 240, chance: 0.5, failReward: 0, pressure: 12 },
+  }),
+  createBusinessEvent({
+    id: "g_biz_10",
+    title: "離職員工在網路發文：「這間工作室只會用『共體時艱』當薪水。」",
+    desc: "倒數結束前，決定要花錢公關，還是自嘲玩梗。",
+    minProgress: 0.75,
+    soft: { role: "花錢做公關", action: "花錢做公關，先把版面洗乾淨。", cost: 20, pressure: -8 },
+    hard: { role: "自嘲玩梗", action: "自嘲玩梗，推出共體時艱周邊。", reward: 60, pressure: 6 },
+  }),
+  createBusinessEvent({
+    id: "g_biz_11",
+    title: "投資人帶對賭合約上門，還要把狗寄養在你家",
+    desc: "倒數結束前，決定要拒絕對賭，還是簽下去兼當保姆。",
+    minProgress: 0.85,
+    soft: { role: "拒絕對賭", action: "拒絕並把狗請走，守住主導權。", reward: 0, pressure: -8 },
+    hard: { role: "簽下去兼保姆", action: "簽下對賭，順便當狗的保姆。", reward: 600, chance: 0.5, failReward: 0, pressure: 20 },
+  }),
+  createBusinessEvent({
+    id: "g_biz_12",
+    title: "業界巨頭上門談收購，開價卻只有「一台二手車的錢」",
+    desc: "退休進度 95%，最後一次決定工作室的名字要留給誰。",
+    minProgress: 0.95,
+    finale: true,
+    soft: { role: "賣掉", action: "賣掉工作室，解鎖財富自由收購結局。", reward: 500, pressure: -8 },
+    hard: { role: "拒絕獨立上市", action: "拒絕收購，開啟獨立上市終局挑戰。", reward: 0, pressure: 10 },
+  }),
+];
 
 export const COMPANY_STANCE_EVENTS = {
   1: {
@@ -717,127 +802,9 @@ export const COMPANY_STANCE_EVENTS = {
     ],
   },
   4: {
-    calm: [
-      createStanceEvent({
-        id: "g_calm_01",
-        title: "員工拿著加薪申請，問你：「老闆，我們值得嗎？」",
-        desc: "倒數結束前，面對團隊的期待。",
-        soft: { role: "員工優先", action: "坐下來談加薪與分工，先守住團隊。" },
-        hard: { role: "公司優先", action: "先看現金流，請員工共體時艱。" },
-      }),
-      createStanceEvent({
-        id: "g_calm_02",
-        title: "客戶週五晚上丟來急件，說：「老闆你一定懂我的急。」",
-        desc: "倒數結束前，決定要不要破例加班。",
-        soft: { role: "守住生活", action: "回覆週一優先處理，週末先留給自己。" },
-        hard: { role: "這次破例", action: "打開電腦，先把急件處理掉。" },
-      }),
-      createStanceEvent({
-        id: "g_calm_03",
-        wacky: true,
-        title: "房東看工作室生意變好，傳訊息說明年房租要用 100 顆高麗菜抵。",
-        desc: "倒數結束前，決定要不要接受這批高麗菜。",
-        soft: { role: "先簽短約", action: "收下高麗菜，還問能不能分期。" },
-        hard: { role: "搬走止損", action: "拒絕，請房東匯現金，高麗菜自己留著。" },
-        minProgress: 0.25,
-      }),
-      createStanceEvent({
-        id: "g_calm_04",
-        wacky: true,
-        title: "員工問能不能帶寵物上班，說辦公室會更快樂。",
-        desc: "倒數結束前，決定辦公室的樣子。",
-        soft: { role: "員工優先", action: "先試辦週五寵物日，規範清楚。" },
-        hard: { role: "公司優先", action: "先維持現狀，避免過敏與空間問題。" },
-        minProgress: 0.5,
-      }),
-      createStanceEvent({
-        id: "g_calm_05",
-        wacky: true,
-        title: "同業邀你簽「準時下班公約」，但公約寫在 3 公尺長的衛生紙上。",
-        desc: "倒數結束前，決定要不要帶頭正常下班，順便煩惱這張紙要收哪。",
-        soft: { role: "守住生活", action: "簽，還提議護貝掛在櫃台當鎮店之寶。" },
-        hard: { role: "先顧現金流", action: "不簽，先確認這張衛生紙能不能沖掉。" },
-        minProgress: 0.7,
-      }),
-      createStanceEvent({
-        id: "g_calm_06",
-        wacky: true,
-        title: "員工提案把會議室改成午睡艙，說生產力會提升 300%。",
-        desc: "倒數結束前，決定辦公室要不要多幾顆枕頭。",
-        soft: { role: "員工優先", action: "先試辦一個午睡艙，順便買眼罩。" },
-        hard: { role: "公司優先", action: "拒絕，貼上「這裡是會議室，不是膠囊旅館」。" },
-        minProgress: 0.8,
-      }),
-      createStanceEvent({
-        id: "g_calm_07",
-        title: "退休前最後一小時，影印機突然印出一張「謝謝老闆」，還附上十年卡紙紀錄。",
-        desc: "倒數結束前，決定要不要把這張紙裱框。",
-        soft: { role: "守住生活", action: "裱框掛在櫃台，當成工作室的畢業證書。" },
-        hard: { role: "先顧現金流", action: "拿去墊便當，順便測最後一次卡紙。" },
-        minProgress: 0.9,
-      }),
-      finalClientEditEvent,
-    ],
-    hustle: [
-      createStanceEvent({
-        id: "g_hustle_01",
-        title: "核心員工連續加班後，問你：「這間公司還有人味嗎？」",
-        desc: "倒數結束前，面對團隊的極限。",
-        soft: { role: "踩煞車", action: "先補休與調整排程，避免團隊崩掉。" },
-        hard: { role: "繼續衝", action: "先撐過這波，承諾之後再補償。" },
-      }),
-      createStanceEvent({
-        id: "g_hustle_02",
-        title: "投資人帶著對賭合約上門，說：「衝一波就能提早退休。」",
-        desc: "倒數結束前，面對高風險的成長機會。",
-        soft: { role: "拒絕對賭", action: "先守住現金與主導權，不簽對賭。" },
-        hard: { role: "簽下去", action: "接受對賭，換取更大的成長資源。" },
-      }),
-      createStanceEvent({
-        id: "g_hustle_03",
-        title: "前東家開高薪挖角你的核心員工。",
-        desc: "倒數結束前，面對人才流失。",
-        soft: { role: "花錢留人", action: "拿出更好的條件，先把核心員工留住。" },
-        hard: { role: "放人省成本", action: "祝對方發展順利，順勢精簡人事。" },
-        minProgress: 0.25,
-      }),
-      createStanceEvent({
-        id: "g_hustle_04",
-        wacky: true,
-        title: "員工申請育嬰留停，但要求公司幫他的仙人掌一起留停。",
-        desc: "倒數結束前，面對這份跨物種的人力申請。",
-        soft: { role: "踩煞車", action: "准假，還幫仙人掌貼上「留停中」標籤。" },
-        hard: { role: "繼續衝", action: "請他延後，承諾之後補償仙人掌。" },
-        minProgress: 0.5,
-      }),
-      createStanceEvent({
-        id: "g_hustle_05",
-        wacky: true,
-        title: "大客戶要求無償追加一支「老闆變裝秀」尾牙影片，否則撤單。",
-        desc: "倒數結束前，決定要不要為了營收親自下海。",
-        soft: { role: "拒絕對賭", action: "拒絕追加，守住報價，建議他找專業舞團。" },
-        hard: { role: "簽下去", action: "吞下追加，親自跳〈科目三〉保營收。" },
-        minProgress: 0.7,
-      }),
-      createStanceEvent({
-        id: "g_hustle_06",
-        wacky: true,
-        title: "大客戶要求把尾牙辦成「員工才藝大賽」，優勝者可以繼續上班。",
-        desc: "倒數結束前，決定尾牙的娛樂程度。",
-        soft: { role: "踩煞車", action: "改成自願參加，優勝者獲得一天假。" },
-        hard: { role: "繼續衝", action: "全員強制報名，優勝者獲得更多工作。" },
-        minProgress: 0.8,
-      }),
-      createStanceEvent({
-        id: "g_hustle_07",
-        title: "退休前，銀行問你要不要把公司商譽質押，換最後一筆現金。",
-        desc: "倒數結束前，決定要不要押上最後的名字。",
-        soft: { role: "拒絕對賭", action: "拒絕，保留商譽與退休生活。" },
-        hard: { role: "簽下去", action: "質押商譽，換取最後一波成長。" },
-        minProgress: 0.9,
-      }),
-      finalClientEditEvent,
-    ],
+    calm: FINAL_BUSINESS_EVENTS,
+    hustle: FINAL_BUSINESS_EVENTS,
+
   },
 
 };
@@ -1276,101 +1243,4 @@ export const BOSS_SKY_TYPES = [
     },
   ];
 
-const FINAL_STANCE_VARIANTS = {
-  g_client_edit: [{
-    title: "客戶凌晨三點傳訊：「這版感覺不對，早上要。」還附上 12 張參考圖。",
-    desc: "倒數結束前，決定怎麼回應這份急件與參考圖。",
-    soft: { action: "打開報價單：急件可以，先補加班費，參考圖另計。" },
-    hard: { action: "回：「這不是改稿，是重生，請找別家。」" },
-  }],
-  g_calm_01: [{
-    title: "員工把加薪申請夾在生日卡片裡，問你：「老闆，這是願望還是通知？」",
-    desc: "倒數結束前，面對這份很難退回的卡片。",
-    soft: { action: "先切蛋糕，再坐下來談加薪與分工。" },
-    hard: { action: "先看現金流，請員工把願望留到明年。" },
-  }],
-  g_calm_02: [{
-    title: "客戶週五晚上傳 47 則語音，說：「老闆你一定懂我的急。」",
-    desc: "倒數結束前，決定要不要聽完這 47 則。",
-    soft: { action: "回覆週一優先處理，手機先開飛航。" },
-    hard: { action: "打開電腦，先聽第一則就好。" },
-  }],
-  g_calm_03: [{
-    title: "房東說明年房租可以打八折，但要用他種的 100 顆高麗菜抵。",
-    desc: "倒數結束前，決定要不要接受這批高麗菜。",
-    soft: { action: "收下高麗菜，還問能不能附食譜。" },
-    hard: { action: "拒絕，請房東匯現金，高麗菜自己留著。" },
-  }],
-  g_calm_04: [{
-    title: "員工問能不能帶寵物上班，因為他的鸚鵡會幫忙回客服。",
-    desc: "倒數結束前，決定辦公室的樣子。",
-    soft: { action: "先試辦週五寵物日，順便教鸚鵡回覆範本。" },
-    hard: { action: "先維持現狀，避免過敏與客訴。" },
-  }],
-  g_calm_05: [{
-    title: "同業邀你簽「準時下班公約」，但公約寫在 3 公尺長的春聯上。",
-    desc: "倒數結束前，決定要不要帶頭正常下班，順便煩惱這張春聯要貼哪。",
-    soft: { action: "簽，還提議貼在公司門口當門神。" },
-    hard: { action: "不簽，先確認這張春聯能不能回收。" },
-  }],
-  g_calm_06: [{
-    title: "員工把會議室預約系統改成「午睡艙」，還幫你留了 13:00 的位子。",
-    desc: "倒數結束前，決定要不要躺下去。",
-    soft: { action: "先試辦一週，順便買眼罩與耳塞。" },
-    hard: { action: "拒絕，貼上「這裡是會議室，不是膠囊旅館」。" },
-  }],
-  g_calm_07: [{
-    title: "退休前倒數，掃地阿姨問你：「這台影印機跟了你十年，要不要一起退休？」",
-    desc: "倒數結束前，決定這台老機器的最後一站。",
-    soft: { action: "幫它辦退休，貼上「功成身退」，再請阿姨喝咖啡。" },
-    hard: { action: "留下來當傳家寶，下一任老闆繼續修。" },
-  }],
-  g_hustle_01: [{
-    title: "核心員工連續加班後，把辭職信夾在加班費明細裡。",
-    desc: "倒數結束前，面對團隊的極限。",
-    soft: { action: "先補休與調整排程，把辭職信退回去。" },
-    hard: { action: "先撐過這波，承諾之後再補償。" },
-  }],
-  g_hustle_02: [{
-    title: "投資人帶著對賭合約上門，說：「衝一波就能提早退休，順便幫我顧狗。」",
-    desc: "倒數結束前，面對高風險的成長機會。",
-    soft: { action: "先守住現金與主導權，狗也不接。" },
-    hard: { action: "接受對賭，換取更大的成長資源。" },
-  }],
-  g_hustle_03: [{
-    title: "前東家開高薪挖角你的核心員工，還附贈一張前東家尾牙 VIP 票。",
-    desc: "倒數結束前，面對人才流失。",
-    soft: { action: "拿出更好的條件，先把核心員工留住。" },
-    hard: { action: "祝對方發展順利，順勢精簡人事。" },
-  }],
-  g_hustle_04: [{
-    title: "員工申請育嬰留停，但要求公司幫他的仙人掌一起留停，還要每天澆水打卡。",
-    desc: "倒數結束前，面對這份跨物種的人力申請。",
-    soft: { action: "准假，還幫仙人掌貼上「留停中」標籤。" },
-    hard: { action: "請他延後，承諾之後補償仙人掌。" },
-  }],
-  g_hustle_05: [{
-    title: "大客戶要求無償追加一支「老闆變裝秀」尾牙影片，還要指定你扮成獨角獸。",
-    desc: "倒數結束前，決定要不要為了營收親自下海。",
-    soft: { action: "拒絕追加，守住報價，建議他找專業舞團。" },
-    hard: { action: "吞下追加，親自扮獨角獸跳〈科目三〉保營收。" },
-  }],
-  g_hustle_06: [{
-    title: "大客戶要求尾牙表演「老闆才藝大賽」，優勝者可以獲得更多工作。",
-    desc: "倒數結束前，決定尾牙的娛樂程度。",
-    soft: { action: "改成自願參加，優勝者獲得一天假。" },
-    hard: { action: "全員強制報名，優勝者獲得更多工作。" },
-  }],
-  g_hustle_07: [{
-    title: "退休前，銀行問你要不要把公司商譽質押，換最後一筆現金，還送一組保溫杯。",
-    desc: "倒數結束前，決定要不要押上最後的名字。",
-    soft: { action: "拒絕，保留商譽與退休生活。" },
-    hard: { action: "質押商譽，換取最後一波成長。" },
-  }],
-};
 
-for (const events of Object.values(COMPANY_STANCE_EVENTS[4])) {
-  for (const event of events) {
-    if (FINAL_STANCE_VARIANTS[event.id]) event.variants = FINAL_STANCE_VARIANTS[event.id];
-  }
-}

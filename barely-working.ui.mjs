@@ -1417,25 +1417,24 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.match(await page.locator("#collectionCustomerGrid").innerText(), /前公司雷包/);
       assert.equal(await page.locator("#collectionProgress span").count(), 5);
       assert.match(await page.locator("#collectionProgress").innerText(), /前公司雷包 \d+ \/ 16/);
-      assert.equal(await page.locator("#collectionEndingTabCount").innerText(), "0/4");
+      assert.equal(await page.locator("#collectionEndingTabCount").innerText(), "0/6");
       await page.locator("#collectionTabRanks").click();
       await page.waitForTimeout(100);
       assert.match(await page.locator("#collectionRankGrid").innerText(), /職稱加成 ×1\.00/);
       await page.locator("#collectionTabEndings").click();
       await page.waitForTimeout(100);
-      assert.equal(await page.locator("#collectionEndingGrid .collection-card").count(), 4);
-      assert.equal(await page.locator("#collectionEndingGrid .locked").count(), 4);
+      assert.equal(await page.locator("#collectionEndingGrid .collection-card").count(), 6);
+      assert.equal(await page.locator("#collectionEndingGrid .locked").count(), 6);
       assert.match(await page.locator("#collectionEndingGrid").innerText(), /還沒解鎖的退休稱號/);
       await page.locator("#collectionClose").click();
 
       await page.evaluate(() => { setGameCoins(0); setGameOffice(1, 0); window.__barelyDebug.startBoss(); });
       await page.waitForTimeout(200);
       const hardReward = await page.locator("#bossHardReward").innerText();
-      assert.match(hardReward, /70% \+\$[\d,]+/);
-      assert.match(hardReward, /30% \$0/);
+      assert.match(hardReward, /\+\$[\d,]+/);
       assert.doesNotMatch(hardReward, /期望|理智/);
       assert.match(hardReward, /壓力 \+10/);
-      assert.equal(hardReward.split("\n").length, 3);
+      assert.equal(hardReward.split("\n").length, 2);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
       await continueBoss(page);
@@ -1780,8 +1779,22 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
       ];
       const calmNote = await page.evaluate(() => document.querySelector("#posterNote").textContent);
       assert.ok(calmNotes.includes(calmNote), calmNote);
+      const businessTitles = [
+        "客戶凌晨三點改稿：「這版感覺不對，早上要。」",
+        "客戶臨時追加：「順便再做一個版本，預算一樣。」",
+        "奧客殺價：「你們工作室看起來很閒，算便宜一點啦！」",
+        "對手用「每天準時下班」挖角你的王牌員工",
+        "競爭對手削價競爭，還送免費保固",
+        "稅務突襲：「這筆發票看起來像小說。」",
+        "工作室冷氣在最熱那天徹底罷工，員工集體中暑邊緣",
+        "交件前十分鐘全公司大跳電，檔案完全沒存到",
+        "百萬網紅想找你們合作，但要求「用曝光度抵費用」",
+        "離職員工在網路發文：「這間工作室只會用『共體時艱』當薪水。」",
+        "投資人帶對賭合約上門，還要把狗寄養在你家",
+        "業界巨頭上門談收購，開價卻只有「一台二手車的錢」",
+      ];
       const titles = [];
-      for (let draw = 0; draw < 22; draw += 1) {
+      for (let draw = 0; draw < 12; draw += 1) {
         await page.evaluate(() => window.__barelyDebug.startBoss());
         await page.waitForTimeout(120);
         titles.push(await page.locator("#bossTitle").innerText());
@@ -1790,37 +1803,9 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         await page.keyboard.press("Escape");
         await page.waitForTimeout(120);
       }
-      assert.equal(new Set(titles.slice(0, 2)).size, 2);
-      assert.ok(
-        titles.slice(0, 2).every((title) => /員工拿著加薪申請|生日卡片|客戶週五晚上|47 則語音|房東看工作室|打八折|員工問能不能帶寵物上班|鸚鵡會幫忙|同業邀你簽|高麗菜|春聯|午睡艙|影印機|掃地阿姨|才藝大賽|商譽質押/.test(title)),
-        titles.slice(0, 2).join(" | "),
-      );
-      const seenStanceTitles = new Set(
-        titles.filter((title) => /員工拿著加薪申請|生日卡片|客戶週五晚上|47 則語音|房東看工作室|打八折|員工問能不能帶寵物上班|鸚鵡會幫忙|同業邀你簽|高麗菜|春聯|午睡艙|影印機|掃地阿姨|才藝大賽|商譽質押/.test(title)),
-      );
-      assert.ok(seenStanceTitles.size >= 4, [...seenStanceTitles].join(" | "));
-      assert.ok(titles.some((title) => /第一位員工報到|投資人帶著對賭|同業開價收購|退休前最後一關/.test(title)));
-      assert.ok(titles.some((title) => /入股分紅|終身保固|稅務缺口|前東家反過來想收購工作室|集體提離職/.test(title)));
-      await page.evaluate(() => setGameCoins(148000));
-      await page.evaluate(() => window.__barelyDebug.startBoss());
-      await page.waitForTimeout(120);
-      assert.match(await page.locator("#bossTitle").innerText(), /退休前最後一單/);
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(120);
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(120);
-      const finalStretchTitles = [];
-      for (let draw = 0; draw < 6; draw += 1) {
-        await page.evaluate(() => window.__barelyDebug.startBoss());
-        await page.waitForTimeout(120);
-        finalStretchTitles.push(await page.locator("#bossTitle").innerText());
-        const windowTitles = finalStretchTitles.slice(-5);
-        assert.equal(new Set(windowTitles).size, windowTitles.length);
-        await page.keyboard.press("Escape");
-        await page.waitForTimeout(120);
-        await page.keyboard.press("Escape");
-        await page.waitForTimeout(120);
-      }
+      assert.equal(new Set(titles).size, 12, titles.join(" | "));
+      assert.ok(titles.every((title) => businessTitles.includes(title)), titles.join(" | "));
+      assert.ok(titles.includes("業界巨頭上門談收購，開價卻只有「一台二手車的錢」"));
       await page.addInitScript(() => {
         if (!sessionStorage.getItem("barely-hustle-seeded")) {
           const key = "barely-working.save.v2";
@@ -1857,10 +1842,7 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         await page.waitForTimeout(120);
       }
       assert.equal(new Set(hustleTitles).size, 2);
-      assert.ok(
-        hustleTitles.every((title) => /核心員工連續加班|投資人帶著對賭|前東家開高薪|員工申請育嬰留停|大客戶要求無償追加一支|才藝大賽|商譽質押/.test(title)),
-        hustleTitles.join(" | "),
-      );
+      assert.ok(hustleTitles.every((title) => businessTitles.includes(title)), hustleTitles.join(" | "));
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -2135,13 +2117,13 @@ test("barely-working retirement title gallery unlocks recorded endings", { skip:
       await page.waitForTimeout(200);
       await page.locator("#collectionButton").click();
       await page.waitForTimeout(100);
-      assert.equal(await page.locator("#collectionEndingTabCount").innerText(), "2/4");
-      assert.match(await page.locator("#collectionProgress").innerText(), /退休 2 \/ 4/);
+      assert.equal(await page.locator("#collectionEndingTabCount").innerText(), "2/6");
+      assert.match(await page.locator("#collectionProgress").innerText(), /退休 2 \/ 6/);
       await page.locator("#collectionTabEndings").click();
       await page.waitForTimeout(100);
-      assert.equal(await page.locator("#collectionEndingGrid .collection-card").count(), 4);
+      assert.equal(await page.locator("#collectionEndingGrid .collection-card").count(), 6);
       assert.equal(await page.locator("#collectionEndingGrid .ending-card").count(), 2);
-      assert.equal(await page.locator("#collectionEndingGrid .locked").count(), 2);
+      assert.equal(await page.locator("#collectionEndingGrid .locked").count(), 4);
       assert.equal(await page.locator("#collectionEndingGrid .ending-card-icon svg").count(), 2);
       assert.match(await page.locator("#collectionEndingGrid").innerText(), /體制內模範生/);
       assert.match(await page.locator("#collectionEndingGrid").innerText(), /職場整頓大師/);

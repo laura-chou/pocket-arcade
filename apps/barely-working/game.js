@@ -420,7 +420,7 @@ import { createRenderer } from "./renderer.js";
 
   function getFinalStanceEvents() {
     const stance = getCompanyStance(COMPANIES.length - 1);
-    return stance ? COMPANY_STANCE_EVENTS[COMPANIES.length - 1]?.[stance.id] || [] : [];
+    return COMPANY_STANCE_EVENTS[COMPANIES.length - 1]?.[stance?.id || "calm"] || [];
   }
 
   function getFinalIncomeMultiplier() {
@@ -507,91 +507,28 @@ import { createRenderer } from "./renderer.js";
         const queued = stanceEvents.find((scenario) => scenario.id === queuedId);
         if (queued) {
           state.finalStanceQueue.shift();
-          state.finalStanceForcedIds = [...(state.finalStanceForcedIds || []), queued.id].slice(0, 7);
-          return { pool: [queued], intro: queued, key: `stance-queue:${queued.id}` };
+          state.finalStanceForcedIds = [...(state.finalStanceForcedIds || []), queued.id].slice(0, 12);
+          return { pool: [queued], intro: queued, key: `final-business-queue:${queued.id}` };
         }
         state.finalStanceQueue = [];
       }
 
       const progress = getProgressRatio(state.coins, getRetireTarget());
-      const consequence = J_LATE_BOSS_SCENARIOS.find((scenario) => {
-        const previous = scenario.requiresPrev;
-        return previous
-          && progress >= (scenario.minProgress || 0)
-          && previous.id === lastBossOutcome?.id
-          && previous.choice === lastBossOutcome?.choice;
-      });
-      if (consequence) return { pool: [consequence], intro: consequence, key: `consequence:${consequence.id}` };
-
       const seenIds = new Set(state.finalStanceSeenIds || []);
-      const forcedIds = new Set(state.finalStanceForcedIds || []);
-      if (state.finalExtraBossPending) {
-        const extra = getFinalExtraBossEvent();
-        if (extra && !seenIds.has(extra.id)) {
-          return { pool: [extra], intro: extra, key: `extra:${extra.id}` };
-        }
-        state.finalExtraBossPending = false;
-        state.finalExtraBossUsed = true;
-      }
-      if (state.finalBonusBossPending) {
-        const bonus = getFinalBonusBossEvent();
-        if (bonus && !seenIds.has(bonus.id)) {
-          return { pool: [bonus], intro: bonus, key: `bonus:${bonus.id}` };
-        }
-        state.finalBonusBossPending = false;
-        state.finalBonusBossUsed = true;
-      }
-      if (state.finalFinalePending) {
-        const forcedFinale = getFinalFinaleBossScenario();
-        if (forcedFinale) {
-          return { pool: [forcedFinale], intro: forcedFinale, key: `finale-extra:${forcedFinale.id}` };
-        }
-        state.finalFinalePending = false;
-        state.finalFinaleUsed = true;
-      }
-      const bonusGate = stanceEvents
-        .filter((scenario) => (scenario.minProgress || 0) >= 0.8 && progress >= scenario.minProgress && !seenIds.has(scenario.id) && !forcedIds.has(scenario.id))
-        .sort((a, b) => a.minProgress - b.minProgress)[0];
-      if (bonusGate) {
-        state.finalStanceForcedIds = [...(state.finalStanceForcedIds || []), bonusGate.id].slice(0, 7);
-        return { pool: [bonusGate], intro: bonusGate, key: `stance-bonus:${bonusGate.id}` };
-      }
-      const dueGate = stanceEvents
-        .filter((scenario) => scenario.minProgress && progress >= scenario.minProgress && !seenIds.has(scenario.id) && !forcedIds.has(scenario.id))
-        .sort((a, b) => a.minProgress - b.minProgress)[0];
-      if (dueGate && (state.finalStancePityCount || 0) < 2) {
-        state.finalStancePityCount = (state.finalStancePityCount || 0) + 1;
-        state.finalStanceForcedIds = [...(state.finalStanceForcedIds || []), dueGate.id].slice(0, 7);
-        return { pool: [dueGate], intro: dueGate, key: `stance-pity:${dueGate.id}` };
-      }
-
-      const milestone = J_LATE_BOSS_SCENARIOS
-        .filter((scenario) => scenario.milestone && progress >= scenario.minProgress && !state.bossMilestones?.[scenario.id])
-        .sort((a, b) => a.minProgress - b.minProgress)[0];
-      if (milestone) return { pool: [milestone], intro: milestone, key: `milestone:${milestone.id}` };
-
-      const finale = J_FINALE_BOSS_SCENARIOS
-        .filter((scenario) => progress >= scenario.minProgress && !state.bossFinaleSeen?.[scenario.id])
-        .sort((a, b) => a.minProgress - b.minProgress)[0];
-      if (finale) return { pool: [finale], intro: finale, key: `finale:${finale.id}` };
-
-      const lateEvents = J_LATE_BOSS_SCENARIOS.filter(
-        (scenario) => !scenario.milestone && !scenario.requiresPrev && progress >= scenario.minProgress,
+      let eligible = stanceEvents.filter(
+        (scenario) => (!scenario.minProgress || progress >= scenario.minProgress) && !seenIds.has(scenario.id),
       );
-      const secondRunEvents = getSecondRunEvents();
-      const eligibleStanceEvents = stanceEvents.filter(
-        (scenario) => (!scenario.minProgress || progress >= scenario.minProgress)
-          && !forcedIds.has(scenario.id)
-          && !seenIds.has(scenario.id),
-      );
-      const eligibleEvents = [...eligibleStanceEvents, ...secondRunEvents];
+      if (!eligible.length) {
+        state.finalStanceSeenIds = [];
+        eligible = stanceEvents.filter((scenario) => !scenario.minProgress || progress >= scenario.minProgress);
+      }
       return {
-        pool: [...J_BOSS_SCENARIOS, ...lateEvents, ...eligibleEvents],
+        pool: eligible,
         intro: null,
-        key: `g:${lateEvents.map((scenario) => scenario.id).join("|")}|stance:${eligibleEvents.map((scenario) => scenario.id).join("|")}`,
-        weights: Object.fromEntries(eligibleEvents.map((scenario) => [scenario.id, 5])),
+        key: `final-business:${progress.toFixed(2)}:${eligible.map((scenario) => scenario.id).join("|")}`,
       };
     }
+
     const wacky = getCompanyWackyEvent();
     if (wacky && (state.companyBossCounts[activeCompanyIndex] || 0) >= 1 && !state.wackySeen[activeCompanyIndex]) {
       return { pool: [wacky], intro: wacky, key: `wacky:${activeCompanyIndex}:${wacky.id}` };
@@ -844,7 +781,7 @@ import { createRenderer } from "./renderer.js";
 
   function sanitizeStanceEventIds(raw) {
     if (!Array.isArray(raw)) return [];
-    return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 8);
+    return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 12);
   }
 
   function loadState() {
@@ -931,6 +868,9 @@ import { createRenderer } from "./renderer.js";
       retired: Boolean(source.retired),
       retirementRecorded: Boolean(source.retirementRecorded),
       retiredAt: typeof source.retiredAt === "string" ? source.retiredAt : "",
+      finalBusinessOutcome: ["sold", "independent"].includes(source.finalBusinessOutcome)
+        ? source.finalBusinessOutcome
+        : "",
     };
 
     if (!source.lifetime) {
@@ -2834,11 +2774,12 @@ import { createRenderer } from "./renderer.js";
       bossDodged: state.lifetime.bossDodged,
       bossStared: state.lifetime.bossStared,
       bossCaught: state.lifetime.bossCaught,
+      finalBusinessOutcome: state.finalBusinessOutcome || "",
       finaleId: Object.keys(state.bossFinaleSeen || {})[0] || "",
       comment: "這次不是離職，是畢業。",
       serial: `BW-${getRunCode()}-${randInt(1000, 9999)}`,
     };
-    const ending = getRetirementTitleInfo(state.companyStances);
+    const ending = getRetirementTitleInfo(state.companyStances, state.finalBusinessOutcome);
     const retirementEnding = getRetirementEnding(data);
     data.endingTitle = ending.title;
     data.endingQuote = ending.quote;
@@ -3530,22 +3471,28 @@ import { createRenderer } from "./renderer.js";
     const note = choice.note ? `（${choice.note}）` : "";
     const pressure = bossPressureLabel(choice, action);
     const pressureLine = pressure ? `<br>${pressure}` : "";
+    const costLine = choice.cost ? `<br>成本 -$${formatNumber(choice.cost)}` : "";
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
-      return `${success}% +$${formatNumber(getIncomePreview(choice.reward, "boss"))}<br>${100 - success}% $${formatNumber(choice.failReward || 0)}${pressureLine}${note}`;
+      const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+      return `${success}% +$${formatNumber(reward)}<br>${100 - success}% $${formatNumber(choice.failReward || 0)}${costLine}${pressureLine}${note}`;
     }
-    return `+$${formatNumber(getIncomePreview(choice.reward, "boss"))}${pressureLine}${note}`;
+    const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+    return `+$${formatNumber(reward)}${costLine}${pressureLine}${note}`;
   }
 
   function bossAriaLabel(choice, action) {
     const note = choice.note ? `，${choice.note}` : "";
     const pressure = bossPressureLabel(choice, action);
     const pressureNote = pressure ? `，${pressure}` : "";
+    const costNote = choice.cost ? `，成本 $${formatNumber(choice.cost)}` : "";
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
-      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}，${100 - success}% 機率獲得 $${formatNumber(choice.failReward || 0)}${pressureNote}${note}`;
+      const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(reward)}，${100 - success}% 機率獲得 $${formatNumber(choice.failReward || 0)}${costNote}${pressureNote}${note}`;
     }
-    return `${choice.role}：${choice.action}，獲得 $${formatNumber(getIncomePreview(choice.reward, "boss"))}${pressureNote}${note}`;
+    const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+    return `${choice.role}：${choice.action}，獲得 $${formatNumber(reward)}${costNote}${pressureNote}${note}`;
   }
 
   function renderBossScenario(scenario) {
@@ -3681,20 +3628,26 @@ import { createRenderer } from "./renderer.js";
         state.finalStanceSeenIds = [
           activeBossScenario.id,
           ...(state.finalStanceSeenIds || []).filter((id) => id !== activeBossScenario.id),
-        ].slice(0, 7);
+        ].slice(0, 12);
       }
       recordPacingEvent(activeBossScenario, action);
     }
 
     let reward = 0;
+    let cost = 0;
     let message = "";
     let face = "社畜";
     if (action === "excel" || action === "stare") {
       const choice = action === "excel" ? activeBossScenario.soft : activeBossScenario.hard;
+      if (isFinalCompany() && activeBossScenario.id === "g_biz_12") {
+        state.finalBusinessOutcome = action === "excel" ? "sold" : "independent";
+      }
       lastBossOutcome = { id: activeBossScenario.id, choice: action === "excel" ? "soft" : "hard" };
       const success = choice.chance == null || Math.random() < choice.chance;
       const baseReward = success ? choice.reward : (choice.failReward || 0);
       reward = baseReward ? getIncome(baseReward, "boss") : 0;
+      cost = choice.cost ? Math.min(state.coins, Math.max(0, Math.round(choice.cost))) : 0;
+      if (cost) spendCoins(cost);
       if (action === "excel") {
         state.today.bossDodged += 1;
         state.lifetime.bossDodged += 1;
@@ -3707,7 +3660,9 @@ import { createRenderer } from "./renderer.js";
         : "危機暫時解除";
       const note = choice.note ? `，${choice.note}` : "";
       const rewardLine = reward ? `+$${formatNumber(reward)}` : "+$0";
-      message = `你${choice.action}${note}。\n${outcome}，${rewardLine}`;
+      const costLine = cost ? `\n成本 -$${formatNumber(cost)}` : "";
+      const actionText = choice.action.replace(/[。！？!?]+$/u, "");
+      message = `你${actionText}${note}。\n${outcome}，${rewardLine}${costLine}`;
       face = action === "excel" ? "心虛" : success ? "挑釁" : "錯過";
       if (success) Sound.bossGood({ hard: action === "stare" });
       else Sound.bossBad({ caught: false });

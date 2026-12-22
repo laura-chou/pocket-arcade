@@ -80,6 +80,8 @@ export const RETIREMENT_TITLE_QUOTES = {
   "口嫌體正直社畜": "嘴上喊著要掀桌，最後還是默默把桌上的文件整理好了。",
   "精緻利己主義者": "看起來很敢，其實每一步都在計算怎麼全身而退。",
   "職場整頓大師": "你沒成為當年討厭的大人，你直接成了人資眼中的頭痛人物。",
+  "財富自由": "你把工作室賣了，終於不用再回訊息。",
+  "獨立上市": "你沒把名字賣掉，還把它掛上了市場。",
 };
 
 export const RETIREMENT_TITLE_ORDER = Object.keys(RETIREMENT_TITLE_QUOTES);
@@ -89,6 +91,8 @@ export const RETIREMENT_TITLE_CONDITIONS = {
   "口嫌體正直社畜": "保守 3 票，或 2:2 時工作室選佛系",
   "精緻利己主義者": "保守 1 票，或 2:2 時工作室選慣老闆",
   "職場整頓大師": "B～E 全選反抗",
+  "財富自由": "E 終局選擇賣掉工作室",
+  "獨立上市": "E 終局選擇拒絕收購",
 };
 
 export function getStanceCounts(stances = {}, indices = [1, 2, 3, 4]) {
@@ -105,11 +109,13 @@ export function getFounderDefaultStance(stances = {}) {
   return counts.conservative >= counts.rebellious ? "calm" : "hustle";
 }
 
-export function getRetirementTitleInfo(stances = {}) {
+export function getRetirementTitleInfo(stances = {}, finalBusinessOutcome = "") {
   const counts = getStanceCounts(stances);
   const founder = stances[4] || getFounderDefaultStance(stances);
   let title = "職場整頓大師";
-  if (counts.conservative === 4) title = "體制內模範生";
+  if (finalBusinessOutcome === "sold") title = "財富自由";
+  else if (finalBusinessOutcome === "independent") title = "獨立上市";
+  else if (counts.conservative === 4) title = "體制內模範生";
   else if (counts.conservative === 3) title = "口嫌體正直社畜";
   else if (counts.conservative === 2) title = founder === "calm" ? "口嫌體正直社畜" : "精緻利己主義者";
   else if (counts.conservative === 1) title = "精緻利己主義者";
@@ -122,6 +128,16 @@ export function getRetirementTitleInfo(stances = {}) {
 }
 
 export const RETIREMENT_ENDINGS = {
+  sold: {
+    lead: "你把工作室賣了，門口換上新招牌，你的手機終於安靜下來。",
+    codaKicker: "最後一位訪客：二手車業務",
+    coda: "他遞來鑰匙，說：「這台車不新，但應該夠你開到不想再上班為止。」",
+  },
+  independent: {
+    lead: "你沒有把名字賣掉，工作室的名字最後掛在市場上。",
+    codaKicker: "最後一位訪客：交易所警衛",
+    coda: "他看了一眼你的識別證，說：「今天不是來上班，是來敲鐘的吧？」",
+  },
   calm_clean: {
     lead: "你把工作室留成一間晚上七點會關燈的公司。",
     codaKicker: "最後一位訪客：掃地阿姨",
@@ -140,6 +156,8 @@ export const RETIREMENT_ENDINGS = {
 };
 
 export function getRetirementEnding(data = {}) {
+  if (data.finalBusinessOutcome === "sold") return RETIREMENT_ENDINGS.sold;
+  if (data.finalBusinessOutcome === "independent") return RETIREMENT_ENDINGS.independent;
   if (data.stanceId === "hustle") return RETIREMENT_ENDINGS.hustle;
   return (data.rageQuitCount || 0) > 0 ? RETIREMENT_ENDINGS.calm_rage : RETIREMENT_ENDINGS.calm_clean;
 }
