@@ -1779,33 +1779,47 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
       ];
       const calmNote = await page.evaluate(() => document.querySelector("#posterNote").textContent);
       assert.ok(calmNotes.includes(calmNote), calmNote);
-      const businessTitles = [
+      const calmTitles = [
         "客戶凌晨三點改稿：「這版感覺不對，早上要。」",
         "客戶臨時追加：「順便再做一個版本，預算一樣。」",
         "奧客殺價：「你們工作室看起來很閒，算便宜一點啦！」",
-        "對手用「每天準時下班」挖角你的王牌員工",
         "競爭對手削價競爭，還送免費保固",
         "稅務突襲：「這筆發票看起來像小說。」",
-        "工作室冷氣在最熱那天徹底罷工，員工集體中暑邊緣",
-        "交件前十分鐘全公司大跳電，檔案完全沒存到",
         "百萬網紅想找你們合作，但要求「用曝光度抵費用」",
-        "離職員工在網路發文：「這間工作室只會用『共體時艱』當薪水。」",
         "投資人帶對賭合約上門，還要把狗寄養在你家",
         "業界巨頭上門談收購，開價卻只有「一台二手車的錢」",
+        "離職員工在網路發文：「這間工作室只會用『共體時艱』當薪水。」",
+        "工作室冷氣在最熱那天徹底罷工，員工集體中暑邊緣",
+        "交件前十分鐘全公司大跳電，檔案完全沒存到",
+        "員工想去進修，但課程會卡到旺季三個月",
       ];
-      const titles = [];
+      const hustleTitlesAllowed = [
+        "客戶凌晨三點改稿：「這版感覺不對，早上要。」",
+        "客戶臨時追加：「順便再做一個版本，預算一樣。」",
+        "奧客殺價：「你們工作室看起來很閒，算便宜一點啦！」",
+        "競爭對手削價競爭，還送免費保固",
+        "稅務突襲：「這筆發票看起來像小說。」",
+        "百萬網紅想找你們合作，但要求「用曝光度抵費用」",
+        "投資人帶對賭合約上門，還要把狗寄養在你家",
+        "業界巨頭上門談收購，開價卻只有「一台二手車的錢」",
+        "離職員工在網路發文：「這間工作室只會用『共體時艱』當薪水。」",
+        "對手用「每天準時下班」挖角你的王牌員工",
+        "大客戶要求明天交件，團隊已經連續加班三天",
+        "銀行突然抽銀根，供應商要求全部改現金交易",
+      ];
+      const calmSeenTitles = [];
       for (let draw = 0; draw < 12; draw += 1) {
         await page.evaluate(() => window.__barelyDebug.startBoss());
         await page.waitForTimeout(120);
-        titles.push(await page.locator("#bossTitle").innerText());
+        calmSeenTitles.push(await page.locator("#bossTitle").innerText());
         await page.keyboard.press("Escape");
         await page.waitForTimeout(120);
         await page.keyboard.press("Escape");
         await page.waitForTimeout(120);
       }
-      assert.equal(new Set(titles).size, 12, titles.join(" | "));
-      assert.ok(titles.every((title) => businessTitles.includes(title)), titles.join(" | "));
-      assert.ok(titles.includes("業界巨頭上門談收購，開價卻只有「一台二手車的錢」"));
+      assert.equal(new Set(calmSeenTitles).size, 12, calmSeenTitles.join(" | "));
+      assert.ok(calmSeenTitles.every((title) => calmTitles.includes(title)), calmSeenTitles.join(" | "));
+      assert.ok(calmSeenTitles.includes("業界巨頭上門談收購，開價卻只有「一台二手車的錢」"));
       await page.addInitScript(() => {
         if (!sessionStorage.getItem("barely-hustle-seeded")) {
           const key = "barely-working.save.v2";
@@ -1842,7 +1856,7 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         await page.waitForTimeout(120);
       }
       assert.equal(new Set(hustleTitles).size, 2);
-      assert.ok(hustleTitles.every((title) => businessTitles.includes(title)), hustleTitles.join(" | "));
+      assert.ok(hustleTitles.every((title) => hustleTitlesAllowed.includes(title)), hustleTitles.join(" | "));
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

@@ -345,23 +345,24 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(COMPANY_STANCE_EVENTS[3].leave[6].id, "f_self_13");
   assert.equal(COMPANY_STANCE_EVENTS[3].loyal[6].variantOf, "f_loyal_10");
   assert.equal(COMPANY_STANCE_EVENTS[3].leave[6].variantOf, "f_self_09");
+  const sharedIds = ["g_biz_01", "g_biz_02", "g_biz_03", "g_biz_04", "g_biz_05", "g_biz_06", "g_biz_07", "g_biz_08", "g_biz_09"];
   assert.deepEqual(
     COMPANY_STANCE_EVENTS[4].calm.map((event) => event.id),
-    FINAL_BUSINESS_EVENTS.map((event) => event.id),
+    [...sharedIds, "g_calm_01", "g_calm_02", "g_calm_03"],
   );
   assert.deepEqual(
     COMPANY_STANCE_EVENTS[4].hustle.map((event) => event.id),
-    FINAL_BUSINESS_EVENTS.map((event) => event.id),
+    [...sharedIds, "g_hustle_01", "g_hustle_02", "g_hustle_03"],
   );
-  assert.equal(FINAL_BUSINESS_EVENTS.length, 12);
-  assert.equal(new Set(FINAL_BUSINESS_EVENTS.map((event) => event.id)).size, 12);
-  assert.ok(FINAL_BUSINESS_EVENTS.every((event) => event.id.startsWith("g_biz_")));
-  assert.deepEqual(
-    FINAL_BUSINESS_EVENTS.filter((event) => event.hard.chance === 0.5).map((event) => event.id),
-    ["g_biz_02", "g_biz_05", "g_biz_09", "g_biz_11"],
-  );
-  assert.ok(FINAL_BUSINESS_EVENTS.some((event) => event.soft.cost === 30));
-  assert.ok(FINAL_BUSINESS_EVENTS.some((event) => event.soft.cost || event.hard.cost));
+  assert.equal(FINAL_BUSINESS_EVENTS.length, 15);
+  assert.equal(new Set(FINAL_BUSINESS_EVENTS.map((event) => event.id)).size, 15);
+  assert.ok(FINAL_BUSINESS_EVENTS.every((event) => /^g_(biz|calm|hustle)_/.test(event.id)));
+  for (const stance of ["calm", "hustle"]) {
+    const gambles = COMPANY_STANCE_EVENTS[4][stance].filter((event) => event.hard.chance === 0.5);
+    assert.deepEqual(gambles.map((event) => event.id), ["g_biz_02", "g_biz_04", "g_biz_06", "g_biz_07"]);
+    assert.ok(gambles.every((event) => event.hard.failCost > 0));
+  }
+  assert.ok(FINAL_BUSINESS_EVENTS.every((event) => !event.soft.cost && !event.hard.cost));
   assert.ok(FINAL_BUSINESS_EVENTS.some((event) => event.finale));
   assert.equal(RANDOM_EVENTS.weekday.filter((event) => event.wacky).length, 1);
   for (const index of [1, 2, 3]) {
@@ -420,7 +421,7 @@ test("E 公司是純商戰事件池", () => {
   for (const stance of ["calm", "hustle"]) {
     const events = COMPANY_STANCE_EVENTS[4][stance];
     assert.equal(events.length, 12);
-    assert.ok(events.every((event) => event.id.startsWith("g_biz_")));
+    assert.ok(events.every((event) => /^g_(biz|calm|hustle)_/.test(event.id)));
     assert.ok(events.every((event) => !oldWorkplaceIds.includes(event.id)));
     assert.ok(events.every((event) => event.soft && event.hard));
   }
@@ -546,7 +547,7 @@ test("硬漢派事件是 70% 成功、30% 失敗", () => {
     ...J_BOSS_SCENARIOS,
     ...Object.values(COMPANY_STANCE_EVENTS).flatMap((stances) => Object.values(stances)).flat(),
   ];
-  for (const scenario of scenarios.filter((item) => !item.id.startsWith("g_biz_"))) {
+  for (const scenario of scenarios.filter((item) => !/^g_(biz|calm|hustle)_/.test(item.id))) {
     assert.equal(scenario.soft.reward, 45);
     assert.equal(scenario.hard.reward, 80);
     assert.equal(scenario.hard.chance, 0.7);

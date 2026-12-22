@@ -3471,28 +3471,32 @@ import { createRenderer } from "./renderer.js";
     const note = choice.note ? `（${choice.note}）` : "";
     const pressure = bossPressureLabel(choice, action);
     const pressureLine = pressure ? `<br>${pressure}` : "";
-    const costLine = choice.cost ? `<br>成本 -$${formatNumber(choice.cost)}` : "";
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
       const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
-      return `${success}% +$${formatNumber(reward)}<br>${100 - success}% $${formatNumber(choice.failReward || 0)}${costLine}${pressureLine}${note}`;
+      const failLine = choice.failCost
+        ? `-$${formatNumber(choice.failCost)}`
+        : `$${formatNumber(choice.failReward || 0)}`;
+      return `${success}% +$${formatNumber(reward)}<br>${100 - success}% ${failLine}${pressureLine}${note}`;
     }
     const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
-    return `+$${formatNumber(reward)}${costLine}${pressureLine}${note}`;
+    return `+$${formatNumber(reward)}${pressureLine}${note}`;
   }
 
   function bossAriaLabel(choice, action) {
     const note = choice.note ? `，${choice.note}` : "";
     const pressure = bossPressureLabel(choice, action);
     const pressureNote = pressure ? `，${pressure}` : "";
-    const costNote = choice.cost ? `，成本 $${formatNumber(choice.cost)}` : "";
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
       const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
-      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(reward)}，${100 - success}% 機率獲得 $${formatNumber(choice.failReward || 0)}${costNote}${pressureNote}${note}`;
+      const failText = choice.failCost
+        ? `損失 $${formatNumber(choice.failCost)}`
+        : `獲得 $${formatNumber(choice.failReward || 0)}`;
+      return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(reward)}，${100 - success}% 機率${failText}${pressureNote}${note}`;
     }
     const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
-    return `${choice.role}：${choice.action}，獲得 $${formatNumber(reward)}${costNote}${pressureNote}${note}`;
+    return `${choice.role}：${choice.action}，獲得 $${formatNumber(reward)}${pressureNote}${note}`;
   }
 
   function renderBossScenario(scenario) {
@@ -3634,20 +3638,22 @@ import { createRenderer } from "./renderer.js";
     }
 
     let reward = 0;
-    let cost = 0;
+    let penalty = 0;
     let message = "";
     let face = "社畜";
     if (action === "excel" || action === "stare") {
       const choice = action === "excel" ? activeBossScenario.soft : activeBossScenario.hard;
-      if (isFinalCompany() && activeBossScenario.id === "g_biz_12") {
+      if (isFinalCompany() && activeBossScenario.finale) {
         state.finalBusinessOutcome = action === "excel" ? "sold" : "independent";
       }
       lastBossOutcome = { id: activeBossScenario.id, choice: action === "excel" ? "soft" : "hard" };
       const success = choice.chance == null || Math.random() < choice.chance;
       const baseReward = success ? choice.reward : (choice.failReward || 0);
       reward = baseReward ? getIncome(baseReward, "boss") : 0;
-      cost = choice.cost ? Math.min(state.coins, Math.max(0, Math.round(choice.cost))) : 0;
-      if (cost) spendCoins(cost);
+      penalty = !success && choice.failCost
+        ? Math.min(state.coins, Math.max(0, Math.round(choice.failCost)))
+        : 0;
+      if (penalty) spendCoins(penalty);
       if (action === "excel") {
         state.today.bossDodged += 1;
         state.lifetime.bossDodged += 1;
@@ -3660,9 +3666,9 @@ import { createRenderer } from "./renderer.js";
         : "危機暫時解除";
       const note = choice.note ? `，${choice.note}` : "";
       const rewardLine = reward ? `+$${formatNumber(reward)}` : "+$0";
-      const costLine = cost ? `\n成本 -$${formatNumber(cost)}` : "";
+      const penaltyLine = penalty ? `\n賭輸 -$${formatNumber(penalty)}` : "";
       const actionText = choice.action.replace(/[。！？!?]+$/u, "");
-      message = `你${actionText}${note}。\n${outcome}，${rewardLine}${costLine}`;
+      message = `你${actionText}${note}。\n${outcome}，${rewardLine}${penaltyLine}`;
       face = action === "excel" ? "心虛" : success ? "挑釁" : "錯過";
       if (success) Sound.bossGood({ hard: action === "stare" });
       else Sound.bossBad({ caught: false });
