@@ -1041,6 +1041,8 @@ button, a { font-family: inherit; }
 .pressure-meta span:last-child { white-space: nowrap; }
 
 .pressure-bar[data-level="mid"] .pressure-fill { background: #f59e0b; }
+.pressure-bar[data-level="warn"] .pressure-fill { background: #f97316; }
+.pressure-bar[data-level="warn"] { border-color: #fdba74; }
 .pressure-bar[data-level="high"] .pressure-fill { background: #ef4444; animation: pressureFillPulse 1.1s ease-in-out infinite; }
 .pressure-bar[data-level="high"] {
   border-color: #f87171;
@@ -3317,9 +3319,11 @@ button, a { font-family: inherit; }
 
 .report-mult-source { font-weight: 800; }
 
-.report-note-stance .report-note-value > strong { display: block; }
+.report-note-stance .report-note-value > strong,
+.report-note-rule .report-note-value > strong { display: block; }
 
-.stance-history {
+.stance-history,
+.report-rule-line {
   display: block;
   margin-top: 2px;
   color: #475569;
@@ -4644,7 +4648,7 @@ a:focus-visible {
   .clock-date { font-size: 10px; }
   .clock-zone { font-size: 9px; }
   .pressure-head { font-size: 10px; }
-  .pressure-meta { font-size: 8px; }
+  .pressure-meta { font-size: 9px; }
   .hud { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
   .pressure-heading { gap: 4px; }
   .pressure-effect { font-size: 8.5px; }

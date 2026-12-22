@@ -2411,6 +2411,15 @@ import { createRenderer } from "./renderer.js";
             <span class="report-note-value"><strong>保守 ${stanceCounts.conservative}｜反抗 ${stanceCounts.rebellious}</strong><span class="stance-history">${stanceHistory.join(" · ")}</span></span>
           </div>`
         : "";
+      const activeStance = getCompanyStance();
+      const ruleRows = activeStance ? companyRuleReportRows(getCompanyRule()) : [];
+      const activeShort = getCompany(activeCompanyIndex).short.replace(/\s*公司$/, "");
+      const ruleRow = ruleRows.length
+        ? `<div class="report-note-row report-note-rule">
+            <span class="report-note-label">目前倍率</span>
+            <span class="report-note-value"><strong>${activeShort} ${activeStance.title}</strong><span class="report-rule-line">${ruleRows.map(([label, value]) => `${label} ${value}`).join("｜")}</span></span>
+          </div>`
+        : "";
       dom.reportDayNote.innerHTML = `
         <div class="report-note-row">
           <span class="report-note-label">收入倍率</span>
@@ -2419,7 +2428,7 @@ import { createRenderer } from "./renderer.js";
         <div class="report-note-row">
           <span class="report-note-label">收入來源</span>
           <span class="report-note-value">${sourceLabel} ×${getIncomeSourceMultiplier("customer").toFixed(2)}｜日常干擾 ×${getIncomeSourceMultiplier("sky").toFixed(2)}｜突發事件 ×${getIncomeSourceMultiplier("boss").toFixed(2)}</span>
-        </div>${stanceRow}`;
+        </div>${stanceRow}${ruleRow}`;
     }
     fitReportEventStat();
   }
@@ -3116,6 +3125,18 @@ import { createRenderer } from "./renderer.js";
     if (rule.bossIncomeMultiplier) rows.push(["突發事件收入", `×${rule.bossIncomeMultiplier.toFixed(2)}`]);
     if (rule.coffeePressureMultiplier) rows.push(["咖啡降壓", `×${rule.coffeePressureMultiplier.toFixed(2)}`]);
     return rows;
+  }
+
+  function companyRuleReportRows(rule) {
+    if (!rule) return [];
+    return [
+      ["customerSpeedMultiplier", "顧客速度"],
+      ["pressureGainMultiplier", "壓力累積"],
+      ["bossIntervalScale", "突發間隔"],
+      ["coffeePressureMultiplier", "咖啡降壓"],
+    ]
+      .filter(([key]) => rule[key] && rule[key] !== 1)
+      .map(([key, label]) => [label, `×${rule[key].toFixed(2)}`]);
   }
 
   function createCompanyRuleEffectRow([label, value]) {

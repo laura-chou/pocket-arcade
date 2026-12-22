@@ -336,10 +336,11 @@ export function createRenderer({
     if (!dom.pressureBar) return;
     const value = Math.round(clamp(getBossPressure(), 0, BOSS_PRESSURE_MAX));
     const highPressure = value >= PRESSURE_HIGH_THRESHOLD;
+    const warnPressure = value >= 60 && !highPressure;
     dom.pressureFill.style.width = `${value}%`;
     dom.pressureText.textContent = `${value}%`;
     dom.pressureBar.setAttribute("aria-valuenow", String(value));
-    dom.pressureBar.dataset.level = highPressure ? "high" : value >= 50 ? "mid" : "low";
+    dom.pressureBar.dataset.level = highPressure ? "high" : warnPressure ? "warn" : value >= 50 ? "mid" : "low";
     const targetLabel = isFinalCompany() ? "員工" : "雷包";
     const incomeLoss = Math.round((1 - PRESSURE_HIGH_INCOME_MULTIPLIER) * 100);
     const coffeeRelief = getCoffeePressureRelief();

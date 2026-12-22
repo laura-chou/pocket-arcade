@@ -206,6 +206,34 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
           assert.ok(bubble.bottom <= bubble.deskTop, "employee bubble should stay above the desk");
           assert.ok(bubble.left >= bubble.phoneLeft && bubble.right <= bubble.phoneRight);
           assert.ok(bubble.zIndex > bubble.deskZ);
+
+          const pressureMeta = await page.evaluate(() => {
+            const thresholds = document.querySelector("#pressureThresholds");
+            const coffee = document.querySelector("#pressureCoffee");
+            const row = thresholds.parentElement;
+            const thresholdRect = thresholds.getBoundingClientRect();
+            const coffeeRect = coffee.getBoundingClientRect();
+            const rowRect = row.getBoundingClientRect();
+            return {
+              fontSize: parseFloat(getComputedStyle(row).fontSize),
+              scrollWidth: row.scrollWidth,
+              clientWidth: row.clientWidth,
+              overlap: thresholdRect.right > coffeeRect.left + 0.5,
+              left: thresholdRect.left,
+              right: coffeeRect.right,
+              rowLeft: rowRect.left,
+              rowRight: rowRect.right,
+              thresholdText: thresholds.textContent,
+              coffeeText: coffee.textContent,
+            };
+          });
+          assert.equal(pressureMeta.fontSize, 9);
+          assert.ok(pressureMeta.scrollWidth <= pressureMeta.clientWidth + 1);
+          assert.equal(pressureMeta.overlap, false);
+          assert.ok(pressureMeta.left >= pressureMeta.rowLeft - 0.5);
+          assert.ok(pressureMeta.right <= pressureMeta.rowRight + 0.5);
+          assert.match(pressureMeta.thresholdText, /60 注意 · 80 失控/);
+          assert.match(pressureMeta.coffeeText, /咖啡 -/);
         }
 
         await page.evaluate(() => window.__barelyDebug.toast("短螢幕測試", 1000, 2));
@@ -1153,6 +1181,18 @@ test("barely-working boss pressure meter drives the next raid", { skip: !hasChro
       assert.equal(await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer")), baseIncome);
       await page.evaluate(() => {
         window.__barelyDebug.clearToasts();
+        window.__barelyDebug.setPressure(60);
+      });
+      await page.waitForTimeout(500);
+      assert.equal(await page.locator("#pressureBar").getAttribute("data-level"), "warn");
+      assert.equal(await page.locator("#pressureEffect").innerText(), "效率正常");
+      assert.equal(await page.locator("#toast").innerText(), "");
+      assert.match(
+        await page.locator("#pressureFill").evaluate((element) => getComputedStyle(element).backgroundColor),
+        /^rgba?\(249, 115, 22(?:, 1)?\)$/,
+      );
+      await page.evaluate(() => {
+        window.__barelyDebug.clearToasts();
         window.__barelyDebug.setPressure(80);
       });
       await page.waitForTimeout(80);
@@ -1456,6 +1496,8 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
           assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+雷包 ×1.15｜日常干擾 ×1.15｜突發事件 ×0.90/);
           assert.match(await page.locator("#reportDayNote").innerText(), /立場累積\s+保守 1｜反抗 0/);
           assert.match(await page.locator("#reportDayNote").innerText(), /B 接受舞台/);
+          assert.match(await page.locator("#reportDayNote").innerText(), /目前倍率\s+B 接受舞台\s+壓力累積 ×0\.90｜突發間隔 ×1\.20/);
+          assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /雷包收入/);
           await page.locator("#reportRuleButton").click();
           await page.waitForTimeout(150);
           assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
@@ -1879,6 +1921,11 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       assert.match(await page.locator("#toast").innerText(), /請先確認經營方向/);
       await page.locator("#companyRuleConfirm").click();
+      await page.waitForTimeout(100);
+      await page.locator("#reportButton").click();
+      await page.waitForTimeout(150);
+      assert.match(await page.locator("#reportDayNote").innerText(), /目前倍率\s+E 佛系老闆\s+顧客速度 ×0\.90｜壓力累積 ×0\.80｜突發間隔 ×1\.20/);
+      await page.locator("#reportClose").click();
       await page.waitForTimeout(100);
       await page.locator("#resignButton").click({ force: true });
       await page.waitForTimeout(200);
