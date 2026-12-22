@@ -7,7 +7,7 @@ export const FINAL_VISITOR_INCOME_MULTIPLIER = 2;
 export const FINAL_SKY_INCOME_MULTIPLIER = 0.85;
 export const FINAL_BOSS_INCOME_MULTIPLIER = 0.92;
 export const BOSS_FAIL_COST_PERCENT = 0.05;
-export const BOSS_FAIL_COST_CAP = 12000;
+export const BOSS_FAIL_COST_CAP = 4500;
 export const WORKDAY_START_MINUTES = 8 * 60;
 export const WORKDAY_END_MINUTES = 23 * 60;
 export const WORKDAY_WINDOWS = [
@@ -404,7 +404,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
     desc: "倒數結束前，決定要跟價，還是賭對手先倒。",
     minProgress: 0.35,
     soft: { role: "小幅跟價", action: "小幅跟價，保住基本盤。", reward: 80, pressure: 8 },
-    hard: { role: "玩價格戰", action: "跟它玩價格戰，賭對手先倒。", reward: 240, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 10 },
+    hard: { role: "玩價格戰", action: "跟它玩價格戰，賭對手先倒。", reward: 280, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 10 },
   }),
   createBusinessEvent({
     id: "g_biz_05",

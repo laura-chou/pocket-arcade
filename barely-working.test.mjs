@@ -363,9 +363,9 @@ test("中後段公司有規則與立場事件", () => {
     const gambles = COMPANY_STANCE_EVENTS[4][stance].filter((event) => event.hard.chance === 0.5);
     assert.deepEqual(gambles.map((event) => event.id), ["g_biz_02", "g_biz_04", "g_biz_06", "g_biz_07"]);
     assert.ok(gambles.every((event) => event.hard.failCostPercent === BOSS_FAIL_COST_PERCENT));
-    assert.deepEqual(gambles.map((event) => event.hard.reward), [280, 240, 300, 500]);
+    assert.deepEqual(gambles.map((event) => event.hard.reward), [280, 280, 300, 500]);
   }
-  assert.equal(BOSS_FAIL_COST_CAP, 12000);
+  assert.equal(BOSS_FAIL_COST_CAP, 4500);
   assert.ok(FINAL_BUSINESS_EVENTS.every((event) => !event.soft.cost && !event.hard.cost));
   assert.ok(FINAL_BUSINESS_EVENTS.some((event) => event.finale));
   assert.equal(RANDOM_EVENTS.weekday.filter((event) => event.wacky).length, 1);
