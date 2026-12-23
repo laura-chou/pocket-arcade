@@ -17,7 +17,7 @@ export function getRank(count, finalStance = "") {
   return rank;
 }
 
-export const RESIGN_THRESHOLDS = [1100, 1750, 2850, 5200];
+export const RESIGN_THRESHOLDS = [1100, 1750, 3800, 7000];
 
 export function getResignThreshold(count) {
   const safeCount = Math.max(0, Math.floor(toNumber(count)));
@@ -40,6 +40,7 @@ export function createFreshToday() {
     bossDodged: 0,
     bossStared: 0,
     bossCaught: 0,
+    bossPlayedDead: 0,
     customers: [],
     unpaidLeave: false,
     publicRest: false,
@@ -60,6 +61,7 @@ export function createFreshLifetime() {
     bossDodged: 0,
     bossStared: 0,
     bossCaught: 0,
+    bossPlayedDead: 0,
     resigns: 0,
     rageQuits: 0,
     compensation: 0,
@@ -88,6 +90,7 @@ export const RETIREMENT_TITLE_QUOTES = {
   "職場整頓大師": "你沒成為當年討厭的大人，你直接成了人資眼中的頭痛人物。",
   "財富自由": "你把工作室賣了，終於不用再回訊息。",
   "獨立上市": "你沒把名字賣掉，還把它掛上了市場。",
+  "共同經營": "你沒有把大家變成員工，而是把大家變成合夥人。",
 };
 
 export const RETIREMENT_TITLE_ORDER = Object.keys(RETIREMENT_TITLE_QUOTES);
@@ -97,8 +100,9 @@ export const RETIREMENT_TITLE_CONDITIONS = {
   "口嫌體正直社畜": "保守 3 票，或 2:2 時工作室選佛系",
   "精緻利己主義者": "保守 1 票，或 2:2 時工作室選慣老闆",
   "職場整頓大師": "B～E 全選反抗",
-  "財富自由": "E 終局選擇賣掉工作室",
-  "獨立上市": "E 終局選擇拒絕收購",
+  "財富自由": "退休前選擇賣掉工作室",
+  "獨立上市": "退休前選擇獨立上市",
+  "共同經營": "退休前選擇員工合夥",
 };
 
 export function getStanceCounts(stances = {}, indices = [1, 2, 3, 4]) {
@@ -121,6 +125,7 @@ export function getRetirementTitleInfo(stances = {}, finalBusinessOutcome = "") 
   let title = "職場整頓大師";
   if (finalBusinessOutcome === "sold") title = "財富自由";
   else if (finalBusinessOutcome === "independent") title = "獨立上市";
+  else if (finalBusinessOutcome === "partner") title = "共同經營";
   else if (counts.conservative === 4) title = "體制內模範生";
   else if (counts.conservative === 3) title = "口嫌體正直社畜";
   else if (counts.conservative === 2) title = founder === "calm" ? "口嫌體正直社畜" : "精緻利己主義者";
@@ -144,6 +149,11 @@ export const RETIREMENT_ENDINGS = {
     codaKicker: "最後一位訪客：交易所警衛",
     coda: "他看了一眼你的識別證，說：「今天不是來上班，是來敲鐘的吧？」",
   },
+  partner: {
+    lead: "你沒有把工作室賣掉，而是把鑰匙交給了留下來的人。",
+    codaKicker: "最後一位訪客：第一位合夥人",
+    coda: "他把新的識別證放在桌上，說：「這次不是員工，是共同創辦人。」",
+  },
   calm_clean: {
     lead: "你把工作室留成一間晚上七點會關燈的公司。",
     codaKicker: "最後一位訪客：掃地阿姨",
@@ -164,6 +174,7 @@ export const RETIREMENT_ENDINGS = {
 export function getRetirementEnding(data = {}) {
   if (data.finalBusinessOutcome === "sold") return RETIREMENT_ENDINGS.sold;
   if (data.finalBusinessOutcome === "independent") return RETIREMENT_ENDINGS.independent;
+  if (data.finalBusinessOutcome === "partner") return RETIREMENT_ENDINGS.partner;
   if (data.stanceId === "hustle") return RETIREMENT_ENDINGS.hustle;
   return (data.rageQuitCount || 0) > 0 ? RETIREMENT_ENDINGS.calm_rage : RETIREMENT_ENDINGS.calm_clean;
 }

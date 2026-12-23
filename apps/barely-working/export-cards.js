@@ -488,7 +488,7 @@ export function createCardExporter({
     ctx.strokeStyle = "#cbd5e1";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(140, 880, W - 280, 250, 14);
+    ctx.roundRect(140, 880, W - 280, 300, 14);
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = "left";
@@ -498,6 +498,14 @@ export function createCardExporter({
     ctx.fillStyle = "#1e293b";
     setCanvasFont(ctx, 30, 700);
     wrapText(ctx, data.comment, 172, 988, W - 344, 48, 3);
+    if (isRetire && data.memoryLine) {
+      ctx.fillStyle = "#b45309";
+      setCanvasFont(ctx, 19, 800);
+      ctx.fillText("本輪記憶", 172, 1104);
+      ctx.fillStyle = "#7c2d12";
+      setCanvasFont(ctx, 22, 700);
+      wrapText(ctx, data.memoryLine, 172, 1136, W - 344, 28, 2);
+    }
 
     const signEmployeeX = W / 2 - 200;
     const signCompanyX = W / 2 + 200;

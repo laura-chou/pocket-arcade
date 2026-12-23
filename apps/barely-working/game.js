@@ -458,6 +458,7 @@ import { createRenderer } from "./renderer.js";
   function getChoicePressure(choice, action) {
     if (!isFinalCompany()) return null;
     if (choice?.pressure != null) return choice.pressure;
+    if (action === "dodge") return FINAL_EVENT_TIMEOUT_PRESSURE;
     return action === "excel" ? FINAL_EVENT_SOFT_PRESSURE : FINAL_EVENT_HARD_PRESSURE;
   }
 
@@ -929,6 +930,56 @@ import { createRenderer } from "./renderer.js";
     return output;
   }
 
+  function sanitizeBossAftermath(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const id = typeof raw.id === "string" ? raw.id.slice(0, 96) : "";
+    const source = typeof raw.source === "string" ? raw.source.slice(0, 160) : "";
+    const choice = ["excel", "stare", "caught", "dodge"].includes(raw.choice) ? raw.choice : "";
+    const label = typeof raw.label === "string" ? raw.label.slice(0, 80) : "";
+    if (!id || !choice || !label) return null;
+    return {
+      id,
+      source,
+      choice,
+      label,
+      rewardMultiplier: clamp(Number(raw.rewardMultiplier) || 1, 0.5, 1.5),
+      pressureMultiplier: clamp(Number(raw.pressureMultiplier) || 1, 0.5, 1.5),
+    };
+  }
+
+  function sanitizeAftermathLog(raw) {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set();
+    const output = [];
+    for (const item of raw) {
+      const entry = sanitizeBossAftermath(item);
+      if (!entry || seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      output.push({
+        ...entry,
+        status: ["open", "resolved", "left"].includes(item.status) ? item.status : "open",
+      });
+      if (output.length >= 10) break;
+    }
+    return output;
+  }
+
+  function sanitizeFinalWeek(raw) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    return {
+      used: Boolean(source.used),
+      triggered: Boolean(source.triggered),
+      resolvedId: typeof source.resolvedId === "string" ? source.resolvedId.slice(0, 96) : "",
+      resolvedLabel: typeof source.resolvedLabel === "string" ? source.resolvedLabel.slice(0, 80) : "",
+      resolvedSource: typeof source.resolvedSource === "string" ? source.resolvedSource.slice(0, 160) : "",
+      ignoredIds: Array.isArray(source.ignoredIds)
+        ? [...new Set(source.ignoredIds.filter((id) => typeof id === "string" && id.length <= 96))].slice(0, 3)
+        : [],
+      ignoredLabel: typeof source.ignoredLabel === "string" ? source.ignoredLabel.slice(0, 80) : "",
+      ignoredSource: typeof source.ignoredSource === "string" ? source.ignoredSource.slice(0, 160) : "",
+    };
+  }
+
   function sanitizeRecentBossIds(raw) {
     if (!Array.isArray(raw)) return [];
     return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 5);
@@ -996,6 +1047,9 @@ import { createRenderer } from "./renderer.js";
       companyStances: sanitizeCompanyStances(source.companyStances),
       bossMilestones: sanitizeBossMilestones(source.bossMilestones),
       bossFinaleSeen: sanitizeBossMilestones(source.bossFinaleSeen),
+      bossAftermath: sanitizeBossAftermath(source.bossAftermath),
+      aftermathLog: sanitizeAftermathLog(source.aftermathLog),
+      finalWeek: sanitizeFinalWeek(source.finalWeek),
       recentBossIds: sanitizeRecentBossIds(source.recentBossIds),
       secondRunBossSeen: sanitizeFlagMap(source.secondRunBossSeen),
       finalStanceQueue: sanitizeStanceEventIds(source.finalStanceQueue),
@@ -1031,6 +1085,7 @@ import { createRenderer } from "./renderer.js";
         bossDodged: clampInt(todaySource.bossDodged, 0, 999999),
         bossStared: clampInt(todaySource.bossStared, 0, 999999),
         bossCaught: clampInt(todaySource.bossCaught, 0, 999999),
+        bossPlayedDead: clampInt(todaySource.bossPlayedDead ?? 0, 0, 999999),
         customers: sanitizeCustomerList(todaySource.customers),
         unpaidLeave: Boolean(todaySource.unpaidLeave),
         publicRest: Boolean(todaySource.publicRest),
@@ -1049,6 +1104,7 @@ import { createRenderer } from "./renderer.js";
         bossDodged: clampInt(lifetimeSource.bossDodged, 0, 9999999),
         bossStared: clampInt(lifetimeSource.bossStared, 0, 9999999),
         bossCaught: clampInt(lifetimeSource.bossCaught, 0, 9999999),
+        bossPlayedDead: clampInt(lifetimeSource.bossPlayedDead ?? 0, 0, 9999999),
         resigns: clampInt(lifetimeSource.resigns, 0, 999999),
         rageQuits: clampInt(lifetimeSource.rageQuits, 0, 999999),
         compensation: clampInt(lifetimeSource.compensation, 0, 99999999),
@@ -1060,7 +1116,7 @@ import { createRenderer } from "./renderer.js";
       retired: Boolean(source.retired),
       retirementRecorded: Boolean(source.retirementRecorded),
       retiredAt: typeof source.retiredAt === "string" ? source.retiredAt : "",
-      finalBusinessOutcome: ["sold", "independent"].includes(source.finalBusinessOutcome)
+      finalBusinessOutcome: ["sold", "independent", "partner"].includes(source.finalBusinessOutcome)
         ? source.finalBusinessOutcome
         : "",
     };
@@ -1104,6 +1160,9 @@ import { createRenderer } from "./renderer.js";
   })();
 
   const state = loadState();
+  if (state.bossAftermath && !state.aftermathLog.some((entry) => entry.id === state.bossAftermath.id)) {
+    state.aftermathLog.unshift({ ...state.bossAftermath, status: "open" });
+  }
   let retirementMilestone = 0;
 
   let activeCompanyIndex =
@@ -1169,6 +1228,7 @@ import { createRenderer } from "./renderer.js";
   let unpaidLeaveOpen = false;
   let rageConfirmOpen = false;
   let retireConfirmOpen = false;
+  let pendingFinalOutcome = "";
   let startScreenOpen = false;
   let hasStartedThisSession = false;
   let bossOpen = false;
@@ -1176,6 +1236,10 @@ import { createRenderer } from "./renderer.js";
   let bossPressureApplied = false;
   let bossTimer = null;
   let bossTimeout = null;
+  let finalWeekTimer = null;
+  let finalWeekThreads = [];
+  let aftermathBoardOpen = false;
+  let lastAftermathRenderKey = "";
   let bossCountdownTimer = null;
   let bossResultTimer = null;
   let bossDeadline = 0;
@@ -1215,6 +1279,7 @@ import { createRenderer } from "./renderer.js";
 
   function finishPacingCompany(reason = "resign") {
     if (!pacing.companyStartedAt) return;
+    state.bossAftermath = null;
     const endedAt = Date.now();
     pacing.companies.push({
       companyIndex: pacing.companyIndex,
@@ -1385,6 +1450,10 @@ import { createRenderer } from "./renderer.js";
     resignModal: $("resignModal"),
     epilogueModal: $("epilogueModal"),
     epilogueLead: $("epilogueLead"),
+    epilogueMemory: $("epilogueMemory"),
+    epilogueFinalWeek: $("epilogueFinalWeek"),
+    epilogueFinalWeekKicker: $("epilogueFinalWeekKicker"),
+    epilogueFinalWeekText: $("epilogueFinalWeekText"),
     epilogueStats: $("epilogueStats"),
     epilogueQuote: $("epilogueQuote"),
     epilogueCoda: $("epilogueCoda"),
@@ -1426,6 +1495,8 @@ import { createRenderer } from "./renderer.js";
     retireConfirmStartup: $("retireConfirmStartup"),
     retireConfirmCancel: $("retireConfirmCancel"),
     retireConfirmStart: $("retireConfirmStart"),
+    finalDecision: $("finalDecision"),
+    finalDecisionOptions: $("finalDecisionOptions"),
     officeModal: $("officeModal"),
     officeClose: $("officeClose"),
     officeCurrent: $("officeCurrent"),
@@ -1488,6 +1559,7 @@ import { createRenderer } from "./renderer.js";
     bossRaid: $("bossRaid"),
     bossStoryKicker: $("bossStoryKicker"),
     bossRecap: $("bossRecap"),
+    bossAftermath: $("bossAftermath"),
     bossTitle: $("bossTitle"),
     bossDesc: $("bossDesc"),
     bossSoftRole: $("bossSoftRole"),
@@ -1501,7 +1573,20 @@ import { createRenderer } from "./renderer.js";
     bossBar: $("bossBar"),
     bossExcel: $("bossExcel"),
     bossStare: $("bossStare"),
+    bossDodge: $("bossDodge"),
+    bossDodgeReward: $("bossDodgeReward"),
     bossActions: $("bossActions"),
+    aftermathChip: $("aftermathChip"),
+    aftermathCount: $("aftermathCount"),
+    aftermathBoard: $("aftermathBoard"),
+    aftermathList: $("aftermathList"),
+    finalWeek: $("finalWeek"),
+    finalWeekTitle: $("finalWeekTitle"),
+    finalWeekOpen: $("finalWeekOpen"),
+    finalWeekBody: $("finalWeekBody"),
+    finalWeekHint: $("finalWeekHint"),
+    finalWeekChoices: $("finalWeekChoices"),
+    finalWeekSkip: $("finalWeekSkip"),
     bossHint: $("bossHint"),
     bossCard: $("bossCard"),
     bossResult: $("bossResult"),
@@ -1922,6 +2007,9 @@ import { createRenderer } from "./renderer.js";
       state.lifetime.idleEarned += value;
     }
     renderCoins();
+    if (!state.finalWeek.used && isFinalCompany() && getProgressRatio(state.coins, getRetireTarget()) >= FINAL_STRETCH_PROGRESS) {
+      maybeStartFinalWeek();
+    }
     queueSave();
     return value;
   }
@@ -2031,6 +2119,8 @@ import { createRenderer } from "./renderer.js";
     maybeScheduleFinalExtraBoss();
     maybeScheduleFinalBonusBoss();
     maybeScheduleFinalFinale();
+    maybeStartFinalWeek();
+    renderAftermathLedger();
     renderInternChip();
 
     tickCount += 1;
@@ -2731,6 +2821,7 @@ import { createRenderer } from "./renderer.js";
       "口嫌體正直社畜": '<path d="M4 5h16v11H8l-4 3V5Z"/><path d="M8 9h8M8 12h5"/>',
       "精緻利己主義者": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M16 15h0"/>',
       "職場整頓大師": '<path d="M12 3c1.5 4.5-2.5 5.5-2.5 9A2.5 2.5 0 0 0 12 14.5c1.7 0 3-1.3 3-3 0-1.2-.5-2.2-1.2-3.1 3.1 1.1 5.2 4 5.2 7.1A7 7 0 0 1 5 15.5c0-4.8 3.2-7.8 7-12.5Z"/>',
+      "共同經營": '<path d="M7 7h10a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3Z"/><path d="M8 7V5a4 4 0 0 1 8 0v2M9 17v2M15 17v2"/>',
     };
     return `<span class="ending-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${icons[title] || icons["體制內模範生"]}</svg></span>`;
   }
@@ -2978,14 +3069,33 @@ import { createRenderer } from "./renderer.js";
       showToast(`還差 $${formatNumber(target - state.coins)}，退休金還沒存夠。`, 3000);
       return;
     }
+    if (!state.finalWeek.used) maybeStartFinalWeek();
     modalReturnFocus = document.activeElement;
     retireConfirmOpen = true;
     dom.retireConfirmCoins.textContent = `$${formatNumber(state.coins)}`;
     dom.retireConfirmTarget.textContent = `$${formatNumber(target)}`;
     dom.retireConfirmStartup.textContent = `$${formatNumber(state.startingCapital)}`;
+    pendingFinalOutcome = "keep";
+    renderFinalDecisionOptions();
     dom.retireConfirmModal.hidden = false;
     Sound.click();
     dom.retireConfirmCancel.focus();
+  }
+
+  function renderFinalDecisionOptions() {
+    const selected = pendingFinalOutcome || "keep";
+    for (const button of dom.finalDecisionOptions.querySelectorAll("[data-final-outcome]")) {
+      const active = button.dataset.finalOutcome === selected;
+      button.classList.toggle("is-selected", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+  }
+
+  function chooseFinalOutcome(outcome) {
+    if (!["keep", "sold", "independent", "partner"].includes(outcome)) return;
+    pendingFinalOutcome = outcome;
+    renderFinalDecisionOptions();
+    Sound.click();
   }
 
   function closeRetireConfirm() {
@@ -2999,6 +3109,8 @@ import { createRenderer } from "./renderer.js";
 
   function confirmRetirement() {
     if (!retireConfirmOpen) return;
+    state.finalBusinessOutcome = pendingFinalOutcome === "keep" ? "" : pendingFinalOutcome;
+    queueSave();
     closeRetireConfirm();
     startRetirement();
   }
@@ -3065,6 +3177,7 @@ import { createRenderer } from "./renderer.js";
       bossDodged: state.lifetime.bossDodged,
       bossStared: state.lifetime.bossStared,
       bossCaught: state.lifetime.bossCaught,
+      bossPlayedDead: state.lifetime.bossPlayedDead,
       finalBusinessOutcome: state.finalBusinessOutcome || "",
       storyCoda,
       storyCodaKicker,
@@ -3082,6 +3195,10 @@ import { createRenderer } from "./renderer.js";
     data.endingCodaKicker = retirementEnding.codaKicker;
     data.endingCoda = retirementEnding.coda;
     data.comment = ending.quote;
+    const finalWeekCoda = getFinalWeekCoda();
+    data.finalWeekKicker = finalWeekCoda.kicker;
+    data.finalWeekCoda = finalWeekCoda.text;
+    data.memoryLine = getRunMemoryLine();
     return data;
   }
 
@@ -3103,7 +3220,8 @@ import { createRenderer } from "./renderer.js";
       showToast(`還差 $${formatNumber(target - state.coins)}，退休金還沒存夠。`, 3000);
       return;
     }
-
+    if (!state.finalWeek.used) maybeStartFinalWeek();
+    finalizeFinalWeekOnRetire();
     finishPacingCompany("retire");
     resignBusy = true;
     state.retired = true;
@@ -3279,6 +3397,11 @@ import { createRenderer } from "./renderer.js";
       ? `創業金 $${formatNumber(startup)} ＋ 工作室淨賺 $${formatNumber(data.deposit)}`
       : "";
     dom.epilogueQuote.textContent = data.endingQuote;
+    dom.epilogueMemory.hidden = !data.memoryLine;
+    dom.epilogueMemory.textContent = data.memoryLine || "";
+    dom.epilogueFinalWeek.hidden = !data.finalWeekCoda;
+    dom.epilogueFinalWeekKicker.textContent = data.finalWeekKicker || "最後一週";
+    dom.epilogueFinalWeekText.textContent = data.finalWeekCoda || "";
     dom.epilogueCoda.hidden = !data.endingCoda;
     dom.epilogueCodaKicker.textContent = data.endingCodaKicker || "";
     dom.epilogueCodaText.textContent = data.endingCoda || "";
@@ -3731,6 +3854,7 @@ import { createRenderer } from "./renderer.js";
     resetReceiptState();
 
     renderAll();
+    renderAftermathLedger();
     refreshFace();
     const company = getCompany(activeCompanyIndex);
     Sound.tone({ freq: 523, to: 784, type: "triangle", dur: 0.22, vol: 0.08 });
@@ -3757,7 +3881,7 @@ import { createRenderer } from "./renderer.js";
 
   function maybeStartBoss() {
     if (bossOpen || document.hidden || startScreenOpen || isUnpaidLeaveToday() || state.retired) return;
-    const modalOpen = companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || !dom.resignScene.hidden;
+    const modalOpen = companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || isFinalWeekPanelOpen() || !dom.resignScene.hidden;
     if (modalOpen || Date.now() - lastInteractionAt > BOSS_IDLE_GRACE_MS) {
       scheduleBoss(5000);
       return;
@@ -3765,10 +3889,19 @@ import { createRenderer } from "./renderer.js";
     startBoss();
   }
 
+  function getAftermathReward(value) {
+    return state.bossAftermath ? Math.round(value * state.bossAftermath.rewardMultiplier) : value;
+  }
+
+  function getAftermathPressureChange(change) {
+    return aftermathPressure(change, state.bossAftermath?.pressureMultiplier);
+  }
+
   function bossPressureLabel(choice, action) {
-    const change = getChoicePressure(choice, action);
+    const change = getAftermathPressureChange(getChoicePressure(choice, action));
     if (change == null) return "";
-    return change < 0 ? `壓力 -${Math.abs(change)}` : `壓力 +${change}`;
+    const rounded = Math.round(change * 10) / 10;
+    return rounded < 0 ? `壓力 -${Math.abs(rounded)}` : `壓力 +${rounded}`;
   }
 
   function getBossFailCost(choice) {
@@ -3783,15 +3916,27 @@ import { createRenderer } from "./renderer.js";
     const pressureLine = pressure ? `<br>${pressure}` : "";
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
-      const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+      const reward = getAftermathReward(choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0);
       const failCost = getBossFailCost(choice);
       const failLine = failCost
         ? `-$${formatNumber(failCost)}`
-        : `$${formatNumber(choice.failReward || 0)}`;
+        : `$${formatNumber(getAftermathReward(choice.failReward || 0))}`;
       return `${success}% +$${formatNumber(reward)}<br>${100 - success}% ${failLine}${pressureLine}${note}`;
     }
-    const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+    const reward = getAftermathReward(choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0);
     return `+$${formatNumber(reward)}${pressureLine}${note}`;
+  }
+
+  function bossDodgeLabel(scenario) {
+    const pressure = bossPressureLabel(null, "dodge");
+    const aftermath = isFinalCompany() || scenario?.arc ? "留下未爆彈" : "沒有獎金";
+    return `+$0${pressure ? `<br>${pressure}` : ""}<br>${aftermath}`;
+  }
+
+  function bossDodgeAriaLabel(scenario) {
+    const pressure = bossPressureLabel(null, "dodge");
+    const aftermath = isFinalCompany() || scenario?.arc ? "留下未爆彈" : "沒有獎金";
+    return `生存派：裝死，讓事情自己長大，獲得 $0${pressure ? `，${pressure}` : ""}，${aftermath}`;
   }
 
   function bossAriaLabel(choice, action) {
@@ -3800,14 +3945,14 @@ import { createRenderer } from "./renderer.js";
     const pressureNote = pressure ? `，${pressure}` : "";
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
-      const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+      const reward = getAftermathReward(choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0);
       const failCost = getBossFailCost(choice);
       const failText = failCost
         ? `損失 $${formatNumber(failCost)}`
-        : `獲得 $${formatNumber(choice.failReward || 0)}`;
+        : `獲得 $${formatNumber(getAftermathReward(choice.failReward || 0))}`;
       return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(reward)}，${100 - success}% 機率${failText}${pressureNote}${note}`;
     }
-    const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+    const reward = getAftermathReward(choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0);
     return `${choice.role}：${choice.action}，獲得 $${formatNumber(reward)}${pressureNote}${note}`;
   }
 
@@ -3822,6 +3967,11 @@ import { createRenderer } from "./renderer.js";
     dom.bossRecap.hidden = !recap;
     const recapPrefix = hasPreviousRunStory(scenario) || recap.startsWith("上次") ? "" : "上次：";
     dom.bossRecap.textContent = recap ? `${recapPrefix}${recap}` : "";
+    const aftermath = state.bossAftermath;
+    dom.bossAftermath.hidden = !aftermath;
+    dom.bossAftermath.textContent = aftermath
+      ? `未爆彈：${aftermath.label}（來自「${aftermath.source}」）`
+      : "";
     dom.bossTitle.textContent = scenario.title;
     dom.bossDesc.textContent = scenario.desc;
     dom.bossSoftRole.textContent = scenario.soft.role;
@@ -3830,10 +3980,13 @@ import { createRenderer } from "./renderer.js";
     dom.bossHardAction.textContent = scenario.hard.action;
     dom.bossSoftReward.innerHTML = bossRewardLabel(scenario.soft, "excel");
     dom.bossHardReward.innerHTML = bossRewardLabel(scenario.hard, "stare");
+    dom.bossDodgeReward.innerHTML = bossDodgeLabel(scenario);
     dom.bossExcel.setAttribute("aria-label", bossAriaLabel(scenario.soft, "excel"));
     dom.bossStare.setAttribute("aria-label", bossAriaLabel(scenario.hard, "stare"));
+    dom.bossDodge.setAttribute("aria-label", bossDodgeAriaLabel(scenario));
     dom.bossExcel.dataset.detail = bossAriaLabel(scenario.soft, "excel");
     dom.bossStare.dataset.detail = bossAriaLabel(scenario.hard, "stare");
+    dom.bossDodge.dataset.detail = bossDodgeAriaLabel(scenario);
   }
 
   function applyBossVariant(scenario) {
@@ -3848,7 +4001,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function startBoss() {
-    if (bossOpen || document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || !dom.resignScene.hidden) return;
+    if (bossOpen || document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || isFinalWeekPanelOpen() || !dom.resignScene.hidden) return;
     bossOpen = true;
     bossResolved = false;
     bossPressureApplied = false;
@@ -3918,6 +4071,74 @@ import { createRenderer } from "./renderer.js";
     safeTimeout("timer", refreshFace, 1750);
   }
 
+  const BOSS_AFTERMATH_TEMPLATES = {
+    excel: {
+      label: "事情只是暫時壓住",
+      rewardMultiplier: 0.9,
+      pressureMultiplier: 1.2,
+    },
+    stare: {
+      label: "對方記住了你的回覆",
+      rewardMultiplier: 1.15,
+      pressureMultiplier: 1.1,
+    },
+    caught: {
+      label: "你錯過了處理時機",
+      rewardMultiplier: 0.85,
+      pressureMultiplier: 1.3,
+    },
+    dodge: {
+      label: "你裝死，事情被記在心裡",
+      rewardMultiplier: 0.9,
+      pressureMultiplier: 1.2,
+    },
+  };
+
+  function createBossAftermath(scenario, action) {
+    if (!scenario || scenario.finale) return null;
+    if (!isFinalCompany() && !scenario.arc) return null;
+    const template = BOSS_AFTERMATH_TEMPLATES[action];
+    if (!template) return null;
+    return {
+      id: `${scenario.id}:${action}`,
+      source: scenario.title,
+      choice: action,
+      label: template.label,
+      rewardMultiplier: template.rewardMultiplier,
+      pressureMultiplier: template.pressureMultiplier,
+    };
+  }
+
+  function addAftermathLogEntry(entry, status = "open") {
+    const normalized = sanitizeBossAftermath(entry);
+    if (!normalized) return;
+    const existing = state.aftermathLog.find((item) => item.id === normalized.id);
+    if (existing) {
+      Object.assign(existing, normalized, { status });
+      return;
+    }
+    state.aftermathLog.unshift({ ...normalized, status });
+    state.aftermathLog = state.aftermathLog.slice(0, 10);
+  }
+
+  function resolveAftermathLogEntry(id, status = "resolved") {
+    const entry = state.aftermathLog.find((item) => item.id === id);
+    if (entry) entry.status = status;
+  }
+
+  function getOpenAftermathEntries() {
+    const entries = state.aftermathLog.filter((item) => item.status === "open");
+    if (state.bossAftermath && !entries.some((item) => item.id === state.bossAftermath.id)) {
+      entries.unshift({ ...state.bossAftermath, status: "open" });
+    }
+    return entries.slice(0, 3);
+  }
+
+  function aftermathPressure(change, multiplier = 1) {
+    if (!change) return change;
+    return change > 0 ? change * multiplier : change / multiplier;
+  }
+
   function resolveBoss(action) {
     if (!bossOpen || bossResolved) return;
     bossResolved = true;
@@ -3963,19 +4184,25 @@ import { createRenderer } from "./renderer.js";
       recordPacingEvent(activeBossScenario, action);
     }
 
+    const activeAftermath = state.bossAftermath;
     let reward = 0;
     let penalty = 0;
     let message = "";
     let face = "社畜";
-    if (action === "excel" || action === "stare") {
+    if (action === "dodge") {
+      lastBossOutcome = null;
+      state.today.bossPlayedDead += 1;
+      state.lifetime.bossPlayedDead += 1;
+      message = activeBossScenario?.arc ? "你裝死，故事線留在原地\n+$0" : "你裝死\n+$0";
+      face = "心虛";
+      Sound.bossBad({ caught: true });
+    } else if (action === "excel" || action === "stare") {
       const choice = action === "excel" ? activeBossScenario.soft : activeBossScenario.hard;
-      if (isFinalCompany() && activeBossScenario.finale) {
-        state.finalBusinessOutcome = action === "excel" ? "sold" : "independent";
-      }
       lastBossOutcome = { id: activeBossScenario.id, choice: action === "excel" ? "soft" : "hard" };
       const success = choice.chance == null || Math.random() < choice.chance;
       const baseReward = success ? choice.reward : (choice.failReward || 0);
       reward = baseReward ? getIncome(baseReward, "boss") : 0;
+      if (activeAftermath) reward = Math.round(reward * activeAftermath.rewardMultiplier);
       penalty = success ? 0 : getBossFailCost(choice);
       if (penalty) spendCoins(penalty);
       if (action === "excel") {
@@ -4009,7 +4236,10 @@ import { createRenderer } from "./renderer.js";
       const choice = action === "excel" || action === "stare"
         ? activeBossScenario[action === "excel" ? "soft" : "hard"]
         : null;
-      const pressureChange = choice ? getChoicePressure(choice, action) : FINAL_EVENT_TIMEOUT_PRESSURE;
+      const pressureChange = aftermathPressure(
+        choice ? getChoicePressure(choice, action) : FINAL_EVENT_TIMEOUT_PRESSURE,
+        activeAftermath?.pressureMultiplier,
+      );
       const before = bossPressure;
       bossPressure = clamp(bossPressure + pressureChange, 0, BOSS_PRESSURE_MAX);
       const actual = Math.round((bossPressure - before) * 10) / 10;
@@ -4018,8 +4248,11 @@ import { createRenderer } from "./renderer.js";
         : `\n壓力 ${actual > 0 ? "+" : "-"}${Math.abs(actual)}`;
       bossPressureApplied = true;
     } else {
-      const pressureRelief = Math.min(bossPressure, getBossPressureRelief());
-      if (pressureRelief > 0) message += `\n壓力 -${pressureRelief}`;
+      const pressureRelief = Math.min(
+        bossPressure,
+        getBossPressureRelief() / (activeAftermath?.pressureMultiplier || 1),
+      );
+      if (pressureRelief > 0) message += `\n壓力 -${Math.round(pressureRelief)}`;
     }
 
     const storyChoice = action === "excel"
@@ -4038,12 +4271,22 @@ import { createRenderer } from "./renderer.js";
     dom.bossHint.hidden = true;
     dom.bossCard.classList.add("is-result");
     dom.bossResultKicker.textContent = "事件結果 · 點擊或按 Enter 關閉 · 5 秒後自動關閉";
+    if (activeAftermath) {
+      resolveAftermathLogEntry(activeAftermath.id, "resolved");
+      message += `\n未爆彈解除：${activeAftermath.label}`;
+    }
+    state.bossAftermath = createBossAftermath(activeBossScenario, action);
+    if (state.bossAftermath) {
+      addAftermathLogEntry(state.bossAftermath, "open");
+      message += `\n新的未爆彈：${state.bossAftermath.label}`;
+    }
     dom.bossResultText.textContent = message;
     dom.bossResult.hidden = false;
     dom.bossResult.setAttribute("tabindex", "-1");
     dom.bossResult.setAttribute("aria-label", "事件結果，點擊或按 Enter 關閉");
     dom.bossResult.focus();
     scheduleBossResultClose(5000);
+    renderAftermathLedger();
     queueSave();
   }
 
@@ -4077,6 +4320,156 @@ import { createRenderer } from "./renderer.js";
     if (!startScreenOpen && !state.retired && !isUnpaidLeaveToday()) scheduleBoss(getCompanyRuleBossDelay());
   }
 
+  const FINAL_WEEK_FALLBACKS = [
+    { id: "final:desk", source: "工作室", label: "最後一箱雜物還沒收" },
+    { id: "final:chat", source: "公司群組", label: "群組訊息還亮著" },
+  ];
+
+  function getFinalWeekChoices() {
+    const open = getOpenAftermathEntries();
+    if (open.length) return open.map((entry) => ({
+      id: entry.id,
+      source: entry.source,
+      label: entry.label,
+    }));
+    return FINAL_WEEK_FALLBACKS;
+  }
+
+  function isFinalWeekPanelOpen() {
+    return !dom.finalWeek.hidden && !dom.finalWeekBody.hidden;
+  }
+
+  function renderAftermathLedger() {
+    const open = getOpenAftermathEntries();
+    const show = isFinalCompany() && !state.retired && open.length > 0 && !state.finalWeek.resolvedId;
+    const key = `${show}:${aftermathBoardOpen}:${open.map((entry) => entry.id).join("|")}`;
+    if (key === lastAftermathRenderKey) return;
+    lastAftermathRenderKey = key;
+    dom.aftermathChip.hidden = !show;
+    dom.aftermathCount.textContent = String(open.length);
+    dom.aftermathChip.setAttribute("aria-expanded", String(show && aftermathBoardOpen));
+    dom.aftermathBoard.hidden = !(show && aftermathBoardOpen);
+    dom.aftermathList.innerHTML = open
+      .map((entry) => `<li>${escapeAttr(entry.label)}<span>來自「${escapeAttr(entry.source)}」</span></li>`)
+      .join("");
+  }
+
+  function renderFinalWeekChoices() {
+    dom.finalWeekChoices.innerHTML = finalWeekThreads
+      .map((entry) => `<button class="final-week-choice" type="button" data-final-week-id="${escapeAttr(entry.id)}">${escapeAttr(entry.label)}<span>來自「${escapeAttr(entry.source)}」</span></button>`)
+      .join("");
+  }
+
+  function maybeStartFinalWeek() {
+    if (!isFinalCompany() || state.retired || state.finalWeek.used || startScreenOpen) return;
+    if (getProgressRatio(state.coins, getRetireTarget()) < FINAL_STRETCH_PROGRESS) return;
+    if (bossOpen || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || !dom.resignScene.hidden) return;
+    state.finalWeek.used = true;
+    state.finalWeek.triggered = true;
+    finalWeekThreads = getFinalWeekChoices();
+    const open = getOpenAftermathEntries();
+    dom.finalWeekTitle.textContent = open.length
+      ? `未爆彈 ${open.length} 件，只能處理一件`
+      : "把最後的東西收好";
+    dom.finalWeekBody.hidden = true;
+    dom.finalWeek.hidden = false;
+    renderFinalWeekChoices();
+    renderAftermathLedger();
+    showToast(open.length ? "最後一週：選一件收尾，其他會留在退休後。" : "最後一週：把桌上的東西收一收。", 3200);
+    announce(dom.finalWeekTitle.textContent);
+    finalWeekTimer = safeTimeout("timer", () => resolveFinalWeek(null), 20000);
+    queueSave();
+  }
+
+  function openFinalWeekPanel() {
+    if (!state.finalWeek.used || state.finalWeek.resolvedId || dom.finalWeek.hidden) return;
+    dom.finalWeekBody.hidden = false;
+    dom.finalWeekOpen.setAttribute("aria-expanded", "true");
+    const first = dom.finalWeekChoices.querySelector("button");
+    if (first) first.focus();
+    announce(dom.finalWeekHint.textContent);
+  }
+
+  function resolveFinalWeek(entryId) {
+    if (!state.finalWeek.used) return;
+    if (entryId && state.finalWeek.resolvedId) return;
+    const selected = entryId ? finalWeekThreads.find((entry) => entry.id === entryId) : null;
+    const ignored = finalWeekThreads.filter((entry) => !selected || entry.id !== selected.id);
+    for (const entry of finalWeekThreads) {
+      if (!state.aftermathLog.some((item) => item.id === entry.id)) continue;
+      resolveAftermathLogEntry(entry.id, selected && entry.id === selected.id ? "resolved" : "left");
+    }
+    state.finalWeek.resolvedId = selected?.id || "";
+    state.finalWeek.resolvedLabel = selected?.label || "";
+    state.finalWeek.resolvedSource = selected?.source || "";
+    state.finalWeek.ignoredIds = ignored.map((entry) => entry.id);
+    state.finalWeek.ignoredLabel = ignored[0]?.label || "";
+    state.finalWeek.ignoredSource = ignored[0]?.source || "";
+    state.bossAftermath = null;
+    if (finalWeekTimer) {
+      clearSafeTimer(finalWeekTimer);
+      finalWeekTimer = null;
+    }
+    dom.finalWeek.hidden = true;
+    dom.finalWeekBody.hidden = true;
+    dom.finalWeekOpen.setAttribute("aria-expanded", "false");
+    aftermathBoardOpen = false;
+    renderAftermathLedger();
+    showToast(selected ? `你處理了「${selected.label}」，其他留到退休後。` : "你決定先下班，未爆彈留到退休後。", 3200);
+    queueSave();
+  }
+
+  function finalizeFinalWeekOnRetire() {
+    if (!state.finalWeek.used) state.finalWeek.used = true;
+    if (!state.finalWeek.resolvedId) {
+      const open = getOpenAftermathEntries();
+      for (const entry of open) resolveAftermathLogEntry(entry.id, "left");
+      state.finalWeek.ignoredIds = open.map((entry) => entry.id);
+      state.finalWeek.ignoredLabel = open[0]?.label || "";
+      state.finalWeek.ignoredSource = open[0]?.source || "";
+    }
+    state.bossAftermath = null;
+    if (finalWeekTimer) {
+      clearSafeTimer(finalWeekTimer);
+      finalWeekTimer = null;
+    }
+    dom.finalWeek.hidden = true;
+    dom.finalWeekBody.hidden = true;
+    renderAftermathLedger();
+  }
+
+  function getFinalWeekCoda() {
+    if (!state.finalWeek.triggered) return { kicker: "", text: "" };
+    const resolved = state.finalWeek.resolvedLabel;
+    const ignored = state.finalWeek.ignoredLabel;
+    if (resolved && ignored) {
+      return {
+        kicker: "最後一週",
+        text: `你處理了「${resolved}」，把「${ignored}」留在退休後。`,
+      };
+    }
+    if (resolved) return { kicker: "最後一週", text: `你把「${resolved}」處理完了。` };
+    if (ignored) return { kicker: "最後一週", text: `你沒有處理「${ignored}」，它留到退休後。` };
+    return { kicker: "最後一週", text: "你把最後一週留在桌上，準時下班。" };
+  }
+
+  function getRunMemoryLine() {
+    const resolved = state.aftermathLog.filter((entry) => entry.status === "resolved").length;
+    const left = state.aftermathLog.filter((entry) => entry.status === "left").length;
+    const playedDead = state.lifetime.bossPlayedDead || 0;
+    const parts = [];
+    if (resolved) parts.push(`處理 ${resolved} 顆未爆彈`);
+    if (left) parts.push(`留下 ${left} 顆未爆彈`);
+    if (playedDead) parts.push(`裝死 ${playedDead} 次`);
+    if (!parts.length) parts.push("沒有留下未爆彈");
+    const finalChoice = state.finalWeek.resolvedLabel
+      ? `，最後處理了「${state.finalWeek.resolvedLabel}」`
+      : state.finalWeek.ignoredLabel
+        ? `，最後放掉了「${state.finalWeek.ignoredLabel}」`
+        : "";
+    return `這輪你${parts.join("、")}${finalChoice}。`;
+  }
+
   function cancelBoss() {
     if (!bossOpen) return;
     bossOpen = false;
@@ -4103,9 +4496,20 @@ import { createRenderer } from "./renderer.js";
       }
       return;
     }
+    if (bossOpen && (event.key === "1" || event.key === "2" || event.key === "3")) {
+      event.preventDefault();
+      resolveBoss(event.key === "1" ? "excel" : event.key === "2" ? "stare" : "dodge");
+      return;
+    }
     if (bossOpen && event.key === "Escape") {
       event.preventDefault();
       resolveBoss("caught");
+      return;
+    }
+    if (isFinalWeekPanelOpen() && event.key === "Escape") {
+      event.preventDefault();
+      dom.finalWeekBody.hidden = true;
+      dom.finalWeekOpen.setAttribute("aria-expanded", "false");
       return;
     }
     if (event.key === "Escape" && epilogueOpen) {
@@ -4251,10 +4655,26 @@ import { createRenderer } from "./renderer.js";
     bind(dom.rageConfirmModal.querySelector(".modal-backdrop"), "click", closeRageConfirm, "rageConfirmModal");
     bind(dom.retireConfirmCancel, "click", closeRetireConfirm, "retireConfirmCancel");
     bind(dom.retireConfirmStart, "click", confirmRetirement, "retireConfirmStart");
+    for (const button of dom.finalDecisionOptions.querySelectorAll("[data-final-outcome]")) {
+      bind(button, "click", () => chooseFinalOutcome(button.dataset.finalOutcome), `finalDecision:${button.dataset.finalOutcome}`);
+    }
     bind(dom.retireConfirmModal.querySelector(".modal-backdrop"), "click", closeRetireConfirm, "retireConfirmModal");
     bind(dom.bossExcel, "click", () => resolveBoss("excel"), "bossExcel");
     bind(dom.bossStare, "click", () => resolveBoss("stare"), "bossStare");
+    bind(dom.bossDodge, "click", () => resolveBoss("dodge"), "bossDodge");
     bind(dom.bossResult, "click", closeBoss, "bossResult");
+    bind(dom.aftermathChip, "click", () => {
+      if (dom.aftermathChip.hidden) return;
+      aftermathBoardOpen = !aftermathBoardOpen;
+      renderAftermathLedger();
+    }, "aftermathChip");
+    bind(dom.finalWeekOpen, "click", openFinalWeekPanel, "finalWeekOpen");
+    bind(dom.finalWeekSkip, "click", () => resolveFinalWeek(null), "finalWeekSkip");
+    bind(dom.finalWeekChoices, "click", (event) => {
+      const button = event.target.closest("[data-final-week-id]");
+      if (!button) return;
+      resolveFinalWeek(button.dataset.finalWeekId);
+    }, "finalWeekChoices");
     bind(dom.muteButton, "click", toggleMute, "muteButton");
     bind(dom.homeButton, "click", goHome, "homeButton");
 
@@ -4368,6 +4788,7 @@ import { createRenderer } from "./renderer.js";
       Renderer.invalidate();
       resetReceiptState();
       renderAll();
+      renderAftermathLedger();
       refreshFace();
       queueSave();
       return activeCompanyIndex;
@@ -4448,6 +4869,28 @@ import { createRenderer } from "./renderer.js";
         state.today.bossDodged = clampInt(dodged, 0, 999999);
         state.today.bossCaught = clampInt(caught, 0, 999999);
         renderAll();
+      },
+      setAftermathLog: (entries) => {
+        state.aftermathLog = sanitizeAftermathLog(entries);
+        state.bossAftermath = null;
+        lastAftermathRenderKey = "";
+        renderAftermathLedger();
+        queueSave();
+        return state.aftermathLog;
+      },
+      startFinalWeek: () => {
+        maybeStartFinalWeek();
+        return Boolean(state.finalWeek.used);
+      },
+      resolveFinalWeek: (id = null) => {
+        resolveFinalWeek(id);
+        return JSON.parse(JSON.stringify(state.finalWeek));
+      },
+      setBossPlayedDead: (value) => {
+        state.lifetime.bossPlayedDead = clampInt(value, 0, 9999999);
+        renderAll();
+        queueSave();
+        return state.lifetime.bossPlayedDead;
       },
       openInternModal,
       closeInternModal,

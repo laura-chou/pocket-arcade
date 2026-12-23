@@ -102,8 +102,8 @@ import {
 } from "./apps/barely-working/game-data.js";
 
 test("離職門檻依次數遞增", () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 8].map(getResignThreshold), [1100, 1750, 2850, 5200, 8580, 63595]);
-  assert.equal([0, 1, 2, 3].reduce((sum, count) => sum + getResignThreshold(count), 0), 10900);
+  assert.deepEqual([0, 1, 2, 3, 4, 8].map(getResignThreshold), [1100, 1750, 3800, 7000, 11550, 85609]);
+  assert.equal([0, 1, 2, 3].reduce((sum, count) => sum + getResignThreshold(count), 0), 13650);
 });
 
 test("職稱依離職次數提升並在最後一階封頂", () => {
@@ -154,6 +154,9 @@ test("E 終局選擇會改寫退休稱號與結局", () => {
   const independent = getRetirementTitleInfo({ 1: "boundary", 2: "pivot", 3: "leave", 4: "hustle" }, "independent");
   assert.equal(independent.title, "獨立上市");
   assert.equal(getRetirementEnding({ finalBusinessOutcome: "independent" }).codaKicker, "最後一位訪客：交易所警衛");
+  const partner = getRetirementTitleInfo({ 1: "stage", 2: "stable", 3: "loyal", 4: "calm" }, "partner");
+  assert.equal(partner.title, "共同經營");
+  assert.equal(getRetirementEnding({ finalBusinessOutcome: "partner" }).codaKicker, "最後一位訪客：第一位合夥人");
 });
 
 test("退休稱號圖鑑資料完整", () => {
@@ -164,6 +167,7 @@ test("退休稱號圖鑑資料完整", () => {
     "職場整頓大師",
     "財富自由",
     "獨立上市",
+    "共同經營",
   ]);
   for (const title of RETIREMENT_TITLE_ORDER) {
     assert.ok(RETIREMENT_TITLE_QUOTES[title]);
@@ -713,8 +717,8 @@ test("工作日只有開工與收工兩個收入時段", () => {
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[2], { morning: 1.2, evening: 1.5 });
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[4], { morning: 1.2, evening: 1.5 });
   assert.equal(COMPANY_ESTIMATED_MINUTES.length, COMPANIES.length);
-  assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [2, 5, 8, 10, 15]);
-  assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 40);
+  assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [3.5, 3.5, 4.5, 5, 13.5]);
+  assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 30);
   assert.equal(NON_FINAL_INTERVAL_SPEED_MULTIPLIER, 2.5);
   assert.equal(NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER, 1.5);
 });

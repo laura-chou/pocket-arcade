@@ -39,7 +39,7 @@ export const COMPANY_TIME_MULTIPLIERS = [
   { morning: 1.2, evening: 1.5 },
   { morning: 1.2, evening: 1.5 },
 ];
-export const COMPANY_ESTIMATED_MINUTES = [2, 5, 8, 10, 15];
+export const COMPANY_ESTIMATED_MINUTES = [3.5, 3.5, 4.5, 5, 13.5];
 export const FINAL_STRETCH_PROGRESS = 0.95;
 export const FINAL_STRETCH_BOSS_DELAY_MULTIPLIER = 0.85;
 export const BOSS_MIN_MS = 45000;
@@ -468,8 +468,8 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
     desc: "退休進度 95%，最後一次決定工作室的名字要留給誰。",
     minProgress: 0.95,
     finale: true,
-    soft: { role: "賣掉", action: "賣掉工作室，解鎖財富自由收購結局。", reward: 500, pressure: -8 },
-    hard: { role: "拒絕獨立上市", action: "拒絕收購，開啟獨立上市終局挑戰。", reward: 0, pressure: 10 },
+    soft: { role: "賣掉", action: "接受收購，先拿一筆現金。", reward: 500, pressure: -8 },
+    hard: { role: "拒絕收購", action: "拒絕收購，把壓力留到退休前。", reward: 0, pressure: 10 },
   }),
 ];
 

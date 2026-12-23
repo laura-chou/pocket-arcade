@@ -49,7 +49,7 @@ const STORY_PLAN = [
   { company: 3, coins: 500, events: 2 },
   { company: 4, coins: 60000, events: 4 },
 ];
-const RESIGN_THRESHOLDS = [1100, 1750, 2850, 5200];
+const RESIGN_THRESHOLDS = [1100, 1750, 3800, 7000];
 const RUN_PROFILES = ["soft", "hard", "alternate"];
 
 const wait = (page, ms) => page.waitForTimeout(ms);
@@ -179,6 +179,14 @@ async function readBoss(page) {
 async function resolveBoss(page, choice) {
   const boss = await readBoss(page);
   const selector = choice === "hard" ? "#bossStare" : "#bossExcel";
+  if (!(await page.locator("#bossActions").isVisible().catch(() => false))) {
+    if (await page.locator("#bossResult").isVisible().catch(() => false)) {
+      await page.locator("#bossResult").press("Enter");
+      await page.locator("#bossRaid").waitFor({ state: "hidden", timeout: 3000 });
+      return boss;
+    }
+    await page.locator("#bossActions").waitFor({ state: "visible", timeout: 3000 });
+  }
   await page.locator(selector).click({ force: true });
   await wait(page, 180);
   if (await page.locator("#bossResult").isVisible()) {
@@ -233,7 +241,7 @@ async function moveToNextCompany(page, { expectedCompany, coins }) {
 
 async function openStudio(page) {
   await handleCompanyRule(page);
-  await page.evaluate(() => setGameCoins(5200));
+  await page.evaluate((value) => setGameCoins(value), RESIGN_THRESHOLDS[3]);
   await page.locator("#resignButton").click({ force: true });
   await page.locator("#rehireButton").waitFor({ state: "visible", timeout: 8000 });
   await page.locator("#rehireButton").click({ force: true });
@@ -360,9 +368,14 @@ async function playDebugRun(page, runIndex, errors) {
   const retirement = await retire(page);
   const variantStoryCount = story.filter((entry) => entry.kicker.includes("第二輪")).length;
   const currentState = retirement.state;
+  const memoryLine = await page.locator("#epilogueMemory").innerText().catch(() => "");
   const result = {
     run: runIndex,
     durationMs: Date.now() - started,
+    finalWeek: {
+      ...currentState.finalWeek,
+      memoryLine,
+    },
     expectedVariants: startInfo.expectedVariants,
     storyCount: story.length,
     storyVariantCount: variantStoryCount,
@@ -498,6 +511,8 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
 
   const storyCoda = await page.locator("#epilogueStoryText").innerText();
   const codaKicker = await page.locator("#epilogueCodaKicker").innerText().catch(() => "");
+  const memoryLine = await page.locator("#epilogueMemory").innerText().catch(() => "");
+  const finalWeekCoda = await page.locator("#epilogueFinalWeekText").innerText().catch(() => "");
   const currentMeta = await meta(page);
   const currentState = await state(page);
   const pacing = await page.evaluate(() => window.__barelyDebug.getPacingReport());
@@ -516,6 +531,16 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
     uniqueBossTitles: new Set(bosses.map((entry) => entry.title)).size,
     bosses,
     timeline,
+    finalWeek: {
+      ...currentState.finalWeek,
+      memoryLine,
+      coda: finalWeekCoda,
+      aftermathOpen: currentState.aftermathLog.filter((entry) => entry.status === "open").length,
+      aftermathResolved: currentState.aftermathLog.filter((entry) => entry.status === "resolved").length,
+      aftermathLeft: currentState.aftermathLog.filter((entry) => entry.status === "left").length,
+    },
+    coins: currentState.coins,
+    officeLevel: currentState.officeLevel,
     retirement: {
       story: storyCoda,
       codaKicker,
@@ -544,6 +569,14 @@ function assertRun(result) {
     assert(result.storyVariantCount === 0, `run ${result.run}: unexpected second-run variants`);
   }
   assert(result.errors.length === 0, `run ${result.run}: browser errors: ${result.errors.join("; ")}`);
+  if (result.virtualMinutes != null) {
+    assert(
+      result.finalWeek?.triggered,
+      `run ${result.run}: final week never triggered ` +
+        JSON.stringify({ finalWeek: result.finalWeek, coins: result.coins, officeLevel: result.officeLevel }),
+    );
+  }
+  assert(result.finalWeek?.memoryLine, `run ${result.run}: missing run memory line`);
 }
 
 async function main() {
@@ -603,6 +636,9 @@ async function main() {
       totalBossSamples: allBosses.length,
       uniqueBossTitles: uniqueBosses.size,
       bossCoverage: allBosses.length ? Number((uniqueBosses.size / allBosses.length).toFixed(3)) : 0,
+      finalWeekTriggered: runs.filter((run) => run.finalWeek?.triggered).length,
+      finalWeekResolved: runs.filter((run) => run.finalWeek?.resolvedId).length,
+      finalWeekAutoLeft: runs.filter((run) => run.finalWeek?.triggered && !run.finalWeek?.resolvedId).length,
       totalErrors: runs.reduce((total, run) => total + run.errors.length, 0),
       totalDurationMs: runs.reduce((total, run) => total + run.durationMs, 0),
       results: runs,
@@ -642,6 +678,10 @@ async function main() {
       console.log(
         `total boss ${summary.totalBossSamples}, unique ${summary.uniqueBossTitles}, ` +
           `coverage ${(summary.bossCoverage * 100).toFixed(1)}%, errors ${summary.totalErrors}`,
+      );
+      console.log(
+        `final week triggered ${summary.finalWeekTriggered}/${runs.length}, ` +
+          `resolved ${summary.finalWeekResolved}, auto-left ${summary.finalWeekAutoLeft}`,
       );
       if (companyAverages.length) {
         console.log("average company pacing:");

@@ -130,6 +130,7 @@
           </svg>
           <span class="auto-chip-sky-countdown" id="autoChipSkyCountdown" hidden>0:30</span>
         </div>
+        <button class="aftermath-chip" id="aftermathChip" type="button" aria-expanded="false" hidden>未爆彈 <strong id="aftermathCount">0</strong></button>
       </div>
 
       <div class="resign-bar">
@@ -575,6 +576,11 @@
       <div class="coin-layer" id="coinLayer"></div>
       <div class="hearts" id="hearts" aria-hidden="true"></div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <div class="aftermath-board" id="aftermathBoard" hidden>
+        <p class="aftermath-board-title">未爆彈清單</p>
+        <ul id="aftermathList"></ul>
+        <p class="aftermath-board-note">最後一週可以處理一件。</p>
+      </div>
     </main>
 
     <aside class="desktop-sidebar" id="desktopSidebar" aria-label="生存明細">
@@ -617,6 +623,21 @@
       </button>
     </footer>
 
+    <div class="final-week" id="finalWeek" hidden>
+      <div class="final-week-head">
+        <div>
+          <span class="final-week-kicker">最後一週</span>
+          <strong id="finalWeekTitle">只能處理一件事</strong>
+        </div>
+        <button class="final-week-open" id="finalWeekOpen" type="button">處理</button>
+      </div>
+      <div class="final-week-body" id="finalWeekBody" hidden>
+        <p id="finalWeekHint">選一個收尾，其他會留在退休後。</p>
+        <div class="final-week-choices" id="finalWeekChoices"></div>
+        <button class="final-week-skip" id="finalWeekSkip" type="button">都不處理</button>
+      </div>
+    </div>
+
     <div class="boss-raid" id="bossRaid" hidden>
       <div class="boss-backdrop"></div>
       <section class="boss-card" id="bossCard" role="alertdialog" aria-modal="true" aria-labelledby="bossTitle" aria-describedby="bossDesc bossHint">
@@ -631,6 +652,7 @@
               <h2 id="bossTitle">距離下班剩 3 分鐘，主管走過來！</h2>
               <p id="bossDesc">倒數結束前，選一個求生姿勢。</p>
               <p class="boss-recap" id="bossRecap" hidden></p>
+              <p class="boss-aftermath" id="bossAftermath" hidden></p>
               <div class="boss-countdown" id="bossCountdown" role="progressbar" aria-label="剩餘時間" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="bossBar"></span></div>
             </div>
             <div class="boss-actions" id="bossActions">
@@ -643,6 +665,11 @@
                 <span class="boss-choice-role" id="bossHardRole">硬漢派</span>
                 <strong id="bossHardAction">準點關機背背包閃人</strong>
                 <small id="bossHardReward">70% +$90<br>30% $0</small>
+              </button>
+              <button class="boss-choice boss-dodge" id="bossDodge" type="button">
+                <span class="boss-choice-role">生存派</span>
+                <strong id="bossDodgeAction">裝死，讓事情自己長大</strong>
+                <small id="bossDodgeReward">+$0<br>留下未爆彈</small>
               </button>
             </div>
             <p class="boss-hint" id="bossHint">沒按到：沒有獎金</p>
@@ -891,6 +918,16 @@
             <p>退休目標：<strong id="retireConfirmTarget">$150,000</strong></p>
             <p>創業金：<strong id="retireConfirmStartup">$0</strong></p>
           </div>
+          <div class="final-decision" id="finalDecision">
+            <p class="final-decision-kicker">最後一個決定</p>
+            <p class="final-decision-note">工作室要怎麼收尾？這會影響退休稱號與結局。</p>
+            <div class="final-decision-options" id="finalDecisionOptions">
+              <button class="final-decision-choice is-selected" type="button" data-final-outcome="keep" aria-pressed="true"><strong>立場結局</strong><span>依 B～E 的立場選擇決定稱號</span></button>
+              <button class="final-decision-choice" type="button" data-final-outcome="sold" aria-pressed="false"><strong>賣掉工作室</strong><span>解鎖「財富自由」收購結局</span></button>
+              <button class="final-decision-choice" type="button" data-final-outcome="independent" aria-pressed="false"><strong>獨立上市</strong><span>解鎖「獨立上市」交易所結局</span></button>
+              <button class="final-decision-choice" type="button" data-final-outcome="partner" aria-pressed="false"><strong>員工合夥</strong><span>解鎖「共同經營」合夥結局</span></button>
+            </div>
+          </div>
           <p class="retire-confirm-note" id="retireConfirmNote">退休後本輪結束，會先看職涯尾聲，再領退休證明。</p>
           <div class="unpaid-leave-actions">
             <button class="btn unpaid-leave-cancel" id="retireConfirmCancel" type="button">再想想</button>
@@ -1067,6 +1104,11 @@
         </div>
         <div class="modal-body epilogue-body">
           <p class="epilogue-quote" id="epilogueQuote"></p>
+          <p class="epilogue-memory" id="epilogueMemory" hidden></p>
+          <div class="epilogue-final-week" id="epilogueFinalWeek" hidden>
+            <p class="epilogue-final-week-kicker" id="epilogueFinalWeekKicker"></p>
+            <p class="epilogue-final-week-text" id="epilogueFinalWeekText"></p>
+          </div>
           <div class="epilogue-coda" id="epilogueCoda" hidden>
             <p class="epilogue-coda-kicker" id="epilogueCodaKicker"></p>
             <p class="epilogue-coda-text" id="epilogueCodaText"></p>
