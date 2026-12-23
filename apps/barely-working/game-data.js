@@ -920,6 +920,7 @@ export const IDLE_INCOME_INTERVAL_MS = 5000;
 export const IDLE_INCOME_BASE = 1;
 export const AI_SKY_INTERVAL_MS = 30000;
 export const AI_SKY_REWARD_MULTIPLIER = 0.5;
+export const AI_SKY_PRESSURE_MULTIPLIER = 0.5;
 export const INTERN_UNLOCK_COMPANY_INDEX = 3;
 export const INTERN_COLLECT_INTERVAL_MS = 60000;
 
@@ -1332,6 +1333,8 @@ export const BOSS_SKY_TYPES = [
     {
       id: "raise",
       label: "員工提加薪申請，點擊啟動「共體時艱」畫大餅",
+      rewardScale: 1.2,
+      pressureScale: 1.1,
       html: `<span class="sky-object-inner"><svg class="sky-pie" viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="50" cy="50" r="34" fill="#f59e0b" stroke="#78350f" stroke-width="3"/>
         <path d="M50 16 A34 34 0 0 1 81 62 L50 50 Z" fill="#d97706" opacity=".75"/>
@@ -1342,11 +1345,15 @@ export const BOSS_SKY_TYPES = [
     {
       id: "daily_meeting",
       label: "員工準備下班，點擊召開下班前同步會議",
+      rewardScale: 0.9,
+      pressureScale: 1.3,
       html: `<span class="sky-object-inner"><span class="sky-card meeting"><strong>下班前同步會議</strong><small>很快十分鐘就好</small></span></span>`,
     },
     {
       id: "slack",
       label: "Slack 群組已讀不回，點擊 @all 奪命連環催",
+      rewardScale: 1,
+      pressureScale: 0.9,
       html: `<span class="sky-object-inner"><span class="sky-card slack"><span class="slack-icon">#</span><span class="slack-dot">已讀不回</span><small>@all 已送出</small></span></span>`,
     },
   ];
@@ -1355,6 +1362,8 @@ export const ZEN_BOSS_SKY_TYPES = [
     {
       id: "leave",
       label: "員工申請臨時休假，點擊准假並接手他的急案",
+      rewardScale: 1,
+      pressureScale: 0.7,
       html: `<span class="sky-object-inner"><svg class="sky-pie" viewBox="0 0 100 100" aria-hidden="true">
         <rect x="20" y="24" width="60" height="52" rx="8" fill="#10b981" stroke="#065f46" stroke-width="3"/>
         <path d="M20 40 H80" stroke="#065f46" stroke-width="2" stroke-dasharray="4 3"/>
@@ -1366,11 +1375,15 @@ export const ZEN_BOSS_SKY_TYPES = [
     {
       id: "daily_meeting",
       label: "員工準備下班，點擊發送「準時回家」祝福",
+      rewardScale: 0.8,
+      pressureScale: 0.7,
       html: `<span class="sky-object-inner"><span class="sky-card meeting"><strong>會議取消</strong><small>時間到就回家</small></span></span>`,
     },
     {
       id: "slack",
       label: "Slack 訊息跳出通知，點擊自動切換「隨緣已讀」模式",
+      rewardScale: 1.2,
+      pressureScale: 1,
       html: `<span class="sky-object-inner"><span class="sky-card slack"><span class="slack-icon">#</span><span class="slack-dot">明天再說</span><small>施主請先休息</small></span></span>`,
     },
   ];

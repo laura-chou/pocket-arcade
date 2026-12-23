@@ -732,7 +732,7 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
       assert.equal(await page.locator("#studioOpenStep").isVisible(), true);
       assert.doesNotMatch(await page.locator("#studioOpenStep").innerText(), /創業基金|6,900/);
       assert.match(await page.locator("#studioOpenStep").innerText(), /AI 代理接手/);
-      assert.match(await page.locator("#studioOpenStep").innerText(), /每 20 秒收走桌上金幣；每 30 秒處理 1 個天空事件（50% 獎勵）/);
+      assert.match(await page.locator("#studioOpenStep").innerText(), /每 20 秒收走桌上金幣；每 30 秒處理 1 個天空事件（50% 獎勵／50% 壓力）/);
       assert.match(await page.locator("#studioOpenStep").innerText(), /辦公室裝潢/);
       assert.equal(await page.locator("#studioOpenStep .studio-tip-icon-ai svg").count(), 2);
       assert.equal(await page.locator("#studioOpenStep .studio-tip-icon-office svg").count(), 1);
@@ -1029,7 +1029,7 @@ test("barely-working intern unlock and auto-collect chip", { skip: !hasChromium 
       assert.equal(await page.locator("#autoChip .auto-chip-coin").isVisible(), true);
       assert.equal(await page.locator("#autoChip .auto-chip-event").isVisible(), true);
       assert.match(await page.locator("#autoChip").getAttribute("title"), /AI 收幣：每 20 秒/);
-      assert.match(await page.locator("#autoChip").getAttribute("title"), /天空事件：每 30 秒處理 1 個（50% 獎勵）/);
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /天空事件：每 30 秒處理 1 個（50% 獎勵／50% 壓力）/);
 
       await page.evaluate(() => { setGameCoins(0); window.__barelyDebug.dropCoins(3); });
       const before = await page.evaluate(() => window.__barelyDebug.getState().coins);
@@ -1059,8 +1059,9 @@ test("barely-working intern unlock and auto-collect chip", { skip: !hasChromium 
       }));
       assert.equal(handled, true);
       assert.ok(aiSkyAfter.coins > aiSkyBefore.coins);
-      assert.equal(aiSkyAfter.pressure, aiSkyBefore.pressure);
+      assert.ok(aiSkyAfter.pressure > aiSkyBefore.pressure);
       assert.match(await page.locator("#toast").innerText(), /AI 代理處理：/);
+      assert.match(await page.locator("#toast").innerText(), /壓力 \+/);
       assert.match(await page.locator("#toast").innerText(), /（50%）/);
       assert.deepEqual(errors, []);
     } finally {
@@ -1276,11 +1277,11 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.equal(await page.locator("#autoChipSkyDivider").isVisible(), true);
       assert.equal(await page.locator("#autoChip .auto-chip-event").count(), 1);
       assert.match(await page.locator("#autoChip").getAttribute("title"), /每 20 秒/);
-      assert.match(await page.locator("#autoChip").getAttribute("title"), /天空事件：每 30 秒處理 1 個（50% 獎勵）/);
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /天空事件：每 30 秒處理 1 個（50% 獎勵／50% 壓力）/);
       const studioCopy = await page.evaluate(() => document.querySelector("#studioOpenStep").textContent);
       assert.match(studioCopy, /AI 代理接手/);
       assert.match(studioCopy, /每 20 秒收走桌上金幣/);
-      assert.match(studioCopy, /每 30 秒處理 1 個天空事件（50% 獎勵）/);
+      assert.match(studioCopy, /每 30 秒處理 1 個天空事件（50% 獎勵／50% 壓力）/);
       assert.match(studioCopy, /右上角沙發圖示/);
 
       await page.evaluate(() => window.__barelyDebug.showOfficeHint());
@@ -1505,47 +1506,67 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
           assert.ok(
             await page.locator("#whiteboardRank").evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
           );
-          await page.evaluate(() => {
-            const original = Math.random;
-            Math.random = () => 0;
-            window.__barelyDebug.clearToasts();
-            document.querySelector("#skyLayer").innerHTML = "";
-            window.__barelyDebug.spawnSky();
-            Math.random = original;
-          });
-          await page.waitForTimeout(80);
-          const calmSky = page.locator("#skyLayer .sky-object").first();
-          assert.equal(await calmSky.getAttribute("data-kind"), "leave");
-          assert.match(await calmSky.getAttribute("aria-label"), /准假並接手他的急案/);
-          const calmSkyBefore = await page.evaluate(() => ({
-            coins: window.__barelyDebug.getState().coins,
-            pressure: window.__barelyDebug.pressure(),
-          }));
-          await calmSky.evaluate((element) => element.click());
-          await page.waitForTimeout(120);
-          const calmSkyAfter = await page.evaluate(() => ({
-            coins: window.__barelyDebug.getState().coins,
-            pressure: window.__barelyDebug.pressure(),
-          }));
-          assert.ok(calmSkyAfter.coins > calmSkyBefore.coins);
-          assert.ok(calmSkyAfter.pressure > calmSkyBefore.pressure);
+          const clickSky = async (kind) => {
+            await page.evaluate((kind) => {
+              window.__barelyDebug.clearToasts();
+              window.__barelyDebug.setPressure(0);
+              document.querySelector("#skyLayer").innerHTML = "";
+              window.__barelyDebug.spawnSky(kind);
+            }, kind);
+            await page.waitForTimeout(80);
+            const object = page.locator("#skyLayer .sky-object").first();
+            const before = await page.evaluate(() => ({
+              coins: window.__barelyDebug.getState().coins,
+              pressure: window.__barelyDebug.pressure(),
+            }));
+            const result = {
+              kind: await object.getAttribute("data-kind"),
+              label: await object.getAttribute("aria-label"),
+              detail: await object.getAttribute("data-detail"),
+              risk: await object.getAttribute("data-risk"),
+              riskText: await object.locator(".sky-risk").innerText(),
+            };
+            await object.evaluate((element) => element.click());
+            await page.waitForTimeout(100);
+            const after = await page.evaluate(() => ({
+              coins: window.__barelyDebug.getState().coins,
+              pressure: window.__barelyDebug.pressure(),
+            }));
+            return { ...result, coins: after.coins - before.coins, pressure: after.pressure - before.pressure };
+          };
+          const calmLeave = await clickSky("leave");
+          assert.equal(calmLeave.kind, "leave");
+          assert.match(calmLeave.label, /准假並接手他的急案.*預估壓力 \+/);
+          assert.match(calmLeave.detail, /壓力 \+/);
+          assert.equal(calmLeave.risk, "low");
+          assert.match(calmLeave.riskText, /^低壓 \+/);
+          assert.ok(calmLeave.coins > 0);
+          assert.ok(calmLeave.pressure > 0);
           assert.match(await page.locator("#toast").innerText(), /佛系特休已批准，急案也回到你手上了/);
+          assert.match(await page.locator("#toast").innerText(), /壓力 \+/);
+          const calmMeeting = await clickSky("daily_meeting");
+          const calmSlack = await clickSky("slack");
+          assert.equal(calmSlack.risk, "mid");
+          assert.match(calmSlack.riskText, /^中壓 \+/);
+          assert.ok(calmSlack.coins > calmMeeting.coins);
+          assert.ok(calmSlack.pressure > calmLeave.pressure);
+          assert.ok(calmSlack.pressure > calmMeeting.pressure);
           await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 4: "hustle" }));
           await page.waitForTimeout(100);
           assert.equal(await page.locator("#whiteboardRank").innerText(), "KPI：把公司當家");
           assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作就是生活");
           assert.equal(await page.locator("#deskRankTitle").innerText(), "大家庭創辦人");
-          await page.evaluate(() => {
-            const original = Math.random;
-            Math.random = () => 0;
-            document.querySelector("#skyLayer").innerHTML = "";
-            window.__barelyDebug.spawnSky();
-            Math.random = original;
-          });
-          await page.waitForTimeout(80);
-          const hustleSky = page.locator("#skyLayer .sky-object").first();
-          assert.equal(await hustleSky.getAttribute("data-kind"), "raise");
-          assert.match(await hustleSky.getAttribute("aria-label"), /「共體時艱」畫大餅/);
+          const hustleRaise = await clickSky("raise");
+          assert.equal(hustleRaise.kind, "raise");
+          assert.match(hustleRaise.label, /「共體時艱」畫大餅/);
+          assert.match(hustleRaise.detail, /壓力 \+/);
+          assert.equal(hustleRaise.risk, "high");
+          assert.match(hustleRaise.riskText, /^高壓 \+/);
+          const hustleMeeting = await clickSky("daily_meeting");
+          assert.equal(hustleMeeting.risk, "high");
+          assert.match(hustleMeeting.riskText, /^高壓 \+/);
+          assert.ok(hustleRaise.coins > hustleMeeting.coins);
+          assert.ok(hustleMeeting.pressure > hustleRaise.pressure);
           await page.evaluate(() => { document.querySelector("#skyLayer").innerHTML = ""; });
           await page.locator("#reportButton").click();
           await page.waitForTimeout(100);
@@ -1602,6 +1623,85 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
         }
         await continueBoss(page);
       }
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working sky risk badge is readable on mobile", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+      await page.evaluate(() => {
+        document.querySelector("#skyLayer").innerHTML = "";
+        window.__barelyDebug.spawnSky();
+      });
+      await page.waitForTimeout(80);
+      assert.equal(await page.locator("#skyLayer .sky-risk").count(), 0);
+      await page.evaluate(() => {
+        setGameTime("2026-12-10T04:00:00Z");
+        setGameCompany(4);
+        setGameResignCount(4);
+        window.__barelyDebug.setCompanyStances({ 4: "calm" });
+      });
+      await page.waitForTimeout(800);
+      await page.evaluate(() => window.__barelyDebug.closeCompanyRule());
+
+      const checkBadge = async (kind, tier, text) => {
+        await page.evaluate((kind) => {
+          document.querySelector("#skyLayer").innerHTML = "";
+          window.__barelyDebug.spawnSky(kind);
+        }, kind);
+        await page.waitForTimeout(80);
+        const object = page.locator("#skyLayer .sky-object").first();
+        const badge = object.locator(".sky-risk");
+        assert.equal(await object.getAttribute("data-risk"), tier);
+        assert.match(await object.getAttribute("aria-label"), /預估壓力 \+/);
+        assert.equal(await badge.isVisible(), true);
+        assert.match(await badge.innerText(), text);
+        const layout = await page.evaluate(() => {
+          const object = document.querySelector("#skyLayer .sky-object");
+          const inner = object.querySelector(".sky-object-inner").getBoundingClientRect();
+          const badge = object.querySelector(".sky-risk");
+          const rect = badge.getBoundingClientRect();
+          return {
+            innerBottom: inner.bottom,
+            badgeTop: rect.top,
+            badgeLeft: rect.left,
+            badgeRight: rect.right,
+            viewportWidth: innerWidth,
+            overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            pointerEvents: getComputedStyle(badge).pointerEvents,
+            fontSize: parseFloat(getComputedStyle(badge).fontSize),
+          };
+        });
+        assert.ok(layout.badgeTop >= layout.innerBottom - 1, `${kind} badge should sit below the event art`);
+        assert.ok(layout.badgeLeft >= 0, `${kind} badge should not leave the viewport`);
+        assert.ok(layout.badgeRight <= layout.viewportWidth, `${kind} badge should not leave the viewport`);
+        assert.equal(layout.overflowX, 0);
+        assert.equal(layout.pointerEvents, "none");
+        assert.ok(layout.fontSize >= 10, `${kind} badge font should stay readable`);
+      };
+
+      await checkBadge("leave", "low", /^低壓 \+/);
+      await checkBadge("daily_meeting", "low", /^低壓 \+/);
+      await checkBadge("slack", "mid", /^中壓 \+/);
+      await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 4: "hustle" }));
+      await page.waitForTimeout(100);
+      await checkBadge("raise", "high", /^高壓 \+/);
+      await checkBadge("daily_meeting", "high", /^高壓 \+/);
+      await checkBadge("slack", "mid", /^中壓 \+/);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

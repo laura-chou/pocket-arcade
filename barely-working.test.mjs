@@ -23,6 +23,7 @@ import {
   IDLE_INCOME_BASE,
   AI_SKY_INTERVAL_MS,
   AI_SKY_REWARD_MULTIPLIER,
+  AI_SKY_PRESSURE_MULTIPLIER,
   INTERN_UNLOCK_COMPANY_INDEX,
   INTERN_COLLECT_INTERVAL_MS,
   BOSS_SKY_TYPES,
@@ -571,6 +572,21 @@ test("佛系天空事件使用休假與準時回家文案", () => {
   assert.match(ZEN_BOSS_SKY_TYPES[2].html, /明天再說/);
 });
 
+test("天空事件有不同風險與報酬", () => {
+  const events = [...BOSS_SKY_TYPES, ...ZEN_BOSS_SKY_TYPES];
+  for (const event of events) {
+    assert.ok(event.rewardScale > 0, `${event.id} 的報酬係數`);
+    assert.ok(event.pressureScale > 0, `${event.id} 的壓力係數`);
+  }
+  const boss = Object.fromEntries(BOSS_SKY_TYPES.map((event) => [event.id, event]));
+  const zen = Object.fromEntries(ZEN_BOSS_SKY_TYPES.map((event) => [event.id, event]));
+  assert.ok(boss.raise.rewardScale > boss.slack.rewardScale);
+  assert.ok(boss.daily_meeting.pressureScale > boss.raise.pressureScale);
+  assert.ok(zen.slack.rewardScale > zen.daily_meeting.rewardScale);
+  assert.ok(zen.slack.pressureScale > zen.leave.pressureScale);
+  assert.ok(zen.leave.pressureScale < boss.slack.pressureScale);
+});
+
 test("最終職稱依佛系或慣老闆切換", () => {
   assert.equal(getRank(4).title, "血汗慣老闆");
   assert.deepEqual(getRank(4, "calm"), {
@@ -626,6 +642,7 @@ test("工讀生從 D 公司解鎖，E 改成 AI 20 秒並低頻處理天空事�
   assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
   assert.equal(AI_SKY_INTERVAL_MS, 30000);
   assert.equal(AI_SKY_REWARD_MULTIPLIER, 0.5);
+  assert.equal(AI_SKY_PRESSURE_MULTIPLIER, 0.5);
 });
 
 test("Lv3 的退休規劃是 2.5 萬換 4 萬減免", () => {

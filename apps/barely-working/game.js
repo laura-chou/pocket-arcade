@@ -56,6 +56,7 @@ import {
   IDLE_INCOME_BASE,
   AI_SKY_INTERVAL_MS,
   AI_SKY_REWARD_MULTIPLIER,
+  AI_SKY_PRESSURE_MULTIPLIER,
   INTERN_UNLOCK_COMPANY_INDEX,
   INTERN_COLLECT_INTERVAL_MS,
   COLLEAGUES,
@@ -2084,7 +2085,7 @@ import { createRenderer } from "./renderer.js";
     }, delay);
   }
 
-  function spawnSkyObject() {
+  function spawnSkyObject(kind = "") {
     if (isUnpaidLeaveToday()) return;
     if (document.hidden || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) {
       scheduleSky(2200);
@@ -2101,14 +2102,26 @@ import { createRenderer } from "./renderer.js";
         ? ZEN_BOSS_SKY_TYPES
         : BOSS_SKY_TYPES
       : SKY_TYPES;
-    const type = pick(skyPool);
+    const type = (kind && skyPool.find((item) => item.id === kind)) || pick(skyPool);
+    const rewardScale = type.rewardScale ?? 1;
+    const pressureScale = type.pressureScale ?? 1;
+    const rewardPreview = formatNumber(getIncomePreview(10 * rewardScale, "sky"));
+    const pressurePreview = Math.round(getBossPressureGain("sky") * pressureScale);
+    const hasRiskBadge = type.pressureScale != null;
+    const riskTier = pressureScale > 1 ? "high" : pressureScale > 0.75 ? "mid" : "low";
+    const riskLabel = riskTier === "high" ? "高壓" : riskTier === "mid" ? "中壓" : "低壓";
     const button = document.createElement("button");
     button.type = "button";
     button.className = "sky-object";
     button.dataset.kind = type.id;
-    button.setAttribute("aria-label", type.label);
-    button.dataset.detail = `${type.label}｜處理可得 $${formatNumber(getIncomePreview(10, "sky"))}（基礎 $10 × 倍率）`;
-    button.innerHTML = type.html;
+    button.dataset.rewardScale = String(rewardScale);
+    button.dataset.pressureScale = String(pressureScale);
+    if (hasRiskBadge) button.dataset.risk = riskTier;
+    button.setAttribute("aria-label", `${type.label}，預估壓力 +${pressurePreview}`);
+    button.dataset.detail = `${type.label}｜處理可得 $${rewardPreview}｜壓力 +${pressurePreview}（基礎 $10 × 事件 × 倍率）`;
+    button.innerHTML = hasRiskBadge
+      ? `<span class="sky-object-stack">${type.html}<span class="sky-risk" data-risk="${riskTier}" aria-hidden="true">${riskLabel} +${pressurePreview}</span></span>`
+      : type.html;
 
     const stageHeight = dom.stage.clientHeight || 480;
     const top = rand(6, Math.max(24, stageHeight * 0.42 - 84));
@@ -2139,11 +2152,15 @@ import { createRenderer } from "./renderer.js";
     const cy = rect.top + rect.height / 2;
     spawnPoof(cx, cy);
 
-    const reward = getIncome(10 * rewardMultiplier, "sky");
+    const rewardScale = toNumber(button.dataset.rewardScale) || 1;
+    const pressureScale = toNumber(button.dataset.pressureScale) || 1;
+    const pressureGain = getBossPressureGain("sky") * pressureScale;
+    const appliedPressure = pressureGain * (automated ? AI_SKY_PRESSURE_MULTIPLIER : 1);
+    const reward = getIncome(10 * rewardMultiplier * rewardScale, "sky");
     addCoins(reward, "sky");
     state.today.dodged += 1;
     state.lifetime.dodged += 1;
-    if (!automated) addBossPressure(getBossPressureGain("sky"));
+    addBossPressure(appliedPressure);
     renderDeskProgress();
     Sound.splat();
     floatText(`+$${formatNumber(reward)}`, cx, cy);
@@ -2167,7 +2184,8 @@ import { createRenderer } from "./renderer.js";
         };
     const prefix = automated ? "AI 代理處理：" : "";
     const rewardNote = automated ? `（${Math.round(AI_SKY_REWARD_MULTIPLIER * 100)}%）` : "";
-    showToast(`${prefix}${messages[button.dataset.kind] || "事件已處理"}，+$${formatNumber(reward)} ${getMoneyLabel()}${rewardNote}。`, 1600, 0, {
+    const pressureNote = `，壓力 +${Math.round(appliedPressure)}`;
+    showToast(`${prefix}${messages[button.dataset.kind] || "事件已處理"}，+$${formatNumber(reward)} ${getMoneyLabel()}${pressureNote}${rewardNote}。`, 1600, 0, {
       key: "sky",
       replace: true,
       dropWhenBusy: true,
@@ -2358,7 +2376,7 @@ import { createRenderer } from "./renderer.js";
     dom.autoChipSkyCountdown.classList.toggle("is-ready", finalCompany && skyRemaining === 0);
     const skyLabel = skyRemaining > 0 ? `下次 ${skyCountdown}` : "目前待命";
     const label = finalCompany
-      ? `AI 收幣：每 ${seconds} 秒收走桌上金幣，下次 ${countdown}；天空事件：每 ${AI_SKY_INTERVAL_MS / 1000} 秒處理 1 個（${Math.round(AI_SKY_REWARD_MULTIPLIER * 100)}% 獎勵），${skyLabel}`
+      ? `AI 收幣：每 ${seconds} 秒收走桌上金幣，下次 ${countdown}；天空事件：每 ${AI_SKY_INTERVAL_MS / 1000} 秒處理 1 個（${Math.round(AI_SKY_REWARD_MULTIPLIER * 100)}% 獎勵／${Math.round(AI_SKY_PRESSURE_MULTIPLIER * 100)}% 壓力），${skyLabel}`
       : `工讀生收幣：每 ${seconds} 秒收走桌上金幣，下次 ${countdown}`;
     dom.autoChip.title = label;
     dom.autoChip.setAttribute("aria-label", label);
@@ -4268,7 +4286,7 @@ import { createRenderer } from "./renderer.js";
       toast: (text, duration, priority, options) => showToast(text, duration, priority, options),
       clearToasts,
       dropCoins: (count = 1) => spawnCoins(clampInt(count, 0, MAX_COINS)),
-      spawnSky: () => spawnSkyObject(),
+      spawnSky: (kind) => spawnSkyObject(kind),
       handleAiSky: () => handleAiSkyEvent(),
       snapshot,
       getPacingReport: () => buildPacingReport(),
