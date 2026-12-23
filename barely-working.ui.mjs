@@ -1239,6 +1239,245 @@ test("barely-working boss pressure meter drives the next raid", { skip: !hasChro
 
 
 
+test("barely-working old boss story carries choices into retirement", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
+      await page.evaluate(() => {
+        setGameTime("2026-12-10T04:00:00Z");
+        setGameCompany(0);
+        setGameCoins(500);
+      });
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.__barelyDebug.scheduleBoss(100));
+      await page.waitForTimeout(1300);
+      assert.equal(await page.locator("#bossRaid").isVisible(), true);
+      assert.equal(await page.locator("#bossStoryKicker").isVisible(), true);
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · 前老闆 1\/3/);
+      assert.equal(await page.locator("#bossTime").innerText(), "18s");
+      assert.equal(await page.locator("#bossRecap").isVisible(), false);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.waitForTimeout(100);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+        0,
+      );
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator("#bossExcel").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.old_boss), "help");
+      await continueBoss(page);
+
+      await page.evaluate(() => {
+        setGameCompany(2);
+        setGameCoins(500);
+      });
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.__barelyDebug.scheduleBoss(100));
+      await page.waitForTimeout(1300);
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · 前老闆 2\/3/);
+      assert.match(await page.locator("#bossRecap").innerText(), /上次你幫他救火/);
+      await page.locator("#bossStare").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.old_boss), "boundary");
+      await continueBoss(page);
+
+      await page.evaluate(() => {
+        setGameCompany(4);
+        setGameResignCount(4);
+        setGameCoins(30000);
+      });
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.__barelyDebug.scheduleBoss(100));
+      await page.waitForTimeout(1300);
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · 前老闆 3\/3/);
+      assert.match(await page.locator("#bossRecap").innerText(), /上次你把他擋在窗口外/);
+      await page.locator("#bossExcel").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.old_boss), "mentor");
+      await continueBoss(page);
+
+      await page.evaluate(() => {
+        setGameOffice(3, 200000);
+        setGameCoins(110000);
+      });
+      await page.waitForTimeout(150);
+      await page.locator("#resignButton").click({ force: true });
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#retireConfirmModal").isVisible(), true);
+      await page.locator("#retireConfirmStart").click();
+      await page.waitForTimeout(3700);
+      assert.equal(await page.locator("#epilogueModal").isVisible(), true);
+      assert.equal(await page.locator("#epilogueStory").isVisible(), true);
+      assert.match(await page.locator("#epilogueStoryText").innerText(), /付費客戶/);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working intern story changes auto-collect pace and retirement", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
+      await page.evaluate(() => {
+        setGameTime("2026-12-10T04:00:00Z");
+        setGameCompany(3);
+        setGameCoins(500);
+      });
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.__barelyDebug.scheduleBoss(100));
+      await page.waitForTimeout(1300);
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · 工讀生 1\/3/);
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /每 60 秒/);
+      await page.locator("#bossExcel").click();
+      await page.waitForTimeout(1200);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.intern), "teach");
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /每 45 秒/);
+      await continueBoss(page);
+
+      await page.evaluate(() => {
+        setGameCompany(4);
+        setGameResignCount(4);
+        setGameCoins(30000);
+      });
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.__barelyDebug.scheduleBoss(100));
+      await page.waitForTimeout(1300);
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · 工讀生 2\/3/);
+      assert.match(await page.locator("#bossRecap").innerText(), /教他收幣/);
+      await page.locator("#bossExcel").click();
+      await page.waitForTimeout(1200);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.intern), "keep");
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /每 17 秒/);
+      await continueBoss(page);
+
+      await page.evaluate(() => setGameCoins(60000));
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.__barelyDebug.scheduleBoss(100));
+      await page.waitForTimeout(1300);
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · 工讀生 3\/3/);
+      assert.match(await page.locator("#bossRecap").innerText(), /留下他/);
+      await page.locator("#bossExcel").click();
+      await page.waitForTimeout(1200);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.intern), "mentor");
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /每 15 秒/);
+      await continueBoss(page);
+
+      await page.evaluate(() => {
+        setGameOffice(3, 200000);
+        setGameCoins(110000);
+      });
+      await page.waitForTimeout(150);
+      await page.locator("#resignButton").click({ force: true });
+      await page.waitForTimeout(200);
+      await page.locator("#retireConfirmStart").click();
+      await page.waitForTimeout(3700);
+      assert.equal(await page.locator("#epilogueModal").isVisible(), true);
+      assert.match(await page.locator("#epilogueStoryKicker").innerText(), /工讀生線/);
+      assert.match(await page.locator("#epilogueStoryText").innerText(), /AI 的主管/);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working AI story changes sky handling and retirement", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
+      await page.evaluate(() => {
+        setGameTime("2026-12-10T04:00:00Z");
+        setGameCompany(1);
+        setGameCoins(500);
+      });
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.__barelyDebug.scheduleBoss(100));
+      await page.waitForTimeout(1300);
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · AI 1\/3/);
+      await page.locator("#bossExcel").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.ai), "adopt");
+      await continueBoss(page);
+
+      await page.evaluate(() => {
+        setGameCompany(3);
+        setGameCoins(500);
+      });
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.__barelyDebug.scheduleBoss(100));
+      await page.waitForTimeout(1300);
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · AI 2\/3/);
+      assert.match(await page.locator("#bossRecap").innerText(), /讓 AI 接手/);
+      await page.locator("#bossExcel").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.ai), "delegate");
+      await continueBoss(page);
+
+      await page.evaluate(() => {
+        setGameCompany(4);
+        setGameResignCount(4);
+        setGameCoins(30000);
+      });
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.__barelyDebug.scheduleBoss(100));
+      await page.waitForTimeout(1300);
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · AI 3\/3/);
+      assert.match(await page.locator("#bossRecap").innerText(), /把排程交給它/);
+      await page.locator("#bossExcel").click();
+      await page.waitForTimeout(1200);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.ai), "partner");
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /70% 獎勵／35% 壓力/);
+      await continueBoss(page);
+
+      await page.evaluate(() => {
+        setGameOffice(3, 200000);
+        setGameCoins(110000);
+      });
+      await page.waitForTimeout(150);
+      await page.locator("#resignButton").click({ force: true });
+      await page.waitForTimeout(200);
+      await page.locator("#retireConfirmStart").click();
+      await page.waitForTimeout(3700);
+      assert.equal(await page.locator("#epilogueModal").isVisible(), true);
+      assert.match(await page.locator("#epilogueStoryKicker").innerText(), /AI 線/);
+      assert.match(await page.locator("#epilogueStoryText").innerText(), /合夥人/);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

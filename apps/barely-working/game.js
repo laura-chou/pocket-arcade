@@ -77,6 +77,8 @@ import {
   J_LATE_BOSS_SCENARIOS,
   J_FINALE_BOSS_SCENARIOS,
   SECOND_RUN_BOSS_SCENARIOS,
+  STORY_EVENTS,
+  STORY_BOSS_WINDOW_MS,
   WEEKDAY_NOTES,
   BOSS_WEEKDAY_NOTES,
   CHILL_BOSS_WEEKDAY_NOTES,
@@ -105,6 +107,9 @@ import {
   RETIREMENT_TITLE_QUOTES,
   getProgressRatio,
   getRetirementEnding,
+  getOldBossEpilogue,
+  getInternEpilogue,
+  getAiEpilogue,
 } from "./game-state.js";
 import { createSound } from "./audio.js";
 import { createCardExporter } from "./export-cards.js";
@@ -531,7 +536,74 @@ import { createRenderer } from "./renderer.js";
     return COMPANY_RULES[index] || null;
   }
 
+  function getStoryEventCandidate() {
+    const target = isFinalCompany() ? getRetireTarget() : getResignThreshold(state.resignCount);
+    const progress = getProgressRatio(state.coins, target);
+    return STORY_EVENTS.find((event) => {
+      if (event.company !== activeCompanyIndex) return false;
+      if (event.once && state.story.seen[event.id]) return false;
+      if (progress < (event.minProgress || 0)) return false;
+      if (event.requiresFlag) {
+        const value = state.story.flags[event.requiresFlag.key];
+        if (!event.requiresFlag.values.includes(value)) return false;
+      }
+      return true;
+    }) || null;
+  }
+
+  function getStoryRecap(scenario) {
+    if (!scenario?.flag) return "";
+    const value = state.story.flags[scenario.flag];
+    return scenario.recapByFlag?.[value] || scenario.recap || "";
+  }
+
+  function applyStoryChoice(scenario, choice) {
+    if (!scenario?.flag) return;
+    state.story.flags[scenario.flag] = choice?.storyValue || "missed";
+    state.story.seen[scenario.id] = true;
+    queueSave();
+  }
+
+  function getInternCollectInterval() {
+    return state.story.flags.intern === "teach" ? 45000 : INTERN_COLLECT_INTERVAL_MS;
+  }
+
+  function getAutoCollectInterval() {
+    const value = state.story.flags.intern;
+    if (value === "mentor") return 15000;
+    if (value === "keep") return 17000;
+    if (value === "automate") return 18000;
+    return AUTO_COLLECT_INTERVAL_MS;
+  }
+
+  function getAiSkyRewardMultiplier() {
+    const value = state.story.flags.ai;
+    if (value === "partner") return 0.7;
+    if (value === "delegate") return 0.6;
+    if (value === "adopt") return 0.55;
+    if (value === "audit") return 0.5;
+    if (value === "restrict") return 0.45;
+    if (value === "unplug") return 0.4;
+    return AI_SKY_REWARD_MULTIPLIER;
+  }
+
+  function getAiSkyPressureMultiplier() {
+    const value = state.story.flags.ai;
+    if (value === "partner") return 0.35;
+    if (value === "delegate") return 0.4;
+    if (value === "adopt") return 0.45;
+    if (value === "audit") return 0.55;
+    if (value === "restrict") return 0.6;
+    if (value === "unplug") return 0.7;
+    return AI_SKY_PRESSURE_MULTIPLIER;
+  }
+
   function getBossEventPool() {
+    const storyEvent = getStoryEventCandidate();
+    if (storyEvent) {
+      return { pool: [storyEvent], intro: null, key: `story:${storyEvent.id}` };
+    }
+
     if (isFinalCompany()) {
       const stanceEvents = getFinalStanceEvents();
       const queuedId = state.finalStanceQueue?.[0];
@@ -821,6 +893,21 @@ import { createRenderer } from "./renderer.js";
     return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 12);
   }
 
+  function sanitizeStoryState(raw) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    const flags = {};
+    const seen = {};
+    for (const [key, value] of Object.entries(source.flags || {})) {
+      if (typeof key === "string" && key.length <= 64 && typeof value === "string" && value.length <= 64) {
+        flags[key] = value;
+      }
+    }
+    for (const [key, value] of Object.entries(source.seen || {})) {
+      if (typeof key === "string" && key.length <= 64 && value) seen[key] = true;
+    }
+    return { flags, seen };
+  }
+
   function loadState() {
     let saved = null;
     try {
@@ -849,6 +936,7 @@ import { createRenderer } from "./renderer.js";
       finalStanceQueue: sanitizeStanceEventIds(source.finalStanceQueue),
       finalStanceForcedIds: sanitizeStanceEventIds(source.finalStanceForcedIds),
       finalStanceSeenIds: sanitizeStanceEventIds(source.finalStanceSeenIds),
+      story: sanitizeStoryState(source.story),
       finalStancePityCount: clampInt(source.finalStancePityCount ?? 0, 0, 2),
       finalExtraBossPending: Boolean(source.finalExtraBossPending),
       finalExtraBossUsed: Boolean(source.finalExtraBossUsed),
@@ -1237,6 +1325,9 @@ import { createRenderer } from "./renderer.js";
     epilogueCoda: $("epilogueCoda"),
     epilogueCodaKicker: $("epilogueCodaKicker"),
     epilogueCodaText: $("epilogueCodaText"),
+    epilogueStory: $("epilogueStory"),
+    epilogueStoryKicker: $("epilogueStoryKicker"),
+    epilogueStoryText: $("epilogueStoryText"),
     epilogueAmount: $("epilogueAmount"),
     epilogueBreakdown: $("epilogueBreakdown"),
     epilogueCertificateButton: $("epilogueCertificateButton"),
@@ -1303,6 +1394,7 @@ import { createRenderer } from "./renderer.js";
     studioNameStep: $("studioNameStep"),
     studioOpenStep: $("studioOpenStep"),
     studioOpenName: $("studioOpenName"),
+    studioAiCopy: $("studioAiCopy"),
     studioStartupFund: $("studioStartupFund"),
     studioNameInput: $("studioNameInput"),
     startStudioButton: $("startStudioButton"),
@@ -1329,6 +1421,8 @@ import { createRenderer } from "./renderer.js";
     resignFlash: $("resignFlash"),
     confettiLayer: $("confettiLayer"),
     bossRaid: $("bossRaid"),
+    bossStoryKicker: $("bossStoryKicker"),
+    bossRecap: $("bossRecap"),
     bossTitle: $("bossTitle"),
     bossDesc: $("bossDesc"),
     bossSoftRole: $("bossSoftRole"),
@@ -1858,14 +1952,14 @@ import { createRenderer } from "./renderer.js";
       lastIdleIncomeAt = 0;
     }
 
-    if (isFinalCompany() && !isPaused() && now - lastAutoCollectAt >= AUTO_COLLECT_INTERVAL_MS) {
+    if (isFinalCompany() && !isPaused() && now - lastAutoCollectAt >= getAutoCollectInterval()) {
       collectAllCoins("intern");
       lastAutoCollectAt = now;
     }
     if (isFinalCompany() && !isPaused() && now - lastAiSkyAt >= AI_SKY_INTERVAL_MS) {
       handleAiSkyEvent();
     }
-    if (!isFinalCompany() && activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX && !isPaused() && !isUnpaidLeaveToday() && now - lastInternCollectAt >= INTERN_COLLECT_INTERVAL_MS) {
+    if (!isFinalCompany() && activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX && !isPaused() && !isUnpaidLeaveToday() && now - lastInternCollectAt >= getInternCollectInterval()) {
       collectAllCoins("intern");
       lastInternCollectAt = now;
     }
@@ -2139,7 +2233,7 @@ import { createRenderer } from "./renderer.js";
     if (!isFinalCompany() || isPaused()) return false;
     const button = dom.skyLayer.querySelector('.sky-object:not([data-hit="1"])');
     if (!button) return false;
-    hitSkyObject(button, { automated: true, rewardMultiplier: AI_SKY_REWARD_MULTIPLIER });
+    hitSkyObject(button, { automated: true, rewardMultiplier: getAiSkyRewardMultiplier() });
     lastAiSkyAt = Date.now();
     return true;
   }
@@ -2155,7 +2249,7 @@ import { createRenderer } from "./renderer.js";
     const rewardScale = toNumber(button.dataset.rewardScale) || 1;
     const pressureScale = toNumber(button.dataset.pressureScale) || 1;
     const pressureGain = getBossPressureGain("sky") * pressureScale;
-    const appliedPressure = pressureGain * (automated ? AI_SKY_PRESSURE_MULTIPLIER : 1);
+    const appliedPressure = pressureGain * (automated ? getAiSkyPressureMultiplier() : 1);
     const reward = getIncome(10 * rewardMultiplier * rewardScale, "sky");
     addCoins(reward, "sky");
     state.today.dodged += 1;
@@ -2183,7 +2277,7 @@ import { createRenderer } from "./renderer.js";
           slack: "Slack 紅點已清除",
         };
     const prefix = automated ? "AI 代理處理：" : "";
-    const rewardNote = automated ? `（${Math.round(AI_SKY_REWARD_MULTIPLIER * 100)}%）` : "";
+    const rewardNote = automated ? `（${Math.round(getAiSkyRewardMultiplier() * 100)}%）` : "";
     const pressureNote = `，壓力 +${Math.round(appliedPressure)}`;
     showToast(`${prefix}${messages[button.dataset.kind] || "事件已處理"}，+$${formatNumber(reward)} ${getMoneyLabel()}${pressureNote}${rewardNote}。`, 1600, 0, {
       key: "sky",
@@ -2354,11 +2448,11 @@ import { createRenderer } from "./renderer.js";
     const internActive = finalCompany || (activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX && activeCompanyIndex < COMPANIES.length - 1);
     dom.autoChip.hidden = !internActive;
     if (!internActive) return;
-    const interval = finalCompany ? AUTO_COLLECT_INTERVAL_MS : INTERN_COLLECT_INTERVAL_MS;
+    const interval = finalCompany ? getAutoCollectInterval() : getInternCollectInterval();
     const lastCollected = finalCompany ? lastAutoCollectAt : lastInternCollectAt;
     const remaining = Math.max(0, Math.ceil((interval - (Date.now() - lastCollected)) / 1000));
     const countdown = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
-    const seconds = finalCompany ? 20 : 60;
+    const seconds = Math.round(interval / 1000);
     const skyRemaining = finalCompany
       ? Math.max(0, Math.ceil((AI_SKY_INTERVAL_MS - (Date.now() - lastAiSkyAt)) / 1000))
       : 0;
@@ -2376,7 +2470,7 @@ import { createRenderer } from "./renderer.js";
     dom.autoChipSkyCountdown.classList.toggle("is-ready", finalCompany && skyRemaining === 0);
     const skyLabel = skyRemaining > 0 ? `下次 ${skyCountdown}` : "目前待命";
     const label = finalCompany
-      ? `AI 收幣：每 ${seconds} 秒收走桌上金幣，下次 ${countdown}；天空事件：每 ${AI_SKY_INTERVAL_MS / 1000} 秒處理 1 個（${Math.round(AI_SKY_REWARD_MULTIPLIER * 100)}% 獎勵／${Math.round(AI_SKY_PRESSURE_MULTIPLIER * 100)}% 壓力），${skyLabel}`
+      ? `AI 收幣：每 ${seconds} 秒收走桌上金幣，下次 ${countdown}；天空事件：每 ${AI_SKY_INTERVAL_MS / 1000} 秒處理 1 個（${Math.round(getAiSkyRewardMultiplier() * 100)}% 獎勵／${Math.round(getAiSkyPressureMultiplier() * 100)}% 壓力），${skyLabel}`
       : `工讀生收幣：每 ${seconds} 秒收走桌上金幣，下次 ${countdown}`;
     dom.autoChip.title = label;
     dom.autoChip.setAttribute("aria-label", label);
@@ -2875,6 +2969,15 @@ import { createRenderer } from "./renderer.js";
   }
 
   function getRetirementData() {
+    const oldBossCoda = getOldBossEpilogue(state.story.flags.old_boss);
+    const internCoda = getInternEpilogue(state.story.flags.intern);
+    const aiCoda = getAiEpilogue(state.story.flags.ai);
+    const storyCoda = [oldBossCoda, internCoda, aiCoda].filter(Boolean).join(" ");
+    const storyCodaKicker = [
+      oldBossCoda ? "前老闆線" : "",
+      internCoda ? "工讀生線" : "",
+      aiCoda ? "AI 線" : "",
+    ].filter(Boolean).join(" · ");
     const data = {
       type: "retire",
       amount: getRetirementAmount(state.coins),
@@ -2897,6 +3000,8 @@ import { createRenderer } from "./renderer.js";
       bossStared: state.lifetime.bossStared,
       bossCaught: state.lifetime.bossCaught,
       finalBusinessOutcome: state.finalBusinessOutcome || "",
+      storyCoda,
+      storyCodaKicker,
       finaleId: Object.keys(state.bossFinaleSeen || {})[0] || "",
       comment: "這次不是離職，是畢業。",
       serial: `BW-${getRunCode()}-${randInt(1000, 9999)}`,
@@ -3110,6 +3215,9 @@ import { createRenderer } from "./renderer.js";
     dom.epilogueCoda.hidden = !data.endingCoda;
     dom.epilogueCodaKicker.textContent = data.endingCodaKicker || "";
     dom.epilogueCodaText.textContent = data.endingCoda || "";
+    dom.epilogueStory.hidden = !data.storyCoda;
+    dom.epilogueStoryKicker.textContent = data.storyCodaKicker || "故事線";
+    dom.epilogueStoryText.textContent = data.storyCoda || "";
     dom.epilogueModal.hidden = false;
     dom.epilogueCertificateButton.focus();
   }
@@ -3206,6 +3314,7 @@ import { createRenderer } from "./renderer.js";
     dom.startStudioButton.textContent = opening ? "去上班" : "下一步";
     if (opening) {
       dom.studioOpenName.textContent = sanitizeStudioName(dom.studioNameInput.value) || "無名工作室";
+      dom.studioAiCopy.textContent = `每 ${getAutoCollectInterval() / 1000} 秒收走桌上金幣；每 ${AI_SKY_INTERVAL_MS / 1000} 秒處理 1 個天空事件（${Math.round(getAiSkyRewardMultiplier() * 100)}% 獎勵／${Math.round(getAiSkyPressureMultiplier() * 100)}% 壓力）。`;
     }
   }
 
@@ -3382,7 +3491,7 @@ import { createRenderer } from "./renderer.js";
     dom.companyRuleIntern.hidden = !hasIntern;
     if (hasIntern) {
       state.internHintSeen = true;
-      dom.companyRuleInternBody.textContent = `每 ${INTERN_COLLECT_INTERVAL_MS / 1000} 秒會幫你收走桌上的金幣。`;
+      dom.companyRuleInternBody.textContent = `每 ${getInternCollectInterval() / 1000} 秒會幫你收走桌上的金幣。`;
     }
     dom.companyRuleClose.hidden = Boolean(stance && !readOnly);
     dom.companyRuleConfirm.hidden = !readOnly && !isFounderChoice;
@@ -3636,6 +3745,13 @@ import { createRenderer } from "./renderer.js";
   }
 
   function renderBossScenario(scenario) {
+    const story = Boolean(scenario.arc && scenario.flag);
+    const recap = getStoryRecap(scenario);
+    dom.bossCard.classList.toggle("is-story", story);
+    dom.bossStoryKicker.hidden = !story;
+    dom.bossStoryKicker.textContent = story ? `故事線 · ${scenario.arcLabel} ${scenario.chapter}/${scenario.chapterTotal}` : "";
+    dom.bossRecap.hidden = !recap;
+    dom.bossRecap.textContent = recap ? `上次：${recap}` : "";
     dom.bossTitle.textContent = scenario.title;
     dom.bossDesc.textContent = scenario.desc;
     dom.bossSoftRole.textContent = scenario.soft.role;
@@ -3667,12 +3783,11 @@ import { createRenderer } from "./renderer.js";
     bossResolved = false;
     bossPressureApplied = false;
     bossReturnFocus = document.activeElement;
-    const firstBoss = state.lifetime.bossDodged + state.lifetime.bossStared + state.lifetime.bossCaught === 0;
-    bossDuration = firstBoss ? FIRST_BOSS_WINDOW_MS : BOSS_WINDOW_MS;
-    bossDeadline = Date.now() + bossDuration;
-
     const { pool, intro, key, weights } = getBossEventPool();
     const scenario = applyBossVariant(intro || drawBossScenario(pool, key, weights));
+    const firstBoss = state.lifetime.bossDodged + state.lifetime.bossStared + state.lifetime.bossCaught === 0;
+    bossDuration = scenario.arc ? STORY_BOSS_WINDOW_MS : firstBoss ? FIRST_BOSS_WINDOW_MS : BOSS_WINDOW_MS;
+    bossDeadline = Date.now() + bossDuration;
     if (intro) {
       state.signatureSeen[activeCompanyIndex] = true;
       queueSave();
@@ -3687,6 +3802,7 @@ import { createRenderer } from "./renderer.js";
     dom.bossCountdown.hidden = false;
     dom.bossActions.hidden = false;
     dom.bossHint.hidden = false;
+    dom.bossHint.textContent = scenario.arc ? "沒按到：會記成「錯過」，故事仍會繼續" : "沒按到：沒有獎金";
     dom.bossCard.classList.remove("is-result");
     dom.bossResult.hidden = true;
     dom.bossResultKicker.textContent = "事件結果";
@@ -3831,6 +3947,13 @@ import { createRenderer } from "./renderer.js";
       const pressureRelief = Math.min(bossPressure, getBossPressureRelief());
       if (pressureRelief > 0) message += `\n壓力 -${pressureRelief}`;
     }
+
+    const storyChoice = action === "excel"
+      ? activeBossScenario.soft
+      : action === "stare"
+        ? activeBossScenario.hard
+        : null;
+    applyStoryChoice(activeBossScenario, storyChoice);
 
     if (reward) addCoins(reward, "boss");
     showBossFace(face);

@@ -168,6 +168,48 @@ export function getRetirementEnding(data = {}) {
   return (data.rageQuitCount || 0) > 0 ? RETIREMENT_ENDINGS.calm_rage : RETIREMENT_ENDINGS.calm_clean;
 }
 
+export const OLD_BOSS_EPILOGUES = {
+  help: "你最後還是幫前老闆救了一次火，他說這次真的會改。",
+  refuse: "你把前老闆留在已讀裡，這次沒有再回頭。",
+  partner: "前老闆變成你的長期客戶，但每次開會還是會遲到。",
+  boundary: "你把前老闆擋在正式窗口外，這次沒有再幫他救火。",
+  mentor: "前老闆最後簽了顧問約，成了你第一個付費客戶。",
+  walkaway: "前老闆這次真的被你留在已讀裡，沒有再出現在你的行事曆。",
+  missed: "前老闆的訊息被你放到過期，故事沒有結局，只有已讀。",
+};
+
+export function getOldBossEpilogue(value = "") {
+  return OLD_BOSS_EPILOGUES[value] || "";
+}
+
+export const INTERN_EPILOGUES = {
+  teach: "工讀生還記得你教他的第一件事：先確認勞健保，再學裝忙。",
+  exploit: "工讀生最後學會的不是技能，是怎麼把離職申請書藏好。",
+  keep: "你留下了工讀生，他現在負責教 AI 怎麼裝忙。",
+  replace: "工讀生被調去顧影印機，AI 接手了他的椅子。",
+  mentor: "工讀生最後成了 AI 的主管，兩個人都留下來了。",
+  automate: "你只留下 AI；工讀生帶著你的推薦信去了前東家。",
+  missed: "工讀生的訊息淹沒在群組裡，最後只剩 AI 已讀。",
+};
+
+export function getInternEpilogue(value = "") {
+  return INTERN_EPILOGUES[value] || "";
+}
+
+export const AI_EPILOGUES = {
+  adopt: "AI 最後留下來了，天空事件從此沒有再砸到你頭上。",
+  restrict: "AI 只負責草稿，最後一鍵還是你自己按。",
+  delegate: "AI 接管了排程，你開始懷疑誰才是老闆。",
+  audit: "你保留抽查權，AI 每次出手前都先看你一眼。",
+  partner: "AI 成了你的合夥人，退休那天它幫你關了最後一盞燈。",
+  unplug: "你把 AI 拔掉，天空事件回到自己手上，也回到自己的熬夜裡。",
+  missed: "AI 的權限申請停在待簽核，最後它自己學會了裝忙。",
+};
+
+export function getAiEpilogue(value = "") {
+  return AI_EPILOGUES[value] || "";
+}
+
 
 export function getProgressRatio(current, target) {
   const safeTarget = toNumber(target);
