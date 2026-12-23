@@ -13,6 +13,8 @@
     "lint:services": "cd services && ./node_modules/.bin/eslint . --ext .ts",
     "build": "npm --prefix services run build",
     "test:ui": "node --test barely-working.ui.mjs",
+    "test:long": "node scripts/barely-working-long-run.mjs",
+    "test:long:organic": "node scripts/barely-working-long-run.mjs --mode=organic",
     "lint:css": "stylelint apps/barely-working/style.css",
     "lint:html": "html-validate index.html apps/barely-working/index.html"
   },
