@@ -18,11 +18,15 @@ import {
 } from "./apps/barely-working/game-state.js";
 import {
   AUTO_COLLECT_INTERVAL_MS,
+  IDLE_INCOME_GRACE_MS,
+  IDLE_INCOME_INTERVAL_MS,
+  IDLE_INCOME_BASE,
   AI_SKY_INTERVAL_MS,
   AI_SKY_REWARD_MULTIPLIER,
   INTERN_UNLOCK_COMPANY_INDEX,
   INTERN_COLLECT_INTERVAL_MS,
   BOSS_SKY_TYPES,
+  ZEN_BOSS_SKY_TYPES,
   COMPANY_RULES,
   COMPANY_STANCE_OPTIONS,
   COMPANY_DRINKS,
@@ -53,10 +57,16 @@ import {
   COMPANY_ESTIMATED_MINUTES,
   NON_FINAL_INTERVAL_SPEED_MULTIPLIER,
   NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER,
+  BOSS_MIN_MS,
+  BOSS_MAX_MS,
   BOSS_PRESSURE_MAX,
+  BOSS_PRESSURE_RELIEF,
   BOSS_PRESSURE_PER_CUSTOMER,
   BOSS_PRESSURE_PER_SKY,
   BOSS_PRESSURE_PER_COFFEE,
+  COFFEE_RELIEF_PER_COMPANY,
+  PRESSURE_HIGH_INCOME_MULTIPLIER,
+  PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER,
   FINAL_COFFEE_PRESSURE_RELIEF,
   FINAL_EVENT_SOFT_PRESSURE,
   FINAL_EVENT_HARD_PRESSURE,
@@ -72,6 +82,11 @@ import {
   FINAL_VISITOR_INCOME_MULTIPLIER,
   FINAL_SKY_INCOME_MULTIPLIER,
   FINAL_BOSS_INCOME_MULTIPLIER,
+  VISITOR_STAY_MS,
+  VISITOR_MIN,
+  VISITOR_MAX,
+  SKY_MIN_MS,
+  SKY_MAX_MS,
 } from "./apps/barely-working/game-data.js";
 
 test("離職門檻依次數遞增", () => {
@@ -196,7 +211,9 @@ test("E 立場有自己的 KPI 與 Motto", () => {
 });
 
 test("E 的壓力與公休數值", () => {
-  assert.equal(FINAL_COFFEE_PRESSURE_RELIEF, 18);
+  assert.equal(FINAL_COFFEE_PRESSURE_RELIEF, 26);
+  assert.equal(FINAL_BOSS_PRESSURE_PER_CUSTOMER, 8);
+  assert.equal(FINAL_BOSS_PRESSURE_PER_SKY, 4);
   assert.equal(FINAL_EVENT_SOFT_PRESSURE, -8);
   assert.equal(FINAL_EVENT_HARD_PRESSURE, 10);
   assert.equal(FINAL_EVENT_TIMEOUT_PRESSURE, 5);
@@ -220,10 +237,19 @@ test("新遊戲的今日與累計狀態是乾淨的", () => {
   const today = createFreshToday();
   const lifetime = createFreshLifetime();
   assert.equal(today.earned, 0);
+  assert.equal(today.idleEarned, 0);
   assert.equal(today.unpaidLeave, false);
   assert.equal(today.publicRest, false);
   assert.equal(lifetime.earned, 0);
+  assert.equal(lifetime.idleEarned, 0);
   assert.equal(lifetime.compensation, 0);
+});
+
+test("掛機底薪有明確的寬限與發放節奏", () => {
+  assert.equal(IDLE_INCOME_GRACE_MS, 6000);
+  assert.equal(IDLE_INCOME_INTERVAL_MS, 5000);
+  assert.equal(IDLE_INCOME_BASE, 1);
+  assert.ok(IDLE_INCOME_GRACE_MS < AUTO_COLLECT_INTERVAL_MS);
 });
 
 test("公司、職稱與雷包資料彼此對應", () => {
@@ -299,19 +325,26 @@ test("中後段公司有規則與立場事件", () => {
   assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[0].effects, {
     customerSpeedMultiplier: 0.9,
     customerIncomeMultiplier: 0.9,
+    skyIntervalScale: 1.2,
+    skyIncomeMultiplier: 0.9,
     pressureGainMultiplier: 0.8,
     bossIntervalScale: 1.2,
   });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[1].effects, {
     customerSpeedMultiplier: 1.15,
     customerIncomeMultiplier: 1.15,
+    skyIntervalScale: 0.8,
+    skyIncomeMultiplier: 1.15,
     pressureGainMultiplier: 1.2,
     bossIntervalScale: 0.9,
   });
   assert.equal(BOSS_PRESSURE_MAX, 100);
-  assert.ok(BOSS_PRESSURE_PER_CUSTOMER > 0);
-  assert.ok(BOSS_PRESSURE_PER_SKY > 0);
-  assert.equal(BOSS_PRESSURE_PER_COFFEE, 24);
+  assert.equal(BOSS_PRESSURE_PER_CUSTOMER, 10);
+  assert.equal(BOSS_PRESSURE_PER_SKY, 5);
+  assert.equal(BOSS_PRESSURE_PER_COFFEE, 32);
+  assert.equal(COFFEE_RELIEF_PER_COMPANY, 4);
+  assert.equal(PRESSURE_HIGH_INCOME_MULTIPLIER, 0.88);
+  assert.equal(PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER, 1.25);
   assert.ok(FINAL_BOSS_PRESSURE_PER_CUSTOMER > 0);
   assert.ok(FINAL_BOSS_PRESSURE_PER_SKY > 0);
   assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS), ["1", "2", "3", "4"]);
@@ -464,7 +497,7 @@ test("每間公司有專屬代表飲品與固定價格", async () => {
     "冷萃咖啡",
     "手沖單品",
   ]);
-  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.cost), [10, 30, 60, 200, 300]);
+  assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.cost), [10, 20, 35, 70, 300]);
   assert.deepEqual(COMPANY_DRINKS.map((drink) => drink.quote), [
     "只要有咖啡因，口感只是細節。",
     "這杯下去，今晚的肝就交給公司了。",
@@ -484,6 +517,36 @@ test("每間公司有專屬代表飲品與固定價格", async () => {
   assert.match(energyDrink, /<rect x="20" y="11" width="24"/);
 });
 
+test("壓力節奏與咖啡效益落在調校目標內", () => {
+  const customerCycle = VISITOR_STAY_MS + (VISITOR_MIN + VISITOR_MAX) / 2 / NON_FINAL_INTERVAL_SPEED_MULTIPLIER;
+  const skyCycle = (SKY_MIN_MS + SKY_MAX_MS) / 2;
+  const bossCycle = (BOSS_MIN_MS + BOSS_MAX_MS) / 2 / NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER;
+  const gainPerSecond =
+    (BOSS_PRESSURE_PER_CUSTOMER * 1000) / customerCycle +
+    (BOSS_PRESSURE_PER_SKY * 1000) / skyCycle -
+    (BOSS_PRESSURE_RELIEF * 1000) / bossCycle;
+  assert.ok(gainPerSecond >= 1.2 && gainPerSecond <= 1.8, `淨壓力 ${gainPerSecond.toFixed(2)}/秒`);
+  const secondsToMax = 100 / gainPerSecond;
+  assert.ok(secondsToMax >= 55 && secondsToMax <= 85, `0→100 壓力 ${secondsToMax.toFixed(0)} 秒`);
+  const coffeeWindow = BOSS_PRESSURE_PER_COFFEE / gainPerSecond;
+  assert.ok(coffeeWindow >= 18 && coffeeWindow <= 26, `咖啡低壓 ${coffeeWindow.toFixed(1)} 秒`);
+});
+
+test("各公司咖啡成本維持在 8 枚金幣以內", () => {
+  const dayMultiplier = 1.1;
+  const coinValues = COMPANY_INCOME_PACE_MULTIPLIERS.map(
+    (pace, index) =>
+      pace *
+      RANKS[index].multiplier *
+      dayMultiplier *
+      (index === COMPANIES.length - 1 ? FINAL_COMPANY_INCOME_MULTIPLIER : 1),
+  );
+  COMPANY_DRINKS.forEach((drink, index) => {
+    const costInCoins = drink.cost / coinValues[index];
+    assert.ok(costInCoins >= 2 && costInCoins <= 8, `${drink.name} 每杯 ${costInCoins.toFixed(1)} 枚金幣`);
+  });
+});
+
 test("Boss 日常干擾事件使用新版文案與事件 id", () => {
   assert.deepEqual(BOSS_SKY_TYPES.map((type) => type.id), ["raise", "daily_meeting", "slack"]);
   assert.match(BOSS_SKY_TYPES[0].label, /「共體時艱」畫大餅/);
@@ -495,6 +558,34 @@ test("Boss 日常干擾事件使用新版文案與事件 id", () => {
   assert.match(BOSS_SKY_TYPES[2].html, /已讀不回/);
   assert.match(BOSS_SKY_TYPES[2].html, /@all 已送出/);
   assert.doesNotMatch(BOSS_SKY_TYPES[2].html, /3 分鐘前/);
+});
+
+test("佛系天空事件使用休假與準時回家文案", () => {
+  assert.deepEqual(ZEN_BOSS_SKY_TYPES.map((type) => type.id), ["leave", "daily_meeting", "slack"]);
+  assert.match(ZEN_BOSS_SKY_TYPES[0].label, /准假並接手他的急案/);
+  assert.match(ZEN_BOSS_SKY_TYPES[0].html, /佛系特休券/);
+  assert.match(ZEN_BOSS_SKY_TYPES[0].html, /案子我扛/);
+  assert.match(ZEN_BOSS_SKY_TYPES[1].label, /準時回家/);
+  assert.match(ZEN_BOSS_SKY_TYPES[1].html, /會議取消/);
+  assert.match(ZEN_BOSS_SKY_TYPES[2].label, /隨緣已讀/);
+  assert.match(ZEN_BOSS_SKY_TYPES[2].html, /明天再說/);
+});
+
+test("最終職稱依佛系或慣老闆切換", () => {
+  assert.equal(getRank(4).title, "血汗慣老闆");
+  assert.deepEqual(getRank(4, "calm"), {
+    min: 4,
+    title: "隨緣系創辦人",
+    multiplier: 3.0,
+    comment: "緣分到了案子自然會結，準時下班才是無量功德。",
+  });
+  assert.deepEqual(getRank(4, "hustle"), {
+    min: 4,
+    title: "大家庭創辦人",
+    multiplier: 3.0,
+    comment: "終於自己當老闆，現在換你說「我們是大家庭」了。",
+  });
+  assert.equal(getRank(3, "calm").title, "準時下班刺客");
 });
 
 test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", () => {

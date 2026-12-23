@@ -29,6 +29,7 @@ import {
   BOSS_PRESSURE_PER_CUSTOMER,
   BOSS_PRESSURE_PER_SKY,
   BOSS_PRESSURE_PER_COFFEE,
+  COFFEE_RELIEF_PER_COMPANY,
   FINAL_COFFEE_PRESSURE_RELIEF,
   FINAL_BOSS_PRESSURE_PER_CUSTOMER,
   FINAL_BOSS_PRESSURE_PER_SKY,
@@ -41,6 +42,8 @@ import {
   VISITOR_STAY_MS,
   VISITOR_MIN,
   VISITOR_MAX,
+  SKY_MIN_MS,
+  SKY_MAX_MS,
   MAX_COINS,
   MAX_SKY,
   COMPANY_UNLOCK_RESIGNS,
@@ -48,6 +51,9 @@ import {
   RETIREMENT_MILESTONES,
   OFFICE_LEVELS,
   AUTO_COLLECT_INTERVAL_MS,
+  IDLE_INCOME_GRACE_MS,
+  IDLE_INCOME_INTERVAL_MS,
+  IDLE_INCOME_BASE,
   AI_SKY_INTERVAL_MS,
   AI_SKY_REWARD_MULTIPLIER,
   INTERN_UNLOCK_COMPANY_INDEX,
@@ -75,6 +81,7 @@ import {
   CHILL_BOSS_WEEKDAY_NOTES,
   SKY_TYPES,
   BOSS_SKY_TYPES,
+  ZEN_BOSS_SKY_TYPES,
 } from "./game-data.js";
 import {
   clamp,
@@ -406,7 +413,30 @@ import { createRenderer } from "./renderer.js";
 
   function getCoffeePressureRelief() {
     if (isFinalCompany()) return FINAL_COFFEE_PRESSURE_RELIEF;
-    return Math.max(0, Math.round(BOSS_PRESSURE_PER_COFFEE * (getCompanyRule()?.coffeePressureMultiplier ?? 1)));
+    const relief = BOSS_PRESSURE_PER_COFFEE + activeCompanyIndex * COFFEE_RELIEF_PER_COMPANY;
+    return Math.max(0, Math.round(relief * (getCompanyRule()?.coffeePressureMultiplier ?? 1)));
+  }
+
+  function getNominalPressureGainPerSecond() {
+    const skyCycle = (SKY_MIN_MS + SKY_MAX_MS) / 2;
+    const skyGain = getBossPressureGain("sky") * 1000 / skyCycle;
+    if (isFinalCompany()) {
+      const customerCycle = VISITOR_STAY_MS + (VISITOR_MIN + VISITOR_MAX) / 2;
+      return Math.max(0.01, getBossPressureGain("customer") * 1000 / customerCycle + skyGain);
+    }
+    const customerCycle =
+      VISITOR_STAY_MS + ((VISITOR_MIN + VISITOR_MAX) / 2) / NON_FINAL_INTERVAL_SPEED_MULTIPLIER;
+    const bossCycle =
+      ((BOSS_MIN_MS + BOSS_MAX_MS) / 2) / NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER;
+    return Math.max(
+      0.01,
+      getBossPressureGain("customer") * 1000 / customerCycle + skyGain - getBossPressureRelief() * 1000 / bossCycle,
+    );
+  }
+
+  function getCoffeeReliefSeconds() {
+    const gain = getNominalPressureGainPerSecond();
+    return gain > 0 ? Math.max(1, Math.round(getCoffeePressureRelief() / gain)) : 0;
   }
 
   function getBossPressureRelief() {
@@ -609,6 +639,11 @@ import { createRenderer } from "./renderer.js";
       && getProgressRatio(state.coins, getRetireTarget()) >= FINAL_STRETCH_PROGRESS;
     const finalScale = finalStretch ? FINAL_STRETCH_BOSS_DELAY_MULTIPLIER : 1;
     return Math.max(5000, Math.round(randInt(BOSS_MIN_MS, BOSS_MAX_MS) * scale / pace * finalScale));
+  }
+
+  function getCompanyRuleSkyDelay() {
+    const scale = getCompanyRule()?.skyIntervalScale ?? 1;
+    return Math.max(3000, Math.round(randInt(SKY_MIN_MS, SKY_MAX_MS) * scale));
   }
 
   function getBossPressureGain(source) {
@@ -834,6 +869,7 @@ import { createRenderer } from "./renderer.js";
         customerEarned: clampInt(todaySource.customerEarned, 0, 99999999),
         skyEarned: clampInt(todaySource.skyEarned, 0, 99999999),
         bossEarned: clampInt(todaySource.bossEarned, 0, 99999999),
+        idleEarned: clampInt(todaySource.idleEarned, 0, 99999999),
         served: clampInt(todaySource.served, 0, 999999),
         pats: clampInt(todaySource.pats, 0, 999999),
         coffees: clampInt(todaySource.coffees, 0, 999999),
@@ -851,6 +887,7 @@ import { createRenderer } from "./renderer.js";
         customerEarned: clampInt(lifetimeSource.customerEarned, 0, 99999999),
         skyEarned: clampInt(lifetimeSource.skyEarned, 0, 99999999),
         bossEarned: clampInt(lifetimeSource.bossEarned, 0, 99999999),
+        idleEarned: clampInt(lifetimeSource.idleEarned, 0, 99999999),
         served: clampInt(lifetimeSource.served, 0, 9999999),
         pats: clampInt(lifetimeSource.pats, 0, 9999999),
         coffees: clampInt(lifetimeSource.coffees, 0, 9999999),
@@ -887,10 +924,16 @@ import { createRenderer } from "./renderer.js";
     }
 
     const sourceTotal =
-      merged.today.customerEarned + merged.today.skyEarned + merged.today.bossEarned;
+      merged.today.customerEarned +
+      merged.today.skyEarned +
+      merged.today.bossEarned +
+      merged.today.idleEarned;
     if (!sourceTotal && merged.today.earned) merged.today.customerEarned = merged.today.earned;
     const lifetimeSourceTotal =
-      merged.lifetime.customerEarned + merged.lifetime.skyEarned + merged.lifetime.bossEarned;
+      merged.lifetime.customerEarned +
+      merged.lifetime.skyEarned +
+      merged.lifetime.bossEarned +
+      merged.lifetime.idleEarned;
     if (!lifetimeSourceTotal && merged.lifetime.earned) {
       merged.lifetime.customerEarned = merged.lifetime.earned;
     }
@@ -993,6 +1036,9 @@ import { createRenderer } from "./renderer.js";
   let bossEventBagKey = "";
   let lastBossTickSecond = null;
   let lastInteractionAt = Date.now();
+  let lastIdleIncomeAt = 0;
+  let idleIncomeEnabled = true;
+  let idleHintShown = false;
   let detailTarget = null;
 
   const pacing = {
@@ -1397,8 +1443,13 @@ import { createRenderer } from "./renderer.js";
     else showDetail(target);
   }
 
+  function getActiveRank(count = state.resignCount) {
+    const stance = isFinalCompany() ? getCompanyStance(COMPANIES.length - 1) : null;
+    return getRank(count, stance?.id || "");
+  }
+
   function getMultiplier() {
-    return getRank(state.resignCount).multiplier;
+    return getActiveRank().multiplier;
   }
 
   function getOfficeLevelInfo(level = state.officeLevel) {
@@ -1565,7 +1616,7 @@ import { createRenderer } from "./renderer.js";
     state,
     dom,
     getCompany,
-    getRank,
+    getRank: getActiveRank,
     getCompanyDrink,
     getCoffeeSpend,
     getRunCode,
@@ -1597,10 +1648,11 @@ import { createRenderer } from "./renderer.js";
     getWalletLabel,
     getCoffeeCost,
     getCoffeePressureRelief,
+    getCoffeeReliefSeconds,
     getWorkdayProgress,
     getWorkdayClockMinutes,
     getDayModifier,
-    getRank,
+    getRank: getActiveRank,
     getOfficeMultiplier,
     getIncomeMultiplier,
     getIncomePaceMultiplier,
@@ -1705,10 +1757,26 @@ import { createRenderer } from "./renderer.js";
     } else if (source === "boss") {
       state.today.bossEarned += value;
       state.lifetime.bossEarned += value;
+    } else if (source === "idle") {
+      state.today.idleEarned += value;
+      state.lifetime.idleEarned += value;
     }
     renderCoins();
     queueSave();
     return value;
+  }
+
+  function grantIdleIncome() {
+    const amount = getIncome(IDLE_INCOME_BASE, "idle");
+    const added = addCoins(amount, "idle");
+    if (!added) return 0;
+    const rect = dom.wallet.getBoundingClientRect();
+    floatText(`底薪 +$${formatNumber(added)}`, rect.left + rect.width / 2, rect.top - 8);
+    if (!idleHintShown) {
+      idleHintShown = true;
+      showToast(`掛機底薪啟動：每 ${IDLE_INCOME_INTERVAL_MS / 1000} 秒自動入帳。`, 3000, 1, { key: "idle-income" });
+    }
+    return added;
   }
 
   function spendCoins(amount) {
@@ -1771,6 +1839,23 @@ import { createRenderer } from "./renderer.js";
     renderClock();
     const now = Date.now();
     lastTickAt = now;
+
+    const idleEligible =
+      idleIncomeEnabled &&
+      !isPaused() &&
+      !resignBusy &&
+      !state.retired &&
+      !isUnpaidLeaveToday() &&
+      now - lastInteractionAt >= IDLE_INCOME_GRACE_MS;
+    if (idleEligible) {
+      if (!lastIdleIncomeAt) lastIdleIncomeAt = now - IDLE_INCOME_INTERVAL_MS;
+      if (now - lastIdleIncomeAt >= IDLE_INCOME_INTERVAL_MS) {
+        lastIdleIncomeAt = now;
+        grantIdleIncome();
+      }
+    } else {
+      lastIdleIncomeAt = 0;
+    }
 
     if (isFinalCompany() && !isPaused() && now - lastAutoCollectAt >= AUTO_COLLECT_INTERVAL_MS) {
       collectAllCoins("intern");
@@ -2010,7 +2095,13 @@ import { createRenderer } from "./renderer.js";
       return;
     }
 
-    const type = pick(isFinalCompany() ? BOSS_SKY_TYPES : SKY_TYPES);
+    const finalStanceId = isFinalCompany() ? getCompanyStance(COMPANIES.length - 1)?.id : "";
+    const skyPool = isFinalCompany()
+      ? finalStanceId === "calm"
+        ? ZEN_BOSS_SKY_TYPES
+        : BOSS_SKY_TYPES
+      : SKY_TYPES;
+    const type = pick(skyPool);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "sky-object";
@@ -2028,7 +2119,7 @@ import { createRenderer } from "./renderer.js";
       if (event.animationName === "skyDrift") button.remove();
     }, "sky");
     dom.skyLayer.appendChild(button);
-    scheduleSky(randInt(7000, 12000));
+    scheduleSky(getCompanyRuleSkyDelay());
   }
 
   function handleAiSkyEvent() {
@@ -2056,12 +2147,19 @@ import { createRenderer } from "./renderer.js";
     renderDeskProgress();
     Sound.splat();
     floatText(`+$${formatNumber(reward)}`, cx, cy);
-    const messages = isFinalCompany()
+    const finalMessages = getCompanyStance(COMPANIES.length - 1)?.id === "calm"
       ? {
+          leave: "佛系特休已批准，急案也回到你手上了",
+          daily_meeting: "會議已取消，大家準時回家",
+          slack: "已切換隨緣已讀，明天再說",
+        }
+      : {
           raise: "加薪申請已進入共體時艱流程",
           daily_meeting: "同步會議已召開",
           slack: "Slack 群組已 @all 催回",
-        }
+        };
+    const messages = isFinalCompany()
+      ? finalMessages
       : {
           pie: "大餅已完美閃避",
           meeting: "會議邀請已讀亂回",
@@ -2321,6 +2419,7 @@ import { createRenderer } from "./renderer.js";
     const servedLabel = isFinalCompany() ? "員工來訪" : "雷包來訪";
     const stats = [
       [getMoneyLabel(), `$${formatNumber(state.today.earned)}`, "元"],
+      ["底薪", `$${formatNumber(state.today.idleEarned)}`, "元"],
       [servedLabel, formatNumber(state.today.served), "人次"],
       ["日常干擾處理數", formatNumber(state.today.dodged), "個"],
       ["職場事件", `已處理 ${bossHandled}／錯過 ${state.today.bossCaught}`, "次"],
@@ -2363,12 +2462,12 @@ import { createRenderer } from "./renderer.js";
     if (dom.reportRuleButton) dom.reportRuleButton.hidden = !hasRule;
     if (dom.desktopReportRuleButton) dom.desktopReportRuleButton.hidden = !hasRule;
     if (dom.reportDayNote) {
-      const rank = getRank(state.resignCount);
+      const rank = getActiveRank();
       const office = getOfficeMultiplier();
       const incomeMultiplier = getIncomeMultiplier();
       const dayLabel = day.window ? day.window.label : day.label;
       const pacePart = `×${getIncomePaceMultiplier()} <span class="report-mult-source">(節奏)</span>`;
-      const rankPart = `${rank.multiplier.toFixed(2)} <span class="report-mult-source">(職稱)</span>`;
+      const rankPart = `${rank.multiplier.toFixed(2)} <span class="report-mult-source">(${rank.title})</span>`;
       const dayPart = `${day.coinMultiplier.toFixed(2)} <span class="report-mult-source">(${dayLabel})</span>`;
       const officePart = office > 1 ? ` × ${office.toFixed(2)} <span class="report-mult-source">(裝潢)</span>` : "";
       const finalPart = isFinalCompany() ? ` × ${getFinalIncomeMultiplier().toFixed(2)} <span class="report-mult-source">(工作室)</span>` : "";
@@ -2388,7 +2487,7 @@ import { createRenderer } from "./renderer.js";
           </div>`
         : "";
       const activeStance = getCompanyStance();
-      const ruleRows = activeStance ? companyRuleReportRows(getCompanyRule()) : [];
+      const ruleRows = activeStance ? companyRuleReportRows(getCompanyRule(), activeCompanyIndex) : [];
       const activeShort = getCompany(activeCompanyIndex).short.replace(/\s*公司$/, "");
       const stanceDetail = isFinalCompany() && activeStance
         ? `<span class="report-rule-line">${activeStance.kpi}｜${activeStance.motto}</span>`
@@ -2533,11 +2632,15 @@ import { createRenderer } from "./renderer.js";
       return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${motto} · ${kpi}${stanceText}${ruleText}${rule ? `｜${rule.desc}` : ""}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div><p class="customer-card-desc">${motto} · ${kpi}${stanceText}${ruleText}</p><span class="customer-card-visits">${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次</span></article>`;
     }).join("");
 
+    const finalStanceId = getCompanyStance(COMPANIES.length - 1)?.id || "";
     dom.collectionRankGrid.innerHTML = RANKS.map((rank, index) => {
       if (!state.rankSeen[index]) {
         return `<article class="customer-card collection-card locked" tabindex="0" data-detail="？？？｜還沒解鎖的職稱。再離職幾次，就會看見。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒解鎖的職稱。再離職幾次，就會看見。</p></article>`;
       }
-      return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${rank.title}｜職稱加成 ×${rank.multiplier.toFixed(2)}｜${rank.comment}｜${index === currentRankIndex ? "目前職稱" : "已解鎖"}`)}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${rank.title}</span></div><p class="customer-card-desc">職稱加成 ×${rank.multiplier.toFixed(2)} — ${rank.comment}</p><span class="customer-card-visits">${index === currentRankIndex ? "目前職稱" : "已解鎖"}</span></article>`;
+      const displayRank = index === RANKS.length - 1 && finalStanceId
+        ? getRank(index, finalStanceId)
+        : rank;
+      return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${displayRank.title}｜職稱加成 ×${displayRank.multiplier.toFixed(2)}｜${displayRank.comment}｜${index === currentRankIndex ? "目前職稱" : "已解鎖"}`)}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${displayRank.title}</span></div><p class="customer-card-desc">職稱加成 ×${displayRank.multiplier.toFixed(2)} — ${displayRank.comment}</p><span class="customer-card-visits">${index === currentRankIndex ? "目前職稱" : "已解鎖"}</span></article>`;
     }).join("");
 
     dom.collectionEndingGrid.innerHTML = RETIREMENT_TITLE_ORDER.map((title) => {
@@ -2588,7 +2691,7 @@ import { createRenderer } from "./renderer.js";
   function renderStartScreen() {
     const hasSave = hadSaveOnLoad || hasStartedThisSession;
     const company = getCompany(activeCompanyIndex);
-    const rank = getRank(state.resignCount);
+    const rank = getActiveRank();
     dom.startScreen.dataset.mode = hasSave ? "resume" : "new";
     dom.startButton.textContent = hasSave ? "繼續上班" : "開始上班";
     dom.startCompany.textContent = `${company.short} · ${company.name}`;
@@ -2761,8 +2864,8 @@ import { createRenderer } from "./renderer.js";
       deposit: Math.max(0, state.coins - state.startingCapital),
       resignCount: state.resignCount,
       rageQuitCount: state.rageQuitCount,
-      rank: getRank(state.resignCount),
-      multiplier: getRank(state.resignCount).multiplier,
+      rank: getActiveRank(),
+      multiplier: getActiveRank().multiplier,
       unlockedCount: Object.keys(state.unlocked).filter((id) => state.unlocked[id]).length,
       companyBefore: getCompany(COMPANIES.length - 1),
       stanceId: state.companyStances[COMPANIES.length - 1] || "",
@@ -2847,8 +2950,8 @@ import { createRenderer } from "./renderer.js";
     }
     markRankSeen(state.resignCount);
 
-    const rankBefore = getRank(type === "glory" ? Math.max(0, state.resignCount - 1) : state.resignCount);
-    const rankAfter = getRank(state.resignCount);
+    const rankBefore = getActiveRank(type === "glory" ? Math.max(0, state.resignCount - 1) : state.resignCount);
+    const rankAfter = getActiveRank();
     pendingResign = {
       type,
       amount: state.coins,
@@ -2879,7 +2982,7 @@ import { createRenderer } from "./renderer.js";
     resignTimers = [];
 
     const isRetire = type === "retire";
-    const rankBefore = getRank(type === "glory" ? Math.max(0, state.resignCount - 1) : state.resignCount);
+    const rankBefore = getActiveRank(type === "glory" ? Math.max(0, state.resignCount - 1) : state.resignCount);
     dom.resignScene.hidden = false;
     dom.resignScene.setAttribute("aria-hidden", "false");
     dom.resignScene.classList.remove("show", "stamped", "flash");
@@ -3097,10 +3200,12 @@ import { createRenderer } from "./renderer.js";
     queueSave();
   }
 
-  function companyRuleEffectRows(rule) {
+  function companyRuleEffectRows(rule, index = activeCompanyIndex) {
+    const subject = index === COMPANIES.length - 1 ? "員工" : "雷包";
     const rows = [];
-    if (rule.customerSpeedMultiplier) rows.push(["雷包出現速度", `×${rule.customerSpeedMultiplier.toFixed(2)}`]);
-    if (rule.customerIncomeMultiplier) rows.push(["雷包收入", `×${rule.customerIncomeMultiplier.toFixed(2)}`]);
+    if (rule.customerSpeedMultiplier) rows.push([`${subject}出現速度`, `×${rule.customerSpeedMultiplier.toFixed(2)}`]);
+    if (rule.customerIncomeMultiplier) rows.push([`${subject}收入`, `×${rule.customerIncomeMultiplier.toFixed(2)}`]);
+    if (rule.skyIntervalScale) rows.push(["日常事件間隔", `×${rule.skyIntervalScale.toFixed(2)}`]);
     if (rule.skyIncomeMultiplier) rows.push(["日常事件收入", `×${rule.skyIncomeMultiplier.toFixed(2)}`]);
     if (rule.pressureGainMultiplier) rows.push(["壓力累積", `×${rule.pressureGainMultiplier.toFixed(2)}`]);
     if (rule.bossIntervalScale) rows.push(["突發事件出現間隔", `×${rule.bossIntervalScale.toFixed(2)}`]);
@@ -3109,10 +3214,14 @@ import { createRenderer } from "./renderer.js";
     return rows;
   }
 
-  function companyRuleReportRows(rule) {
+  function companyRuleReportRows(rule, index = activeCompanyIndex) {
     if (!rule) return [];
+    const subject = index === COMPANIES.length - 1 ? "員工" : "顧客";
     return [
-      ["customerSpeedMultiplier", "顧客速度"],
+      ["customerSpeedMultiplier", `${subject}速度`],
+      ["customerIncomeMultiplier", `${subject}收入`],
+      ["skyIntervalScale", "日常事件間隔"],
+      ["skyIncomeMultiplier", "日常事件收入"],
       ["pressureGainMultiplier", "壓力累積"],
       ["bossIntervalScale", "突發間隔"],
       ["coffeePressureMultiplier", "咖啡降壓"],
@@ -3152,7 +3261,7 @@ import { createRenderer } from "./renderer.js";
       desc.textContent = option.desc;
       const effects = document.createElement("span");
       effects.className = "company-rule-choice-effects";
-      effects.append(...companyRuleEffectRows(option.effects).map(createCompanyRuleEffectRow));
+      effects.append(...companyRuleEffectRows(option.effects, index).map(createCompanyRuleEffectRow));
 
       button.append(title, desc, effects);
       if (readOnly) {
@@ -3248,7 +3357,7 @@ import { createRenderer } from "./renderer.js";
       }
     } else {
       dom.companyRuleEffects.replaceChildren(
-        ...companyRuleEffectRows(rule).map(createCompanyRuleEffectRow),
+        ...companyRuleEffectRows(rule, index).map(createCompanyRuleEffectRow),
       );
     }
     const hasIntern = index >= INTERN_UNLOCK_COMPANY_INDEX && index < COMPANIES.length - 1;
@@ -3432,7 +3541,7 @@ import { createRenderer } from "./renderer.js";
     const company = getCompany(activeCompanyIndex);
     Sound.tone({ freq: 523, to: 784, type: "triangle", dur: 0.22, vol: 0.08 });
     if (!startsStudio) {
-      showToast(`新公司報到：${company.short} · ${company.name}｜${getRank(state.resignCount).title}`, 4200);
+      showToast(`新公司報到：${company.short} · ${company.name}｜${getActiveRank().title}`, 4200);
     }
     showEmployeeBubble("這次應該……會不一樣吧？", 4200);
     maybeOpenCompanyRuleModal(activeCompanyIndex, startsStudio ? 1200 : 600);
@@ -4139,6 +4248,22 @@ import { createRenderer } from "./renderer.js";
       pressureIncomeMultiplier: () => getPressureIncomeMultiplier(),
       customerDelayMultiplier: () => getPressureCustomerDelayMultiplier(),
       setPressure,
+      forceIdleIncome: (seconds = 10) => {
+        lastInteractionAt = Date.now() - Math.max(0, seconds) * 1000;
+        lastIdleIncomeAt = 0;
+        tick();
+        return state.coins;
+      },
+      setIdleIncomeEnabled: (value) => {
+        idleIncomeEnabled = Boolean(value);
+        if (!idleIncomeEnabled) lastIdleIncomeAt = 0;
+        return idleIncomeEnabled;
+      },
+      idleIncomeInfo: () => ({
+        graceMs: IDLE_INCOME_GRACE_MS,
+        intervalMs: IDLE_INCOME_INTERVAL_MS,
+        base: IDLE_INCOME_BASE,
+      }),
 
       toast: (text, duration, priority, options) => showToast(text, duration, priority, options),
       clearToasts,
@@ -4150,7 +4275,7 @@ import { createRenderer } from "./renderer.js";
       getMeta: () => JSON.parse(JSON.stringify(meta)),
       getState: () => ({ ...JSON.parse(JSON.stringify(state)), pressure: bossPressure }),
     };
-    console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setPressure / setGameCompany / setGameResignCount / setGameOffice / scheduleBoss / incomeMultiplier / gameSnapshot / getPacingReport");
+    console.info("barely-working debug API ready: setGameProgress / setGameTime / setGameCoins / setGameLifetimeEarned / setPressure / setGameCompany / setGameResignCount / setGameOffice / scheduleBoss / incomeMultiplier / forceIdleIncome / gameSnapshot / getPacingReport");
   }
 
   function boot() {

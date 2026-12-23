@@ -49,15 +49,16 @@ export const FIRST_BOSS_WINDOW_MS = 12000;
 export const BOSS_IDLE_GRACE_MS = 20000;
 export const BOSS_PRESSURE_MAX = 100;
 export const PRESSURE_HIGH_THRESHOLD = 80;
-export const PRESSURE_HIGH_INCOME_MULTIPLIER = 0.8;
-export const PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER = 1.4;
+export const PRESSURE_HIGH_INCOME_MULTIPLIER = 0.88;
+export const PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER = 1.25;
 export const BOSS_PRESSURE_RELIEF = 30;
-export const BOSS_PRESSURE_PER_CUSTOMER = 14;
-export const BOSS_PRESSURE_PER_SKY = 8;
-export const BOSS_PRESSURE_PER_COFFEE = 24;
-export const FINAL_COFFEE_PRESSURE_RELIEF = 18;
-export const FINAL_BOSS_PRESSURE_PER_CUSTOMER = 10;
-export const FINAL_BOSS_PRESSURE_PER_SKY = 5;
+export const BOSS_PRESSURE_PER_CUSTOMER = 10;
+export const BOSS_PRESSURE_PER_SKY = 5;
+export const BOSS_PRESSURE_PER_COFFEE = 32;
+export const COFFEE_RELIEF_PER_COMPANY = 4;
+export const FINAL_COFFEE_PRESSURE_RELIEF = 26;
+export const FINAL_BOSS_PRESSURE_PER_CUSTOMER = 8;
+export const FINAL_BOSS_PRESSURE_PER_SKY = 4;
 export const FINAL_EVENT_SOFT_PRESSURE = -8;
 export const FINAL_EVENT_HARD_PRESSURE = 10;
 export const FINAL_EVENT_TIMEOUT_PRESSURE = 5;
@@ -67,6 +68,8 @@ export const PUBLIC_REST_INCOME_MULTIPLIER = 0.9;
 export const VISITOR_STAY_MS = 3000;
 export const VISITOR_MIN = 5000;
 export const VISITOR_MAX = 8000;
+export const SKY_MIN_MS = 7000;
+export const SKY_MAX_MS = 12000;
 export const MAX_COINS = 15;
 export const MAX_SKY = 2;
 export const COMPANY_UNLOCK_RESIGNS = 4;
@@ -74,9 +77,9 @@ export const RETIRE_THRESHOLD = 150000;
 
 export const COMPANY_DRINKS = [
   { id: "instant-coffee", name: "即溶咖啡", cost: 10, icon: "instant-coffee.svg", tone: "#92400e", quote: "只要有咖啡因，口感只是細節。" },
-  { id: "convenience-americano", name: "超商大冰美", cost: 30, icon: "convenience-americano.svg", tone: "#78350f", quote: "這杯下去，今晚的肝就交給公司了。" },
-  { id: "convenience-latte", name: "超商大冰拿", cost: 60, icon: "convenience-latte.svg", tone: "#a16207", quote: "加了奶，是給靈魂最後的溫柔。" },
-  { id: "cold-brew", name: "冷萃咖啡", cost: 200, icon: "cold-brew.svg", tone: "#1d4ed8", quote: "加班也要優雅，用時間換取清醒。" },
+  { id: "convenience-americano", name: "超商大冰美", cost: 20, icon: "convenience-americano.svg", tone: "#78350f", quote: "這杯下去，今晚的肝就交給公司了。" },
+  { id: "convenience-latte", name: "超商大冰拿", cost: 35, icon: "convenience-latte.svg", tone: "#a16207", quote: "加了奶，是給靈魂最後的溫柔。" },
+  { id: "cold-brew", name: "冷萃咖啡", cost: 70, icon: "cold-brew.svg", tone: "#1d4ed8", quote: "加班也要優雅，用時間換取清醒。" },
   { id: "pour-over", name: "手沖單品", cost: 300, icon: "pour-over.svg", tone: "#7c2d12", quote: "沖煮的三分鐘裡，辦公室我說了算。" },
 ];
 
@@ -200,6 +203,21 @@ export const RANKS = [
     { min: 3, title: "準時下班刺客", multiplier: 1.8, comment: "18:00 一到就消失，主管回頭只剩一張空椅。" },
     { min: 4, title: "血汗慣老闆", multiplier: 3.0, comment: "終於自己當老闆，現在換你說「我們是大家庭」了。" },
   ];
+
+export const FINAL_RANK_VARIANTS = {
+  calm: {
+    min: 4,
+    title: "隨緣系創辦人",
+    multiplier: 3.0,
+    comment: "緣分到了案子自然會結，準時下班才是無量功德。",
+  },
+  hustle: {
+    min: 4,
+    title: "大家庭創辦人",
+    multiplier: 3.0,
+    comment: "終於自己當老闆，現在換你說「我們是大家庭」了。",
+  },
+};
 
 export const COMPANIES = [
     { className: "company-0", short: "A 公司", name: "勉強科技", motto: "我們是大家庭", kpi: "KPI：活下去" },
@@ -340,23 +358,37 @@ export const COMPANY_STANCE_OPTIONS = {
   },
   4: {
     label: "工作室經營方向",
-    desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？這會影響顧客、收入、壓力與商戰事件。",
+    desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？這會影響員工、日常事件、收入、壓力與商戰事件。",
     options: [
       {
         id: "calm",
         title: "佛系老闆",
         kpi: "KPI：有呼吸就好",
         motto: "工作不是生活",
-        desc: "顧客慢一點、收入少一點，但壓力累積低，商戰事件也比較少。",
-        effects: { customerSpeedMultiplier: 0.9, customerIncomeMultiplier: 0.9, pressureGainMultiplier: 0.8, bossIntervalScale: 1.2 },
+        desc: "員工慢一點、日常事件少一點、收入少一點，但壓力累積低，商戰事件也比較少。",
+        effects: {
+          customerSpeedMultiplier: 0.9,
+          customerIncomeMultiplier: 0.9,
+          skyIntervalScale: 1.2,
+          skyIncomeMultiplier: 0.9,
+          pressureGainMultiplier: 0.8,
+          bossIntervalScale: 1.2,
+        },
       },
       {
         id: "hustle",
         title: "慣老闆",
         kpi: "KPI：把公司當家",
         motto: "工作就是生活",
-        desc: "顧客快一點、收入高一點，但壓力累積高，商戰事件也更密集。",
-        effects: { customerSpeedMultiplier: 1.15, customerIncomeMultiplier: 1.15, pressureGainMultiplier: 1.2, bossIntervalScale: 0.9 },
+        desc: "員工快一點、日常事件多一些、收入高一點，但壓力累積高，商戰事件也更密集。",
+        effects: {
+          customerSpeedMultiplier: 1.15,
+          customerIncomeMultiplier: 1.15,
+          skyIntervalScale: 0.8,
+          skyIncomeMultiplier: 1.15,
+          pressureGainMultiplier: 1.2,
+          bossIntervalScale: 0.9,
+        },
       },
     ],
   },
@@ -883,6 +915,9 @@ export const COMPANY_STANCE_EVENTS = {
 };
 
 export const AUTO_COLLECT_INTERVAL_MS = 20000;
+export const IDLE_INCOME_GRACE_MS = 6000;
+export const IDLE_INCOME_INTERVAL_MS = 5000;
+export const IDLE_INCOME_BASE = 1;
 export const AI_SKY_INTERVAL_MS = 30000;
 export const AI_SKY_REWARD_MULTIPLIER = 0.5;
 export const INTERN_UNLOCK_COMPANY_INDEX = 3;
@@ -1313,6 +1348,30 @@ export const BOSS_SKY_TYPES = [
       id: "slack",
       label: "Slack 群組已讀不回，點擊 @all 奪命連環催",
       html: `<span class="sky-object-inner"><span class="sky-card slack"><span class="slack-icon">#</span><span class="slack-dot">已讀不回</span><small>@all 已送出</small></span></span>`,
+    },
+  ];
+
+export const ZEN_BOSS_SKY_TYPES = [
+    {
+      id: "leave",
+      label: "員工申請臨時休假，點擊准假並接手他的急案",
+      html: `<span class="sky-object-inner"><svg class="sky-pie" viewBox="0 0 100 100" aria-hidden="true">
+        <rect x="20" y="24" width="60" height="52" rx="8" fill="#10b981" stroke="#065f46" stroke-width="3"/>
+        <path d="M20 40 H80" stroke="#065f46" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="50" y="35" text-anchor="middle" font-size="9" font-weight="700" fill="#ecfdf5">佛系特休券</text>
+        <text x="50" y="55" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff">准假去吧</text>
+        <text x="50" y="68" text-anchor="middle" font-size="7.5" font-weight="700" fill="#d1fae5">案子我扛</text>
+      </svg></span>`,
+    },
+    {
+      id: "daily_meeting",
+      label: "員工準備下班，點擊發送「準時回家」祝福",
+      html: `<span class="sky-object-inner"><span class="sky-card meeting"><strong>會議取消</strong><small>時間到就回家</small></span></span>`,
+    },
+    {
+      id: "slack",
+      label: "Slack 訊息跳出通知，點擊自動切換「隨緣已讀」模式",
+      html: `<span class="sky-object-inner"><span class="sky-card slack"><span class="slack-icon">#</span><span class="slack-dot">明天再說</span><small>施主請先休息</small></span></span>`,
     },
   ];
 

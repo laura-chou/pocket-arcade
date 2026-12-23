@@ -50,6 +50,9 @@ async function openPage(browser, baseUrl, viewport, options = {}) {
   });
   await page.goto(`${baseUrl}/apps/barely-working/?debug=1`, { waitUntil: "networkidle" });
   await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    if (window.__barelyDebug) window.__barelyDebug.setIdleIncomeEnabled(false);
+  });
   return { context, page, errors };
 }
 
@@ -378,12 +381,12 @@ test("barely-working uses a single pressure HUD and keeps the boss card usable",
       assert.equal(await page.locator("#pressureText").innerText(), "0%");
       assert.equal(await page.locator("#pressureEffect").innerText(), "效率正常");
       assert.equal(await page.locator("#pressureThresholds").innerText(), "60 注意 · 80 失控");
-      assert.equal(await page.locator("#pressureCoffee").innerText(), "咖啡 -24");
+      assert.equal(await page.locator("#pressureCoffee").innerText(), "咖啡 -32 · 22s");
       assert.equal(await page.locator(".pressure-marker").count(), 2);
 
       await page.evaluate(() => { setGameCompany(0); setPressure(80); window.__barelyDebug.startBoss(); });
       await page.waitForTimeout(200);
-      assert.equal(await page.locator("#pressureEffect").innerText(), "收入 -20% | 雷包出現變慢");
+      assert.equal(await page.locator("#pressureEffect").innerText(), "收入 -12% | 雷包出現變慢");
       const bossLayout = await page.evaluate(() => {
         const phone = document.querySelector("#phone").getBoundingClientRect();
         const card = document.querySelector(".boss-card").getBoundingClientRect();
@@ -439,9 +442,9 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
 
       const drinks = [
         ["即溶咖啡", "-$10", "instant-coffee.svg"],
-        ["超商大冰美", "-$30", "convenience-americano.svg"],
-        ["超商大冰拿", "-$60", "convenience-latte.svg"],
-        ["冷萃咖啡", "-$200", "cold-brew.svg"],
+        ["超商大冰美", "-$20", "convenience-americano.svg"],
+        ["超商大冰拿", "-$35", "convenience-latte.svg"],
+        ["冷萃咖啡", "-$70", "cold-brew.svg"],
         ["手沖單品", "-$300", "pour-over.svg"],
       ];
 
@@ -464,8 +467,8 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
       await page.locator("#coffeeButton").click();
       await page.waitForTimeout(80);
       const latteState = await page.evaluate(() => window.__barelyDebug.getState());
-      assert.equal(latteState.pressure, 26);
-      assert.equal(latteState.coins, 99940);
+      assert.equal(latteState.pressure, 10);
+      assert.equal(latteState.coins, 99965);
       assert.equal(await page.locator("#employeeBubble").innerText(), "加了奶，是給靈魂最後的溫柔。");
 
       await page.evaluate(() => { setGameCompany(0); setGameCoins(1000); setPressure(50); });
@@ -474,7 +477,7 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
       await page.waitForTimeout(80);
       let state = await page.evaluate(() => window.__barelyDebug.getState());
       assert.equal(state.today.coffees, 1);
-      assert.equal(state.pressure, 26);
+      assert.equal(state.pressure, 18);
       assert.equal(state.coins, 990);
       assert.equal(await page.locator("#coffeeCost").innerText(), "-$10");
       assert.equal(await page.locator("#employeeBubble").innerText(), "只要有咖啡因，口感只是細節。");
@@ -483,7 +486,7 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
       await page.waitForTimeout(80);
       state = await page.evaluate(() => window.__barelyDebug.getState());
       assert.equal(state.today.coffees, 2);
-      assert.equal(state.pressure, 2);
+      assert.equal(state.pressure, 0);
       assert.equal(state.coins, 980);
       assert.equal(await page.locator("#coffeeCost").innerText(), "-$10");
 
@@ -491,12 +494,12 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
       await page.evaluate(() => setPressure(80));
       await page.waitForTimeout(80);
       const pressuredIncome = await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer"));
-      assert.ok(Math.abs(pressuredIncome / normalIncome - 0.8) < 1e-9);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.customerDelayMultiplier()), 1.4);
+      assert.ok(Math.abs(pressuredIncome / normalIncome - 0.88) < 1e-9);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.customerDelayMultiplier()), 1.25);
       await page.locator("#coffeeButton").click();
       await page.waitForTimeout(80);
       state = await page.evaluate(() => window.__barelyDebug.getState());
-      assert.equal(state.pressure, 56);
+      assert.equal(state.pressure, 48);
       assert.equal(await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer")), normalIncome);
       assert.equal(await page.evaluate(() => window.__barelyDebug.customerDelayMultiplier()), 1);
 
@@ -1199,11 +1202,11 @@ test("barely-working boss pressure meter drives the next raid", { skip: !hasChro
       });
       await page.waitForTimeout(80);
       assert.match(await page.locator("#toast").innerText(), /壓力 80%/);
-      assert.match(await page.locator("#toast").innerText(), /收入 -20% \| 雷包出現變慢。喝杯咖啡買回效率/);
+      assert.match(await page.locator("#toast").innerText(), /收入 -12% \| 雷包出現變慢。喝杯咖啡買回效率/);
       assert.equal(await page.locator("#pressureBar").getAttribute("data-level"), "high");
       const highIncome = await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer"));
-      assert.ok(Math.abs(highIncome / baseIncome - 0.8) < 1e-9);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.customerDelayMultiplier()), 1.4);
+      assert.ok(Math.abs(highIncome / baseIncome - 0.88) < 1e-9);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.customerDelayMultiplier()), 1.25);
       await page.evaluate(() => window.__barelyDebug.clearToasts());
       await page.mouse.move(180, 300);
       await page.evaluate(() => window.__barelyDebug.setPressure(100));
@@ -1252,7 +1255,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
         setGameOffice(1, 0);
       });
       await page.waitForTimeout(200);
-      assert.equal(await page.locator("#pressureCoffee").innerText(), "咖啡 -18");
+      assert.match(await page.locator("#pressureCoffee").innerText(), /咖啡 -26 · \d+s/);
       const basePressureGain = await page.evaluate(() => window.__barelyDebug.pressureGain("sky"));
 
       await page.evaluate(() => {
@@ -1395,7 +1398,7 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.match(await page.locator("#reportStats").innerText(), /已處理/);
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /圖鑑/);
       assert.equal(await page.locator("#reportModal .receipt-section .section-note").count(), 0);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入倍率\s+×2 \(節奏\) × 1\.00 \(職稱\) × 1\.20 \(開工紅利\) × 1\.30 \(裝潢\) × 14\.80 \(工作室\) = ×46\.18/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /收入倍率\s+×2 \(節奏\) × 1\.00 \(試用期免洗筷\) × 1\.20 \(開工紅利\) × 1\.30 \(裝潢\) × 14\.80 \(工作室\) = ×46\.18/);
       assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+員工 ×2.00｜日常干擾 ×0.85｜突發事件 ×0.92/);
       assert.match(await page.locator("#reportItems").innerText(), /累計營收[\s\S]*200,000/);
       assert.equal(await page.locator("#rankMultiplier").innerText(), "x46.18");
@@ -1494,22 +1497,69 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
         }
         await page.waitForTimeout(100);
         assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
-        if (company === 3) assert.equal(await page.locator("#pressureCoffee").innerText(), "咖啡 -31");
+        if (company === 3) assert.match(await page.locator("#pressureCoffee").innerText(), /咖啡 -57 · \d+s/);
         if (company === 4) {
           assert.equal(await page.locator("#whiteboardRank").innerText(), "KPI：有呼吸就好");
           assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作不是生活");
+          assert.equal(await page.locator("#deskRankTitle").innerText(), "隨緣系創辦人");
           assert.ok(
             await page.locator("#whiteboardRank").evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
           );
+          await page.evaluate(() => {
+            const original = Math.random;
+            Math.random = () => 0;
+            window.__barelyDebug.clearToasts();
+            document.querySelector("#skyLayer").innerHTML = "";
+            window.__barelyDebug.spawnSky();
+            Math.random = original;
+          });
+          await page.waitForTimeout(80);
+          const calmSky = page.locator("#skyLayer .sky-object").first();
+          assert.equal(await calmSky.getAttribute("data-kind"), "leave");
+          assert.match(await calmSky.getAttribute("aria-label"), /准假並接手他的急案/);
+          const calmSkyBefore = await page.evaluate(() => ({
+            coins: window.__barelyDebug.getState().coins,
+            pressure: window.__barelyDebug.pressure(),
+          }));
+          await calmSky.evaluate((element) => element.click());
+          await page.waitForTimeout(120);
+          const calmSkyAfter = await page.evaluate(() => ({
+            coins: window.__barelyDebug.getState().coins,
+            pressure: window.__barelyDebug.pressure(),
+          }));
+          assert.ok(calmSkyAfter.coins > calmSkyBefore.coins);
+          assert.ok(calmSkyAfter.pressure > calmSkyBefore.pressure);
+          assert.match(await page.locator("#toast").innerText(), /佛系特休已批准，急案也回到你手上了/);
           await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 4: "hustle" }));
           await page.waitForTimeout(100);
           assert.equal(await page.locator("#whiteboardRank").innerText(), "KPI：把公司當家");
           assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作就是生活");
+          assert.equal(await page.locator("#deskRankTitle").innerText(), "大家庭創辦人");
+          await page.evaluate(() => {
+            const original = Math.random;
+            Math.random = () => 0;
+            document.querySelector("#skyLayer").innerHTML = "";
+            window.__barelyDebug.spawnSky();
+            Math.random = original;
+          });
+          await page.waitForTimeout(80);
+          const hustleSky = page.locator("#skyLayer .sky-object").first();
+          assert.equal(await hustleSky.getAttribute("data-kind"), "raise");
+          assert.match(await hustleSky.getAttribute("aria-label"), /「共體時艱」畫大餅/);
+          await page.evaluate(() => { document.querySelector("#skyLayer").innerHTML = ""; });
           await page.locator("#reportButton").click();
           await page.waitForTimeout(100);
           assert.match(await page.locator("#reportDayNote").innerText(), /KPI：把公司當家｜工作就是生活/);
+          assert.match(await page.locator("#reportDayNote").innerText(), /3\.00 \(大家庭創辦人\)/);
           await page.locator("#reportClose").click();
           await page.waitForTimeout(100);
+          await page.locator("#collectionButton").click();
+          await page.waitForTimeout(100);
+          await page.locator("#collectionTabRanks").click();
+          await page.waitForTimeout(100);
+          assert.match(await page.locator("#collectionRankGrid").innerText(), /大家庭創辦人/);
+          assert.doesNotMatch(await page.locator("#collectionRankGrid").innerText(), /血汗慣老闆/);
+          await page.locator("#collectionClose").click();
         }
 
         if (company === 1) {
@@ -1519,7 +1569,7 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
           assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+雷包 ×1.15｜日常干擾 ×1.15｜突發事件 ×0.90/);
           assert.match(await page.locator("#reportDayNote").innerText(), /立場累積\s+保守 1｜反抗 0/);
           assert.match(await page.locator("#reportDayNote").innerText(), /B 接受舞台/);
-          assert.match(await page.locator("#reportDayNote").innerText(), /目前倍率\s+B 接受舞台\s+壓力累積 ×0\.90｜突發間隔 ×1\.20/);
+          assert.match(await page.locator("#reportDayNote").innerText(), /目前倍率\s+B 接受舞台\s+顧客收入 ×1\.15｜日常事件收入 ×1\.15｜壓力累積 ×0\.90｜突發間隔 ×1\.20/);
           assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /雷包收入/);
           await page.locator("#reportRuleButton").click();
           await page.waitForTimeout(150);
@@ -1957,7 +2007,7 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       await page.waitForTimeout(100);
       await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
-      assert.match(await page.locator("#reportDayNote").innerText(), /目前倍率\s+E 佛系老闆\s+顧客速度 ×0\.90｜壓力累積 ×0\.80｜突發間隔 ×1\.20/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /目前倍率\s+E 佛系老闆\s+員工速度 ×0\.90｜員工收入 ×0\.90｜日常事件間隔 ×1\.20｜日常事件收入 ×0\.90｜壓力累積 ×0\.80｜突發間隔 ×1\.20/);
       await page.locator("#reportClose").click();
       await page.waitForTimeout(100);
       await page.locator("#resignButton").click({ force: true });
@@ -2203,7 +2253,7 @@ test("barely-working desktop operations layout", { skip: !hasChromium }, async (
 
       await page.evaluate(() => setPressure(80));
       await page.waitForTimeout(80);
-      assert.equal(await page.locator("#pressureEffect").innerText(), "收入 -20% | 員工出現變慢");
+      assert.equal(await page.locator("#pressureEffect").innerText(), "收入 -12% | 員工出現變慢");
       await page.evaluate(() => setPressure(0));
       await page.waitForTimeout(80);
       assert.equal(await page.locator("#pressureEffect").innerText(), "效率正常");
@@ -2430,6 +2480,57 @@ test("barely-working short desktop keeps calendar clear of nameplate", { skip: !
       } finally {
         await context.close();
       }
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working idle basic income keeps AFK progress moving", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        setGameCompany(0);
+        setGameCoins(0);
+        setPressure(0);
+        window.__barelyDebug.setIdleIncomeEnabled(true);
+        window.__barelyDebug.clearToasts();
+      });
+      await page.waitForTimeout(100);
+
+      assert.deepEqual(await page.evaluate(() => window.__barelyDebug.idleIncomeInfo()), {
+        graceMs: 6000,
+        intervalMs: 5000,
+        base: 1,
+      });
+      const before = await page.evaluate(() => window.__barelyDebug.getState());
+      const afterCoins = await page.evaluate(() => window.__barelyDebug.forceIdleIncome(10));
+      assert.ok(afterCoins > before.coins, "idle income should add coins");
+      const after = await page.evaluate(() => window.__barelyDebug.getState());
+      assert.equal(after.today.idleEarned, afterCoins - before.coins);
+      assert.ok(after.lifetime.idleEarned >= after.today.idleEarned);
+      assert.match(await page.locator(".float-text").last().innerText(), /底薪 \+\$/);
+
+      const secondCoins = await page.evaluate(() => window.__barelyDebug.forceIdleIncome(10));
+      assert.ok(secondCoins > afterCoins, "idle income should keep paying while AFK");
+      const totalIdle = await page.evaluate(() => window.__barelyDebug.getState().today.idleEarned);
+
+      await page.locator("#reportButton").click();
+      await page.waitForTimeout(100);
+      assert.match(await page.locator("#reportStats").innerText(), /底薪/);
+      assert.match(await page.locator("#reportStats").innerText(), new RegExp(`\\$${totalIdle}`));
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
     }
   } finally {
     await browser.close();

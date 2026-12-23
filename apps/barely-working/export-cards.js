@@ -254,6 +254,7 @@ export function createCardExporter({
       [servedLabel, `x${state.today.served}`, `+$${formatNumber(state.today.customerEarned)}`],
       ["日常干擾處理數", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
       ["職場事件", `已處理 ${bossHandled}・錯過 ${state.today.bossCaught}`, `+$${formatNumber(state.today.bossEarned)}`],
+      ["底薪", "", `+$${formatNumber(state.today.idleEarned)}`],
       [getMoneyLabel(), "", `+$${formatNumber(state.today.earned)}`],
     ];
 
@@ -271,7 +272,7 @@ export function createCardExporter({
       ctx.fillStyle = "#1f2937";
       setCanvasFont(ctx, 27, 900);
       ctx.fillText(amount, W - margin, y);
-      y += 52;
+      y += 46;
     }
 
     drawDashedLine(ctx, margin, 900, W - margin, 900, [12, 10], "#94a3b8", 3);

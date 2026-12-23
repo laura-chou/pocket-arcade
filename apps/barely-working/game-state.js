@@ -1,4 +1,4 @@
-import { RANKS } from "./game-data.js";
+import { FINAL_RANK_VARIANTS, RANKS } from "./game-data.js";
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const toNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -8,9 +8,13 @@ export const rand = (min, max) => Math.random() * (max - min) + min;
 export const randInt = (min, max) => Math.floor(rand(min, max + 1));
 export const pick = (items) => items[Math.floor(Math.random() * items.length)];
 
-export function getRank(count) {
+export function getRank(count, finalStance = "") {
   const safeCount = Math.max(0, Math.floor(toNumber(count)));
-  return RANKS[Math.min(safeCount, RANKS.length - 1)];
+  const rank = RANKS[Math.min(safeCount, RANKS.length - 1)];
+  if (safeCount >= RANKS.length - 1 && FINAL_RANK_VARIANTS[finalStance]) {
+    return FINAL_RANK_VARIANTS[finalStance];
+  }
+  return rank;
 }
 
 export const RESIGN_THRESHOLDS = [1100, 1750, 2850, 5200];
@@ -28,6 +32,7 @@ export function createFreshToday() {
     customerEarned: 0,
     skyEarned: 0,
     bossEarned: 0,
+    idleEarned: 0,
     served: 0,
     pats: 0,
     coffees: 0,
@@ -47,6 +52,7 @@ export function createFreshLifetime() {
     customerEarned: 0,
     skyEarned: 0,
     bossEarned: 0,
+    idleEarned: 0,
     served: 0,
     pats: 0,
     coffees: 0,
