@@ -77,7 +77,9 @@ import {
   J_LATE_BOSS_SCENARIOS,
   J_FINALE_BOSS_SCENARIOS,
   SECOND_RUN_BOSS_SCENARIOS,
+  SECOND_RUN_STORY_VARIANTS,
   STORY_EVENTS,
+  STORY_FLAG_LABELS,
   STORY_BOSS_WINDOW_MS,
   WEEKDAY_NOTES,
   BOSS_WEEKDAY_NOTES,
@@ -196,6 +198,7 @@ import { createRenderer } from "./renderer.js";
     return {
       runsCompleted: clampInt(source.runsCompleted ?? 0, 0, 9999),
       endingsSeen: sanitizeFlagMap(source.endingsSeen),
+      lastRunStory: sanitizeStoryState({ flags: source.lastRunStory }).flags,
     };
   }
 
@@ -211,7 +214,10 @@ import { createRenderer } from "./renderer.js";
 
   function getSecondRunEvents() {
     if (meta.runsCompleted < 1) return [];
-    return SECOND_RUN_BOSS_SCENARIOS.filter((event) => (event.requiresRuns || 0) <= meta.runsCompleted);
+    const seen = state.secondRunBossSeen || {};
+    return SECOND_RUN_BOSS_SCENARIOS.filter(
+      (event) => (event.requiresRuns || 0) <= meta.runsCompleted && !seen[event.id],
+    );
   }
   function getDialogueQuotes() {
     return isFinalCompany() ? BOSS_QUOTES : QUOTES;
@@ -536,39 +542,75 @@ import { createRenderer } from "./renderer.js";
     return COMPANY_RULES[index] || null;
   }
 
+  function applyStoryVariant(event) {
+    const variant = meta.runsCompleted >= 1 ? SECOND_RUN_STORY_VARIANTS[event.id] : null;
+    if (!variant) return event;
+    return {
+      ...event,
+      ...variant,
+      id: event.id,
+      soft: { ...event.soft, ...variant.soft },
+      hard: { ...event.hard, ...variant.hard },
+      recapByFlag: { ...event.recapByFlag, ...variant.recapByFlag },
+      secondRun: true,
+      variantOf: event.id,
+    };
+  }
+
   function getStoryEventCandidate() {
     const target = isFinalCompany() ? getRetireTarget() : getResignThreshold(state.resignCount);
     const progress = getProgressRatio(state.coins, target);
-    return STORY_EVENTS.find((event) => {
-      if (event.company !== activeCompanyIndex) return false;
-      if (event.once && state.story.seen[event.id]) return false;
-      if (progress < (event.minProgress || 0)) return false;
-      if (event.requiresFlag) {
-        const value = state.story.flags[event.requiresFlag.key];
-        if (!event.requiresFlag.values.includes(value)) return false;
+    const event = STORY_EVENTS.find((candidate) => {
+      if (candidate.company !== activeCompanyIndex) return false;
+      if (candidate.once && state.story.seen[candidate.id]) return false;
+      if (progress < (candidate.minProgress || 0)) return false;
+      if (candidate.requiresFlag) {
+        const value = state.story.flags[candidate.requiresFlag.key];
+        if (!candidate.requiresFlag.values.includes(value)) return false;
       }
       return true;
-    }) || null;
+    });
+    return event ? applyStoryVariant(event) : null;
   }
 
   function getStoryRecap(scenario) {
     if (!scenario?.flag) return "";
     const value = state.story.flags[scenario.flag];
-    return scenario.recapByFlag?.[value] || scenario.recap || "";
+    if (value) return scenario.recapByFlag?.[value] || scenario.recap || "";
+    const previous = meta.lastRunStory?.[scenario.flag];
+    if (!previous) return "";
+    const previousRecap = scenario.recapByFlag?.[previous];
+    const previousLabel = STORY_FLAG_LABELS[scenario.flag]?.[previous];
+    return `上一輪：${previousRecap || previousLabel || previous}`;
+  }
+
+  function hasPreviousRunStory(scenario) {
+    return Boolean(
+      scenario?.flag &&
+        !state.story.flags[scenario.flag] &&
+        meta.lastRunStory?.[scenario.flag],
+    );
   }
 
   function applyStoryChoice(scenario, choice) {
     if (!scenario?.flag) return;
     state.story.flags[scenario.flag] = choice?.storyValue || "missed";
     state.story.seen[scenario.id] = true;
+    if (choice?.effects) {
+      state.story.effects = { ...state.story.effects, ...sanitizeStoryEffects(choice.effects) };
+    }
     queueSave();
   }
 
   function getInternCollectInterval() {
+    const effectMs = Number(state.story.effects?.internCollectMs);
+    if (effectMs) return effectMs;
     return state.story.flags.intern === "teach" ? 45000 : INTERN_COLLECT_INTERVAL_MS;
   }
 
   function getAutoCollectInterval() {
+    const effectMs = Number(state.story.effects?.autoCollectMs);
+    if (effectMs) return effectMs;
     const value = state.story.flags.intern;
     if (value === "mentor") return 15000;
     if (value === "keep") return 17000;
@@ -578,24 +620,28 @@ import { createRenderer } from "./renderer.js";
 
   function getAiSkyRewardMultiplier() {
     const value = state.story.flags.ai;
-    if (value === "partner") return 0.7;
-    if (value === "delegate") return 0.6;
-    if (value === "adopt") return 0.55;
-    if (value === "audit") return 0.5;
-    if (value === "restrict") return 0.45;
-    if (value === "unplug") return 0.4;
-    return AI_SKY_REWARD_MULTIPLIER;
+    const base =
+      value === "partner" ? 0.7
+      : value === "delegate" ? 0.6
+      : value === "adopt" ? 0.55
+      : value === "audit" ? 0.5
+      : value === "restrict" ? 0.45
+      : value === "unplug" ? 0.4
+      : AI_SKY_REWARD_MULTIPLIER;
+    return clamp(base + (Number(state.story.effects?.aiRewardBonus) || 0), 0.25, 0.95);
   }
 
   function getAiSkyPressureMultiplier() {
     const value = state.story.flags.ai;
-    if (value === "partner") return 0.35;
-    if (value === "delegate") return 0.4;
-    if (value === "adopt") return 0.45;
-    if (value === "audit") return 0.55;
-    if (value === "restrict") return 0.6;
-    if (value === "unplug") return 0.7;
-    return AI_SKY_PRESSURE_MULTIPLIER;
+    const base =
+      value === "partner" ? 0.35
+      : value === "delegate" ? 0.4
+      : value === "adopt" ? 0.45
+      : value === "audit" ? 0.55
+      : value === "restrict" ? 0.6
+      : value === "unplug" ? 0.7
+      : AI_SKY_PRESSURE_MULTIPLIER;
+    return clamp(base + (Number(state.story.effects?.aiPressureBonus) || 0), 0.2, 0.95);
   }
 
   function getBossEventPool() {
@@ -893,10 +939,28 @@ import { createRenderer } from "./renderer.js";
     return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 12);
   }
 
+  function sanitizeStoryEffects(raw) {
+    const limitsByKey = {
+      autoCollectMs: [10000, 60000],
+      internCollectMs: [30000, 90000],
+      aiRewardBonus: [-0.2, 0.2],
+      aiPressureBonus: [-0.2, 0.2],
+    };
+    const output = {};
+    if (!raw || typeof raw !== "object") return output;
+    for (const [key, value] of Object.entries(raw)) {
+      const limits = limitsByKey[key];
+      if (!limits || !Number.isFinite(Number(value))) continue;
+      output[key] = Number(clamp(Number(value), limits[0], limits[1]).toFixed(3));
+    }
+    return output;
+  }
+
   function sanitizeStoryState(raw) {
     const source = raw && typeof raw === "object" ? raw : {};
     const flags = {};
     const seen = {};
+    const effects = sanitizeStoryEffects(source.effects);
     for (const [key, value] of Object.entries(source.flags || {})) {
       if (typeof key === "string" && key.length <= 64 && typeof value === "string" && value.length <= 64) {
         flags[key] = value;
@@ -905,7 +969,7 @@ import { createRenderer } from "./renderer.js";
     for (const [key, value] of Object.entries(source.seen || {})) {
       if (typeof key === "string" && key.length <= 64 && value) seen[key] = true;
     }
-    return { flags, seen };
+    return { flags, seen, effects };
   }
 
   function loadState() {
@@ -933,6 +997,7 @@ import { createRenderer } from "./renderer.js";
       bossMilestones: sanitizeBossMilestones(source.bossMilestones),
       bossFinaleSeen: sanitizeBossMilestones(source.bossFinaleSeen),
       recentBossIds: sanitizeRecentBossIds(source.recentBossIds),
+      secondRunBossSeen: sanitizeFlagMap(source.secondRunBossSeen),
       finalStanceQueue: sanitizeStanceEventIds(source.finalStanceQueue),
       finalStanceForcedIds: sanitizeStanceEventIds(source.finalStanceForcedIds),
       finalStanceSeenIds: sanitizeStanceEventIds(source.finalStanceSeenIds),
@@ -2969,9 +3034,10 @@ import { createRenderer } from "./renderer.js";
   }
 
   function getRetirementData() {
-    const oldBossCoda = getOldBossEpilogue(state.story.flags.old_boss);
-    const internCoda = getInternEpilogue(state.story.flags.intern);
-    const aiCoda = getAiEpilogue(state.story.flags.ai);
+    const secondRunStory = meta.runsCompleted >= 1;
+    const oldBossCoda = getOldBossEpilogue(state.story.flags.old_boss, secondRunStory);
+    const internCoda = getInternEpilogue(state.story.flags.intern, secondRunStory);
+    const aiCoda = getAiEpilogue(state.story.flags.ai, secondRunStory);
     const storyCoda = [oldBossCoda, internCoda, aiCoda].filter(Boolean).join(" ");
     const storyCodaKicker = [
       oldBossCoda ? "前老闆線" : "",
@@ -3024,6 +3090,7 @@ import { createRenderer } from "./renderer.js";
     state.retirementRecorded = true;
     meta.runsCompleted += 1;
     meta.endingsSeen[data.endingTitle] = true;
+    meta.lastRunStory = { ...state.story.flags };
     saveMeta();
     persist();
   }
@@ -3749,9 +3816,12 @@ import { createRenderer } from "./renderer.js";
     const recap = getStoryRecap(scenario);
     dom.bossCard.classList.toggle("is-story", story);
     dom.bossStoryKicker.hidden = !story;
-    dom.bossStoryKicker.textContent = story ? `故事線 · ${scenario.arcLabel} ${scenario.chapter}/${scenario.chapterTotal}` : "";
+    dom.bossStoryKicker.textContent = story
+      ? `${scenario.secondRun ? "第二輪 · " : ""}故事線 · ${scenario.arcLabel} ${scenario.chapter}/${scenario.chapterTotal}`
+      : "";
     dom.bossRecap.hidden = !recap;
-    dom.bossRecap.textContent = recap ? `上次：${recap}` : "";
+    const recapPrefix = hasPreviousRunStory(scenario) || recap.startsWith("上次") ? "" : "上次：";
+    dom.bossRecap.textContent = recap ? `${recapPrefix}${recap}` : "";
     dom.bossTitle.textContent = scenario.title;
     dom.bossDesc.textContent = scenario.desc;
     dom.bossSoftRole.textContent = scenario.soft.role;
@@ -3794,6 +3864,10 @@ import { createRenderer } from "./renderer.js";
     }
     lastBossScenarioId = scenario.id;
     activeBossScenario = scenario;
+    if (scenario.secondRun) {
+      state.secondRunBossSeen[scenario.id] = true;
+      queueSave();
+    }
     renderBossScenario(scenario);
     dom.bossTime.textContent = `${Math.ceil(bossDuration / 1000)}s`;
     dom.bossBar.style.width = "100%";
@@ -4413,6 +4487,12 @@ import { createRenderer } from "./renderer.js";
       handleAiSky: () => handleAiSkyEvent(),
       snapshot,
       getPacingReport: () => buildPacingReport(),
+      getStoryMechanics: () => ({
+        internCollectMs: getInternCollectInterval(),
+        autoCollectMs: getAutoCollectInterval(),
+        aiRewardMultiplier: getAiSkyRewardMultiplier(),
+        aiPressureMultiplier: getAiSkyPressureMultiplier(),
+      }),
       getMeta: () => JSON.parse(JSON.stringify(meta)),
       getState: () => ({ ...JSON.parse(JSON.stringify(state)), pressure: bossPressure }),
     };

@@ -1283,6 +1283,7 @@ test("barely-working old boss story carries choices into retirement", { skip: !h
       await page.waitForTimeout(1300);
       assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · 前老闆 2\/3/);
       assert.match(await page.locator("#bossRecap").innerText(), /上次你幫他救火/);
+      assert.doesNotMatch(await page.locator("#bossRecap").innerText(), /上次：上次/);
       await page.locator("#bossStare").click();
       await page.waitForTimeout(200);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.old_boss), "boundary");
@@ -1298,6 +1299,7 @@ test("barely-working old boss story carries choices into retirement", { skip: !h
       await page.waitForTimeout(1300);
       assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · 前老闆 3\/3/);
       assert.match(await page.locator("#bossRecap").innerText(), /上次你把他擋在窗口外/);
+      assert.doesNotMatch(await page.locator("#bossRecap").innerText(), /上次：上次/);
       await page.locator("#bossExcel").click();
       await page.waitForTimeout(200);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.old_boss), "mentor");
@@ -2256,6 +2258,72 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
   }
 });
 
+test("barely-working second run shows story variants", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(() => {
+      localStorage.setItem("barely-working.meta.v1", JSON.stringify({
+        runsCompleted: 1,
+        endingsSeen: {},
+        lastRunStory: { old_boss: "refuse" },
+      }));
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    page.on("console", (message) => {
+      if (message.type() === "error" && !message.text().includes("favicon")) errors.push(message.text());
+    });
+    await page.goto(`${baseUrl}/apps/barely-working/?debug=1`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(500);
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        setGameCompany(0);
+        setGameCoins(500);
+      });
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.__barelyDebug.scheduleBoss(100));
+      await page.waitForTimeout(1300);
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /第二輪 · 故事線 · 前老闆 1\/3/);
+      assert.match(await page.locator("#bossTitle").innerText(), /辭職信/);
+      assert.match(await page.locator("#bossRecap").innerText(), /上一輪：拒絕他/);
+      assert.match(await page.locator("#bossSoftAction").innerText(), /顧問約/);
+      await page.locator("#bossExcel").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.old_boss), "help");
+      await continueBoss(page);
+
+      await page.evaluate(() => {
+        setGameCompany(4);
+        setGameResignCount(4);
+        setGameOffice(3, 200000);
+        setGameCoins(110000);
+      });
+      await page.waitForTimeout(150);
+      await page.locator("#resignButton").click({ force: true });
+      await page.waitForTimeout(200);
+      await page.locator("#retireConfirmStart").click();
+      await page.waitForTimeout(3700);
+      assert.match(await page.locator("#epilogueStoryText").innerText(), /第二輪/);
+      const meta = await page.evaluate(() => window.__barelyDebug.getMeta());
+      assert.equal(meta.runsCompleted, 2);
+      assert.equal(meta.lastRunStory.old_boss, "help");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working second run reveals hidden events", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -2296,11 +2364,65 @@ test("barely-working second run reveals hidden events", { skip: !hasChromium }, 
         await page.keyboard.press("Escape");
         await page.waitForTimeout(100);
       }
-      assert.ok(
-        titles.some((title) => /前老闆|前公司|鸚鵡|掃地阿姨/.test(title)),
-        titles.join(" | "),
-      );
+      const secondRunTitles = titles.filter((title) => /前老闆傳訊息|前公司的群組|鸚鵡|掃地阿姨/.test(title));
+      assert.ok(secondRunTitles.length > 0, titles.join(" | "));
+      assert.equal(secondRunTitles.length, new Set(secondRunTitles).size, secondRunTitles.join(" | "));
+      assert.ok(secondRunTitles.length <= 4, secondRunTitles.join(" | "));
       assert.equal(await page.evaluate(() => window.__barelyDebug.getMeta().runsCompleted), 1);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working second run story variants change mechanics", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(() => {
+      localStorage.setItem("barely-working.meta.v1", JSON.stringify({
+        runsCompleted: 1,
+        endingsSeen: {},
+      }));
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    page.on("console", (message) => {
+      if (message.type() === "error" && !message.text().includes("favicon")) errors.push(message.text());
+    });
+    await page.goto(`${baseUrl}/apps/barely-working/?debug=1`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(500);
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        setGameCompany(3);
+        setGameResignCount(3);
+        setGameCoins(500);
+      });
+      await page.waitForTimeout(300);
+      if (await page.locator("#companyRuleModal").isVisible()) {
+        await page.locator("#companyRuleEffects .company-rule-choice").first().click({ force: true });
+        await page.waitForTimeout(100);
+      }
+      await page.evaluate(() => window.__barelyDebug.scheduleBoss(100));
+      await page.waitForTimeout(1300);
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /第二輪 · 故事線 · 工讀生 1\/3/);
+      assert.match(await page.locator("#bossTitle").innerText(), /已上過一輪/);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getStoryMechanics().internCollectMs), 60000);
+      await page.locator("#bossExcel").click();
+      await page.waitForTimeout(200);
+      const mechanics = await page.evaluate(() => window.__barelyDebug.getStoryMechanics());
+      assert.equal(mechanics.internCollectMs, 30000);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.effects.internCollectMs), 30000);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

@@ -18,6 +18,7 @@ import {
   getOldBossEpilogue,
   getInternEpilogue,
   getAiEpilogue,
+  SECOND_RUN_STORY_EPILOGUES,
 } from "./apps/barely-working/game-state.js";
 import {
   AUTO_COLLECT_INTERVAL_MS,
@@ -43,6 +44,8 @@ import {
   INTERN_STORY_EVENTS,
   AI_STORY_EVENTS,
   STORY_EVENTS,
+  STORY_FLAG_LABELS,
+  SECOND_RUN_STORY_VARIANTS,
   STORY_BOSS_WINDOW_MS,
   BOSS_WEEKDAY_NOTES,
   CHILL_BOSS_WEEKDAY_NOTES,
@@ -181,6 +184,26 @@ test("第二輪隱藏事件資料完整", () => {
     assert.equal(event.secondRun, true);
     assert.ok(event.title && event.soft && event.hard);
   }
+});
+
+test("第二輪故事變體有獨立獎勵與機制", () => {
+  const baseById = Object.fromEntries(STORY_EVENTS.map((event) => [event.id, event]));
+  assert.equal(Object.keys(SECOND_RUN_STORY_VARIANTS).length, 9);
+  for (const [id, variant] of Object.entries(SECOND_RUN_STORY_VARIANTS)) {
+    const base = baseById[id];
+    assert.ok(base, `missing base story ${id}`);
+    for (const choice of ["soft", "hard"]) {
+      assert.ok(Number.isFinite(variant[choice].reward), `${id}.${choice} missing reward`);
+      assert.ok(Number.isFinite(variant[choice].pressure), `${id}.${choice} missing pressure`);
+      assert.notEqual(variant[choice].reward, base[choice].reward, `${id}.${choice} reward should differ`);
+    }
+  }
+  assert.equal(SECOND_RUN_STORY_VARIANTS.story_intern_1.soft.effects.internCollectMs, 30000);
+  assert.equal(SECOND_RUN_STORY_VARIANTS.story_intern_3.soft.effects.autoCollectMs, 12000);
+  assert.equal(SECOND_RUN_STORY_VARIANTS.story_ai_1.soft.effects.aiRewardBonus, 0.05);
+  assert.ok(STORY_FLAG_LABELS.old_boss.refuse);
+  assert.ok(STORY_FLAG_LABELS.intern.mentor);
+  assert.ok(STORY_FLAG_LABELS.ai.partner);
 });
 
 test("退休結局保留工作室描述與收尾", () => {
@@ -749,6 +772,22 @@ test("AI 故事線穿過 B、D、E 公司，並能改變天空事件比例", () 
   assert.match(getAiEpilogue("partner"), /合夥人/);
   assert.match(getAiEpilogue("unplug"), /拔掉/);
   assert.equal(getAiEpilogue(""), "");
+});
+
+test("第二輪故事變體覆蓋三條故事線", () => {
+  assert.equal(Object.keys(SECOND_RUN_STORY_VARIANTS).length, 9);
+  for (const event of [...AI_STORY_EVENTS, ...OLD_BOSS_STORY_EVENTS, ...INTERN_STORY_EVENTS]) {
+    const variant = SECOND_RUN_STORY_VARIANTS[event.id];
+    assert.ok(variant, event.id);
+    assert.ok(variant.title);
+    assert.ok(variant.desc);
+    assert.ok(variant.soft.action);
+    assert.ok(variant.hard.action);
+  }
+  assert.equal(Object.keys(SECOND_RUN_STORY_EPILOGUES.old_boss).length, 7);
+  assert.match(getOldBossEpilogue("mentor", true), /第二輪/);
+  assert.match(getInternEpilogue("mentor", true), /第二輪/);
+  assert.match(getAiEpilogue("partner", true), /第二輪/);
 });
 
 test("emoji SVG assets 都是有效檔案", async () => {

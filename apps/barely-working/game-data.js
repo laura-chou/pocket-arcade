@@ -1353,6 +1353,165 @@ export const AI_STORY_EVENTS = [
 
 export const STORY_EVENTS = [...AI_STORY_EVENTS, ...OLD_BOSS_STORY_EVENTS, ...INTERN_STORY_EVENTS];
 
+export const STORY_FLAG_LABELS = {
+  old_boss: {
+    help: "幫他救火",
+    refuse: "拒絕他",
+    partner: "接他的案子",
+    boundary: "只報價不陪聊",
+    mentor: "簽顧問約",
+    walkaway: "已讀不回",
+    missed: "沒有回應",
+  },
+  intern: {
+    teach: "教他收幣與下班",
+    exploit: "把雜事丟給他",
+    keep: "留下工讀生",
+    replace: "讓 AI 接手",
+    mentor: "讓工讀生帶 AI",
+    automate: "只留 AI",
+    missed: "沒有回應",
+  },
+  ai: {
+    adopt: "讓 AI 接手",
+    restrict: "限制 AI 權限",
+    delegate: "交出排程權",
+    audit: "保留人工抽查",
+    partner: "讓 AI 入股",
+    unplug: "拔掉 AI",
+    missed: "沒有回應",
+  },
+};
+
+export const SECOND_RUN_STORY_VARIANTS = {
+  story_old_boss_1: {
+    title: "前老闆又傳訊息，這次附上你當年的辭職信",
+    desc: "第二輪，他顯然記得你上次怎麼回。",
+    soft: { role: "穩健派", action: "回他：這次先簽顧問約，再談救火", reward: 65, pressure: 6 },
+    hard: { role: "硬漢派", action: "回：已讀，連貼圖都不給", reward: 20, pressure: 0 },
+  },
+  story_old_boss_2: {
+    title: "前老闆帶著你的前同事一起來詢價",
+    desc: "一個說懷念，一個說預算有限。",
+    soft: { role: "穩健派", action: "接案，但把兩人分開報價", reward: 90, pressure: 3 },
+    hard: { role: "硬漢派", action: "只回公版報價單，不陪敘舊", reward: 40, pressure: 0 },
+  },
+  story_old_boss_3: {
+    title: "前老闆把過期合約換成新公司章",
+    desc: "他說這次不會再倒，你想起上次那張紙。",
+    soft: { role: "穩健派", action: "簽約，但把違約金寫到最高", reward: 120, pressure: 6 },
+    hard: { role: "硬漢派", action: "這次連門口都不讓他進來", reward: 45, pressure: 0 },
+  },
+  story_intern_1: {
+    title: "工讀生又來報到，履歷上寫著「已上過一輪職場」",
+    desc: "他這次直接問有沒有勞健保。",
+    soft: {
+      role: "穩健派",
+      action: "教他收幣，也教他怎麼拒絕加班",
+      reward: 55,
+      pressure: 2,
+      effects: { internCollectMs: 30000 },
+    },
+    hard: {
+      role: "硬漢派",
+      action: "先丟三箱影印紙，測試他的極限",
+      reward: 75,
+      pressure: 5,
+      effects: { internCollectMs: 75000 },
+    },
+  },
+  story_intern_2: {
+    title: "AI 代理升級，工讀生這次先舉手說要學",
+    desc: "他說不想再被移到影印機旁。",
+    soft: {
+      role: "穩健派",
+      action: "讓工讀生當 AI 的助理，一起收幣",
+      reward: 70,
+      pressure: 2,
+      effects: { autoCollectMs: 14000 },
+    },
+    hard: {
+      role: "硬漢派",
+      action: "把工讀生調去管 AI 的電源線",
+      reward: 100,
+      pressure: 7,
+      effects: { autoCollectMs: 22000 },
+    },
+  },
+  story_intern_3: {
+    title: "工讀生和 AI 一起遞出名片，說這次要談你的位子",
+    desc: "一個說想升遷，一個說想入股。",
+    soft: {
+      role: "穩健派",
+      action: "讓工讀生帶 AI，兩個都留",
+      reward: 120,
+      pressure: 3,
+      effects: { autoCollectMs: 12000 },
+    },
+    hard: {
+      role: "硬漢派",
+      action: "只留 AI，把工讀生推薦給前東家",
+      reward: 85,
+      pressure: 1,
+      effects: { autoCollectMs: 20000 },
+    },
+  },
+  story_ai_1: {
+    title: "AI 工具升級，這次它先寄了一份使用條款給你",
+    desc: "條款裡有一行小字：人類需定期確認自己仍有權限。",
+    soft: {
+      role: "穩健派",
+      action: "先讓 AI 接手一週，條款晚點再看",
+      reward: 55,
+      pressure: 4,
+      effects: { aiRewardBonus: 0.05, aiPressureBonus: -0.05 },
+    },
+    hard: {
+      role: "硬漢派",
+      action: "只讓 AI 寫草稿，權限自己握著",
+      reward: 45,
+      pressure: 1,
+      effects: { aiRewardBonus: -0.02, aiPressureBonus: 0.03 },
+    },
+  },
+  story_ai_2: {
+    title: "AI 代理要求管理權，附上一份沒有錯字的裁員建議",
+    desc: "它說這是效率，不是越權；你想起上次它也是這樣說。",
+    soft: {
+      role: "穩健派",
+      action: "交出排程權，讓 AI 全權處理",
+      reward: 75,
+      pressure: 5,
+      effects: { aiRewardBonus: 0.08, aiPressureBonus: 0.05 },
+    },
+    hard: {
+      role: "硬漢派",
+      action: "保留人工抽查，順便把裁員建議退回",
+      reward: 95,
+      pressure: 2,
+      effects: { aiRewardBonus: 0.03, aiPressureBonus: -0.03 },
+    },
+  },
+  story_ai_3: {
+    title: "AI 這次不是要合夥，它說要收購你的工作室",
+    desc: "它附上估值，還把你的退休金算得比你清楚。",
+    soft: {
+      role: "穩健派",
+      action: "接受入股，讓 AI 變成共同經營者",
+      reward: 130,
+      pressure: 6,
+      effects: { aiRewardBonus: 0.1, aiPressureBonus: 0.1 },
+    },
+    hard: {
+      role: "硬漢派",
+      action: "拔掉 AI，把估價單印出來墊便當",
+      reward: 75,
+      pressure: 0,
+      effects: { aiRewardBonus: -0.05, aiPressureBonus: -0.05 },
+    },
+  },
+};
+
 export const SECOND_RUN_BOSS_SCENARIOS = [
   {
     id: "run2_old_boss",
