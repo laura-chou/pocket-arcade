@@ -4975,6 +4975,10 @@ import { createRenderer } from "./renderer.js";
         title: event.title,
         minProgress: event.minProgress || 0,
       })),
+      getSecondRunBossPool: () => SECOND_RUN_BOSS_SCENARIOS.map((event) => ({
+        id: event.id,
+        title: event.title,
+      })),
       getPacingReport: () => buildPacingReport(),
       getStoryMechanics: () => ({
         internCollectMs: getInternCollectInterval(),

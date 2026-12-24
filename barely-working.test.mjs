@@ -184,7 +184,8 @@ test("E 預設方向依 B-D 多數決定", () => {
 });
 
 test("第二輪隱藏事件資料完整", () => {
-  assert.equal(SECOND_RUN_BOSS_SCENARIOS.length, 4);
+  assert.equal(SECOND_RUN_BOSS_SCENARIOS.length, 8);
+  assert.equal(new Set(SECOND_RUN_BOSS_SCENARIOS.map((event) => event.id)).size, 8);
   for (const event of SECOND_RUN_BOSS_SCENARIOS) {
     assert.equal(event.requiresRuns, 1);
     assert.equal(event.secondRun, true);
@@ -444,6 +445,10 @@ test("中後段公司有規則與立場事件", () => {
   assert.ok(FINAL_BUSINESS_EVENTS.every((event) => !event.soft.cost && !event.hard.cost));
   assert.ok(FINAL_BUSINESS_EVENTS.some((event) => event.finale));
   assert.equal(RANDOM_EVENTS.weekday.filter((event) => event.wacky).length, 1);
+  assert.equal(RANDOM_EVENTS.weekday.length, 14);
+  assert.equal(RANDOM_EVENTS.weekend.length, 9);
+  const randomEventIds = [...RANDOM_EVENTS.weekday, ...RANDOM_EVENTS.weekend].map((event) => event.id);
+  assert.equal(new Set(randomEventIds).size, randomEventIds.length);
   for (const index of [1, 2, 3]) {
     for (const stanceId of expectedStances[index]) {
       assert.equal(

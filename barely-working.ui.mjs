@@ -2385,6 +2385,8 @@ test("barely-working second run reveals hidden events", { skip: !hasChromium }, 
         setGameResignCount(0);
         setGameCoins(0);
       });
+      const secondRunPool = await page.evaluate(() => window.__barelyDebug.getSecondRunBossPool());
+      assert.equal(secondRunPool.length, 8);
       const titles = [];
       for (let draw = 0; draw < 24; draw += 1) {
         await page.evaluate(() => window.__barelyDebug.startBoss());
@@ -2395,10 +2397,11 @@ test("barely-working second run reveals hidden events", { skip: !hasChromium }, 
         await page.keyboard.press("Escape");
         await page.waitForTimeout(100);
       }
-      const secondRunTitles = titles.filter((title) => /前老闆傳訊息|前公司的群組|鸚鵡|掃地阿姨/.test(title));
-      assert.ok(secondRunTitles.length > 0, titles.join(" | "));
+      const secondRunTitles = titles.filter((title) =>
+        secondRunPool.some((event) => event.title === title),
+      );
+      assert.equal(secondRunTitles.length, 8, titles.join(" | "));
       assert.equal(secondRunTitles.length, new Set(secondRunTitles).size, secondRunTitles.join(" | "));
-      assert.ok(secondRunTitles.length <= 4, secondRunTitles.join(" | "));
       assert.equal(await page.evaluate(() => window.__barelyDebug.getMeta().runsCompleted), 1);
       assert.deepEqual(errors, []);
     } finally {
