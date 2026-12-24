@@ -523,6 +523,10 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
       }
     }
 
+    if (interactionMode === "active") {
+      await handleOrganicFinalWeek(page, runIndex);
+    }
+
     if (await page.locator("#retireConfirmStart").isVisible().catch(() => false)) {
       await page.locator("#retireConfirmStart").click().catch(() => {});
     }
@@ -536,7 +540,6 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
     }
 
     if (interactionMode === "active") {
-      await handleOrganicFinalWeek(page, runIndex);
       await clickAll(page, "#coinLayer .coin");
       await clickAll(page, "#skyLayer .sky-object:not([data-hit='1'])");
 
