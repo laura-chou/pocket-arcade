@@ -6083,13 +6083,14 @@ a:focus-visible {
   transform: translateX(-50%);
   pointer-events: none;
   background:
-    linear-gradient(180deg, #f8fafc, #cbd5e1) center top / 72% 7px no-repeat,
-    linear-gradient(180deg, #475569, #475569) center top / 78% 3px no-repeat,
+    linear-gradient(180deg, #ffffff, #dbeafe) center 2px / 72% 7px no-repeat,
+    linear-gradient(180deg, #334155, #334155) center top / 78% 11px no-repeat,
     radial-gradient(
       ellipse at 50% 0%,
       rgba(255, 252, 214, 0.5),
       rgba(255, 252, 214, 0) 72%
     );
+  filter: drop-shadow(0 1px 1px rgba(30, 41, 59, 0.35));
   animation: fluorescentGlow 7s ease-in-out infinite alternate;
 }
 
@@ -6375,8 +6376,8 @@ a:focus-visible {
     z-index: 0;
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
     border: 2.5px solid rgba(185, 28, 28, 0.75);
     border-radius: 50%;
     background: radial-gradient(
@@ -6388,7 +6389,7 @@ a:focus-visible {
     font-size: 13px;
     font-weight: 900;
     letter-spacing: 0.1em;
-    opacity: 0.8;
+    opacity: 0.62;
     pointer-events: none;
   }
 
@@ -6803,8 +6804,8 @@ a:focus-visible {
     z-index: 0;
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
     border: 2.5px solid rgba(185, 28, 28, 0.75);
     border-radius: 50%;
     background: radial-gradient(circle, transparent 55%, rgba(185, 28, 28, 0.08) 100%);
@@ -6812,7 +6813,7 @@ a:focus-visible {
     font-size: 11px;
     font-weight: 900;
     letter-spacing: 0.1em;
-    opacity: 0.8;
+    opacity: 0.62;
     pointer-events: none;
   }
 
