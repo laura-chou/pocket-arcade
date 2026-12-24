@@ -506,6 +506,22 @@ export const FINAL_CALM_BUSINESS_EVENTS = [
     soft: { role: "自己寫聲明", action: "自己寫聲明，先安撫團隊，再把事情說清楚。", reward: 0, pressure: -8 },
     hard: { role: "自嘲玩梗", action: "自嘲玩梗，推出共體時艱周邊。", reward: 60, pressure: 6 },
   }),
+  createBusinessEvent({
+    id: "g_calm_05",
+    title: "會計師提醒你，工作室的加班費好像從來沒進過帳",
+    desc: "佛系經營：先補加班費，還是把帳做成「榮譽假」？",
+    minProgress: 0.6,
+    soft: { role: "補加班費", action: "先補加班費，重新算團隊獎金。", reward: 0, pressure: -10 },
+    hard: { role: "換榮譽假", action: "把加班費換成榮譽假，帳面上先過關。", reward: 60, pressure: 8 },
+  }),
+  createBusinessEvent({
+    id: "g_calm_06",
+    title: "員工問能不能把會議室改成午睡室",
+    desc: "佛系經營：讓大家睡一下，還是把空間拿去接案？",
+    minProgress: 0.8,
+    soft: { role: "改成午睡室", action: "把會議室改成午睡室，下午再開會。", reward: 0, pressure: -8 },
+    hard: { role: "改成接案室", action: "改成接案室，午睡時間拿去談客戶。", reward: 60, pressure: 6 },
+  }),
 ];
 
 export const FINAL_HUSTLE_BUSINESS_EVENTS = [
@@ -540,6 +556,22 @@ export const FINAL_HUSTLE_BUSINESS_EVENTS = [
     minProgress: 0.75,
     soft: { role: "找公關公司", action: "找公關公司，先把版面洗乾淨。", reward: 0, pressure: -8 },
     hard: { role: "自嘲玩梗", action: "自嘲玩梗，推出共體時艱周邊。", reward: 60, pressure: 6 },
+  }),
+  createBusinessEvent({
+    id: "g_hustle_05",
+    title: "客戶說預算不變，但希望你順便包下競爭對手的年度活動",
+    desc: "慣老闆經營：要求追加預算，還是先接再叫團隊通宵？",
+    minProgress: 0.6,
+    soft: { role: "要求追加", action: "要求追加預算，不然只做原合約範圍。", reward: 0, pressure: -8 },
+    hard: { role: "先接再說", action: "先接再叫團隊通宵，現金先進來再說。", reward: 80, pressure: 10 },
+  }),
+  createBusinessEvent({
+    id: "g_hustle_06",
+    title: "員工在履歷網站更新狀態，你剛好看到",
+    desc: "慣老闆經營：加薪留人，還是提前找替代人選？",
+    minProgress: 0.85,
+    soft: { role: "加薪留人", action: "約談留人，先開加薪與職稱。", reward: 0, pressure: -10 },
+    hard: { role: "提前找人", action: "提前招聘替代人選，順便壓低薪資。", reward: 80, pressure: 10 },
   }),
 ];
 
@@ -919,7 +951,7 @@ export const IDLE_INCOME_GRACE_MS = 6000;
 export const IDLE_INCOME_INTERVAL_MS = 5000;
 export const IDLE_INCOME_BASE = 1;
 export const IDLE_INCOME_COMPANY_MULTIPLIERS = [6.5, 7.6, 5, 5.4, 3.5];
-export const IDLE_INCOME_PACE_MULTIPLIERS = [2, 2.65, 3.66, 5.05, 2];
+export const IDLE_INCOME_PACE_MULTIPLIERS = [2, 2.65, 3.66, 5.05, 2.2];
 export const AI_SKY_INTERVAL_MS = 30000;
 export const AI_SKY_REWARD_MULTIPLIER = 0.5;
 export const AI_SKY_PRESSURE_MULTIPLIER = 0.5;
@@ -1852,6 +1884,24 @@ export const J_FINALE_BOSS_SCENARIOS = [
       desc: "退休進度 98%，最後一個留下來的理由。",
       soft: { role: "穩健派", action: "推薦接班人，自己只當顧問", reward: 45 },
       hard: { role: "硬漢派", action: "收下訂單，但只做到這個月底", reward: 80, chance: 0.7, failReward: 0 },
+    },
+    {
+      id: "g_finale_07",
+      minProgress: 0.97,
+      finale: true,
+      title: "退休前最後一週，房東說店面要收回去給兒子開咖啡店。",
+      desc: "退休進度 97%，最後一個要搬走的東西。",
+      soft: { role: "穩健派", action: "談判續租，讓團隊先安頓", reward: 45 },
+      hard: { role: "硬漢派", action: "把裝潢拆走，留給房東一張報價單", reward: 80, chance: 0.7, failReward: 0 },
+    },
+    {
+      id: "g_finale_08",
+      minProgress: 0.99,
+      finale: true,
+      title: "退休申請已經送出，客戶卻送來一張十年長約。",
+      desc: "退休進度 99%，最後一個把自由留下來的選擇。",
+      soft: { role: "穩健派", action: "推薦接班人，自己不簽", reward: 45 },
+      hard: { role: "硬漢派", action: "簽一年顧問約，保留離開的權利", reward: 80, chance: 0.7, failReward: 0 },
     },
   ];
 

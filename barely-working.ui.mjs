@@ -2220,11 +2220,12 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
       assert.ok(calmNotes.includes(calmNote), calmNote);
       const calmPool = await page.evaluate(() => window.__barelyDebug.getFinalBossPool());
       const calmTitles = calmPool.map((event) => event.title);
-      assert.equal(calmPool.length, 31);
+      assert.equal(calmPool.length, 33);
       assert.ok(calmPool.some((event) => event.id === "resignation"));
       assert.ok(calmPool.some((event) => event.id === "g_late_01"));
       assert.ok(calmPool.some((event) => event.id === "g_milestone_01"));
       assert.ok(calmPool.some((event) => event.id === "g_biz_01"));
+      assert.ok(calmPool.some((event) => event.id === "g_calm_05"));
       const calmSeenTitles = [];
       for (let draw = 0; draw < 12; draw += 1) {
         await page.evaluate(() => window.__barelyDebug.startBoss());
@@ -2265,8 +2266,9 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
       assert.ok(hustleNotes.includes(hustleNote), hustleNote);
       const hustlePool = await page.evaluate(() => window.__barelyDebug.getFinalBossPool());
       const hustleTitlesAllowed = hustlePool.map((event) => event.title);
-      assert.equal(hustlePool.length, 31);
+      assert.equal(hustlePool.length, 33);
       assert.ok(hustlePool.some((event) => event.id === "resignation"));
+      assert.ok(hustlePool.some((event) => event.id === "g_hustle_05"));
       const hustleTitles = [];
       for (let draw = 0; draw < 2; draw += 1) {
         await page.evaluate(() => window.__barelyDebug.startBoss());

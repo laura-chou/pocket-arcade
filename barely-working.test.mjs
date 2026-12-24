@@ -290,7 +290,7 @@ test("掛機底薪有明確的寬限與發放節奏", () => {
   assert.equal(IDLE_INCOME_INTERVAL_MS, 5000);
   assert.equal(IDLE_INCOME_BASE, 1);
   assert.deepEqual(IDLE_INCOME_COMPANY_MULTIPLIERS, [6.5, 7.6, 5, 5.4, 3.5]);
-  assert.deepEqual(IDLE_INCOME_PACE_MULTIPLIERS, [2, 2.65, 3.66, 5.05, 2]);
+  assert.deepEqual(IDLE_INCOME_PACE_MULTIPLIERS, [2, 2.65, 3.66, 5.05, 2.2]);
   assert.equal(IDLE_INCOME_PACE_MULTIPLIERS.length, COMPANIES.length);
   assert.ok(IDLE_INCOME_GRACE_MS < AUTO_COLLECT_INTERVAL_MS);
 });
@@ -396,7 +396,7 @@ test("中後段公司有規則與立場事件", () => {
     1: { stage: 6, boundary: 6 },
     2: { pivot: 8, stable: 7 },
     3: { loyal: 8, leave: 8 },
-    4: { calm: 12, hustle: 12 },
+    4: { calm: 14, hustle: 14 },
   };
   for (const [index, stanceIds] of Object.entries(expectedStances)) {
     assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS[index]), stanceIds);
@@ -426,14 +426,14 @@ test("中後段公司有規則與立場事件", () => {
   const sharedIds = ["g_biz_01", "g_biz_02", "g_biz_03", "g_biz_04", "g_biz_05", "g_biz_06", "g_biz_07", "g_biz_08"];
   assert.deepEqual(
     COMPANY_STANCE_EVENTS[4].calm.map((event) => event.id),
-    [...sharedIds, "g_calm_01", "g_calm_02", "g_calm_03", "g_calm_04"],
+    [...sharedIds, "g_calm_01", "g_calm_02", "g_calm_03", "g_calm_04", "g_calm_05", "g_calm_06"],
   );
   assert.deepEqual(
     COMPANY_STANCE_EVENTS[4].hustle.map((event) => event.id),
-    [...sharedIds, "g_hustle_01", "g_hustle_02", "g_hustle_03", "g_hustle_04"],
+    [...sharedIds, "g_hustle_01", "g_hustle_02", "g_hustle_03", "g_hustle_04", "g_hustle_05", "g_hustle_06"],
   );
-  assert.equal(FINAL_BUSINESS_EVENTS.length, 16);
-  assert.equal(new Set(FINAL_BUSINESS_EVENTS.map((event) => event.id)).size, 16);
+  assert.equal(FINAL_BUSINESS_EVENTS.length, 20);
+  assert.equal(new Set(FINAL_BUSINESS_EVENTS.map((event) => event.id)).size, 20);
   assert.ok(FINAL_BUSINESS_EVENTS.every((event) => /^g_(biz|calm|hustle)_/.test(event.id)));
   for (const stance of ["calm", "hustle"]) {
     const gambles = COMPANY_STANCE_EVENTS[4][stance].filter((event) => event.hard.chance === 0.5);
@@ -464,7 +464,7 @@ test("中後段公司有規則與立場事件", () => {
   const finalStanceIds = new Set(COMPANY_STANCE_EVENTS[4].calm.map((event) => event.id));
   const finalLegacyIds = [...J_BOSS_SCENARIOS, ...J_LATE_BOSS_SCENARIOS].map((event) => event.id);
   assert.ok(finalLegacyIds.every((id) => !finalStanceIds.has(id)));
-  assert.equal(new Set([...finalStanceIds, ...finalLegacyIds]).size, 31);
+  assert.equal(new Set([...finalStanceIds, ...finalLegacyIds]).size, 33);
   assert.ok(J_LATE_BOSS_SCENARIOS.every((event) => Number.isFinite(event.minProgress)));
   assert.deepEqual(
     J_LATE_BOSS_SCENARIOS.map((scenario) => scenario.minProgress),
@@ -485,10 +485,10 @@ test("中後段公司有規則與立場事件", () => {
   }
   assert.equal(FINAL_STRETCH_PROGRESS, 0.95);
   assert.equal(FINAL_STRETCH_BOSS_DELAY_MULTIPLIER, 0.85);
-  assert.equal(J_FINALE_BOSS_SCENARIOS.length, 6);
+  assert.equal(J_FINALE_BOSS_SCENARIOS.length, 8);
   assert.deepEqual(
     J_FINALE_BOSS_SCENARIOS.map((scenario) => scenario.minProgress),
-    [0.95, 0.95, 0.95, 0.95, 0.95, 0.98],
+    [0.95, 0.95, 0.95, 0.95, 0.95, 0.98, 0.97, 0.99],
   );
   assert.ok(J_FINALE_BOSS_SCENARIOS.every((scenario) => scenario.finale));
   for (const scenario of J_FINALE_BOSS_SCENARIOS) {
@@ -509,7 +509,7 @@ test("E 公司是純商戰事件池", () => {
   const oldWorkplaceIds = ["resignation", "inspection", "database", "office_ac", "black_heart_post"];
   for (const stance of ["calm", "hustle"]) {
     const events = COMPANY_STANCE_EVENTS[4][stance];
-    assert.equal(events.length, 12);
+    assert.equal(events.length, 14);
     assert.ok(events.every((event) => /^g_(biz|calm|hustle)_/.test(event.id)));
     assert.ok(events.every((event) => !oldWorkplaceIds.includes(event.id)));
     assert.ok(events.every((event) => event.soft && event.hard));
