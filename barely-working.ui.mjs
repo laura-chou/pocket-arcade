@@ -3143,6 +3143,52 @@ test("barely-working dodge leaves a visible aftermath thread", { skip: !hasChrom
   }
 });
 
+test("barely-working coin audit keeps collection and spending conserved", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+      await page.evaluate(() => {
+        setGameCompany(0);
+        setGameCoins(1000);
+        setPressure(50);
+        window.__barelyDebug.clearToasts();
+        window.__barelyDebug.resetCoinAudit();
+        window.__barelyDebug.dropCoins(2);
+      });
+      await page.evaluate(() => window.__barelyDebug.collectAllCoins("intern"));
+      await page.waitForTimeout(150);
+
+      const collected = await page.evaluate(() => window.__barelyDebug.getCoinAudit());
+      assert.ok(collected.earnedDelta > 0);
+      assert.equal(collected.spentDelta, 0);
+      assert.equal(collected.unexplained, 0);
+
+      await page.locator("#coffeeButton").click();
+      await page.waitForTimeout(150);
+      const spent = await page.evaluate(() => ({
+        audit: window.__barelyDebug.getCoinAudit(),
+        state: window.__barelyDebug.getState(),
+      }));
+      assert.equal(spent.audit.coins, collected.coins - 10);
+      assert.equal(spent.audit.spentDelta, 10);
+      assert.equal(spent.audit.unexplained, 0);
+      assert.equal(spent.state.lifetime.spent, 10);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working final week resolves one thread and records the run memory", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

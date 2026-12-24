@@ -278,6 +278,7 @@ test("新遊戲的今日與累計狀態是乾淨的", () => {
   assert.equal(today.unpaidLeave, false);
   assert.equal(today.publicRest, false);
   assert.equal(lifetime.earned, 0);
+  assert.equal(lifetime.spent, 0);
   assert.equal(lifetime.idleEarned, 0);
   assert.equal(lifetime.compensation, 0);
 });

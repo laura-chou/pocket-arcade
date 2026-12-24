@@ -50,6 +50,7 @@ export function createFreshToday() {
 export function createFreshLifetime() {
   return {
     earned: 0,
+    spent: 0,
     customerEarned: 0,
     skyEarned: 0,
     bossEarned: 0,

@@ -1094,6 +1094,7 @@ import { createRenderer } from "./renderer.js";
       lifetime: {
         ...freshLifetime(),
         earned: clampInt(lifetimeSource.earned, 0, 99999999),
+        spent: clampInt(lifetimeSource.spent, 0, 99999999),
         customerEarned: clampInt(lifetimeSource.customerEarned, 0, 99999999),
         skyEarned: clampInt(lifetimeSource.skyEarned, 0, 99999999),
         bossEarned: clampInt(lifetimeSource.bossEarned, 0, 99999999),
@@ -2036,6 +2037,7 @@ import { createRenderer } from "./renderer.js";
     const value = Math.max(0, Math.round(toNumber(amount)));
     if (state.coins < value) return false;
     state.coins -= value;
+    state.lifetime.spent += value;
     renderCoins();
     queueSave();
     return true;
@@ -4842,6 +4844,30 @@ import { createRenderer } from "./renderer.js";
       resignDisabled: dom.resignButton.disabled,
     });
 
+    let coinAuditBaseline = null;
+    const resetCoinAudit = () => {
+      coinAuditBaseline = {
+        coins: state.coins,
+        earned: state.lifetime.earned,
+        spent: state.lifetime.spent,
+      };
+      return { ...coinAuditBaseline };
+    };
+    const getCoinAudit = () => {
+      if (!coinAuditBaseline) resetCoinAudit();
+      const earnedDelta = state.lifetime.earned - coinAuditBaseline.earned;
+      const spentDelta = state.lifetime.spent - coinAuditBaseline.spent;
+      const expected = coinAuditBaseline.coins + earnedDelta - spentDelta;
+      return {
+        baseline: { ...coinAuditBaseline },
+        coins: state.coins,
+        earnedDelta,
+        spentDelta,
+        expected,
+        unexplained: state.coins - expected,
+      };
+    };
+
     window.setGameTime = setTime;
     window.setGameProgress = setProgress;
     window.setGameCoins = setCoins;
@@ -4857,6 +4883,8 @@ import { createRenderer } from "./renderer.js";
       setProgress,
       setCoins,
       setLifetimeEarned,
+      resetCoinAudit,
+      getCoinAudit,
       setCompany,
       setCompanyStances: (stances) => {
         state.companyStances = sanitizeCompanyStances(stances);

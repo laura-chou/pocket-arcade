@@ -4,6 +4,16 @@ import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright-core";
+import {
+  COMPANY_STANCE_EVENTS,
+  FINAL_BUSINESS_EVENTS,
+  J_BOSS_SCENARIOS,
+  J_FINALE_BOSS_SCENARIOS,
+  J_LATE_BOSS_SCENARIOS,
+  RANDOM_EVENTS,
+  SECOND_RUN_BOSS_SCENARIOS,
+  STORY_EVENTS,
+} from "../apps/barely-working/game-data.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, "");
 const chromiumPath = process.env.CHROMIUM_PATH || "/usr/bin/chromium";
@@ -22,6 +32,7 @@ const { values } = parseArgs({
     runs: { type: "string", default: "3" },
     "boss-samples": { type: "string", default: "4" },
     seed: { type: "string" },
+    seeds: { type: "string" },
     mode: { type: "string", default: "debug" },
     interaction: { type: "string", default: "active" },
     "virtual-minutes": { type: "string", default: "60" },
@@ -41,6 +52,10 @@ if (!["active", "idle"].includes(values.interaction)) {
 }
 const interaction = values.interaction;
 const seed = values.seed || String(Date.now());
+const seedInputs = (values.seeds ? values.seeds.split(",") : [seed])
+  .map((value) => value.trim())
+  .filter(Boolean);
+if (!seedInputs.length) throw new Error("expected at least one seed");
 
 const STORY_PLAN = [
   { company: 0, coins: 500, events: 1 },
@@ -51,6 +66,23 @@ const STORY_PLAN = [
 ];
 const RESIGN_THRESHOLDS = [1100, 1750, 3800, 7000];
 const RUN_PROFILES = ["soft", "hard", "alternate"];
+
+const BOSS_TITLES = new Set();
+function addBossTitles(entries) {
+  for (const entry of entries || []) {
+    if (entry?.title) BOSS_TITLES.add(entry.title);
+  }
+}
+addBossTitles(J_BOSS_SCENARIOS);
+addBossTitles(J_LATE_BOSS_SCENARIOS);
+addBossTitles(J_FINALE_BOSS_SCENARIOS);
+addBossTitles(SECOND_RUN_BOSS_SCENARIOS);
+addBossTitles(FINAL_BUSINESS_EVENTS);
+addBossTitles(STORY_EVENTS);
+for (const entries of Object.values(RANDOM_EVENTS)) addBossTitles(entries);
+for (const company of Object.values(COMPANY_STANCE_EVENTS)) {
+  for (const entries of Object.values(company)) addBossTitles(entries);
+}
 
 const wait = (page, ms) => page.waitForTimeout(ms);
 
@@ -428,6 +460,28 @@ async function handleOrganicResign(page) {
   return true;
 }
 
+async function handleOrganicFinalWeek(page, runIndex) {
+  if (!(await page.locator("#finalWeek").isVisible().catch(() => false))) return false;
+  const open = page.locator("#finalWeekOpen");
+  if (await open.isVisible().catch(() => false)) {
+    const expanded = await open.getAttribute("aria-expanded").catch(() => "false");
+    if (expanded !== "true") {
+      await open.click({ force: true }).catch(() => {});
+      await wait(page, 100);
+    }
+  }
+  const choices = page.locator(".final-week-choice");
+  const count = await choices.count();
+  if (!count) {
+    await page.locator("#finalWeekSkip").click({ force: true }).catch(() => {});
+    await wait(page, 100);
+    return true;
+  }
+  await choices.nth((runIndex - 1) % count).click({ force: true }).catch(() => {});
+  await wait(page, 150);
+  return true;
+}
+
 async function playOrganicRun(page, runIndex, errors, interactionMode) {
   const started = Date.now();
   const startInfo = await startOrganicRun(page);
@@ -482,6 +536,7 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
     }
 
     if (interactionMode === "active") {
+      await handleOrganicFinalWeek(page, runIndex);
       await clickAll(page, "#coinLayer .coin");
       await clickAll(page, "#skyLayer .sky-object:not([data-hit='1'])");
 
@@ -519,6 +574,7 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
   const variantStoryCount = story.filter((entry) => entry.kicker.includes("第二輪")).length;
   const result = {
     run: runIndex,
+    interaction: interactionMode,
     durationMs: Date.now() - started,
     virtualMinutes: Number((virtualMs / 60000).toFixed(2)),
     expectedVariants: startInfo.expectedVariants,
@@ -577,6 +633,9 @@ function assertRun(result) {
     );
   }
   assert(result.finalWeek?.memoryLine, `run ${result.run}: missing run memory line`);
+  if (result.interaction === "active") {
+    assert(result.finalWeek?.resolvedId, `run ${result.run}: final week was not resolved in active mode`);
+  }
 }
 
 async function main() {
@@ -584,17 +643,24 @@ async function main() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ executablePath: chromiumPath, headless: !values.headed });
-  const { context, page, errors } = await openHarnessPage(browser, baseUrl, { seedText: seed, mode });
+  const runs = [];
 
   try {
-    const runs = [];
-    for (let runIndex = 1; runIndex <= runCount; runIndex += 1) {
-      runs.push(
-        mode === "organic"
-          ? await playOrganicRun(page, runIndex, errors, interaction)
-          : await playDebugRun(page, runIndex, errors),
-      );
-      if (runIndex < runCount) await restart(page, { seedText: seed, runIndex: runIndex + 1 });
+    for (const seedText of seedInputs) {
+      const { context, page, errors } = await openHarnessPage(browser, baseUrl, { seedText, mode });
+      try {
+        for (let runIndex = 1; runIndex <= runCount; runIndex += 1) {
+          const result =
+            mode === "organic"
+              ? await playOrganicRun(page, runIndex, errors, interaction)
+              : await playDebugRun(page, runIndex, errors);
+          result.seed = seedText;
+          runs.push(result);
+          if (runIndex < runCount) await restart(page, { seedText, runIndex: runIndex + 1 });
+        }
+      } finally {
+        await context.close();
+      }
     }
 
     const allBosses = runs.flatMap((run) => run.bosses);
@@ -625,9 +691,13 @@ async function main() {
     const summary = {
       mode,
       interaction: mode === "organic" ? interaction : "",
-      seed,
-      seeds: Array.from({ length: runCount }, (_, index) => seedForRun(seed, index + 1)),
-      runs: runCount,
+      seed: seedInputs.length === 1 ? seedInputs[0] : "",
+      seedMatrix: seedInputs,
+      seeds: seedInputs.flatMap((seedText) =>
+        Array.from({ length: runCount }, (_, index) => seedForRun(seedText, index + 1)),
+      ),
+      runs: runs.length,
+      runsPerSeed: runCount,
       virtualLimitMinutes: mode === "organic" ? virtualMinutes : 0,
       bossSamplesPerCompany: bossSamples,
       totalStoryEvents: runs.reduce((total, run) => total + run.storyCount, 0),
@@ -635,7 +705,9 @@ async function main() {
       companyAverages,
       totalBossSamples: allBosses.length,
       uniqueBossTitles: uniqueBosses.size,
-      bossCoverage: allBosses.length ? Number((uniqueBosses.size / allBosses.length).toFixed(3)) : 0,
+      bossPoolSize: BOSS_TITLES.size,
+      bossPoolCoverage: BOSS_TITLES.size ? Number((uniqueBosses.size / BOSS_TITLES.size).toFixed(3)) : 0,
+      bossSampleCoverage: allBosses.length ? Number((uniqueBosses.size / allBosses.length).toFixed(3)) : 0,
       finalWeekTriggered: runs.filter((run) => run.finalWeek?.triggered).length,
       finalWeekResolved: runs.filter((run) => run.finalWeek?.resolvedId).length,
       finalWeekAutoLeft: runs.filter((run) => run.finalWeek?.triggered && !run.finalWeek?.resolvedId).length,
@@ -649,14 +721,14 @@ async function main() {
     } else {
       console.log("barely-working multi-run long harness");
       console.log(
-        `mode=${mode} seed=${seed} runs=${runCount} ` +
+        `mode=${mode} seeds=${seedInputs.join(",")} runs/seed=${runCount} total-runs=${runs.length} ` +
           (mode === "organic"
             ? `interaction=${interaction} virtual-limit=${virtualMinutes}m`
             : `boss-samples/company=${bossSamples}`),
       );
       for (const run of runs) {
         console.log(
-          `run ${run.run}: story ${run.storyCount}/9, variants ${run.storyVariantCount}/9, ` +
+          `seed=${run.seed} run ${run.run}: story ${run.storyCount}/9, variants ${run.storyVariantCount}/9, ` +
             `boss ${run.bossSamples} (${run.uniqueBossTitles} unique), ` +
             `runsCompleted=${run.retirement.runsCompleted}, ` +
             `${run.virtualMinutes ? `${run.virtualMinutes} virtual min, ` : ""}` +
@@ -677,7 +749,9 @@ async function main() {
       }
       console.log(
         `total boss ${summary.totalBossSamples}, unique ${summary.uniqueBossTitles}, ` +
-          `coverage ${(summary.bossCoverage * 100).toFixed(1)}%, errors ${summary.totalErrors}`,
+          `pool coverage ${(summary.bossPoolCoverage * 100).toFixed(1)}% ` +
+          `(${summary.uniqueBossTitles}/${summary.bossPoolSize}), ` +
+          `sample coverage ${(summary.bossSampleCoverage * 100).toFixed(1)}%, errors ${summary.totalErrors}`,
       );
       console.log(
         `final week triggered ${summary.finalWeekTriggered}/${runs.length}, ` +
@@ -702,7 +776,6 @@ async function main() {
     }
     if (summary.totalErrors) process.exitCode = 1;
   } finally {
-    await context.close();
     await browser.close();
     await new Promise((resolve) => server.close(resolve));
   }
