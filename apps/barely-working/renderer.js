@@ -264,8 +264,9 @@ export function createRenderer({
     const ready = diff <= 0;
     const away = isUnpaidLeaveToday();
     const nextDay = away && atFinalCompany;
-    const restAvailable = atFinalCompany && getBossPressure() >= PUBLIC_REST_PRESSURE_THRESHOLD && !state.today.publicRest && !away && !ready;
-    const ragePriority = !atFinalCompany && getBossPressure() >= 80 && !ready && !away;
+    // 達標後仍保留裸辭/公休入口，讓玩家自己選結局路徑，不被 UI 遮蔽。
+    const restAvailable = atFinalCompany && getBossPressure() >= PUBLIC_REST_PRESSURE_THRESHOLD && !state.today.publicRest && !away;
+    const ragePriority = !atFinalCompany && getBossPressure() >= 80 && !away;
     dom.resignButton.hidden = false;
     dom.resignButton.disabled = !ready || away;
     dom.resignButton.classList.toggle("ready", ready && !away);

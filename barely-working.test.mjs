@@ -149,6 +149,34 @@ test("退休結局依 B-E 立場計票決定", () => {
   );
 });
 
+test("退休稱號缺票時以創辦人預設補票，不 fallthrough 成整頓大師", () => {
+  const none = getRetirementTitleInfo({});
+  assert.equal(none.title, "精緻利己主義者");
+  assert.equal(none.conservative, 1);
+  assert.equal(none.rebellious, 0);
+  const founderOnly = getRetirementTitleInfo({ 4: "calm" });
+  assert.equal(founderOnly.title, "精緻利己主義者");
+  assert.equal(founderOnly.conservative, 1);
+  // B-D 反抗 2:保守 1、創辦人未確認 -> 預設 hustle 補票，與 lead 判定一致
+  const missingFounder = getRetirementTitleInfo({ 1: "stage", 2: "pivot", 3: "leave" });
+  assert.equal(missingFounder.title, "精緻利己主義者");
+  assert.equal(missingFounder.conservative, 1);
+  assert.equal(missingFounder.rebellious, 3);
+  assert.equal(getRetirementEnding({ stanceId: "hustle" }).codaKicker, "最後一位訪客：鸚鵡");
+});
+
+test("Story 後章 requiresFlag 都包含 missed，跳章可用 missed 路線續接", () => {
+  for (const event of STORY_EVENTS) {
+    if (!event.requiresFlag) continue;
+    assert.ok(event.requiresFlag.values.includes("missed"), event.id);
+    const earlier = STORY_EVENTS.filter(
+      (other) => other.arc === event.arc && (other.chapter || 0) < (event.chapter || 0),
+    );
+    assert.ok(earlier.length >= 1, event.id);
+    assert.ok(earlier.every((other) => other.company <= event.company), event.id);
+  }
+});
+
 test("E 終局選擇會改寫退休稱號與結局", () => {
   const sold = getRetirementTitleInfo({ 1: "stage", 2: "stable", 3: "loyal", 4: "calm" }, "sold");
   assert.equal(sold.title, "財富自由");
@@ -443,7 +471,7 @@ test("中後段公司有規則與立場事件", () => {
   }
   assert.equal(BOSS_FAIL_COST_CAP, 4500);
   assert.ok(FINAL_BUSINESS_EVENTS.every((event) => !event.soft.cost && !event.hard.cost));
-  assert.ok(FINAL_BUSINESS_EVENTS.some((event) => event.finale));
+  assert.ok(FINAL_BUSINESS_EVENTS.every((event) => !event.finale));
   assert.equal(RANDOM_EVENTS.weekday.filter((event) => event.wacky).length, 1);
   assert.equal(RANDOM_EVENTS.weekday.length, 14);
   assert.equal(RANDOM_EVENTS.weekend.length, 9);

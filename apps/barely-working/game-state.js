@@ -121,8 +121,10 @@ export function getFounderDefaultStance(stances = {}) {
 }
 
 export function getRetirementTitleInfo(stances = {}, finalBusinessOutcome = "") {
-  const counts = getStanceCounts(stances);
+  // 缺票時以創辦人預設方向補上第四票，稱號與 lead 用同一份判定，
+  // 不再 fallthrough 成「職場整頓大師」。
   const founder = stances[4] || getFounderDefaultStance(stances);
+  const counts = getStanceCounts({ ...stances, 4: founder });
   let title = "職場整頓大師";
   if (finalBusinessOutcome === "sold") title = "財富自由";
   else if (finalBusinessOutcome === "independent") title = "獨立上市";

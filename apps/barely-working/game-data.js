@@ -475,7 +475,6 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
     title: "業界巨頭上門談收購，開價卻只有「一台二手車的錢」",
     desc: "退休進度 95%，最後一次決定工作室的名字要留給誰。",
     minProgress: 0.95,
-    finale: true,
     soft: { role: "賣掉", action: "接受收購，先拿一筆現金。", reward: 500, pressure: -8 },
     hard: { role: "拒絕收購", action: "拒絕收購，把壓力留到退休前。", reward: 0, pressure: 10 },
   }),
