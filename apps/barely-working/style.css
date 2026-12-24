@@ -6561,3 +6561,384 @@ a:focus-visible {
     opacity: 0.55;
   }
 }
+
+/* ---------- 3b. 手機版文件化（<900px：HUD 紙條＋生存明細 modal） ----------
+   桌機右欄的文件造型在手機上改落在 HUD 與 #reportModal，
+   .stat-card 順序同桌機：1 賠償金 2 底薪 3 來訪 4 干擾 5 事件 6 離職 7 裸辭。 */
+
+@media (max-width: 899px) {
+  /* 環境光在窄舞台上加強存在感 */
+  .wall-decor::before {
+    width: min(62%, 300px);
+  }
+
+  .employee-area::before {
+    inset: -8% -22% 22%;
+  }
+
+  /* HUD：薪資袋紙條＋考核表紙條 */
+  .wallet {
+    border: 2px solid #2b2118;
+    border-radius: 4px;
+    background:
+      repeating-linear-gradient(0deg, rgba(120, 72, 20, 0.05) 0 2px, transparent 2px 5px),
+      linear-gradient(180deg, #e0ba84, #cfa468);
+    box-shadow:
+      inset 0 0 0 2px rgba(185, 28, 28, 0.3),
+      3px 3px 0 rgba(43, 33, 24, 0.28);
+    transform: rotate(-0.3deg);
+  }
+
+  .wallet-label {
+    color: #6b543a;
+  }
+
+  .wallet-value {
+    color: #21180f;
+  }
+
+  .wallet-value small {
+    color: #7c6a4f;
+  }
+
+  .pressure-bar {
+    border: 2px solid #2b2118;
+    border-radius: 4px;
+    background:
+      linear-gradient(90deg, transparent 0 7px, rgba(185, 28, 28, 0.45) 7px 8px, transparent 8px),
+      repeating-linear-gradient(180deg, transparent 0 15px, rgba(71, 85, 105, 0.22) 15px 16px),
+      linear-gradient(180deg, #fffdf4, #f7efdb);
+    color: #7c2d12;
+    box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.28);
+    transform: rotate(0.25deg);
+  }
+
+  /* 時段／收入加成改紙標籤 */
+  .rank-chip,
+  .today-chip {
+    border: 1.5px solid #2b2118;
+    border-radius: 3px;
+    background: #fff8e1;
+    color: #43331f;
+    box-shadow: 2px 2px 0 rgba(43, 33, 24, 0.22);
+  }
+
+  .rank-chip {
+    transform: rotate(-0.4deg);
+  }
+
+  .today-chip {
+    background: #eef3e4;
+    transform: rotate(0.3deg);
+  }
+
+  /* 底部按鈕收成粗線條紙卡（咖啡鈕保留黃色） */
+  .action {
+    border-color: #2b2118;
+    border-radius: 8px;
+    box-shadow: 0 4px 0 #2b2118, 0 7px 12px rgba(43, 33, 24, 0.16);
+  }
+
+  .action-report {
+    background:
+      repeating-linear-gradient(180deg, transparent 0 15px, rgba(71, 85, 105, 0.18) 15px 16px),
+      linear-gradient(180deg, #fffdf4, #f1e8d2);
+    color: #43331f;
+  }
+
+  /* 生存明細 modal：牛皮紙檔案夾 */
+  .report-card {
+    border: 2px solid #2b2118;
+    border-radius: 12px;
+    background-color: #e8dcc4;
+    background-image:
+      repeating-linear-gradient(180deg, transparent 0 27px, rgba(107, 84, 58, 0.08) 27px 28px),
+      linear-gradient(180deg, #efe3cb, #e2d2b2);
+    color: #2b2118;
+    box-shadow: 5px 5px 0 rgba(43, 33, 24, 0.35);
+  }
+
+  .report-card .modal-head {
+    border: 2px solid #2b2118;
+    border-radius: 4px;
+    background:
+      repeating-linear-gradient(0deg, rgba(255, 248, 225, 0.06) 0 2px, transparent 2px 5px),
+      linear-gradient(180deg, #9a6a35, #7c5225);
+    color: #fff8e1;
+    box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.3);
+    transform: rotate(-0.3deg);
+  }
+
+  .report-card .modal-kicker,
+  .report-card .modal-company {
+    color: #fde68a;
+  }
+
+  .report-card .report-rule-button {
+    border: 1.5px dashed rgba(107, 84, 58, 0.8);
+    border-radius: 3px;
+    background: #fff8e1;
+    color: #43331f;
+  }
+
+  .report-card .modal-body {
+    padding: 12px 2px 14px;
+  }
+
+  .report-card .modal-footer {
+    border-top: 2px dashed rgba(107, 84, 58, 0.55);
+    background: transparent;
+  }
+
+  .report-card .stats-grid {
+    gap: 8px;
+  }
+
+  .report-card .stat-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 8px 10px;
+    border: 2px solid #2b2118;
+    border-radius: 4px;
+    color: #2b2118;
+    box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.28);
+  }
+
+  .report-card .stat-card > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .report-card .stat-card:nth-child(odd) {
+    transform: rotate(-0.35deg);
+  }
+
+  .report-card .stat-card:nth-child(even) {
+    transform: rotate(0.3deg);
+  }
+
+  .report-card .stat-label {
+    color: #6b543a;
+    letter-spacing: 0.08em;
+  }
+
+  .report-card .stat-value {
+    color: #21180f;
+    font-size: 16px;
+  }
+
+  .report-card .stat-value small {
+    color: #7c6a4f;
+  }
+
+  /* 1：牛皮紙薪資袋 */
+  .report-card .stat-card:nth-child(1) {
+    background:
+      linear-gradient(160deg, transparent 0 49%, rgba(120, 72, 20, 0.2) 50%, transparent 51%)
+        top / 100% 46% no-repeat,
+      linear-gradient(200deg, transparent 0 49%, rgba(120, 72, 20, 0.15) 50%, transparent 51%)
+        top / 100% 46% no-repeat,
+      repeating-linear-gradient(0deg, rgba(120, 72, 20, 0.05) 0 2px, transparent 2px 5px),
+      linear-gradient(180deg, #d9b078, #c69a5b);
+    box-shadow:
+      inset 0 0 0 2px rgba(185, 28, 28, 0.35),
+      3px 3px 0 rgba(43, 33, 24, 0.28);
+  }
+
+  /* 2：人事考核表 */
+  .report-card .stat-card:nth-child(2) {
+    padding-left: 14px;
+    background:
+      linear-gradient(90deg, transparent 0 8px, rgba(185, 28, 28, 0.45) 8px 9px, transparent 9px),
+      repeating-linear-gradient(180deg, transparent 0 19px, rgba(71, 85, 105, 0.28) 19px 20px),
+      linear-gradient(180deg, #fffdf4, #f7efdb);
+  }
+
+  /* 3：訪客登記表 */
+  .report-card .stat-card:nth-child(3) {
+    background:
+      repeating-linear-gradient(180deg, transparent 0 15px, rgba(21, 101, 52, 0.14) 15px 16px),
+      repeating-linear-gradient(90deg, transparent 0 15px, rgba(21, 101, 52, 0.1) 15px 16px),
+      linear-gradient(180deg, #f2f5e8, #e6edd8);
+  }
+
+  /* 4：日常干擾處理單 */
+  .report-card .stat-card:nth-child(4) {
+    background:
+      linear-gradient(180deg, rgba(30, 64, 175, 0.16) 0 16px, transparent 16px),
+      repeating-linear-gradient(180deg, transparent 0 19px, rgba(71, 85, 105, 0.22) 19px 20px),
+      linear-gradient(180deg, #f4f7fa, #e7edf2);
+  }
+
+  /* 5：職場事件報告 */
+  .report-card .stat-card:nth-child(5) {
+    background:
+      linear-gradient(180deg, rgba(185, 28, 28, 0.75) 0 3px, transparent 3px),
+      repeating-linear-gradient(180deg, transparent 0 19px, rgba(107, 84, 58, 0.16) 19px 20px),
+      linear-gradient(180deg, #fffaf0, #f8f0dc);
+  }
+
+  /* 6：離職申請書 */
+  .report-card .stat-card:nth-child(6) {
+    background:
+      repeating-linear-gradient(180deg, transparent 0 19px, rgba(71, 85, 105, 0.24) 19px 20px),
+      linear-gradient(180deg, #fbf7ec, #f1e8d2);
+    outline: 1.5px dashed rgba(107, 84, 58, 0.55);
+    outline-offset: -6px;
+  }
+
+  /* 7：情緒性裸辭 */
+  .report-card .stat-card:nth-child(7) {
+    background:
+      repeating-linear-gradient(180deg, transparent 0 19px, rgba(185, 28, 28, 0.16) 19px 20px),
+      linear-gradient(180deg, #fdf0ee, #f7ded9);
+  }
+
+  .report-card .stat-card:nth-child(5)::after,
+  .report-card .stat-card:nth-child(7)::after {
+    position: absolute;
+    right: 6px;
+    bottom: 5px;
+    z-index: 0;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 2.5px solid rgba(185, 28, 28, 0.75);
+    border-radius: 50%;
+    background: radial-gradient(circle, transparent 55%, rgba(185, 28, 28, 0.08) 100%);
+    color: rgba(185, 28, 28, 0.85);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    opacity: 0.8;
+    pointer-events: none;
+  }
+
+  .report-card .stat-card:nth-child(5)::after {
+    content: "已閱";
+    transform: rotate(-12deg);
+  }
+
+  .report-card .stat-card:nth-child(7)::after {
+    content: "裸辭";
+    transform: rotate(10deg);
+  }
+
+  /* 道具紙標籤＋主管批示便箋 */
+  .report-card .report-item {
+    padding: 5px 8px;
+    border: 1.5px dashed rgba(107, 84, 58, 0.65);
+    border-radius: 3px;
+    background: #fff8e1;
+    color: #4a3826;
+    box-shadow: 2px 2px 0 rgba(43, 33, 24, 0.18);
+    transform: rotate(-0.6deg);
+  }
+
+  .report-card .report-item:nth-child(even) {
+    transform: rotate(0.5deg);
+  }
+
+  .report-card .report-item strong {
+    color: #21180f;
+  }
+
+  .report-card .report-item small {
+    color: #7c6a4f;
+  }
+
+  .report-card .report-item-lifetime {
+    border: 1.5px solid #8a5a2b;
+    background: linear-gradient(180deg, #e3c08a, #d3a968);
+    color: #5b3413;
+  }
+
+  .report-card .report-item-label {
+    color: #7c2d12;
+  }
+
+  .report-card .report-day-note {
+    padding: 10px 12px;
+    border: 1.5px solid #d8c7a5;
+    border-left: 4px solid rgba(185, 28, 28, 0.55);
+    border-radius: 3px;
+    background:
+      repeating-linear-gradient(180deg, transparent 0 19px, rgba(185, 28, 28, 0.18) 19px 20px),
+      #fffbe8;
+    color: #43331f;
+    box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.16);
+    transform: rotate(-0.25deg);
+  }
+
+  .report-card .report-note-value {
+    color: #43331f;
+  }
+
+  /* 精神賠償收據：熱感應印表機出紙口 */
+  .report-card .receipt-section {
+    position: relative;
+    margin-top: 14px;
+    padding: 20px 10px 10px;
+    border: 2px solid #2b2118;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #3f3a36, #2e2a27);
+    color: #f5efe4;
+    box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.3);
+  }
+
+  .report-card .receipt-section::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 14px;
+    right: 14px;
+    height: 7px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #1c1917, #000 55%, #57534e);
+    box-shadow:
+      inset 0 2px 3px #000,
+      0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  .report-card .receipt-section::after {
+    content: "";
+    position: absolute;
+    top: 14px;
+    left: 10px;
+    right: 10px;
+    height: 6px;
+    background: conic-gradient(from -45deg at 50% 0, #e7e5e4 90deg, transparent 0)
+      0 0 / 12px 6px repeat-x;
+    pointer-events: none;
+  }
+
+  .report-card .receipt-section .section-head {
+    margin: 2px 2px 8px;
+  }
+
+  .report-card .receipt-section .section-head h3 {
+    color: #f5efe4;
+  }
+
+  .report-card .receipt-section .section-head span {
+    color: #d8c7a5;
+  }
+
+  .report-card .receipt-preview {
+    border: 1.5px solid #a8a29e;
+    border-radius: 2px;
+    background:
+      repeating-linear-gradient(180deg, transparent 0 17px, rgba(120, 113, 108, 0.14) 17px 18px),
+      linear-gradient(180deg, #fffef8, #f5f0e1);
+    box-shadow: inset 0 10px 12px -8px rgba(0, 0, 0, 0.45);
+  }
+
+  .report-card .receipt-empty {
+    border: 2px dashed #b8ab90;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.35);
+    color: #7c6a4f;
+  }
+}
