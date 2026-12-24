@@ -54,6 +54,7 @@ import {
   IDLE_INCOME_GRACE_MS,
   IDLE_INCOME_INTERVAL_MS,
   IDLE_INCOME_BASE,
+  IDLE_INCOME_COMPANY_MULTIPLIERS,
   AI_SKY_INTERVAL_MS,
   AI_SKY_REWARD_MULTIPLIER,
   AI_SKY_PRESSURE_MULTIPLIER,
@@ -2014,8 +2015,12 @@ import { createRenderer } from "./renderer.js";
     return value;
   }
 
+  function getIdleIncomeBase() {
+    return IDLE_INCOME_BASE * (IDLE_INCOME_COMPANY_MULTIPLIERS[activeCompanyIndex] || 1);
+  }
+
   function grantIdleIncome() {
-    const amount = getIncome(IDLE_INCOME_BASE, "idle");
+    const amount = getIncome(getIdleIncomeBase(), "idle");
     const added = addCoins(amount, "idle");
     if (!added) return 0;
     const rect = dom.wallet.getBoundingClientRect();

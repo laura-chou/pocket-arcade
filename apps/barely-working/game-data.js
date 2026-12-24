@@ -918,6 +918,7 @@ export const AUTO_COLLECT_INTERVAL_MS = 20000;
 export const IDLE_INCOME_GRACE_MS = 6000;
 export const IDLE_INCOME_INTERVAL_MS = 5000;
 export const IDLE_INCOME_BASE = 1;
+export const IDLE_INCOME_COMPANY_MULTIPLIERS = [5, 5, 3, 4, 3];
 export const AI_SKY_INTERVAL_MS = 30000;
 export const AI_SKY_REWARD_MULTIPLIER = 0.5;
 export const AI_SKY_PRESSURE_MULTIPLIER = 0.5;
