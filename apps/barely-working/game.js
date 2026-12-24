@@ -26,6 +26,12 @@ import {
   PRESSURE_HIGH_INCOME_MULTIPLIER,
   PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER,
   BOSS_PRESSURE_RELIEF,
+  BOSS_HARD_SUCCESS_EXTRA_RELIEF,
+  BOSS_DODGE_RELIEF,
+  BOSS_TIMEOUT_PRESSURE,
+  COFFEE_COOLDOWN_MS,
+  SKY_BASE_REWARD,
+  FINAL_SKY_BASE_REWARD,
   BOSS_PRESSURE_PER_CUSTOMER,
   BOSS_PRESSURE_PER_SKY,
   BOSS_PRESSURE_PER_COFFEE,
@@ -64,6 +70,8 @@ import {
   COLLEAGUES,
   GENERAL_COIN_WEIGHTS,
   HOME_COIN_WEIGHTS,
+  FINAL_GENERAL_COIN_WEIGHTS,
+  FINAL_HOME_COIN_WEIGHTS,
   COLLEAGUE_ID_ALIASES,
   QUOTES,
   BOSS_QUOTES,
@@ -281,12 +289,12 @@ import { createRenderer } from "./renderer.js";
   function getWorkdayProgress() {
     const target = getWorkdayTarget();
     if (target <= 0) return 0;
-    return clamp(state.today.earned / target, 0, 1);
+    return clamp(state.coins / target, 0, 1);
   }
 
   function isOvertime() {
     const target = getWorkdayTarget();
-    return target > 0 && state.today.earned >= target;
+    return target > 0 && state.coins >= target;
   }
 
   function getCoffeeCost() {
@@ -756,7 +764,8 @@ import { createRenderer } from "./renderer.js";
     const speed = getCompanyRule()?.customerSpeedMultiplier ?? 1;
     const pace = isFinalCompany() ? 1 : NON_FINAL_INTERVAL_SPEED_MULTIPLIER;
     const pressure = getPressureCustomerDelayMultiplier();
-    return Math.max(1500, Math.round(randInt(VISITOR_MIN, VISITOR_MAX) / speed / pace * pressure));
+    const density = isFinalCompany() ? 1 : 1 + getWorkdayProgress() * 0.5;
+    return Math.max(1500, Math.round(randInt(VISITOR_MIN, VISITOR_MAX) / speed / pace * pressure * density));
   }
 
   function getCompanyRuleBossDelay() {
@@ -770,7 +779,12 @@ import { createRenderer } from "./renderer.js";
 
   function getCompanyRuleSkyDelay() {
     const scale = getCompanyRule()?.skyIntervalScale ?? 1;
-    return Math.max(3000, Math.round(randInt(SKY_MIN_MS, SKY_MAX_MS) * scale));
+    const density = isFinalCompany() ? 1 : 1 + getWorkdayProgress() * 0.3;
+    return Math.max(3000, Math.round(randInt(SKY_MIN_MS, SKY_MAX_MS) * scale * density));
+  }
+
+  function getSkyBaseReward() {
+    return isFinalCompany() ? FINAL_SKY_BASE_REWARD : SKY_BASE_REWARD;
   }
 
   function getBossPressureGain(source) {
@@ -822,6 +836,7 @@ import { createRenderer } from "./renderer.js";
 
   function getCustomerCoinWeights(customer) {
     const atHome = customer.company === activeCompanyIndex;
+    if (isFinalCompany()) return atHome ? FINAL_HOME_COIN_WEIGHTS : FINAL_GENERAL_COIN_WEIGHTS;
     return (atHome ? customer.homeCoinWeights : customer.coinWeights) || GENERAL_COIN_WEIGHTS;
   }
 
@@ -954,6 +969,26 @@ import { createRenderer } from "./renderer.js";
     };
   }
 
+  function sanitizePendingResign(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const type = ["glory", "rage"].includes(raw.type) ? raw.type : "";
+    if (!type) return null;
+    return {
+      type,
+      amount: clampInt(raw.amount, 0, 99999999),
+      resignCount: clampInt(raw.resignCount, 0, 999),
+      rageQuitCount: clampInt(raw.rageQuitCount, 0, 9999),
+      multiplier: clamp(Number(raw.multiplier) || 1, 0.1, 99),
+      unlockedCount: clampInt(raw.unlockedCount, 0, 9999),
+      companyIndex: clampInt(raw.companyIndex, 0, COMPANIES.length - 1),
+      bossDodged: clampInt(raw.bossDodged, 0, 9999999),
+      bossStared: clampInt(raw.bossStared, 0, 9999999),
+      bossCaught: clampInt(raw.bossCaught, 0, 9999999),
+      comment: typeof raw.comment === "string" ? raw.comment.slice(0, 200) : "",
+      serial: typeof raw.serial === "string" ? raw.serial.slice(0, 64) : "",
+    };
+  }
+
   function sanitizeAftermathLog(raw) {
     if (!Array.isArray(raw)) return [];
     const seen = new Set();
@@ -1076,6 +1111,9 @@ import { createRenderer } from "./renderer.js";
       officeLevel: clampInt(source.officeLevel ?? 1, 1, OFFICE_LEVELS.length),
       officeEarned: clampInt(source.officeEarned ?? 0, 0, 999999999),
       internHintSeen: Boolean(source.internHintSeen),
+      coffeeHintSeen: Boolean(source.coffeeHintSeen),
+      bossPressure: clamp(toNumber(source.bossPressure), 0, BOSS_PRESSURE_MAX),
+      pendingResign: sanitizePendingResign(source.pendingResign),
       officeHintSeen: Boolean(source.officeHintSeen),
       officeUpgradeHintSeen: Boolean(source.officeUpgradeHintSeen),
       today: {
@@ -1252,7 +1290,7 @@ import { createRenderer } from "./renderer.js";
   let bossResultTimer = null;
   let bossDeadline = 0;
   let bossDuration = BOSS_WINDOW_MS;
-  let bossPressure = 0;
+  let bossPressure = state.bossPressure || 0;
   let pressureWarned = false;
   let bossReturnFocus = null;
   let activeBossScenario = null;
@@ -1263,6 +1301,7 @@ import { createRenderer } from "./renderer.js";
   let lastBossTickSecond = null;
   let lastInteractionAt = Date.now();
   let lastIdleIncomeAt = 0;
+  let lastCoffeeAt = 0;
   let idleIncomeEnabled = true;
   let idleHintShown = false;
   let detailTarget = null;
@@ -1769,6 +1808,7 @@ import { createRenderer } from "./renderer.js";
 
   function persist() {
     if (resetting) return;
+    state.bossPressure = Math.round(bossPressure * 10) / 10;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     } catch {
@@ -1991,8 +2031,14 @@ import { createRenderer } from "./renderer.js";
 
   function addBossPressure(amount) {
     if (!amount) return;
+    const before = bossPressure;
     bossPressure = clamp(bossPressure + amount, 0, BOSS_PRESSURE_MAX);
     renderBossPressure();
+    if (!state.coffeeHintSeen && before < 50 && bossPressure >= 50 && !startScreenOpen) {
+      state.coffeeHintSeen = true;
+      showToast("壓力過半了：點下方咖啡可以降壓，80% 以上收入會打折。", 4200, 2, { key: "coffee-hint" });
+      queueSave();
+    }
   }
 
   function addCoins(amount, source = "other") {
@@ -2078,6 +2124,15 @@ import { createRenderer } from "./renderer.js";
   function drinkCoffee() {
     if (bossPressure <= 0) return;
     if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen) return;
+    const cooldownLeft = COFFEE_COOLDOWN_MS - (Date.now() - lastCoffeeAt);
+    if (cooldownLeft > 0) {
+      Sound.error();
+      showToast(`咖啡還在沖，${Math.ceil(cooldownLeft / 1000)} 秒後再喝。`, 1800, 1, { key: "coffee-cooldown" });
+      dom.coffeeButton.classList.remove("pulse");
+      void dom.coffeeButton.offsetWidth;
+      dom.coffeeButton.classList.add("pulse");
+      return;
+    }
     const cost = getCoffeeCost();
     if (!spendCoins(cost)) {
       Sound.error();
@@ -2088,6 +2143,7 @@ import { createRenderer } from "./renderer.js";
       return;
     }
 
+    lastCoffeeAt = Date.now();
     state.today.coffees += 1;
     state.lifetime.coffees += 1;
     addBossPressure(-getCoffeePressureRelief());
@@ -2150,9 +2206,6 @@ import { createRenderer } from "./renderer.js";
     };
     bind(document, "pointerdown", unlock, "audio-unlock", { capture: true });
     bind(document, "keydown", unlock, "audio-unlock", { capture: true });
-    bind(document, "pointermove", () => {
-      lastInteractionAt = Date.now();
-    }, "audio-unlock", { passive: true });
   }
 
   function scheduleCustomer(delay) {
@@ -2237,10 +2290,11 @@ import { createRenderer } from "./renderer.js";
       if (dom.coinLayer.children.length >= MAX_COINS) {
         dom.coinLayer.firstElementChild?.remove();
       }
-      const value = getIncome(1, "customer");
+      const value = getIncome(isFinalCompany() ? 1 : 3, "customer");
       const coin = document.createElement("button");
       coin.type = "button";
       coin.className = "coin";
+      coin.tabIndex = -1;
       coin.dataset.value = String(value);
       coin.dataset.company = String(activeCompanyIndex);
       coin.style.left = `${slots[i % slots.length] * 12 + rand(0, 2.5)}%`;
@@ -2248,7 +2302,6 @@ import { createRenderer } from "./renderer.js";
       coin.textContent = `$${value}`;
       coin.setAttribute("aria-label", `收取 $${value} ${getMoneyLabel()}`);
       bind(coin, "mouseenter", () => collectCoin(coin), "coin");
-      bind(coin, "focus", () => collectCoin(coin), "coin");
       bind(coin, "click", () => collectCoin(coin), "coin");
       bind(coin, "keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") collectCoin(coin);
@@ -2369,7 +2422,7 @@ import { createRenderer } from "./renderer.js";
     const type = (kind && skyPool.find((item) => item.id === kind)) || pick(skyPool);
     const rewardScale = type.rewardScale ?? 1;
     const pressureScale = type.pressureScale ?? 1;
-    const rewardPreview = formatNumber(getIncomePreview(10 * rewardScale, "sky"));
+    const rewardPreview = formatNumber(getIncomePreview(getSkyBaseReward() * rewardScale, "sky"));
     const pressurePreview = Math.round(getBossPressureGain("sky") * pressureScale);
     const hasRiskBadge = type.pressureScale != null;
     const riskTier = pressureScale > 1 ? "high" : pressureScale > 0.75 ? "mid" : "low";
@@ -2382,7 +2435,7 @@ import { createRenderer } from "./renderer.js";
     button.dataset.pressureScale = String(pressureScale);
     if (hasRiskBadge) button.dataset.risk = riskTier;
     button.setAttribute("aria-label", `${type.label}，預估壓力 +${pressurePreview}`);
-    button.dataset.detail = `${type.label}｜處理可得 $${rewardPreview}｜壓力 +${pressurePreview}（基礎 $10 × 事件 × 倍率）`;
+    button.dataset.detail = `${type.label}｜處理可得 $${rewardPreview}｜壓力 +${pressurePreview}（基礎 $${getSkyBaseReward()} × 事件 × 倍率）`;
     button.innerHTML = hasRiskBadge
       ? `<span class="sky-object-stack">${type.html}<span class="sky-risk" data-risk="${riskTier}" aria-hidden="true">${riskLabel} +${pressurePreview}</span></span>`
       : type.html;
@@ -2420,7 +2473,7 @@ import { createRenderer } from "./renderer.js";
     const pressureScale = toNumber(button.dataset.pressureScale) || 1;
     const pressureGain = getBossPressureGain("sky") * pressureScale;
     const appliedPressure = pressureGain * (automated ? getAiSkyPressureMultiplier() : 1);
-    const reward = getIncome(10 * rewardMultiplier * rewardScale, "sky");
+    const reward = getIncome(getSkyBaseReward() * rewardMultiplier * rewardScale, "sky");
     addCoins(reward, "sky");
     state.today.dodged += 1;
     state.lifetime.dodged += 1;
@@ -2700,7 +2753,7 @@ import { createRenderer } from "./renderer.js";
     const bossHandled = state.today.bossDodged + state.today.bossStared;
     const servedLabel = isFinalCompany() ? "員工來訪" : "雷包來訪";
     const stats = [
-      [getMoneyLabel(), `$${formatNumber(state.today.earned)}`, "元"],
+      [isFinalCompany() ? "今日營業收入" : "今日累計賠償", `$${formatNumber(state.today.earned)}`, "元"],
       ["底薪", `$${formatNumber(state.today.idleEarned)}`, "元"],
       [servedLabel, formatNumber(state.today.served), "人次"],
       ["日常干擾處理數", formatNumber(state.today.dodged), "個"],
@@ -3017,9 +3070,23 @@ import { createRenderer } from "./renderer.js";
     refreshFace();
     lastTickAt = Date.now();
     Sound.click();
+    if (state.pendingResign && !pendingResign) {
+      const saved = state.pendingResign;
+      pendingResign = {
+        ...saved,
+        rank: getActiveRank(saved.type === "glory" ? Math.max(0, saved.resignCount - 1) : saved.resignCount),
+        companyBefore: getCompany(saved.companyIndex),
+      };
+      resignBusy = true;
+      isFree = true;
+      openCertificate();
+      return;
+    }
+    const bossSeen = state.lifetime.bossDodged + state.lifetime.bossStared + state.lifetime.bossCaught;
+    const firstRun = state.resignCount === 0 && state.rageQuitCount === 0;
     scheduleCustomer(3600);
-    scheduleSky(3200);
-    scheduleBoss(getCompanyRuleBossDelay());
+    scheduleSky(firstRun && state.lifetime.dodged === 0 ? 20000 : 3200);
+    scheduleBoss(bossSeen === 0 ? Math.max(getCompanyRuleBossDelay(), 45000) : getCompanyRuleBossDelay());
     maybeOpenCompanyRuleModal(activeCompanyIndex, 600);
     queueSave();
   }
@@ -3289,6 +3356,20 @@ import { createRenderer } from "./renderer.js";
       bossCaught: state.lifetime.bossCaught,
       comment: type === "glory" ? rankBefore.comment : pick(RAGE_COMMENTS),
       serial: `BW-${getRunCode()}-${randInt(1000, 9999)}`,
+    };
+    state.pendingResign = {
+      type,
+      amount: pendingResign.amount,
+      resignCount: pendingResign.resignCount,
+      rageQuitCount: pendingResign.rageQuitCount,
+      multiplier: pendingResign.multiplier,
+      unlockedCount: pendingResign.unlockedCount,
+      companyIndex: activeCompanyIndex,
+      bossDodged: pendingResign.bossDodged,
+      bossStared: pendingResign.bossStared,
+      bossCaught: pendingResign.bossCaught,
+      comment: pendingResign.comment,
+      serial: pendingResign.serial,
     };
 
     isFree = true;
@@ -3848,6 +3929,7 @@ import { createRenderer } from "./renderer.js";
     resignOpen = false;
     resignBusy = false;
     pendingResign = null;
+    state.pendingResign = null;
     activeCompanyIndex = nextCompanyIndex;
     state.companyIndex = activeCompanyIndex;
     startPacingCompany(activeCompanyIndex);
@@ -4204,6 +4286,7 @@ import { createRenderer } from "./renderer.js";
     let penalty = 0;
     let message = "";
     let face = "社畜";
+    let bossSuccess = false;
     if (action === "dodge") {
       lastBossOutcome = null;
       state.today.bossPlayedDead += 1;
@@ -4215,6 +4298,7 @@ import { createRenderer } from "./renderer.js";
       const choice = action === "excel" ? activeBossScenario.soft : activeBossScenario.hard;
       lastBossOutcome = { id: activeBossScenario.id, choice: action === "excel" ? "soft" : "hard" };
       const success = choice.chance == null || Math.random() < choice.chance;
+      bossSuccess = success;
       const baseReward = success ? choice.reward : (choice.failReward || 0);
       reward = baseReward ? getIncome(baseReward, "boss") : 0;
       if (activeAftermath) reward = Math.round(reward * activeAftermath.rewardMultiplier);
@@ -4263,11 +4347,23 @@ import { createRenderer } from "./renderer.js";
         : `\n壓力 ${actual > 0 ? "+" : "-"}${Math.abs(actual)}`;
       bossPressureApplied = true;
     } else {
-      const pressureRelief = Math.min(
-        bossPressure,
-        getBossPressureRelief() / (activeAftermath?.pressureMultiplier || 1),
-      );
-      if (pressureRelief > 0) message += `\n壓力 -${Math.round(pressureRelief)}`;
+      const reliefBase =
+        action === "excel"
+          ? getBossPressureRelief()
+          : action === "stare"
+            ? bossSuccess
+              ? getBossPressureRelief() + BOSS_HARD_SUCCESS_EXTRA_RELIEF
+              : -BOSS_TIMEOUT_PRESSURE * 2
+            : action === "dodge"
+              ? BOSS_DODGE_RELIEF
+              : -BOSS_TIMEOUT_PRESSURE;
+      const pressureChange = reliefBase >= 0
+        ? -Math.min(bossPressure, reliefBase / (activeAftermath?.pressureMultiplier || 1))
+        : -reliefBase;
+      bossPressure = clamp(bossPressure + pressureChange, 0, BOSS_PRESSURE_MAX);
+      bossPressureApplied = true;
+      if (pressureChange < 0) message += `\n壓力 -${Math.round(-pressureChange)}`;
+      else if (pressureChange > 0) message += `\n壓力 +${Math.round(pressureChange)}`;
     }
 
     const storyChoice = action === "excel"
@@ -4519,6 +4615,11 @@ import { createRenderer } from "./renderer.js";
     if (bossOpen && event.key === "Escape") {
       event.preventDefault();
       resolveBoss("caught");
+      return;
+    }
+    if ((event.key === "c" || event.key === "C") && !startScreenOpen && !bossOpen
+      && !reportOpen && !collectionOpen && !companyRuleOpen && !officeOpen && !resignOpen) {
+      collectAllCoins("keyboard");
       return;
     }
     if (isFinalWeekPanelOpen() && event.key === "Escape") {

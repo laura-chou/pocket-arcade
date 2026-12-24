@@ -4305,15 +4305,13 @@ button, a { font-family: inherit; }
 }
 
 @keyframes resignShake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-1.5px); }
-  75% { transform: translateX(1.5px); }
+  0%, 100% { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16), 0 4px 10px rgba(37, 99, 235, 0.28); }
+  50% { box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.3), 0 4px 14px rgba(37, 99, 235, 0.4); }
 }
 
 @keyframes rageShake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-2px); }
-  75% { transform: translateX(2px); }
+  0%, 100% { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18), 0 4px 10px rgba(185, 28, 28, 0.3); }
+  50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.32), 0 4px 14px rgba(185, 28, 28, 0.42); }
 }
 
 @keyframes breathe {
@@ -4924,7 +4922,7 @@ a:focus-visible {
   width: 30px;
   margin-top: -2px;
   transform-origin: 50% 0;
-  animation: badgeSway 5.6s ease-in-out infinite alternate;
+  animation: badgeSway 5.6s ease-in-out 2 alternate;
 }
 
 .start-lanyard-strap {
@@ -4972,7 +4970,7 @@ a:focus-visible {
   overflow: hidden;
   isolation: isolate;
   transform-origin: 50% calc(-1 * var(--lanyard-swing-length));
-  animation: badgeSway 5.6s ease-in-out infinite alternate;
+  animation: badgeSway 5.6s ease-in-out 2 alternate;
   transition: box-shadow 0.35s ease, filter 0.35s ease;
 }
 
@@ -5064,6 +5062,23 @@ a:focus-visible {
 .start-button:active {
   transform: translateY(3px);
   box-shadow: 0 1px 0 #92400e;
+}
+
+/* 識別證擺動在指向或鍵盤聚焦時暫停，讓按鈕停得住、點得準 */
+.start-content:hover .start-lanyard,
+.start-content:hover .start-card,
+.start-content:focus-within .start-lanyard,
+.start-content:focus-within .start-card {
+  animation-play-state: paused;
+}
+
+.start-howto {
+  margin: 10px 2px 0;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
 }
 
 @media (max-width: 480px) {
@@ -5481,7 +5496,7 @@ a:focus-visible {
     flex-direction: column;
     gap: 8px;
     padding-top: 6px;
-    background: linear-gradient(180deg, rgba(251, 253, 255, 0), #fbfdff 35%);
+    background: linear-gradient(180deg, rgba(232, 220, 196, 0), #e8dcc4 30%);
   }
 
   .desktop-report-footer .btn {
@@ -5491,7 +5506,7 @@ a:focus-visible {
 
 
 @media (min-width: 900px) {
-  .desktop-receipt-preview.has-receipt { max-height: 64px; }
+  .desktop-receipt-preview.has-receipt { max-height: 230px; overflow-y: auto; }
 }
 
 @media (min-width: 900px) and (max-height: 660px) {

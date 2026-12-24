@@ -289,7 +289,7 @@ test("掛機底薪有明確的寬限與發放節奏", () => {
   assert.equal(IDLE_INCOME_GRACE_MS, 6000);
   assert.equal(IDLE_INCOME_INTERVAL_MS, 5000);
   assert.equal(IDLE_INCOME_BASE, 1);
-  assert.deepEqual(IDLE_INCOME_COMPANY_MULTIPLIERS, [6.5, 7.6, 5, 5.4, 3.5]);
+  assert.deepEqual(IDLE_INCOME_COMPANY_MULTIPLIERS, [3.4, 3.9, 2.6, 2.9, 3.5]);
   assert.deepEqual(IDLE_INCOME_PACE_MULTIPLIERS, [2, 2.65, 3.66, 5.05, 2.2]);
   assert.equal(IDLE_INCOME_PACE_MULTIPLIERS.length, COMPANIES.length);
   assert.ok(IDLE_INCOME_GRACE_MS < AUTO_COLLECT_INTERVAL_MS);
@@ -382,7 +382,7 @@ test("中後段公司有規則與立場事件", () => {
     bossIntervalScale: 0.9,
   });
   assert.equal(BOSS_PRESSURE_MAX, 100);
-  assert.equal(BOSS_PRESSURE_PER_CUSTOMER, 10);
+  assert.equal(BOSS_PRESSURE_PER_CUSTOMER, 6);
   assert.equal(BOSS_PRESSURE_PER_SKY, 5);
   assert.equal(BOSS_PRESSURE_PER_COFFEE, 32);
   assert.equal(COFFEE_RELIEF_PER_COMPANY, 4);
@@ -575,11 +575,11 @@ test("壓力節奏與咖啡效益落在調校目標內", () => {
     (BOSS_PRESSURE_PER_CUSTOMER * 1000) / customerCycle +
     (BOSS_PRESSURE_PER_SKY * 1000) / skyCycle -
     (BOSS_PRESSURE_RELIEF * 1000) / bossCycle;
-  assert.ok(gainPerSecond >= 1.2 && gainPerSecond <= 1.8, `淨壓力 ${gainPerSecond.toFixed(2)}/秒`);
+  assert.ok(gainPerSecond >= 0.85 && gainPerSecond <= 1.15, `淨壓力 ${gainPerSecond.toFixed(2)}/秒`);
   const secondsToMax = 100 / gainPerSecond;
-  assert.ok(secondsToMax >= 55 && secondsToMax <= 85, `0→100 壓力 ${secondsToMax.toFixed(0)} 秒`);
+  assert.ok(secondsToMax >= 85 && secondsToMax <= 120, `0→100 壓力 ${secondsToMax.toFixed(0)} 秒`);
   const coffeeWindow = BOSS_PRESSURE_PER_COFFEE / gainPerSecond;
-  assert.ok(coffeeWindow >= 18 && coffeeWindow <= 26, `咖啡低壓 ${coffeeWindow.toFixed(1)} 秒`);
+  assert.ok(coffeeWindow >= 27 && coffeeWindow <= 38, `咖啡低壓 ${coffeeWindow.toFixed(1)} 秒`);
 });
 
 test("各公司咖啡成本維持在 8 枚金幣以內", () => {

@@ -100,6 +100,10 @@ export function createCardExporter({
       }
       Sound.tone({ freq: 660, to: 990, type: "triangle", dur: 0.18, vol: 0.08 });
       showToast("收據已生成，可以下載了。", 2200);
+      const desktopPreview = targets.find((target) => target.preview.id === "desktopReceiptPreview")?.preview;
+      if (desktopPreview && desktopPreview.offsetParent) {
+        desktopPreview.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
     } catch (error) {
       console.error("[barely-working] receipt export", error);
       buttons.forEach((button) => { button.textContent = getReceiptButtonLabel(); });
