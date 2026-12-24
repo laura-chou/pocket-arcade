@@ -675,6 +675,12 @@ import { createRenderer } from "./renderer.js";
     return clamp(base + (Number(state.story.effects?.aiPressureBonus) || 0), 0.2, 0.95);
   }
 
+  // 後果事件（requiresPrev）只在前置事件真的發生、且玩家當時選了指定路線後才進池。
+  function meetsRequiresPrev(scenario) {
+    if (!scenario.requiresPrev) return true;
+    return state.bossChoiceLog?.[scenario.requiresPrev.id] === scenario.requiresPrev.choice;
+  }
+
   function getBossEventPool() {
     // Finale 是退休前最後衝刺的時效事件，優先於 story 章節，
     // 避免玩家在 story 連鎖打完前就退休、永遠看不到 finale。
@@ -727,11 +733,15 @@ import { createRenderer } from "./renderer.js";
       const seenIds = new Set(state.finalStanceSeenIds || []);
       const finalEvents = getFinalBossEvents();
       let eligible = finalEvents.filter(
-        (scenario) => (!scenario.minProgress || progress >= scenario.minProgress) && !seenIds.has(scenario.id),
+        (scenario) => (!scenario.minProgress || progress >= scenario.minProgress)
+          && !seenIds.has(scenario.id)
+          && meetsRequiresPrev(scenario),
       );
       if (!eligible.length) {
         state.finalStanceSeenIds = [];
-        eligible = finalEvents.filter((scenario) => !scenario.minProgress || progress >= scenario.minProgress);
+        eligible = finalEvents.filter(
+          (scenario) => (!scenario.minProgress || progress >= scenario.minProgress) && meetsRequiresPrev(scenario),
+        );
       }
       return {
         pool: eligible,
@@ -748,11 +758,11 @@ import { createRenderer } from "./renderer.js";
     const stance = getCompanyStance(activeCompanyIndex);
     const stanceEvents = stance ? COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id] || [] : [];
     const secondRunEvents = getSecondRunEvents();
-    const generalEvents = [...RANDOM_EVENTS.weekday, ...RANDOM_EVENTS.weekend];
+    const generalEvents = [...RANDOM_EVENTS.weekday, ...RANDOM_EVENTS.weekend].filter(meetsRequiresPrev);
     if (stanceEvents.length || secondRunEvents.length) {
       const progress = getProgressRatio(state.coins, getResignThreshold(state.resignCount));
       const eligibleEvents = [...stanceEvents, ...secondRunEvents]
-        .filter((scenario) => !scenario.minProgress || progress >= scenario.minProgress);
+        .filter((scenario) => (!scenario.minProgress || progress >= scenario.minProgress) && meetsRequiresPrev(scenario));
       // 一般事件（含 weekend 池）以低權重混入，不再被 stance/second-run 完全遮蔽。
       const weights = Object.fromEntries(generalEvents.map((scenario) => [scenario.id, 0.35]));
       // signatureSeen also gates the first event after a stance is chosen.
@@ -1076,6 +1086,17 @@ import { createRenderer } from "./renderer.js";
     return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 5);
   }
 
+  function sanitizeBossChoiceLog(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    const log = {};
+    for (const [id, choice] of Object.entries(raw)) {
+      if (id.length <= 64 && ["soft", "hard", "dodge", "timeout", "caught"].includes(choice)) {
+        log[id] = choice;
+      }
+    }
+    return log;
+  }
+
   function sanitizeStanceEventIds(raw) {
     if (!Array.isArray(raw)) return [];
     return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 64);
@@ -1148,6 +1169,7 @@ import { createRenderer } from "./renderer.js";
       aftermathLog: sanitizeAftermathLog(source.aftermathLog),
       finalWeek: sanitizeFinalWeek(source.finalWeek),
       recentBossIds: sanitizeRecentBossIds(source.recentBossIds),
+      bossChoiceLog: sanitizeBossChoiceLog(source.bossChoiceLog),
       secondRunBossSeen: sanitizeFlagMap(source.secondRunBossSeen),
       finalStanceQueue: sanitizeStanceEventIds(source.finalStanceQueue),
       finalStanceForcedIds: sanitizeStanceEventIds(source.finalStanceForcedIds),
@@ -4352,6 +4374,11 @@ import { createRenderer } from "./renderer.js";
           ...(state.finalStanceSeenIds || []).filter((id) => id !== activeBossScenario.id),
         ].slice(0, 64);
       }
+      state.bossChoiceLog = {
+        ...(state.bossChoiceLog || {}),
+        // requiresPrev 用 soft/hard 語彙；UI action 是 excel/stare，記錄時轉換。
+        [activeBossScenario.id]: action === "excel" ? "soft" : action === "stare" ? "hard" : action,
+      };
       recordPacingEvent(activeBossScenario, action);
     }
 
