@@ -456,6 +456,11 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(COMPANY_STANCE_EVENTS[4].hustle.filter((event) => event.wacky).length, 0);
   assert.equal(J_BOSS_SCENARIOS.length, 5);
   assert.equal(J_LATE_BOSS_SCENARIOS.length, 14);
+  const finalStanceIds = new Set(COMPANY_STANCE_EVENTS[4].calm.map((event) => event.id));
+  const finalLegacyIds = [...J_BOSS_SCENARIOS, ...J_LATE_BOSS_SCENARIOS].map((event) => event.id);
+  assert.ok(finalLegacyIds.every((id) => !finalStanceIds.has(id)));
+  assert.equal(new Set([...finalStanceIds, ...finalLegacyIds]).size, 31);
+  assert.ok(J_LATE_BOSS_SCENARIOS.every((event) => Number.isFinite(event.minProgress)));
   assert.deepEqual(
     J_LATE_BOSS_SCENARIOS.map((scenario) => scenario.minProgress),
     [0.5, 0.65, 0.8, 0.55, 0.7, 0.85, 0.25, 0.5, 0.75, 0.9, 0.9, 0.7, 0.5, 0.9],

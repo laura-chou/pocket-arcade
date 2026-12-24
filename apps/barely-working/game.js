@@ -469,6 +469,10 @@ import { createRenderer } from "./renderer.js";
     return COMPANY_STANCE_EVENTS[COMPANIES.length - 1]?.[stance?.id || "calm"] || [];
   }
 
+  function getFinalBossEvents() {
+    return [...getFinalStanceEvents(), ...J_BOSS_SCENARIOS, ...J_LATE_BOSS_SCENARIOS];
+  }
+
   function getFinalIncomeMultiplier() {
     const stance = getCompanyStance(COMPANIES.length - 1);
     return FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS[stance?.id] ?? FINAL_COMPANY_INCOME_MULTIPLIER;
@@ -668,12 +672,13 @@ import { createRenderer } from "./renderer.js";
 
       const progress = getProgressRatio(state.coins, getRetireTarget());
       const seenIds = new Set(state.finalStanceSeenIds || []);
-      let eligible = stanceEvents.filter(
+      const finalEvents = getFinalBossEvents();
+      let eligible = finalEvents.filter(
         (scenario) => (!scenario.minProgress || progress >= scenario.minProgress) && !seenIds.has(scenario.id),
       );
       if (!eligible.length) {
         state.finalStanceSeenIds = [];
-        eligible = stanceEvents.filter((scenario) => !scenario.minProgress || progress >= scenario.minProgress);
+        eligible = finalEvents.filter((scenario) => !scenario.minProgress || progress >= scenario.minProgress);
       }
       return {
         pool: eligible,
@@ -989,7 +994,7 @@ import { createRenderer } from "./renderer.js";
 
   function sanitizeStanceEventIds(raw) {
     if (!Array.isArray(raw)) return [];
-    return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 12);
+    return [...new Set(raw.filter((id) => typeof id === "string" && id.length <= 64))].slice(0, 64);
   }
 
   function sanitizeStoryEffects(raw) {
@@ -4185,11 +4190,11 @@ import { createRenderer } from "./renderer.js";
           state.finalBonusBossUsed = true;
         }
       }
-      if (isFinalCompany() && getFinalStanceEvents().some((event) => event.id === activeBossScenario.id)) {
+      if (isFinalCompany() && getFinalBossEvents().some((event) => event.id === activeBossScenario.id)) {
         state.finalStanceSeenIds = [
           activeBossScenario.id,
           ...(state.finalStanceSeenIds || []).filter((id) => id !== activeBossScenario.id),
-        ].slice(0, 12);
+        ].slice(0, 64);
       }
       recordPacingEvent(activeBossScenario, action);
     }
@@ -4965,6 +4970,11 @@ import { createRenderer } from "./renderer.js";
       spawnSky: (kind) => spawnSkyObject(kind),
       handleAiSky: () => handleAiSkyEvent(),
       snapshot,
+      getFinalBossPool: () => getFinalBossEvents().map((event) => ({
+        id: event.id,
+        title: event.title,
+        minProgress: event.minProgress || 0,
+      })),
       getPacingReport: () => buildPacingReport(),
       getStoryMechanics: () => ({
         internCollectMs: getInternCollectInterval(),
