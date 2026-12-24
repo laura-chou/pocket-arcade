@@ -51,6 +51,7 @@ export function createRenderer({
 }) {
   let renderedWindowKey = "";
   let desktopSidebarFrame = 0;
+  let renderedPressureValue = -1;
 
   function renderDayTheme() {
     const day = getDayModifier();
@@ -346,6 +347,10 @@ export function createRenderer({
     dom.pressureText.textContent = `${value}%`;
     dom.pressureBar.setAttribute("aria-valuenow", String(value));
     dom.pressureBar.dataset.level = highPressure ? "high" : warnPressure ? "warn" : value >= 50 ? "mid" : "low";
+    if (value !== renderedPressureValue) {
+      renderedPressureValue = value;
+      dom.phone?.style.setProperty("--pressure", String(value / 100));
+    }
     const targetLabel = isFinalCompany() ? "員工" : "雷包";
     const incomeLoss = Math.round((1 - PRESSURE_HIGH_INCOME_MULTIPLIER) * 100);
     const coffeeRelief = getCoffeePressureRelief();
