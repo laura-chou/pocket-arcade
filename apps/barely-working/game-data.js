@@ -1,5 +1,5 @@
 // Static content and balance data for Barely Working.
-export const COMPANY_INCOME_PACE_MULTIPLIERS = [2, 2.65, 3.66, 5.05, 2];
+export const COMPANY_INCOME_PACE_MULTIPLIERS = [2, 2.55, 3.2, 4.44, 1.67];
 export const FINAL_COMPANY_INCOME_MULTIPLIER = 14.8;
 export const FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS = { calm: 14.8, hustle: 12.4 };
 export const STARTING_CAPITAL_CAP = 6900;
@@ -918,7 +918,8 @@ export const AUTO_COLLECT_INTERVAL_MS = 20000;
 export const IDLE_INCOME_GRACE_MS = 6000;
 export const IDLE_INCOME_INTERVAL_MS = 5000;
 export const IDLE_INCOME_BASE = 1;
-export const IDLE_INCOME_COMPANY_MULTIPLIERS = [5, 5, 3, 4, 3];
+export const IDLE_INCOME_COMPANY_MULTIPLIERS = [6.5, 7.6, 5, 5.4, 3.5];
+export const IDLE_INCOME_PACE_MULTIPLIERS = [2, 2.65, 3.66, 5.05, 2];
 export const AI_SKY_INTERVAL_MS = 30000;
 export const AI_SKY_REWARD_MULTIPLIER = 0.5;
 export const AI_SKY_PRESSURE_MULTIPLIER = 0.5;

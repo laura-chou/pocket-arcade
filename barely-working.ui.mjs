@@ -1688,10 +1688,10 @@ test("barely-working studio office, copy, and boss odds", { skip: !hasChromium }
       assert.match(await page.locator("#reportStats").innerText(), /已處理/);
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /圖鑑/);
       assert.equal(await page.locator("#reportModal .receipt-section .section-note").count(), 0);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入倍率\s+×2 \(節奏\) × 1\.00 \(試用期免洗筷\) × 1\.20 \(開工紅利\) × 1\.30 \(裝潢\) × 14\.80 \(工作室\) = ×46\.18/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /收入倍率\s+×1\.67 \(節奏\) × 1\.00 \(試用期免洗筷\) × 1\.20 \(開工紅利\) × 1\.30 \(裝潢\) × 14\.80 \(工作室\) = ×38\.56/);
       assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s+員工 ×2.00｜日常干擾 ×0.85｜突發事件 ×0.92/);
       assert.match(await page.locator("#reportItems").innerText(), /累計營收[\s\S]*200,000/);
-      assert.equal(await page.locator("#rankMultiplier").innerText(), "x46.18");
+      assert.equal(await page.locator("#rankMultiplier").innerText(), "x38.56");
       assert.match(await page.locator("#rankChip").getAttribute("title"), /裝潢 ×1\.30/);
       assert.equal(await page.locator("#receiptTitle").innerText(), "營業收據");
       assert.equal(await page.locator("#makeReceiptButton").innerText(), "生成營業收據");
@@ -2890,7 +2890,7 @@ test("barely-working desktop has no global shortcuts and hover details", { skip:
       await page.locator("#rankChip").hover();
       await page.waitForTimeout(100);
       assert.equal(await page.locator("#detailTooltip").isVisible(), true);
-      assert.match(await page.locator("#detailTooltip").innerText(), /×138\.53/);
+      assert.match(await page.locator("#detailTooltip").innerText(), /×115\.67/);
       assert.equal(await page.locator("#rankChip").getAttribute("aria-describedby"), "detailTooltip");
 
       await page.locator("#todayChip").hover();

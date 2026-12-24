@@ -55,6 +55,7 @@ import {
   IDLE_INCOME_INTERVAL_MS,
   IDLE_INCOME_BASE,
   IDLE_INCOME_COMPANY_MULTIPLIERS,
+  IDLE_INCOME_PACE_MULTIPLIERS,
   AI_SKY_INTERVAL_MS,
   AI_SKY_REWARD_MULTIPLIER,
   AI_SKY_PRESSURE_MULTIPLIER,
@@ -1717,8 +1718,10 @@ import { createRenderer } from "./renderer.js";
     return sourceMultiplier * getCompanyRuleIncomeMultiplier(source);
   }
 
-  function getIncomePaceMultiplier() {
-    return COMPANY_INCOME_PACE_MULTIPLIERS[activeCompanyIndex] ?? COMPANY_INCOME_PACE_MULTIPLIERS[0];
+  function getIncomePaceMultiplier(source = "other") {
+    const multipliers =
+      source === "idle" ? IDLE_INCOME_PACE_MULTIPLIERS : COMPANY_INCOME_PACE_MULTIPLIERS;
+    return multipliers[activeCompanyIndex] ?? multipliers[0];
   }
 
   function getPressureIncomeMultiplier() {
@@ -1726,7 +1729,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function getIncomeMultiplier(source = "other") {
-    return getIncomePaceMultiplier() * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? getFinalIncomeMultiplier() : 1) * getIncomeSourceMultiplier(source) * getPressureIncomeMultiplier() * (state.today.publicRest ? PUBLIC_REST_INCOME_MULTIPLIER : 1);
+    return getIncomePaceMultiplier(source) * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? getFinalIncomeMultiplier() : 1) * getIncomeSourceMultiplier(source) * getPressureIncomeMultiplier() * (state.today.publicRest ? PUBLIC_REST_INCOME_MULTIPLIER : 1);
   }
 
   function getRetireTarget() {

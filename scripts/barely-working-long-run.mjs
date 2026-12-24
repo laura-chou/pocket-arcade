@@ -36,6 +36,7 @@ const { values } = parseArgs({
     mode: { type: "string", default: "debug" },
     interaction: { type: "string", default: "active" },
     "virtual-minutes": { type: "string", default: "60" },
+    "strict-pacing": { type: "boolean", default: false },
     json: { type: "boolean", default: false },
     headed: { type: "boolean", default: false },
   },
@@ -552,6 +553,9 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
     }
 
     await handleOrganicResign(page);
+    if (interactionMode === "active") {
+      await handleOrganicFinalWeek(page, runIndex);
+    }
 
     const current = await state(page);
     if (current.companyIndex !== lastCompany) {
@@ -641,6 +645,24 @@ function assertRun(result) {
   }
 }
 
+const PACING_TOLERANCE = 0.1;
+
+function buildPacingGate(companyAverages) {
+  return companyAverages.map((entry) => {
+    const deviation = entry.targetMinutes
+      ? (entry.averageMinutes - entry.targetMinutes) / entry.targetMinutes
+      : 0;
+    return {
+      companyIndex: entry.companyIndex,
+      company: entry.company,
+      averageMinutes: entry.averageMinutes,
+      targetMinutes: entry.targetMinutes,
+      deviation: Number(deviation.toFixed(3)),
+      pass: Math.abs(deviation) <= PACING_TOLERANCE,
+    };
+  });
+}
+
 async function main() {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -691,6 +713,8 @@ async function main() {
         ),
         samples: entry.samples.length,
       }));
+    const pacingGate = buildPacingGate(companyAverages);
+    const pacingGateFailures = pacingGate.filter((entry) => !entry.pass);
     const summary = {
       mode,
       interaction: mode === "organic" ? interaction : "",
@@ -706,6 +730,12 @@ async function main() {
       totalStoryEvents: runs.reduce((total, run) => total + run.storyCount, 0),
       totalVirtualMinutes: runs.reduce((total, run) => total + (run.virtualMinutes || 0), 0),
       companyAverages,
+      pacingGate: {
+        tolerance: PACING_TOLERANCE,
+        pass: pacingGateFailures.length === 0,
+        failures: pacingGateFailures,
+        companies: pacingGate,
+      },
       totalBossSamples: allBosses.length,
       uniqueBossTitles: uniqueBosses.size,
       bossPoolSize: BOSS_TITLES.size,
@@ -769,6 +799,15 @@ async function main() {
           );
         }
       }
+      if (pacingGate.length) {
+        const tolerancePercent = Math.round(PACING_TOLERANCE * 100);
+        console.log(
+          `pacing gate ±${tolerancePercent}%: ${pacingGateFailures.length ? "WARN" : "PASS"}` +
+            (pacingGateFailures.length
+              ? ` (${pacingGateFailures.map((entry) => `${entry.company} ${(entry.deviation * 100).toFixed(1)}%`).join(", ")})`
+              : ""),
+        );
+      }
       const counts = new Map();
       for (const boss of allBosses) counts.set(boss.title, (counts.get(boss.title) || 0) + 1);
       const repeated = [...counts.entries()].sort((left, right) => right[1] - left[1]).slice(0, 5);
@@ -778,6 +817,7 @@ async function main() {
       }
     }
     if (summary.totalErrors) process.exitCode = 1;
+    if (values["strict-pacing"] && !summary.pacingGate.pass) process.exitCode = 1;
   } finally {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));

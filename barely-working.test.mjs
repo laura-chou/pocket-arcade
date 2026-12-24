@@ -26,6 +26,7 @@ import {
   IDLE_INCOME_INTERVAL_MS,
   IDLE_INCOME_BASE,
   IDLE_INCOME_COMPANY_MULTIPLIERS,
+  IDLE_INCOME_PACE_MULTIPLIERS,
   AI_SKY_INTERVAL_MS,
   AI_SKY_REWARD_MULTIPLIER,
   AI_SKY_PRESSURE_MULTIPLIER,
@@ -287,7 +288,9 @@ test("掛機底薪有明確的寬限與發放節奏", () => {
   assert.equal(IDLE_INCOME_GRACE_MS, 6000);
   assert.equal(IDLE_INCOME_INTERVAL_MS, 5000);
   assert.equal(IDLE_INCOME_BASE, 1);
-  assert.deepEqual(IDLE_INCOME_COMPANY_MULTIPLIERS, [5, 5, 3, 4, 3]);
+  assert.deepEqual(IDLE_INCOME_COMPANY_MULTIPLIERS, [6.5, 7.6, 5, 5.4, 3.5]);
+  assert.deepEqual(IDLE_INCOME_PACE_MULTIPLIERS, [2, 2.65, 3.66, 5.05, 2]);
+  assert.equal(IDLE_INCOME_PACE_MULTIPLIERS.length, COMPANIES.length);
   assert.ok(IDLE_INCOME_GRACE_MS < AUTO_COLLECT_INTERVAL_MS);
 });
 
@@ -664,7 +667,7 @@ test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", ()
 });
 
 test("工作室收入倍率是 14.8，員工權重較高", () => {
-  assert.deepEqual(COMPANY_INCOME_PACE_MULTIPLIERS, [2, 2.65, 3.66, 5.05, 2]);
+  assert.deepEqual(COMPANY_INCOME_PACE_MULTIPLIERS, [2, 2.55, 3.2, 4.44, 1.67]);
   assert.equal(COMPANY_INCOME_PACE_MULTIPLIERS.length, COMPANIES.length);
   assert.equal(FINAL_COMPANY_INCOME_MULTIPLIER, 14.8);
   assert.deepEqual(FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS, { calm: 14.8, hustle: 12.4 });
