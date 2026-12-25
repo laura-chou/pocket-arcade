@@ -184,3 +184,22 @@ body {
     animation: none;
   }
 }
+
+
+.submit-status {
+  margin: 10px auto 0;
+  max-width: 460px;
+  padding: 10px 16px;
+  border: 1px solid #e8a13a;
+  border-radius: 14px;
+  background: rgba(255, 248, 231, .95);
+  color: var(--brown);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* Sound toggle aligns with the centered 560px settle panel, not the
+   screen edge, on wide viewports. */
+.page-sound-btn {
+  right: max(16px, calc((100vw - 560px) / 2), env(safe-area-inset-right));
+}

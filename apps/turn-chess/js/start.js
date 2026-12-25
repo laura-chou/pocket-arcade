@@ -1,7 +1,9 @@
 import { getSkillInfo, prefersReducedMotion } from "../js/common.js";
 import { playAudioEffect } from "./audio.js";
 import { getPlayerInfo, getEnemyInfo, setPlayerScore, setEnemyScore,
-  getActivateSkill, markSkillUsed, setPerspective } from "../js/store.js";
+  getActivateSkill, markSkillUsed, setPerspective, setAiMemory,
+  getAiMemory, setChessBoardStore } from "../js/store.js";
+import { pointsForMatch, forgetTiles } from "./board.js";
 import { timeTo } from "../js/timer.js";
 
 let isPlayerMoveAgain = false;
@@ -73,11 +75,12 @@ const perspective = () => {
 };
 
 const snoop = () => {
+  // 窺探只亮 1 秒：記得住幾張是本事，記不住整盤才有得打
   playAudioEffect("flip");
   $(".chess").addClass("open");
   setTimeout(()=>{
     $(".chess").removeClass("open");
-  },1000);
+  }, 1000);
 
   setTimeout(()=> {
     $(".chess").removeClass("disabled");
@@ -111,6 +114,9 @@ const swapChess = () => {
   elements.forEach((ele, index) => {
     $(ele).html(shuffledContents[index])
   });
+  // 位置全換了：存檔跟上新版面，AI 記住的位置也一併作廢
+  setChessBoardStore();
+  setAiMemory([]);
 };
 
 const openRandomChess = (isPlayer = false) => {
@@ -143,8 +149,12 @@ const openRandomChess = (isPlayer = false) => {
   }, 1250);
 
   setTimeout(() => {
+    const removedIndices = duplicateChessIndex;
+    const removedKey = numberArray[removedIndices[0]];
     $(".foresee").remove();
-    isPlayer ? setPlayerScore() : setEnemyScore();
+    setAiMemory(forgetTiles(getAiMemory(), removedIndices));
+    const points = pointsForMatch(removedKey, 1);
+    isPlayer ? setPlayerScore(points) : setEnemyScore(points);
   }, 2000);
 
   if (isPlayer) {

@@ -6,6 +6,8 @@
   <title>搶救荷包大作戰 V3</title>
   <link rel="icon" type="image/png" href="../images/wallet.png">
   <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/fontawesome.min.css">
+  <link rel="stylesheet" href="../css/solid.min.css">
   <link rel="stylesheet" href="../css/ui.css">
   <link rel="stylesheet" href="../css/settle.style.css">
   <link rel="stylesheet" href="../css/fonts.css">
@@ -22,9 +24,11 @@
       <div class="wallet">
         <span class="wallet-money"></span>
       </div>
+      <p id="submit-status" class="submit-status" role="status" aria-live="polite" hidden></p>
       <div class="button">
         <button id="send" type="button" class="btn">確定</button>
         <button id="replay" type="button" class="btn secondary">再玩一次</button>
+        <button id="abandon" type="button" class="btn secondary" hidden>結束本局回首頁</button>
       </div>
     </main>
   </div>
@@ -32,11 +36,12 @@
 <script src="../../../shared/vendor/jquery-3.7.1.min.js"></script>
 <script src="../../../shared/vendor/sweetalert2@11.js"></script>
 <script type="module">
-  import { getStoreItem, getSubmissionId, insertPlayer, setStoreItem } from "../js/store.js";
-  import { pathName, audioEffect, moneyFormat, redirectToHome, restartGame, serverError, showDialog,
-    syncFavicon } from "../js/common.js";
-  import { getLocalItem, isValidScore, PLAYER_KEY, ROUND_PLAYER_KEY, resolveRoundPlayer, setLocalItem
-  } from "../js/utils.js";
+  import { clearPendingScore, getPendingScore, getStoreItem, getSubmissionId, insertPlayer,
+    savePendingScore, setStoreItem } from "../js/store.js";
+  import { pathName, audioEffect, moneyFormat, redirectToHome, restartGame, setupPageChrome,
+    showDialog, showToast, syncFavicon } from "../js/common.js";
+  import { getLocalItem, isValidScore, PLAYER_KEY,
+    ROUND_PLAYER_KEY, resolveRoundPlayer, setLocalItem } from "../js/utils.js";
 
   const prefersReducedMotion = () =>
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -63,6 +68,25 @@
     requestAnimationFrame(step);
   };
 
+  const stashPending = (score) => savePendingScore({
+    name: score.name,
+    wallet: score.wallet,
+    submissionId: getSubmissionId()
+  });
+
+  const abandonRound = async () => {
+    const score = await readScore({ quiet: true });
+    if (score) {
+      stashPending(score);
+      showToast("成績已暫存，連線後會自動補送。");
+    }
+    redirectToHome();
+  };
+
+  // No back button on the settle page; the sound toggle stays. Offline
+  // submit failure still offers 重試送分 / 結束本局回首頁 so nobody is trapped.
+  setupPageChrome({ showBack: false });
+
   $(() => {
     const wallet = getStoreItem("wallet");
     if (isValidScore(wallet)) {
@@ -70,14 +94,24 @@
       syncFavicon();
       setStoreItem("wallet", wallet);
       animateWalletMoney(wallet);
+      const pending = getPendingScore();
+      if (pending && pending.wallet === wallet) {
+        $("#submit-status").prop("hidden", false)
+          .text("這筆成績已暫存，連線恢復後可按「重試送分」，或先回首頁稍後自動補送。");
+        $("#send").text("重試送分");
+        $("#abandon").prop("hidden", false);
+      }
     } else {
       redirectToHome();
     }
   });
 
+
+  $("#abandon").click(abandonRound);
+
   let isSending = false;
 
-  const readScore = async () => {
+  const readScore = async ({ quiet = false } = {}) => {
     const name = resolveRoundPlayer(
       getStoreItem(ROUND_PLAYER_KEY),
       getLocalItem(PLAYER_KEY)
@@ -85,6 +119,9 @@
     const wallet = getStoreItem("wallet");
 
     if (!name) {
+      if (quiet) {
+        return null;
+      }
       await showDialog({
         text: "玩家名稱不存在。請回首頁重新開始",
         icon: "warning",
@@ -119,21 +156,16 @@
     if (!result.ok) {
       isSending = false;
       $("#send, #replay").prop("disabled", false);
-      if (result.status === 429) {
-        await showDialog({
-          icon: "warning",
-          title: "操作太頻繁",
-          html: "<h3>請稍後再試</h3>",
-          timer: 3000,
-          showConfirmButton: false,
-          allowOutsideClick: false
-        });
-      } else {
-        serverError(false);
-      }
+      stashPending(score);
+      $("#submit-status").prop("hidden", false).text(result.status === 429
+        ? "操作太頻繁，成績已暫存。稍後按「重試送分」，或先回首頁，連線後會自動補送。"
+        : "目前離線或伺服器暫時無法使用，成績已暫存。按「重試送分」再試一次，或先回首頁，連線後會自動補送。");
+      $("#send").text("重試送分");
+      $("#abandon").prop("hidden", false);
       return null;
     }
 
+    clearPendingScore();
     setLocalItem(PLAYER_KEY, score.name);
     return { ...score, result };
   };
@@ -161,10 +193,10 @@
   });
 
   $("#replay").click(async () => {
-    const submitted = await submitScore();
-    if (submitted) {
-      restartGame();
-    }
+    // Offline replay must not trap the player on the settle page: a failed
+    // submit is stashed as pending and the next round starts anyway.
+    await submitScore();
+    restartGame();
   });
 </script>
 </html>

@@ -1,11 +1,14 @@
 import { request } from "../../../shared/js/api.js";
-import { createSubmissionId, isValidSubmissionId, ROUND_PLAYER_KEY, randNumberWithMin } from "./utils.js";
+import { createSubmissionId, getLocalItem, isValidPlayerName, isValidScore,
+  isValidSubmissionId, normalizePlayerName, removeLocalItem, ROUND_PLAYER_KEY,
+  randNumberWithMin, setLocalItem } from "./utils.js";
 import { API_DOMAIN, GAME_STATE } from "./config.js";
 
 const domain = API_DOMAIN;
 const rescueMoneyUrl = `${domain}/rescue-money`;
 const jackpotUrl = `${domain}/jackpot`;
 const SUBMISSION_ID_KEY = "scoreSubmissionId";
+export const PENDING_SCORE_KEY = "rescueMoneyPendingScore";
 
 export { request };
 
@@ -83,14 +86,18 @@ const normalizeLottoInfo = (stored) => {
 };
 
 export const getLottoInfo = () => {
-  const normalized = normalizeLottoInfo(parseStoredJson("lotto"));
-  const info = normalized ?? [{
-    id: 1,
-    fallTime: getDefaultFallTime(),
-    isCatch: false,
-    isFall: false,
-    isChoose: false
-  }];
+  const info = normalizeLottoInfo(parseStoredJson("lotto")) ?? [];
+  // Both tickets are scheduled independently up front; catching the clock
+  // is not a prerequisite for the second ticket to appear.
+  while (info.length < 2) {
+    info.push({
+      id: info.length + 1,
+      fallTime: getDefaultFallTime(),
+      isCatch: false,
+      isFall: false,
+      isChoose: false
+    });
+  }
   setStoreItem("lotto", JSON.stringify(info));
   return info;
 };
@@ -205,6 +212,62 @@ export const insertPlayer = async (player, money, submissionId = getSubmissionId
     headers: submissionId ? { "Idempotency-Key": submissionId } : {},
     data: JSON.stringify({ player: player, money: money })
   });
+};
+
+export const savePendingScore = ({ name, wallet, submissionId } = {}) => {
+  const player = normalizePlayerName(name);
+  const money = String(wallet ?? "");
+  if (!player || !isValidScore(money)) {
+    return null;
+  }
+  const pending = {
+    name: player,
+    wallet: money,
+    submissionId: isValidSubmissionId(submissionId) ? submissionId : createSubmissionId(),
+    savedAt: Date.now()
+  };
+  setLocalItem(PENDING_SCORE_KEY, JSON.stringify(pending));
+  return pending;
+};
+
+export const getPendingScore = () => {
+  try {
+    const parsed = JSON.parse(getLocalItem(PENDING_SCORE_KEY) ?? "null");
+    if (!parsed || typeof parsed !== "object") {
+      return null;
+    }
+    const name = normalizePlayerName(parsed.name);
+    const wallet = String(parsed.wallet ?? "");
+    if (!name || !isValidScore(wallet) || !isValidPlayerName(name)) {
+      return null;
+    }
+    return {
+      name,
+      wallet,
+      submissionId: isValidSubmissionId(parsed.submissionId)
+        ? parsed.submissionId
+        : createSubmissionId(),
+      savedAt: Number(parsed.savedAt) || 0
+    };
+  } catch {
+    return null;
+  }
+};
+
+export const clearPendingScore = () => {
+  removeLocalItem(PENDING_SCORE_KEY);
+};
+
+export const submitPendingScore = async () => {
+  const pending = getPendingScore();
+  if (!pending) {
+    return { ok: false, pending: null };
+  }
+  const result = await insertPlayer(pending.name, pending.wallet, pending.submissionId);
+  if (result.ok) {
+    clearPendingScore();
+  }
+  return { ...result, pending };
 };
 
 export const getLeaderboardPage = async ({ page = 1, limit = 10, q = "", skip = 0 } = {}) => {

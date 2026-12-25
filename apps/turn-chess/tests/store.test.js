@@ -41,3 +41,28 @@ test("resetting clears both skill flags for the next game", () => {
   resetActivateSkill();
   assert.deepEqual(getActivateSkill(), { player: false, enemy: false });
 });
+
+const { getPendingScore, clearPendingScore } = await import("../js/store.js");
+
+test("pending score round-trips through localStorage", (t) => {
+  const values = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => (values.has(key) ? values.get(key) : null),
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: (key) => values.delete(key)
+  };
+  t.after(() => delete globalThis.localStorage);
+
+  assert.equal(getPendingScore(), null);
+  values.set("chess-pending-score", JSON.stringify({
+    payload: { player: "阿明", score: 12 },
+    savedAt: "2026-12-25T00:00:00.000Z"
+  }));
+  assert.equal(getPendingScore().payload.score, 12);
+
+  clearPendingScore();
+  assert.equal(getPendingScore(), null);
+
+  values.set("chess-pending-score", "{broken");
+  assert.equal(getPendingScore(), null);
+});

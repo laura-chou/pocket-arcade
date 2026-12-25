@@ -17,20 +17,22 @@
         <span class="level-name"></span>
         <div class="level-tools">
           <span class="timer">00:00</span>
-          <button id="sound" type="button" class="tool-btn" aria-label="關閉音效" aria-pressed="true"></button>
-          <button id="quit" type="button" class="tool-btn">離開</button>
+          <button type="button" class="tool-btn help-btn" aria-label="遊戲說明" title="說明"><svg class="icon-tool" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9.2a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1.2.8-1.2 1.6"/><path d="M12 16.8h.01"/></svg></button>
+          <button type="button" class="tool-btn sound-btn" aria-label="關閉音效" aria-pressed="true"></button>
+          <button type="button" class="tool-btn quit-btn" aria-label="離開" title="離開"><svg class="icon-tool" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button>
         </div>
       </div>
       <div class="info-block">
-        <img class="icon" src="../images/heart.png">
-        <div class="hp-container">
+        <img class="icon" src="../images/heart.png" alt="勇者生命">
+        <div class="hp-container player-hp">
           <div class="hp-bar player"></div>
           <div class="hp-value player"></div>
         </div>
       </div>
       <div class="info-block attack">
-        <img class="icon" src="../images/punching.png">
+        <img class="icon" src="../images/punching.png" alt="勇者攻擊力">
         <span class="player-attack"></span>
+        <span class="shield-badge" hidden></span>
       </div>
     </div>
     <div class="monster-info default-font">
@@ -39,17 +41,21 @@
       </div>
       <div>
         <div class="info-block">
-          <img class="icon" src="../images/heart.png">
-          <div class="hp-container">
+          <img class="icon" src="../images/heart.png" alt="怪獸生命">
+          <div class="hp-container monster-hp">
             <div class="hp-bar monster"></div>
             <div class="hp-value monster"></div>
           </div>
         </div>
-        <div class="info-block">
-          <img class="icon" src="../images/claw.png">
-          <span class="monster-attack"></span>
+        <div class="info-block monster-attack-row">
+          <img class="icon" src="../images/claw.png" alt="怪獸攻擊力">
+            <span class="monster-attack"></span>
         </div>
       </div>
+    </div>
+    <div class="phase-row">
+      <p class="phase-label" id="phase-label" role="status" aria-live="polite">準備中…</p>
+      <button type="button" id="undo-click" class="undo-btn" aria-label="退回上一格" hidden disabled>退回</button>
     </div>
     <div class="playground">
       <div class="pads">
@@ -66,6 +72,11 @@
     </div>
   </section>
   <div id="settle" class="d-none default-font">
+    <div class="settle-tools">
+      <button type="button" class="tool-btn help-btn" aria-label="遊戲說明" title="說明"><svg class="icon-tool" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9.2a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1.2.8-1.2 1.6"/><path d="M12 16.8h.01"/></svg></button>
+      <button type="button" class="tool-btn sound-btn" aria-label="關閉音效" aria-pressed="true"></button>
+      <button type="button" class="tool-btn quit-btn" aria-label="離開" title="離開"><svg class="icon-tool" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button>
+    </div>
     <h2 class="title">準備迎戰</h2>
     <div class="d-flex align-items-center entity">
       <div class="text-center">
@@ -77,6 +88,10 @@
           <div class="info-block">
             <img class="icon" src="../images/punching.png">
             <span class="next player-attack"></span>
+          </div>
+          <div class="info-block player-shield-row" hidden>
+            <img class="icon" src="../images/shield.png" alt="護盾">
+            <span class="next player-shield"></span>
           </div>
         </div>
       </div>
@@ -104,15 +119,18 @@
     <div class="reward-picker d-none">
       <p class="reward-hint">選擇一項獎勵</p>
       <div class="reward-toggle">
-        <input type="radio" id="reward-life" name="reward" checked>
+        <input type="radio" id="reward-life" name="reward">
         <label class="reward" for="reward-life">
-          <img src="../images/heart.png">
-          <span></span>
+          <img class="reward-shield" src="../images/shield.png" alt="">
+          <span class="reward-shield-max" hidden>MAX</span>
+          <span class="reward-shield-gain">+1</span>
+          <img src="../images/heart.png" alt="">
+          <span class="reward-value"></span>
         </label>
-        <input type="radio" id="reward-attack" name="reward">
+        <input type="radio" id="reward-attack" name="reward" checked>
         <label class="reward" for="reward-attack">
-          <img src="../images/punching.png">
-          <span></span>
+          <img src="../images/punching.png" alt="">
+          <span class="reward-value"></span>
         </label>
       </div>
     </div>
@@ -124,9 +142,9 @@
 <script src="../../../shared/vendor/bootstrap.bundle.min.js"></script>
 <script src="../js/confetti.browser.min.js"></script>
 <script type="module">
-  import { getRandomsNoConsecutive, getRewardData, redirectToHome, isNullOrEmpty, serverError } from "../js/common.js";
-  import { getTime, setPlayerInfo, getPlayerInfo, setLevelMonsters, setMonsterInfo, getMonsterInfo, insertPlayer } from "../js/store.js";
-  import { playAudioEffect, calcLifePercent, isPlayerWin, getGameRules, isSoundOn, setSoundOn, SPEAKER_ON, SPEAKER_OFF } from "../js/start.js"
+  import { getRandomsNoConsecutive, getRewardData, redirectToHome, isNullOrEmpty } from "../js/common.js";
+  import { getTime, setPlayerInfo, getPlayerInfo, setLevelMonsters, setMonsterInfo, getMonsterInfo, insertPlayer, savePendingScore, clearPendingScore } from "../js/store.js";
+  import { playAudioEffect, calcLifePercent, isPlayerWin, getGameRules, isSoundOn, setSoundOn, getSequenceInterval, calcRoundOutcome, getShieldReflectDamage, getShieldPreview, MAX_SHIELD, getShieldBadgeLabel, SPEAKER_ON, SPEAKER_OFF } from "../js/start.js"
   import { timeTo } from "../js/timer.js";
   import { PLAYER_MAX_LENGTH, isValidPlayerName } from "../js/utils.js";
 
@@ -135,12 +153,52 @@
   let appearIndex = [];
   let playerInfo = {};
   let monsterInfo = {};
+  let paused = false;
+
+  // ---- 可暫停的計時鏈 ----
+  // 序列顯示與結算等待都走 schedule()，離開/說明對話框開啟時 pauseTimers()
+  // 凍結剩餘時間，繼續玩時 resumeTimers() 接著跑，不會在對話框後面播完。
+  const timers = new Set();
+  const schedule = (fn, delay) => {
+    const entry = { fn, due: Date.now() + delay, remaining: delay, id: null };
+    entry.id = setTimeout(() => {
+      timers.delete(entry);
+      fn();
+    }, delay);
+    timers.add(entry);
+    return entry;
+  };
+  const pauseTimers = () => {
+    paused = true;
+    updateUndoButton();
+    timers.forEach((entry) => {
+      clearTimeout(entry.id);
+      entry.remaining = Math.max(0, entry.due - Date.now());
+    });
+  };
+  const resumeTimers = () => {
+    paused = false;
+    timers.forEach((entry) => {
+      entry.due = Date.now() + entry.remaining;
+      entry.id = setTimeout(() => {
+        timers.delete(entry);
+        entry.fn();
+      }, entry.remaining);
+    });
+    updateUndoButton();
+  };
+  const inBattle = () => !$("#start").hasClass("d-none");
+
+  const setPhase = (text) => {
+    if (text) {
+      $("#phase-label").text(text);
+    }
+  };
 
   $(() => {
-    // Safari/iOS requires a touchstart listener to properly trigger CSS :active state on elements
     document.addEventListener("touchstart", () => {}, {passive: true});
-
     renderSoundButton();
+    updateUndoButton();
 
     if (getMonsterInfo() === null) {
       setLevelMonsters();
@@ -160,72 +218,176 @@
     }
   })
 
+  const inputPhaseText = () =>
+    `換你了！依序點出位置（${selectIndex.length}/${appearIndex.length}）\n（按「退回」可取消上一格）`;
+
   const monsterAction = () => {
+    lockPlayer = true;
+    updateUndoButton();
+    setPhase("記住順序…");
     $(".monster-icon").addClass("monster-active");
     $(".pads").addClass("watching");
     appearIndex = getRandomsNoConsecutive(monsterInfo.times, $(".head").length - 1);
+    const interval = getSequenceInterval(playerInfo.rank);
+    const duration = interval - 150;
     appearIndex.forEach((idx, i) => {
-      const appearTime = (i + 1) * 1000;
-      const duration = 900;
-
-      setTimeout(() => {
+      schedule(() => {
         playAudioEffect("swoosh");
         $(".head").eq(idx)
           .css("--monster", `url("../images/monster${monsterInfo.id}.png")`)
           .addClass("appear");
-
-        setTimeout(() => {
+        schedule(() => {
           $(".head").eq(idx).removeClass("appear");
-          if(i === appearIndex.length - 1) {
+          if (i === appearIndex.length - 1) {
             $(".monster-icon").removeClass("monster-active");
             $(".pads").removeClass("watching");
             lockPlayer = false;
+            setPhase(inputPhaseText());
+            updateUndoButton();
           }
         }, duration);
-      }, appearTime);
+      }, (i + 1) * interval);
     });
   }
 
+  const floatText = (target, text, className) => {
+    const $el = $(`<span class="float-num ${className}">${text}</span>`);
+    $(target).append($el);
+    setTimeout(() => $el.remove(), 950);
+  };
+
+  const updateShieldBadge = (shield, forceVisible = false) => {
+    const label = getShieldBadgeLabel(shield);
+    $(".shield-badge")
+      .prop("hidden", !forceVisible && shield === 0)
+      .html(`<img class="shield-icon" src="../images/shield.png" alt="">${label}`);
+  };
+
+  // 護盾擋下反擊：徽章脈衝＋藍色圓環。
+  const playShieldBlock = () => {
+    const $badge = $(".shield-badge");
+    $badge.removeClass("shield-block");
+    void $badge[0].offsetWidth;
+    $badge.addClass("shield-block");
+    setTimeout(() => $badge.removeClass("shield-block"), 650);
+  };
+
+  const renderOrder = () => {
+    $(".pad").removeAttr("data-order");
+    selectIndex.forEach((padIndex, order) => {
+      const $pad = $(".pad").eq(padIndex);
+      const prev = $pad.attr("data-order");
+      $pad.attr("data-order", prev ? `${prev}·${order + 1}` : String(order + 1));
+    });
+  };
+
+  const updateUndoButton = () => {
+    const canShow = !lockPlayer && !paused;
+    $("#undo-click")
+      .prop("hidden", !canShow)
+      .prop("disabled", selectIndex.length === 0);
+  };
+
   $(".pad").on("click", (event) => {
-    if (lockPlayer) {
-      event.preventDefault();
+    const $pad = $(event.target).closest(".pad");
+    const padIndex = parseInt($pad.attr("data-index"), 10);
+    if (paused) {
       return;
     }
-    playAudioEffect("press");
-    if (selectIndex.length !== appearIndex.length) {
-      selectIndex.push(parseInt($(event.target).closest(".pad").attr("data-index"), 10));
-      const $pad = $(event.target).closest(".pad");
-      const order = String(selectIndex.length);
-      const prevOrder = $pad.attr("data-order");
-      $pad.attr("data-order", prevOrder ? `${prevOrder}·${order}` : order);
+    if (lockPlayer) {
+      // 鎖定期間點擊給搖晃回饋，讓玩家知道現在還不能點
+      $pad.removeClass("shake");
+      void $pad[0].offsetWidth;
+      $pad.addClass("shake");
+      return;
     }
+    // 點錯直接計入，不攔截、不提醒；結算時全有全無。
+    playAudioEffect("press");
+    selectIndex.push(padIndex);
+    renderOrder();
     if (selectIndex.length === appearIndex.length) {
       lockPlayer = true;
-      setTimeout(() => {
-        if (appearIndex.every((val, idx) => val === selectIndex[idx])) {
-          playAudioEffect("hit");
-          $(".monster-icon").addClass("hit");
-          monsterInfo.currentLife-=playerInfo.originAttack;
-          setMonsterInfo(monsterInfo);
-          showMonsterInfo();
-        } else {
-          playAudioEffect("monster");
-          $(".monster-icon").addClass("monster-attack");
-          setTimeout(() => {
-            playerInfo.currentLife-=monsterInfo.originAttack;
-            setPlayerInfo(playerInfo);
-            showPlayerInfo();
-          }, 500);
-        }
-        setTimeout(() => {
-          $(".monster-icon").removeClass("hit monster-attack");
-          $(".pad").removeAttr("data-order");
-          selectIndex.length = 0;
-          checkGameOver();
-        }, 1500);
-      }, 1000);
+      setPhase("結算中…");
+      schedule(resolveRound, 500);
+    } else {
+      setPhase(inputPhaseText());
     }
+    updateUndoButton();
   });
+
+  $("#undo-click").on("click", () => {
+    if (paused || lockPlayer || selectIndex.length === 0) {
+      return;
+    }
+    selectIndex.pop();
+    playAudioEffect("press");
+    renderOrder();
+    setPhase(inputPhaseText());
+    updateUndoButton();
+  });
+
+  const resolveRound = () => {
+    const outcome = calcRoundOutcome(
+      playerInfo.originAttack, monsterInfo.originAttack, appearIndex, selectIndex);
+    if (outcome.damage > 0) {
+      playAudioEffect("hit");
+      $(".monster-icon").addClass("hit hitstop");
+      monsterInfo.currentLife = Math.max(0, monsterInfo.currentLife - outcome.damage);
+      setMonsterInfo(monsterInfo);
+      showMonsterInfo();
+      $(".monster-hp").addClass("hp-flash");
+      floatText(".monster-wrap", `-${outcome.damage}`, "float-damage");
+    }
+    if (outcome.counter > 0) {
+      schedule(() => {
+        playAudioEffect("monster");
+        $(".monster-icon").addClass("monster-attack");
+        if ((playerInfo.shield || 0) > 0) {
+          playerInfo.shield -= 1;
+          setPlayerInfo(playerInfo);
+          showPlayerInfo();
+          updateShieldBadge(playerInfo.shield, true);
+          playShieldBlock();
+          const reflect = getShieldReflectDamage(outcome.counter);
+          if (reflect > 0) {
+            playAudioEffect("hit");
+            monsterInfo.currentLife = Math.max(0, monsterInfo.currentLife - reflect);
+            setMonsterInfo(monsterInfo);
+            showMonsterInfo();
+            $(".monster-icon").removeClass("monster-attack").addClass("monster-reflect");
+            $(".monster-wrap").addClass("reflect-ring");
+            floatText(".monster-wrap", `-${reflect}`, "float-reflect");
+            setPhase(`護盾反擊！反彈 ${reflect} 傷害`);
+            setTimeout(() => {
+              $(".monster-icon").removeClass("monster-reflect");
+              $(".monster-wrap").removeClass("reflect-ring");
+            }, 650);
+          }
+          setTimeout(() => updateShieldBadge(playerInfo.shield), 650);
+        } else {
+          playerInfo.currentLife = Math.max(0, playerInfo.currentLife - outcome.counter);
+          setPlayerInfo(playerInfo);
+          showPlayerInfo();
+          $(".player-hp").addClass("hp-flash");
+          floatText(".player-info", `-${outcome.counter}`, "float-hurt");
+        }
+      }, 350);
+    }
+    setPhase(outcome.perfect
+      ? "順序完全正確！攻擊怪獸！"
+      : (playerInfo.shield || 0) > 0
+        ? "順序錯誤，護盾抵擋了反擊！"
+        : "順序錯誤，被怪獸反擊！");
+    schedule(() => {
+      $(".monster-icon").removeClass("hit hitstop monster-attack monster-reflect");
+      $(".monster-wrap").removeClass("reflect-ring");
+      $(".hp-container").removeClass("hp-flash");
+      $(".pad").removeAttr("data-order");
+      selectIndex.length = 0;
+      updateUndoButton();
+      checkGameOver();
+    }, 750);
+  };
 
   const checkGameOver = () => {
     if (playerInfo.currentLife === 0 || monsterInfo.currentLife === 0) {
@@ -233,43 +395,7 @@
       if (isPlayerWin(monsterInfo.currentLife)) {
         if (playerInfo.rank === 5) {
           playAudioEffect("complete");
-          Swal.fire({
-            imageUrl: "../images/book.png",
-            imageWidth: 80,
-            imageHeight: 80,
-            title: "勇者之名 銘刻史冊",
-            html: `<span class="fs-5 fw-bold">通關時間 ${getTime()}</span>`,
-            inputPlaceholder: "請輸入名字",
-            input: "text",
-            inputAttributes: {
-              autocapitalize: "off",
-              maxlength: PLAYER_MAX_LENGTH
-            },
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            confirmButtonText: "確定",
-            preConfirm: (player) => {
-              const name = String(player ?? "").trim();
-              if (isNullOrEmpty(name)) {
-                return Swal.showValidationMessage("請輸入名字");
-              }
-              if (!isValidPlayerName(name)) {
-                return Swal.showValidationMessage(`名字請用 1–${PLAYER_MAX_LENGTH} 個字`);
-              }
-              return name;
-            }
-          }).then(async (result) => {
-            if (result.isDismissed || isNullOrEmpty(result.value)) {
-              redirectToHome();
-              return;
-            }
-            const response = await insertPlayer(result.value);
-            if (response) {
-              response.topFive ? topFiveEffect() : redirectToHome();
-            } else {
-              serverError();
-            }
-          });
+          askWinnerName();
         } else {
           playAudioEffect("level");
           playerInfo.rank++;
@@ -278,7 +404,6 @@
           setMonsterInfo(null);
           $("#start").addClass("d-none");
           $("#settle").removeClass("d-none");
-
           showPlayerInfo(true);
           showMonsterInfo(true);
         }
@@ -291,7 +416,7 @@
           allowOutsideClick: false,
           title: "勇者殞落\n黑暗再度蔓延",
           confirmButtonText: "確定"
-        }).then((result) => {
+        }).then(() => {
           redirectToHome();
         });
       }
@@ -299,6 +424,78 @@
       monsterAction();
     }
   }
+
+  // 通關送分：先暫存成績再送，失敗可重試/暫存補送/放棄，成績不遺失。
+  const askWinnerName = () => {
+    Swal.fire({
+      imageUrl: "../images/book.png",
+      imageWidth: 80,
+      imageHeight: 80,
+      title: "勇者之名 銘刻史冊",
+      html: `<span class="fs-5 fw-bold">通關時間 ${getTime()}</span>`,
+      inputPlaceholder: "請輸入名字",
+      input: "text",
+      inputAttributes: {
+        autocapitalize: "off",
+        maxlength: PLAYER_MAX_LENGTH
+      },
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      confirmButtonText: "確定",
+      preConfirm: (player) => {
+        const name = String(player ?? "").trim();
+        if (isNullOrEmpty(name)) {
+          return Swal.showValidationMessage("請輸入名字");
+        }
+        if (!isValidPlayerName(name)) {
+          return Swal.showValidationMessage(`名字請用 1–${PLAYER_MAX_LENGTH} 個字`);
+        }
+        return name;
+      }
+    }).then((result) => {
+      if (result.isDismissed || isNullOrEmpty(result.value)) {
+        redirectToHome();
+        return;
+      }
+      submitScore(result.value, getTime());
+    });
+  };
+
+  const submitScore = async (name, spentTime) => {
+    savePendingScore(name, spentTime);
+    Swal.fire({
+      title: "送出成績中…",
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      showConfirmButton: false,
+      didOpen: () => Swal.showLoading()
+    });
+    const response = await insertPlayer(name, spentTime);
+    if (response) {
+      clearPendingScore();
+      response.topFive ? topFiveEffect() : redirectToHome();
+      return;
+    }
+    const choice = await Swal.fire({
+      icon: "warning",
+      title: "成績送出失敗",
+      html: `<p class="dlg-note">${name} ${spentTime} 已暫存，連線恢復後回首頁會自動補送。</p>`,
+      showCancelButton: true,
+      showDenyButton: true,
+      allowOutsideClick: false,
+      confirmButtonText: "重試送分",
+      denyButtonText: "暫存回首頁",
+      cancelButtonText: "放棄成績"
+    });
+    if (choice.isConfirmed) {
+      submitScore(name, spentTime);
+    } else if (choice.isDenied) {
+      redirectToHome();
+    } else {
+      clearPendingScore();
+      redirectToHome();
+    }
+  };
 
   const topFiveEffect = () => {
     playAudioEffect("top");
@@ -334,7 +531,7 @@
           gravity: 0.8
         });
       }
-    }).then((result) => {
+    }).then(() => {
       redirectToHome();
     });
   }
@@ -359,13 +556,15 @@
   const showPlayerInfo = (isNextLevel = false) => {
     playerInfo = getPlayerInfo();
     if (isNextLevel) {
-      rewardPicked("life");
+      rewardPicked("attack");
     } else {
       $(".level-name").text(`關卡 ${playerInfo.rank}`);
       const percent = calcLifePercent(playerInfo.currentLife, playerInfo.originLife);
       $(".hp-bar.player").css("width", `${percent}%`);
       $(".hp-value.player").text(playerInfo.currentLife);
       $(".player-attack").text(playerInfo.originAttack);
+      const shield = playerInfo.shield || 0;
+      updateShieldBadge(shield);
     }
   }
 
@@ -379,8 +578,18 @@
 
   const rewardPicked = (type) => {
     const reward = getRewardData(playerInfo.rank);
-    $("#reward-life").next("label").find("span").text(`+${reward.life}`);
-    $("#reward-attack").next("label").find("span").text(`+${reward.attack}`);
+    const $lifeLabel = $("#reward-life").next("label");
+    const shieldAtMax = (playerInfo.shield || 0) >= MAX_SHIELD;
+    const pickedLife = type === "life" && reward.life > 0;
+    const nextShield = getShieldPreview(playerInfo.shield || 0, pickedLife);
+    $lifeLabel.find(".reward-shield").toggleClass("is-max", shieldAtMax);
+    $lifeLabel.find(".reward-shield-max").prop("hidden", !shieldAtMax);
+    $lifeLabel.find(".reward-shield-gain").prop("hidden", shieldAtMax);
+    $lifeLabel.attr("title", shieldAtMax ? "護盾已滿，只增加生命上限" : "獲得一層護盾");
+    $(".player-shield-row").prop("hidden", nextShield === 0);
+    $(".next.player-shield").text(nextShield);
+    $("#reward-life").next("label").find(".reward-value").text(`+${reward.life}`);
+    $("#reward-attack").next("label").find(".reward-value").text(`+${reward.attack}`);
     switch (type) {
       case "life":
         $("#reward-life").prop("checked", true);
@@ -395,34 +604,60 @@
     }
     if (reward.life > 0) {
       $(".reward-picker").removeClass("d-none");
-      if (reward.rank === 5) {
-        $(".title").text("最終戰")
-      }
+      $(".title").text(reward.rank === 5 ? "最終戰" : "準備迎戰");
     } else {
-      Swal.fire({
-        confirmButtonText: "開始",
-        allowOutsideClick: false,
-        title: "遊玩方式",
-        html: getGameRules()
-      });
+      $(".reward-picker").addClass("d-none");
+      // 說明只自動跳一次，之後用右上「說明」鈕重看
+      let seen = false;
+      try {
+        seen = localStorage.getItem("monster-rules-seen") === "1";
+        localStorage.setItem("monster-rules-seen", "1");
+      } catch { /* ignore */ }
+      if (!seen) {
+        showRules();
+      }
     }
   }
 
+  const showRules = () => {
+    const battle = inBattle();
+    if (battle) {
+      pauseTimers();
+      timeTo("stop");
+    }
+    Swal.fire({
+      confirmButtonText: "開始",
+      title: "遊玩方式",
+      html: getGameRules()
+    }).then(() => {
+      if (battle) {
+        resumeTimers();
+        timeTo();
+      }
+    });
+  };
+
+  $(".help-btn").on("click", showRules);
+
   const renderSoundButton = () => {
     const isOn = isSoundOn();
-    $("#sound")
+    $(".sound-btn")
       .attr("aria-pressed", String(isOn))
       .attr("aria-label", isOn ? "關閉音效" : "開啟音效")
       .html(isOn ? SPEAKER_ON : SPEAKER_OFF);
   };
 
-  $("#sound").on("click", () => {
+  $(".sound-btn").on("click", () => {
     setSoundOn(!isSoundOn());
     renderSoundButton();
   });
 
-  $("#quit").on("click", () => {
-    timeTo("stop");
+  $(".quit-btn").on("click", () => {
+    const battle = inBattle();
+    if (battle) {
+      pauseTimers();
+      timeTo("stop");
+    }
     Swal.fire({
       title: "要離開這一局嗎？",
       html: `<p class="dlg-note">目前的進度會清除</p>`,
@@ -430,42 +665,33 @@
       allowOutsideClick: false,
       reverseButtons: true,
       confirmButtonText: "離開",
-      cancelButtonText: "繼續玩"
+      cancelButtonText: "繼續"
     }).then((result) => {
       if (result.isConfirmed) {
         redirectToHome();
-      } else {
+      } else if (battle) {
+        // 序列/結算計時從凍結處接著跑，玩家不會錯過任何一步
+        resumeTimers();
         timeTo();
       }
     });
   });
 
+  // GO 直接開打，不再多一層「確定要戰鬥了嗎？」確認
   $("#next-level").on("click", () => {
-    if (playerInfo.rank > 1) {
-      Swal.fire({
-        title: "確定要戰鬥了嗎?",
-        icon: "warning",
-        showCancelButton: true,
-        allowOutsideClick: false,
-        reverseButtons: true,
-        confirmButtonText: "確定",
-        cancelButtonText: "取消"
-      }).then((result) => {
-        if (result.isConfirmed) {
-          setNextLevel();
-        }
-      });
-    } else {
-      setNextLevel();
-    }
+    setNextLevel();
   });
 
   const setNextLevel = () => {
     const life = parseInt($(".next.player-life").text());
     const attack = parseInt($(".next.player-attack").text());
+    const pickedLife = $("#reward-life").prop("checked") && getRewardData(playerInfo.rank).life > 0;
     playerInfo.currentLife = life;
     playerInfo.originLife = life;
     playerInfo.originAttack = attack;
+    if (pickedLife) {
+      playerInfo.shield = Math.min(MAX_SHIELD, (playerInfo.shield || 0) + 1);
+    }
     playerInfo.settle = false;
     setPlayerInfo(playerInfo);
     $("#start").removeClass("d-none");

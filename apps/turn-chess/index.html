@@ -13,6 +13,10 @@
   <title>象棋記憶大賽 V3</title>
 </head>
 <body onselectstart="return false">
+  <nav class="corner-nav" aria-label="頁面導覽">
+    <button type="button" class="nav-btn js-back" data-icon="home" data-href="../../index.html" aria-label="主選單"></button>
+    <button type="button" class="nav-btn js-sound" aria-pressed="true" aria-label="關閉音效"></button>
+  </nav>
   <div id="doodle" aria-hidden="true">
     <span class="leaf"></span>
     <span class="leaf"></span>
@@ -41,36 +45,62 @@
 <script src="../../shared/vendor/sweetalert2@11.js"></script>
 <script src="../../shared/vendor/bootstrap.bundle.min.js"></script>
 <script type="module">
-  import { connectServer, getStoreItem, getTopFivePlayers, getPlayerInfo, isPlayerExist } from "./js/store.js";
+  import { connectServer, getTopFivePlayers, isPlayerExist,
+    getPendingScore, retryPendingScore } from "./js/store.js";
   import { getTopRankHtml } from "./js/rank.js";
-  import { convertToBool, accordionEffect, serverError, activePopover, hidePopover } from "./js/common.js";
+  import { accordionEffect, activePopover, hidePopover } from "./js/common.js";
+  import { initCornerNav } from "./js/nav.js";
+
+  // 離線降級：連不上 API 只跳非阻擋提示，遊戲本體照玩，
+  // 只有排行榜與送分停用；之前暫存的成績可以在這裡補送。
+  const showOfflineBanner = (hasPending) => {
+    $(".offline-banner").remove();
+    const banner = $(`
+      <div class="offline-banner" role="status">
+        <span>${hasPending
+          ? "目前離線，上一局成績已暫存，連上後可補送。遊戲照常可玩。"
+          : "目前離線，遊戲照常可玩，排行榜與送分暫停。"}</span>
+        ${hasPending ? '<button type="button" class="offline-retry">補送成績</button>' : ""}
+        <button type="button" class="offline-dismiss" aria-label="關閉提示">✕</button>
+      </div>`);
+    $("body").append(banner);
+    banner.find(".offline-dismiss").on("click", () => banner.remove());
+    banner.find(".offline-retry").on("click", async (event) => {
+      const button = $(event.currentTarget);
+      button.prop("disabled", true).text("補送中…");
+      const result = await retryPendingScore();
+      if (result) {
+        banner.find("span").first().text("成績已補送成功！");
+        button.remove();
+      } else {
+        button.prop("disabled", false).text("補送成績");
+        banner.find("span").first().text("還是連不上，成績繼續暫存，遊戲照常可玩。");
+      }
+    });
+  };
 
   $(async () => {
+    initCornerNav();
     if (isPlayerExist()) {
       $("#start").text("繼續");
     }
 
-    if (!convertToBool(getStoreItem("connect"))) {
-      Swal.fire({
-        html: `<div><img src="./images/loading.svg"><h2 class="dlg-note">請稍後</h2></div>`,
-        allowOutsideClick: false,
-        showConfirmButton:false
-      });
-      const isConnect = await connectServer();
-      if (isConnect) {
-        Swal.close();
-      } else {
+    const isConnect = await connectServer();
+    if (!isConnect) {
+      showOfflineBanner(Boolean(getPendingScore()));
+    } else if (getPendingScore()) {
+      // 連得上但還有暫存成績，直接幫玩家補送
+      const result = await retryPendingScore();
+      if (result) {
         Swal.fire({
-          title: "伺服器維護中",
-          imageUrl: "./images/warning.svg",
-          imageWidth: 52,
-          imageHeight: 52,
-          imageAlt: "",
-          html: `<p class="dlg-note">請稍後再試</p>`,
-          allowOutsideClick: false,
-          showConfirmButton:false,
-          customClass: { image: "dlg-icon" }
+          toast: true,
+          position: "bottom",
+          timer: 2600,
+          showConfirmButton: false,
+          title: "上一局成績已補送成功"
         });
+      } else {
+        showOfflineBanner(true);
       }
     }
   })
@@ -105,6 +135,10 @@
       }
     });
     const response = await getTopFivePlayers();
+    if (!response) {
+      $("#data").html(`<p class="dlg-note">目前離線，排行榜暫時無法載入。<br>遊戲照常可玩，連上後再回來看。</p>`);
+      return;
+    }
     if (response) {
       $("#data").html(getTopRankHtml(response));
       if (response.length != 0) {
@@ -114,8 +148,6 @@
 
         activePopover();
       }
-    } else {
-      serverError(false);
     }
   });
 </script>

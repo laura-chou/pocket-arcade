@@ -106,3 +106,58 @@ test("groupByMatchKey keeps every index of a key", async() => {
     { key: 5, indices: [4] }
   ]);
 });
+
+const { memoryCapacityFor, rememberTiles, forgetTiles,
+  pickAiPair, pointsForMatch, COMBO_CAP } = await import("../js/board.js");
+
+test("AI memory capacity follows opponent success rate", () => {
+  assert.equal(memoryCapacityFor(0.1), 4);
+  assert.equal(memoryCapacityFor(0.2), 8);
+  assert.equal(memoryCapacityFor(0), 0);
+  assert.equal(memoryCapacityFor(undefined), 0);
+});
+
+test("rememberTiles keeps only the most recent tiles within capacity", () => {
+  const memory = rememberTiles(
+    [{ index: 0, key: 3 }, { index: 1, key: 4 }],
+    [{ index: 2, key: 5 }, { index: 0, key: 3 }],
+    3
+  );
+  assert.deepEqual(memory, [
+    { index: 1, key: 4 },
+    { index: 2, key: 5 },
+    { index: 0, key: 3 }
+  ]);
+  assert.deepEqual(rememberTiles(memory, [{ index: 9, key: 9 }], 0), []);
+  assert.deepEqual(forgetTiles(memory, [1, 2]), [{ index: 0, key: 3 }]);
+});
+
+test("AI takes a pair it remembers seeing", () => {
+  const entries = [
+    { index: 0, key: 3 },
+    { index: 1, key: 4 },
+    { index: 2, key: 3 },
+    { index: 3, key: 5 }
+  ];
+  const memory = [{ index: 0, key: 3 }, { index: 2, key: 3 }];
+  // random() < 0.85 想得起來；成功率給 0，證明是靠記憶不是靠運氣
+  assert.deepEqual(pickAiPair(entries, memory, 0, fixedRandom([0.1])), [0, 2]);
+});
+
+test("AI ignores remembered tiles that left the board", () => {
+  const entries = [
+    { index: 1, key: 4 },
+    { index: 3, key: 5 }
+  ];
+  const memory = [{ index: 0, key: 3 }, { index: 2, key: 3 }];
+  const picked = pickAiPair(entries, memory, 0, fixedRandom([0.1, 0.2, 0.3]));
+  assert.deepEqual([...picked].sort(), [1, 3]);
+});
+
+test("rare pair and combo streak score extra points", () => {
+  assert.equal(pointsForMatch(7, 1), 1);
+  assert.equal(pointsForMatch(1, 1), 2);
+  assert.equal(pointsForMatch(7, 2), 2);
+  assert.equal(pointsForMatch(1, 3), 3);
+  assert.equal(COMBO_CAP, 3);
+});

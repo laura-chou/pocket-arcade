@@ -12,6 +12,10 @@
   <title>象棋記憶大賽 V3</title>
 </head>
 <body onselectstart="return false">
+  <nav class="corner-nav" aria-label="頁面導覽">
+    <button type="button" class="nav-btn js-back" data-icon="back" data-href="../index.html" aria-label="返回"></button>
+    <button type="button" class="nav-btn js-sound" aria-pressed="true" aria-label="關閉音效"></button>
+  </nav>
   <div id="doodle" aria-hidden="true">
     <span class="leaf"></span>
     <span class="leaf"></span>
@@ -53,12 +57,16 @@
       </ul>
       <div class="tab-content">
         <div class="tab-pane fade show active" id="player1">
+          <p class="skill-skeleton">技能載入中…</p>
         </div>
         <div class="tab-pane fade" id="player2">
+          <p class="skill-skeleton">技能載入中…</p>
         </div>
         <div class="tab-pane fade" id="player3">
+          <p class="skill-skeleton">技能載入中…</p>
         </div>
         <div class="tab-pane fade" id="player4">
+          <p class="skill-skeleton">技能載入中…</p>
         </div>
       </div>
       <button type="button" id="confirm" class="confirm">確定</button>
@@ -69,16 +77,31 @@
 <script src="../../../shared/vendor/sweetalert2@11.js"></script>
 <script src="../../../shared/vendor/bootstrap.bundle.min.js"></script>
 <script type="module">
-  import { pathName, getRandEnemy, getSkillInfo, serverError } from "../js/common.js"
+  import { pathName, getRandEnemy, getSkillInfo } from "../js/common.js"
   import { setPlayerInfo, setEnemyInfo, setAction, resetActivateSkill, isPlayerExist } from "../js/store.js"
   import { isValidPlayerName } from "../js/utils.js"
+  import { initCornerNav } from "../js/nav.js"
+
+  // 四位棋手的技能說明一次預載，切換時不再空白等 JSON
+  const skillCache = new Map();
+  const preloadSkills = async () => {
+    await Promise.all([1, 2, 3, 4].map(async (id) => {
+      try {
+        skillCache.set(id, await getSkillInfo(id));
+      } catch {
+        skillCache.set(id, { id, skill: "", desc: "技能說明載入失敗，仍可開始遊戲。" });
+      }
+    }));
+    const activeId = Number($(".nav-tabs .active").data("value")) || 1;
+    renderSkillInfo(activeId);
+  };
 
   $(() => {
+    initCornerNav();
     if (isPlayerExist()) {
       history.go(-1);
     }
-    const navItemEle = $(".nav-item").first().find("button");
-    showSkillInfo(navItemEle);
+    preloadSkills();
   });
 
   $(".nav-item button").click((event) => { 
@@ -106,11 +129,14 @@
       const enemyId = await getRandEnemy();
       const enemyInfo = await setEnemyInfo(enemyId);
       if (!enemyInfo) {
-        serverError(false);
-        return;
+        throw new Error("enemy data missing");
       }
     } catch {
-      serverError(false);
+      Swal.fire({
+        title: "角色資料載入失敗",
+        html: `<p class="dlg-note">本機資料讀不到，請重新整理後再試。</p>`,
+        confirmButtonText: "知道了"
+      });
       return;
     }
 
@@ -120,10 +146,24 @@
     window.location.href = `${pathName}html/start.html`;
   });
 
+  const renderSkillInfo = (id) => {
+    const data = skillCache.get(id);
+    if (!data) {
+      return;
+    }
+    $(`#player${id}`).html(`<p>技能:${data.skill}</p><p>${data.desc}</p>`);
+  };
+
   const showSkillInfo = async (ele) => {
-    const data = await getSkillInfo($(ele).data("value"));
-    const skillInfo = `<p>技能:${data.skill}</p><p>${data.desc}</p>`;
-    $(`#player${data.id}`).html(skillInfo);
+    const id = Number($(ele).data("value"));
+    if (!skillCache.has(id)) {
+      try {
+        skillCache.set(id, await getSkillInfo(id));
+      } catch {
+        skillCache.set(id, { id, skill: "", desc: "技能說明載入失敗，仍可開始遊戲。" });
+      }
+    }
+    renderSkillInfo(id);
   };
 </script>
 </html>

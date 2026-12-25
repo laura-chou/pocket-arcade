@@ -8,18 +8,17 @@ html {
   box-sizing: inherit;
 }
 
-html,body {
-  margin: 0;
-  height: 100%;
-}
-
 body {
+  margin: 0;
   color: #4a4a4a;
   line-height: 1.5;
 }
 
-/* ---- particle ---- */
-#particles-js{
+/* ---- particle background ---- */
+#particles-js {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
   width: 100%;
   height: 100%;
   background-image:
@@ -28,148 +27,50 @@ body {
   background-size: cover;
   background-position: 50% 50%;
   background-repeat: no-repeat;
-  position: fixed;
 }
 
-.particle-modal {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  background: rgba(255, 251, 242, 0.3);
-  padding: max(16px, env(safe-area-inset-top)) 10px max(40px, env(safe-area-inset-bottom));
-  overflow-y: auto;
-  overflow-x: hidden;
+/* 排行榜的顏色（版面幾何交給 shared/css/rank-page.css） */
+:root {
+  --rank-th-bg: var(--gold-soft);
+  --rank-th-color: var(--brown);
+  --rank-tr-bg: rgba(255, 253, 248, .96);
+  --rank-tr-stripe: #fafafa;
+  --rank-tr-color: var(--brown-strong);
+  --rank-line: var(--cream-line);
+  --rank-col-1: 58px;
+  --rank-col-2: auto;
+  --rank-col-3: 132px;
+  --rank-focus: #f2b705;
+  --rank-focus-ring: rgba(242, 183, 5, .2);
+  --rank-empty-line: var(--gold-line);
+  --rank-empty-ink: var(--brown);
+  --rank-retry-bg: var(--gold);
+  --rank-retry-ink: #fff;
 }
 
-/* ---- pagenation ---- */
-.is-multiline:nth-child(1) {
-  display: none;
-}
-.is-multiline:nth-child(3) {
-  display: flex;
-  justify-content: center;
-}
-.is-multiline:nth-child(3) .is-narrow:nth-child(1) {
-  display: none;
-}
-.is-multiline:nth-child(3) .is-narrow:nth-child(2) {
-  margin-left: inherit !important;
-}
-.pagination-link {
-  font-weight: bold;
-  border-color: gray;
+/* ---- pagination ---- */
+#rank-pagination {
+  --rank-pill: rgba(255, 253, 248, .95);
+  --rank-page-btn: var(--gold);
+  --rank-page-btn-off: #e7e0d4;
+  --rank-page-btn-off-text: #a49a89;
+  --rank-page-info: var(--brown-muted);
 }
 
-/* ---- search ---- */
-.search {
-  display: flex;
-  justify-content: center;
-  max-width: 720px;
-  margin: 12px auto;
-}
-
-input[type=text] {
-  width: 100%;
-  box-sizing: border-box;
-  border: 2px solid #e5d9c2;
-  border-radius: 4px;
-  font-size: 16px;
-  background-color: var(--paper);
-  background-image: url('../images/loupe.png');
-  background-position: 10px 10px; 
-  background-repeat: no-repeat;
-  padding: 10px 20px 10px 40px;
-  transition: width 0.4s ease-in-out;
-  box-shadow: 0 2px 10px rgba(178, 106, 0, .08);
-}
-
-#clear {
-  border: 1px solid #d8d2c7;
-  border-radius: .25em;
-  background-color: #ece8e0;
-  color: #5f5a52;
-  font-size: 15px;
-  min-width: 44px;
-  padding: 10px 20px;
-  cursor: pointer;
-  margin-left: 10px;
-}
-
-#clear:focus-visible,
-.retry-btn:focus-visible {
-  outline: 3px solid #f2b705;
-  outline-offset: 2px;
-}
-
-#clear:hover{
-  background-color: #e0dad0;
-  color: var(--brown-strong);
-}
-
-/* ---- ranking ---- */
-#rank {
-  text-align: center;
-}
-
-.load {
-  margin-top: 10%;
-}
-
-.load-error {
-  max-width: 360px;
-  margin: 10% auto 0;
-  padding: 24px 20px;
-  border: 1px solid var(--gold-line);
-  border-radius: 16px;
-  background: rgba(255, 253, 248, .95);
-  box-shadow: 0 8px 24px rgba(178, 106, 0, .12);
-  color: var(--brown-muted);
-  font-size: 16px;
-}
-
-.load-error p {
-  margin: 0 0 14px;
-}
-
-.retry-btn {
-  padding: 10px 24px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--gold);
-  color: #fff;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.retry-btn:hover {
+.page-btn:hover:not(:disabled) {
   background: var(--gold-dark);
 }
 
-@media (max-width: 450px) {
-  #clear {
-    font-size: 12px;
-    padding: 10px 14px;
-  }
-}
-/* ---- leaderboard refresh ---- */
-.rank-heading {
-  text-align: left;
-}
-
+/* ---- heading ---- */
 .rank-heading h1 {
   color: var(--gold);
   font-family: var(--font-display);
 }
 
+/* ---- latest winner ---- */
 .latest-winner {
   position: relative;
-  max-width: 720px;
+  width: 100%;
   margin: 10px auto 0;
   padding: 14px 16px 12px;
   overflow: hidden;
@@ -215,41 +116,9 @@ input[type=text] {
   font-weight: 800;
 }
 
-#rank {
-  max-width: 900px;
-  margin: 0 auto 24px;
-  text-align: center;
-}
-
-#rank .table {
-  table-layout: fixed;
-  border-collapse: collapse;
-  border-radius: 10px;
-  background: rgba(255, 253, 248, .96);
-  box-shadow: 0 4px 18px rgba(178, 106, 0, .08);
-  color: var(--brown-strong);
-}
-
-#rank .table th,
-#rank .table td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--cream-line);
-}
-
-#rank .table th {
-  vertical-align: top;
-}
-
-#rank .table.is-striped tbody tr:nth-child(even) {
-  background-color: #fafafa;
-}
-
-#rank .table thead th {
-  border: 0;
-  border-bottom: 2px solid var(--gold-line);
-  background: var(--gold-soft);
-  color: var(--brown);
-  font-weight: 700;
+/* ---- leaderboard ---- */
+.load {
+  margin-top: 10%;
 }
 
 #rank .table tbody tr.rank-row-1 {
@@ -325,29 +194,7 @@ input[type=text] {
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 600px) {
-  #rank .table {
-    font-size: 13px;
-  }
-
-  #rank .table th,
-  #rank .table td {
-    padding: .5em .45em;
-  }
-}
-
-#rank-pagination {
-  --rank-pill: rgba(255, 253, 248, .95);
-  --rank-page-btn: var(--gold);
-  --rank-page-btn-off: #e7e0d4;
-  --rank-page-btn-off-text: #a49a89;
-  --rank-page-info: var(--brown-muted);
-}
-
-.page-btn:hover:not(:disabled) {
-  background: var(--gold-dark);
-}
-
-.page-btn:focus-visible {
-  outline: 3px solid #f2b705;
+.rank-page .jackpot-pool {
+  width: 100%;
+  max-width: none;
 }

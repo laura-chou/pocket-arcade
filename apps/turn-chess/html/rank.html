@@ -12,8 +12,13 @@
   <link rel="stylesheet" href="../css/table.style.css">
   <link rel="stylesheet" href="../css/common.style.css">
   <link rel="stylesheet" href="../css/rank.style.css">
+  <link rel="stylesheet" href="../../../shared/css/rank-page.css">
 </head>
 <body>
+  <nav class="corner-nav" aria-label="頁面導覽">
+    <button type="button" class="nav-btn js-back" data-icon="back" data-href="../index.html" aria-label="返回"></button>
+    <button type="button" class="nav-btn js-sound" aria-pressed="true" aria-label="關閉音效"></button>
+  </nav>
   <div id="doodle" aria-hidden="true">
     <span class="leaf"></span>
     <span class="leaf"></span>
@@ -24,19 +29,17 @@
     <span class="leaf"></span>
     <span class="leaf"></span>
   </div>
-  <section>
+  <section class="rank-page">
     <header class="rank-header">
       <img src="../images/rank.png" alt="">
       <div class="rank-heading">
         <h1>腦力名人堂</h1>
       </div>
     </header>
-    <div class="search mt-1">
+    <div class="search">
       <label class="sr-only" for="search">搜尋玩家姓名</label>
       <input id="search" type="text" autocomplete="off" placeholder="請輸入姓名 (點擊頭像顯示留言)">
-      <button id="clear" type="button" aria-label="清除搜尋">
-        <svg class="icon icon--bold" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5"/><path d="M17.5 6.5 6.5 17.5"/></svg>
-      </button>
+      <button id="clear" type="button" aria-label="清除搜尋"></button>
     </div>
     <div id="rank" aria-live="polite" aria-busy="true">
       <div class="rank-skeleton" aria-hidden="true">
@@ -50,9 +53,11 @@
 <script src="../../../shared/vendor/sweetalert2@11.js"></script>
 <script src="../../../shared/vendor/bootstrap.bundle.min.js"></script>
 <script type="module">
-  import { accordionEffect, serverError, activePopover, hidePopover } from "../js/common.js";
+  import { accordionEffect, activePopover, hidePopover } from "../js/common.js";
+  import { initCornerNav } from "../js/nav.js";
   import { getEmptyRankHtml, getPaginationHtml, getRankHtml, getRankSkeletonHtml } from "../js/rank.js";
   import { getLeaderboardPage } from "../js/store.js";
+  import { ICONS } from "../../../shared/js/icons.js";
 
   const PAGE_SIZE = 10;
 
@@ -74,7 +79,7 @@
     $("#rank-pagination").html(getPaginationHtml(payload));
     $("#rank").html(items.length === 0
       ? getEmptyRankHtml(emptyText)
-      : `<div class="rank-table-wrap">${getRankHtml(items, emptyText)}</div>`);
+      : getRankHtml(items, emptyText));
     activePopover();
     hasRendered = true;
   };
@@ -96,7 +101,16 @@
 
     $("#rank").removeAttr("aria-busy").removeClass("is-loading");
     if (!result.ok || !result.data || typeof result.data !== "object") {
-      serverError(false);
+      // 離線降級：留在原地給友善訊息與重試，不跳轉、不清任何進度
+      hidePopover();
+      $("#rank-pagination").empty();
+      $("#rank").html(`
+        <div class="rank-empty" role="alert">
+          <p>目前離線，排行榜暫時無法載入</p>
+          <p class="rank-note">遊戲照常可玩，連上後再回來看。</p>
+          <button type="button" id="rank-retry" class="rank-retry">重新載入</button>
+        </div>`);
+      $("#rank-retry").on("click", () => loadRank({ page: 1, q: currentQuery }));
       return;
     }
 
@@ -133,6 +147,8 @@
     accordionEffect(event.currentTarget);
   });
 
+  initCornerNav();
+  $("#clear").html(ICONS.close);
   loadRank({ page: 1, q: "" });
 </script>
 </html>

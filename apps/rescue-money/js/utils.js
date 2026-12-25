@@ -39,6 +39,16 @@ export const getLocalItem = (key) => {
   }
 };
 
+export const removeLocalItem = (key) => {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+};
+
 export const setLocalItem = (key, value) => {
   try {
     if (typeof window !== "undefined") {

@@ -26,51 +26,99 @@
       <button class="btn-custom btn-ghost" id="ranking">勇者名錄</button>
     </div>
   </section>
+  <div class="offline-banner" id="offline-banner" hidden>
+    <span id="offline-text">目前離線：可正常遊玩，排行榜與送分暫停。</span>
+    <button type="button" id="offline-retry">重試連線</button>
+  </div>
 </body>
 <script src="../../shared/vendor/jquery-3.7.1.min.js"></script>
 <script src="../../shared/vendor/bootstrap.bundle.min.js"></script>
 <script src="../../shared/vendor/sweetalert2@11.js"></script>
 <script type="module">
-  import { connectServer, isPlayerExist, getTopFivePlayers, checkConnect } from "./js/store.js";
+  import { connectServer, isPlayerExist, getTopFivePlayers, insertPlayer, getPendingScore, clearPendingScore } from "./js/store.js";
   import { getRankHtml } from "./js/rank.js";
-  import { convertToBool, accordionEffect, serverError } from "./js/common.js";
-  
-  $(async () => {
+  import { accordionEffect } from "./js/common.js";
+  import { mountPageChrome } from "./js/chrome.js";
+
+  mountPageChrome({ backHref: "../../", backLabel: "主選單", backIcon: "home", showLabel: false });
+
+  const showBanner = (text, buttonText) => {
+    $("#offline-text").text(text);
+    $("#offline-retry").text(buttonText);
+    $("#offline-banner").prop("hidden", false);
+  };
+  const hideBanner = () => $("#offline-banner").prop("hidden", true);
+
+  // 連線只影響排行榜/送分：失敗就離線遊玩，不再用不可關閉彈窗鎖死首頁。
+  // 有暫存成績時連上就自動補送。
+  const tryConnect = async () => {
+    const isConnect = await connectServer();
+    if (!isConnect) {
+      showBanner("目前離線：可正常遊玩，排行榜與送分暫停。", "重試連線");
+      return false;
+    }
+    const pending = getPendingScore();
+    if (pending) {
+      const response = await insertPlayer(pending.player, pending.spentTime);
+      if (response) {
+        clearPendingScore();
+        showBanner(`已補送上次成績：${pending.player} ${pending.spentTime}`, "知道了");
+      } else {
+        showBanner("上次通關成績還沒送出，稍後會再自動補送。", "立即補送");
+      }
+    } else {
+      hideBanner();
+    }
+    return true;
+  };
+
+  $(() => {
     if (isPlayerExist()) {
       $("#start").text("繼續");
     }
+    tryConnect();
+  });
 
-    if (checkConnect()) {
-      Swal.fire({
-        html: `<div><img src="./images/loading.svg"><h2>請稍後</h2></div>`,
-        allowOutsideClick: false,
-        showConfirmButton:false
-      });
-      const isConnect = await connectServer();
-      if (isConnect) {
-        Swal.close();
-      } else {
-        Swal.fire({
-          title: "伺服器維護中",
-          icon: "warning",
-          html: `<p class="dlg-note">請稍後再試</p>`,
-          allowOutsideClick: false,
-          showConfirmButton:false
-        });
-      }
+  $("#offline-retry").click(async () => {
+    if ($("#offline-retry").text() === "知道了") {
+      hideBanner();
+      return;
     }
-  })
+    $("#offline-retry").prop("disabled", true);
+    await tryConnect();
+    $("#offline-retry").prop("disabled", false);
+  });
 
   $("#start").click(() => {
     location.href = "html/start.html";
   });
 
-  $("#ranking").click(async () => {
+  const loadRanking = async () => {
+    $("#data").html(`<img src="./images/loading.svg">`);
+    const response = await getTopFivePlayers();
+    if (response) {
+      $("#data").html(getRankHtml(response));
+      if (response.length != 0) {
+        $("#data").off("click", ".accordion").on("click", ".accordion", event => {
+          accordionEffect(event.currentTarget);
+        });
+      }
+    } else {
+      // 排行榜失敗只顯示錯誤與重試，不清進行中進度、不用關掉彈窗才能玩。
+      $("#data").html(`
+        <div class="rank-error">
+          <p>排行榜載入失敗，遊戲進度不受影響。</p>
+          <button type="button" id="rank-retry">重新載入</button>
+        </div>`);
+      $("#rank-retry").on("click", loadRanking);
+    }
+  };
+
+  $("#ranking").click(() => {
     Swal.fire({
       imageUrl: "./images/book.png",
       imageWidth: 72,
       imageHeight: 72,
-      allowOutsideClick: false,
       showCloseButton: true,
       html: `<div id="data"><img src="./images/loading.svg"></div>`,
       confirmButtonText: "完整名錄",
@@ -80,17 +128,7 @@
         window.open("html/rank.html", "_blank");
       }
     });
-    const response = await getTopFivePlayers();
-    if (response) {
-      $("#data").html(getRankHtml(response));
-      if (response.length != 0) {
-        $("#data").on("click", ".accordion", event => {
-          accordionEffect(event.currentTarget);
-        });
-      }
-    } else {
-      serverError(false);
-    }
+    loadRanking();
   });
 </script>
 </html>

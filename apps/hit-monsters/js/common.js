@@ -85,20 +85,17 @@ export const redirectToHome = (isRedirect = true) => {
   }
 };
 
-export const serverError = async (isRedirect) => {
+// API 失敗只提示、不跳轉、不清進度：排行榜掛掉不該把進行中的對局一起帶走。
+// （舊版 willClose 呼叫 redirectToHome，連 isRedirect=false 都會 removeStorage。）
+export const serverError = async (message = "請稍後再試") => {
   await Swal.fire({
     title: "伺服器錯誤",
     imageUrl: `${pathName}images/warning.svg`,
     imageWidth: 52,
     imageHeight: 52,
     imageAlt: "",
-    html: `<p class="dlg-note">請稍後再試</p>`,
-    timer: 3000,
-    showConfirmButton: false,
-    allowOutsideClick: false,
-    customClass: { image: "dlg-icon" },
-    willClose: () => {
-      redirectToHome(isRedirect)
-    }
+    html: `<p class="dlg-note">${message}</p>`,
+    confirmButtonText: "知道了",
+    customClass: { image: "dlg-icon" }
   });
 };

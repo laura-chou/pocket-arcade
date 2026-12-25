@@ -16,13 +16,9 @@
 <body>
   <div id="particles-js">
     <section id="playground">
-      <button id="pause" type="button" class="pause-toggle" aria-label="暫停">
-        <i class="fa-solid fa-pause" aria-hidden="true"></i>
-      </button>
-      <button id="sound" type="button" class="sound-toggle" aria-label="關閉音效" aria-pressed="true">
-        <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
-      </button>
+      <button id="sound" type="button" class="sound-toggle" aria-label="關閉音效" aria-pressed="true"></button>
       <div id="timer" aria-label="剩餘時間"></div>
+      <div id="combo" class="combo" aria-live="polite" hidden></div>
     </section>
     <section class="bottom">
       <div class="wallet">
@@ -35,14 +31,6 @@
       </div>
     </section>
   </div>
-  <div id="pause-menu" class="pause-menu" hidden>
-    <div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-      <h2 id="pause-title">暫停</h2>
-      <button id="resume" type="button" class="menu-btn">繼續遊戲</button>
-      <button id="restart" type="button" class="menu-btn">重新開始</button>
-      <button id="quit" type="button" class="menu-btn danger">結束本局</button>
-    </div>
-  </div>
 </body>
 <script src="../../../shared/vendor/jquery-3.7.1.min.js"></script>
 <script src="../js/jquery.time-to.js"></script>
@@ -53,16 +41,18 @@
     setStoreItem, getStoreItem, getJackpot, removeStorage,
     createLotteryTicket, drawLottery } from "../js/store.js";
   import { GAME_STATE, JACKPOT_BASE } from "../js/config.js";
-  import { pathName, audioEffect, isSoundEnabled, randNumber, randNumberWithMin, restartGame,
-    setParticles, setSoundEnabled, moneyFormat, redirectToHome, serverError, showDialog,
+  import { pathName, audioEffect, randNumber, randNumberWithMin,
+    setParticles, setupPageChrome, moneyFormat, redirectToHome, showDialog,
     syncFavicon } from "../js/common.js";
   import { PLAYER_KEY, PLAYER_MAX_LENGTH, ROUND_PLAYER_KEY, getLocalItem, normalizePlayerName, parseMoney, resolveRoundPlayer, setLocalItem
   } from "../js/utils.js";
   import { getLottoPiece, getLottoChance, getJockpotHtml, setWalletMoney, setLottoPiece
   } from "../js/start.js";
   import { isJackpotAvailable } from "../js/lotto.js";
-  import { addTime, getDeadline, getFallDurationRange, getNextGameState, getSpawnRange,
-    getTimerRemaining, GAME_EVENTS } from "../js/game.js";
+  import { addTime, BILL_LIFETIME_MAX_MS, BILL_LIFETIME_MIN_MS, CLOCK_BONUS_SECONDS,
+    COMBO_WINDOW_MS, DENOMINATIONS, getComboRate, getDeadline, getFallDurationRange,
+    getNextGameState, getSpawnRange, getTimerRemaining, MAX_ACTIVE_BILLS,
+    pickDenomination, GAME_EVENTS } from "../js/game.js";
 
   let timer = getTimer();
   const storedDeadline = Number.parseInt(getStoreItem("deadline") ?? "", 10);
@@ -75,11 +65,11 @@
   const process = getProcess();
   let moneyId = 0;
   let walletMoney = BigInt(getWalletMoney());
-  const moneyData = [
-    { image: "one-hundred", score: 100 },
-    { image: "five-hundred", score: 500 },
-    { image: "one-thousand", score: 1000 }
-  ];
+  const moneyData = DENOMINATIONS;
+  let combo = 0;
+  let lastCatchAt = 0;
+  let comboTimer = null;
+  let lastWarnSecond = -1;
   let clockInfo = getClockInfo();
   let lottoInfo = getLottoInfo();
 
@@ -124,12 +114,15 @@
       }
     ];
     const fallDuration = getFallDurationRange(timer);
+    const speedScale = Number(moneyElement.attr("data-speed")) || 1;
 
     moneyElement.animate(
       moveAnimate[randNumber(moveAnimate.length) - 1],
-      randNumberWithMin(fallDuration.min, fallDuration.max),
+      Math.round(randNumberWithMin(fallDuration.min, fallDuration.max) / speedScale),
       () => {
-        move(moneyId);
+        if (!isPaused && !isEnded) {
+          move(moneyId);
+        }
       }
     );
   };
@@ -160,10 +153,13 @@
       showCancelButton: false
     });
 
-    return normalizePlayerName(value) || normalizePlayerName(saved);
+    return normalizePlayerName(value);
   };
 
   const prepareRoundPlayer = async () => {
+    // A round already in progress (reload / 繼續) keeps the name entered at
+    // its start. Every fresh round asks for the name, prefilled with the
+    // last one for a quick confirm; a saved name never skips the prompt.
     const existing = normalizePlayerName(getStoreItem(ROUND_PLAYER_KEY));
     if (existing) {
       return existing;
@@ -294,8 +290,8 @@
         if (serverResult.unavailable || serverResult.failed) {
           await showDialog({
             icon: "error",
-            title: "開獎失敗",
-            text: "開獎服務暫時無法使用，請稍後再試。",
+            title: "開獎暫停",
+            text: "目前離線或開獎服務暫時無法使用，本局成績仍可正常結算。",
             confirmButtonText: "確定",
             allowOutsideClick: false
           });
@@ -359,12 +355,17 @@
     }
     isEnded = true;
     clearInterval(gameInterval);
+    clearField();
     if (walletMoney <= 0n) {
+      await showDialog({
+        icon: "info",
+        title: "這局沒有抓到鈔票",
+        text: "錢包還是 $0，不用送分。回首頁再挑戰一次吧。",
+        confirmButtonText: "回首頁",
+        allowOutsideClick: false
+      });
       redirectToHome();
       return;
-    }
-    if (!isPaused) {
-      pause();
     }
     setStoreItem("process", getNextGameState(GAME_STATE.PLAYING, GAME_EVENTS.END_ROUND));
     await lottoAlert();
@@ -382,20 +383,13 @@
       lastTimer = remaining;
       timer = remaining;
       setStoreItem("time", timer);
+      updateTimerWarning();
 
       if (timer > 0) {
         const spawn = getSpawnRange(timer);
         const spawnCount = randNumberWithMin(spawn.min, spawn.max);
         for (let n = 0; n < spawnCount; n++) {
-          const index = randNumberWithMin(0, moneyData.length-1);
-          const image = moneyData[index].image;
-          $("#playground").append(`<img src="${pathName}images/${image}.gif" id="money${moneyId}" class="money" name="${image}" alt="鈔票">`);
-          $(`#money${moneyId}`).css({
-            bottom: "0%",
-            right: `${randNumber(80)}%`,
-          });
-          move(moneyId);
-          moneyId++;
+          spawnBill();
         }
 
         fallClock();
@@ -432,67 +426,175 @@
     }
   }
 
-  const openPauseMenu = () => {
-    if (isEnded) {
-      return;
+  const updateCombo = () => {
+    const el = document.getElementById("combo");
+    if (!el) return;
+    if (combo >= 3) {
+      el.hidden = false;
+      el.textContent = `${combo} 連擊`;
+    } else {
+      el.hidden = true;
+      el.textContent = "";
     }
-    pause();
-    $("#timer").css("visibility", "hidden");
-    $("#pause-menu").prop("hidden", false);
-    $("#resume").trigger("focus");
   };
 
-  const resumeGame = () => {
+  const registerCatch = () => {
+    const now = Date.now();
+    combo = now - lastCatchAt <= COMBO_WINDOW_MS ? combo + 1 : 1;
+    lastCatchAt = now;
+    updateCombo();
+    clearTimeout(comboTimer);
+    comboTimer = setTimeout(() => {
+      combo = 0;
+      updateCombo();
+    }, COMBO_WINDOW_MS + 50);
+    return combo;
+  };
+
+  const updateTimerWarning = () => {
+    const warning = timer > 0 && timer <= 10;
+    $("#timer").toggleClass("timer-warning", warning);
+    if (timer > 0 && timer <= 3 && timer !== lastWarnSecond) {
+      lastWarnSecond = timer;
+      audioEffect("lotto", 1.9);
+    }
+    if (timer > 3) {
+      lastWarnSecond = -1;
+    }
+  };
+
+  // Bills expire after 4-6s with a fade/fly-away cue; the timer is stored on
+  // the element itself so pause/resume and removal never hit the wrong bill.
+  const scheduleBillExpiry = (element, lifetimeMs) => {
+    clearTimeout(element._expireTimer);
+    element._lifeRemaining = lifetimeMs;
+    element._lifeStartedAt = Date.now();
+    element._expireTimer = setTimeout(() => {
+      if (isPaused || isEnded || !element.isConnected) return;
+      element.classList.add("money-expired");
+      $(element).stop(true, false).animate(
+        { opacity: 0, top: "-=46px" },
+        prefersReducedMotion() ? 60 : 420,
+        () => element.remove()
+      );
+    }, lifetimeMs);
+  };
+
+  const spawnBill = () => {
+    if (document.querySelectorAll("#playground .money").length >= MAX_ACTIVE_BILLS) {
+      return;
+    }
+    const denomination = pickDenomination(Math.random());
+    const id = moneyId++;
+    const element = document.createElement("img");
+    element.src = `${pathName}images/${denomination.image}.gif`;
+    element.id = `money${id}`;
+    element.className = `money denomination-${denomination.score}`;
+    element.name = denomination.image;
+    element.alt = `鈔票 $${denomination.score}`;
+    element.dataset.score = String(denomination.score);
+    element.dataset.speed = String(denomination.speedScale);
+    element.style.setProperty("--bill-width", `${denomination.width}px`);
+    element.style.bottom = "0%";
+    element.style.right = `${randNumber(80)}%`;
+    document.getElementById("playground").appendChild(element);
+    scheduleBillExpiry(element, randNumberWithMin(BILL_LIFETIME_MIN_MS, BILL_LIFETIME_MAX_MS));
+    move(id);
+  };
+
+  const freezeField = () => {
+    document.querySelectorAll("#playground .money, #playground .clock, #playground .lotto")
+      .forEach((element) => {
+        $(element).stop(true, false);
+        if (element._expireTimer) {
+          clearTimeout(element._expireTimer);
+          element._expireTimer = null;
+          const elapsed = Date.now() - (element._lifeStartedAt || Date.now());
+          element._lifeRemaining = Math.max(250, (element._lifeRemaining || 1000) - elapsed);
+        }
+        if (element._removeTimer) {
+          clearTimeout(element._removeTimer);
+          element._removeTimer = null;
+          const elapsed = Date.now() - (element._removeStartedAt || Date.now());
+          element._removeRemaining = Math.max(250, (element._removeRemaining || 1000) - elapsed);
+        }
+      });
+  };
+
+  const resumeField = () => {
+    document.querySelectorAll("#playground .money").forEach((element) => {
+      if (element.classList.contains("money-expired")) {
+        element.remove();
+        return;
+      }
+      scheduleBillExpiry(element, element._lifeRemaining || BILL_LIFETIME_MIN_MS);
+      move(Number(element.id.replace("money", "")));
+    });
+    document.querySelectorAll("#playground .clock, #playground .lotto").forEach((element) => {
+      $(element).animate({ top: "110%" }, 1600);
+      scheduleTokenRemoval(element, element._removeRemaining || 2200);
+    });
+  };
+
+  const scheduleTokenRemoval = (element, delayMs) => {
+    clearTimeout(element._removeTimer);
+    element._removeRemaining = delayMs;
+    element._removeStartedAt = Date.now();
+    element._removeTimer = setTimeout(() => element.remove(), delayMs);
+  };
+
+  const clearField = () => {
+    document.querySelectorAll("#playground .money, #playground .clock, #playground .lotto")
+      .forEach((element) => {
+        clearTimeout(element._expireTimer);
+        clearTimeout(element._removeTimer);
+        $(element).stop(true, false).remove();
+      });
+    combo = 0;
+    updateCombo();
+  };
+
+
+  // 回首頁對話框開啟時先凍結遊戲，取消後從原本的時間與場面繼續。
+  const resumeAfterDialog = () => {
     if (isEnded) {
       return;
     }
-    $("#pause-menu").prop("hidden", true);
     $("#timer").css("visibility", "visible").removeClass("time-stop");
     deadline = getDeadline(Date.now(), timer);
     setStoreItem("deadline", deadline);
     setStoreItem("time", timer);
     setTimer(timer);
+    isPaused = false;
+    resumeField();
     startGameLoop();
-    $("#pause").trigger("focus");
   };
 
-  $("#pause").click(openPauseMenu);
-
-  $("#resume").click(resumeGame);
-
-  $("#restart").click(() => {
-    $("#pause-menu").prop("hidden", true);
-    restartGame();
-  });
-
-  $("#quit").click(async () => {
-    $("#pause-menu").prop("hidden", true);
-    await endGame();
-  });
-
-  $(document).on("keydown", (event) => {
-    if (event.key === "Escape" && !$("#pause-menu").prop("hidden")) {
-      resumeGame();
+  const requestLeave = async () => {
+    if (isEnded) {
+      redirectToHome();
+      return;
     }
-  });
-
-  const soundButton = $("#sound");
-  const updateSoundButton = () => {
-    const enabled = isSoundEnabled();
-    soundButton.html(enabled
-      ? '<i class="fa-solid fa-volume-high" aria-hidden="true"></i>'
-      : '<i class="fa-solid fa-volume-xmark" aria-hidden="true"></i>')
-      .attr("aria-pressed", String(enabled))
-      .attr("aria-label", enabled ? "關閉音效" : "開啟音效");
+    if (!isPaused) {
+      pause();
+    }
+    const result = await showDialog({
+      icon: "question",
+      title: "回首頁？",
+      text: "本局進度會清除。",
+      showCancelButton: true,
+      confirmButtonText: "回首頁",
+      cancelButtonText: "繼續",
+      allowOutsideClick: false
+    });
+    if (result.isConfirmed) {
+      redirectToHome();
+    } else {
+      resumeAfterDialog();
+    }
   };
-  updateSoundButton();
-  soundButton.click(() => {
-    setSoundEnabled(!isSoundEnabled());
-    updateSoundButton();
-    if (isSoundEnabled()) {
-      audioEffect("money");
-    }
-  });
+
+  setupPageChrome({ backLabel: "回首頁", onBack: requestLeave });
   
   function prefersReducedMotion() {
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -621,11 +723,24 @@
 
   $("#playground").on("click", ".money", event => {
     const target = event.currentTarget;
+    if (isPaused || isEnded || target.classList.contains("money-expired")) {
+      return;
+    }
     const rect = target.getBoundingClientRect();
     const money = moneyData.find(data => data.image === target.name) ?? moneyData[0];
     const score = BigInt(money.score);
-    $(target).css("pointer-events", "none");
-    audioEffect("money");
+    clearTimeout(target._expireTimer);
+    $(target).stop(true, false).css("pointer-events", "none");
+    const currentCombo = registerCatch();
+    const baseRate = money.score >= 1000 ? 1.35 : money.score >= 500 ? 1.12 : 1;
+    audioEffect("money", getComboRate(currentCombo, baseRate));
+    if (money.score >= 1000 && !prefersReducedMotion()) {
+      document.getElementById("playground").animate(
+        [{ transform: "translate(0, 0)" }, { transform: "translate(2px, -1px)" },
+         { transform: "translate(-2px, 1px)" }, { transform: "translate(0, 0)" }],
+        { duration: 160, easing: "ease-out" }
+      );
+    }
     showCatchFeedback(rect, score);
     flyToWallet(target);
     walletMoney += score;
@@ -634,11 +749,7 @@
 
   const pause = () => {
     clearInterval(gameInterval);
-    const activeClock = $(".clock").length > 0;
-    const activeLottoIds = new Set(
-      $(".lotto").map((_, element) => Number($(element).attr("id").replace("lotto", ""))).get()
-    );
-    $("#playground").find(".money, .clock, .lotto").remove();
+    freezeField();
     $("#timer").timeTo("stop");
     timer = getTimerRemaining(deadline);
     setStoreItem("time", timer);
@@ -647,31 +758,7 @@
     } catch {
       // Storage can be unavailable; the deadline is only a resume hint.
     }
-    if (!clockInfo.isCatch && clockInfo.isFall && activeClock) {
-      clockInfo.isFall = false;
-      setStoreItem("clock", JSON.stringify(clockInfo));
-    }
-    for (const item of lottoInfo) {
-      if (!item.isCatch && item.isFall && activeLottoIds.has(item.id)) {
-        item.isFall = false;
-      }
-    }
-    setStoreItem("lotto", JSON.stringify(lottoInfo));
     isPaused = true;
-  };
-
-  const getLottoFallTime = () => {
-    while (lottoInfo.length < 2) {
-      const maxFallTime = Math.max(10, timer);
-      lottoInfo.push({
-        id: lottoInfo.length + 1,
-        fallTime: randNumberWithMin(10, maxFallTime),
-        isCatch: false,
-        isFall: false,
-        isChoose: false
-      });
-    }
-    setStoreItem("lotto", JSON.stringify(lottoInfo));
   };
 
   $("#playground").on("click", ".clock", event => {
@@ -679,7 +766,7 @@
     const targetRect = target.getBoundingClientRect();
     const playgroundRect = document.getElementById("playground").getBoundingClientRect();
     $(target).stop().css("pointer-events", "none");
-    const bonus = $('<span class="time-bonus" aria-hidden="true">+10s</span>').css({
+    const bonus = $('<span class="time-bonus" aria-hidden="true">+5s</span>').css({
       left: `${targetRect.left - playgroundRect.left + targetRect.width / 2}px`,
       top: `${targetRect.top - playgroundRect.top + targetRect.height / 2}px`
     });
@@ -687,19 +774,20 @@
     setTimeout(() => bonus.remove(), 1000);
 
     clockInfo.isCatch = true;
-    getLottoFallTime();
+    clearTimeout(target._removeTimer);
     audioEffect("lotto");
 
     flyToElement(target, "#timer", {
       className: "fly-token",
       onArrive: () => {
-        deadline = addTime(deadline, 10);
+        deadline = addTime(deadline, CLOCK_BONUS_SECONDS);
         timer = getTimerRemaining(deadline);
         setStoreItem("time", timer);
         setStoreItem("deadline", deadline);
         setStoreItem("clock", JSON.stringify(clockInfo));
         $("#timer").timeTo("reset");
         setTimer(timer);
+        updateTimerWarning();
         if (timer > 10) {
           $("#timer div").removeClass("timeTo-alert");
         }
@@ -711,16 +799,16 @@
     if (!clockInfo.isCatch && timer <= clockInfo.fallTime && !clockInfo.isFall) {
       clockInfo.isFall = true;
       setStoreItem("clock", JSON.stringify(clockInfo));
-      $("#playground").append(`<img class="clock" src="${pathName}images/clock.png" alt="時間加成" />`);
-      $(".clock").css({
-        animation: "spin 3s linear infinite",
-        top: "-15%",
-        right: randNumberWithMin(5, 75) + "%"
-      });
-      $(".clock").animate({ top: "110%" }, 2700);
-      setTimeout(() => {
-        $(".clock").remove();
-      }, 5000);
+      const element = document.createElement("img");
+      element.className = "clock";
+      element.src = `${pathName}images/clock.png`;
+      element.alt = "時間加成 +5 秒";
+      element.style.animation = "spin 3s linear infinite";
+      element.style.top = "-15%";
+      element.style.right = `${randNumberWithMin(5, 75)}%`;
+      document.getElementById("playground").appendChild(element);
+      $(element).animate({ top: "110%" }, 2700);
+      scheduleTokenRemoval(element, 5000);
     }
   };
 
@@ -728,6 +816,7 @@
     const target = event.currentTarget;
     $(target).stop().css("pointer-events", "none");
     const id = $(target).attr("id").replace("lotto", "");
+    clearTimeout(target._removeTimer);
     lottoInfo[parseInt(id) - 1].isCatch = true;
     setStoreItem("lotto", JSON.stringify(lottoInfo));
     audioEffect("lotto");
@@ -742,17 +831,18 @@
     for (const item of lottoInfo) {
       if (!item.isCatch && timer <= item.fallTime && !item.isFall) {
         item.isFall = true;
-        const id = `lotto${item.id}`;
-        $("#playground").append(`<img id="${id}" class="lotto" src="${pathName}images/lottery.png" alt="彩券" />`);
-        $(`#${id}`).css({
-          animation: "spin 3s linear infinite",
-          top: "-15%",
-          right: randNumberWithMin(7, 76) - item.id + "%"
-        });
-        $(`#${id}`).animate({ top: "110%" }, 2700 - (item.id * 100));
-        setTimeout(() => {
-          $(`#${id}`).remove();
-        }, 5000);
+        setStoreItem("lotto", JSON.stringify(lottoInfo));
+        const element = document.createElement("img");
+        element.id = `lotto${item.id}`;
+        element.className = "lotto";
+        element.src = `${pathName}images/lottery.png`;
+        element.alt = "彩券";
+        element.style.animation = "spin 3s linear infinite";
+        element.style.top = "-15%";
+        element.style.right = `${randNumberWithMin(7, 76) - item.id}%`;
+        document.getElementById("playground").appendChild(element);
+        $(element).animate({ top: "110%" }, 2700 - (item.id * 100));
+        scheduleTokenRemoval(element, 5000);
       }
     }
   };

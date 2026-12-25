@@ -42,14 +42,27 @@ export const toggleSound = () => {
   return enabled;
 };
 
+// 每種音效共用一個 Audio 實例：連點同一音效只會重播，不會堆疊出好幾個聲音；
+// 不同音效（翻牌＋抵銷）仍可同時響。
+const audioPool = new Map();
+
 export const playAudioEffect = (src, rate = 1) => {
   if (!isSoundEnabled() || typeof Audio === "undefined") {
     return;
   }
 
-  const audio = new Audio();
+  let audio = audioPool.get(src);
+  if (!audio) {
+    audio = new Audio();
+    audioPool.set(src, audio);
+  }
   audio.src = `${pathName}music/${src}.mp3`;
   audio.playbackRate = rate;
+  try {
+    audio.currentTime = 0;
+  } catch {
+    // 尚未載入 metadata 時設定 currentTime 可能丟錯，忽略即可
+  }
 
   const played = audio.play();
   if (played && typeof played.catch === "function") {

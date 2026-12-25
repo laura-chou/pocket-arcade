@@ -1,21 +1,32 @@
-html,body {
+html,
+body {
   margin: 0;
-  height: 100%;
+  height: auto;
+  min-height: 100vh;
   background-image: url("../images/rank-bg.webp");
-  background-size: 100% 100%;
+  background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 
-section {
-  height: 100vh;
-  overflow-x: hidden;
-  overflow-y: scroll;
-  padding: 0 20px;
-}
-
-.rank-header {
-  margin: 10px 0 0;
+/* 排行榜的顏色（版面幾何交給 shared/css/rank-page.css） */
+:root {
+  --rank-th-bg: var(--table-th-bg);
+  --rank-th-color: var(--table-th-color);
+  --rank-tr-bg: var(--table-tr-bg);
+  --rank-tr-stripe: var(--table-tr-bg);
+  --rank-tr-color: var(--table-tr-color);
+  --rank-line: rgba(74, 56, 38, .16);
+  --rank-col-1: 58px;
+  --rank-col-2: 72px;
+  --rank-col-3: auto;
+  --rank-focus: var(--table-th-bg);
+  --rank-focus-ring: rgba(92, 64, 40, .18);
+  --rank-empty-line: rgba(92, 64, 40, .35);
+  --rank-empty-ink: var(--table-tr-color);
+  --rank-retry-bg: var(--table-th-bg);
+  --rank-retry-ink: var(--table-th-color);
 }
 
 .rank-heading h1 {
@@ -31,77 +42,13 @@ section {
   --rank-page-info: var(--table-tr-color);
 }
 
-/* ---- search ---- */
-.search {
-  display: flex;
-  justify-content: center;
-  margin: 10px 0;
-}
-
-#clear svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: var(--white);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
-input[type=text] {
-  width: 100%;
-  box-sizing: border-box;
-  border: 2px solid var(--light-gray);
-  border-radius: 4px;
-  font-size: 16px;
-  background-color: var(--white);
-  background-image: url('../images/search.png');
-  background-position: 10px 10px;
-  background-repeat: no-repeat;
-  padding: 10px 20px 10px 40px;
-  transition: width 0.4s ease-in-out;
-  box-shadow: 1px 1px 10px var(--light-gray);
-}
-
-#clear {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  border: 2px solid var(--light-gray);
-  border-radius: 999px;
-  background-color: transparent;
-  color: var(--white);
-  cursor: pointer;
-  margin-left: 10px;
-}
-
-#clear:hover {
-  background-color: rgba(252, 252, 252, .14);
-}
-
-/* ---- ranking ---- */
-/* 表格要從羊皮紙底圖上浮起來，不然表頭和第一名列會跟背景糊在一起 */
-#rank {
-  text-align: center;
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, .42);
-}
-
 .load {
   margin-top: 10%;
 }
 
-@media (max-width: 450px) {
-  input[type=text] {
-    font-size: 14px;
-  }
-}
-
 @media (orientation: portrait) {
-  html,body {
+  html,
+  body {
     background-image: url("../images/mobile-rank-bg.webp");
   }
 }

@@ -1,6 +1,12 @@
 :root {
-  --board-width: min(calc((100vw - 96px) / 8), calc((100dvh - 330px) / 4), 132px);
-  --board-height: min(calc((100vw - 96px) / 8), calc((100dvh - 330px) / 4), 132px);
+  /* --cols/--rows 由 JS 依開局方向寫入；格子尺寸同時受寬高約束，
+     之後不管怎麼 resize/旋轉，棋盤都完整 fits，不再被裁切 */
+  --cols: 8;
+  --rows: 4;
+  --board-reserve: 330px;
+  --tile-cap: 132px;
+  --board-width: min(calc((100vw - 64px) / var(--cols)), calc((100dvh - var(--board-reserve)) / var(--rows)), var(--tile-cap));
+  --board-height: var(--board-width);
 }
 
 html,body {
@@ -71,19 +77,36 @@ body {
   transition: background-color .3s ease, border-color .3s ease, box-shadow .3s ease;
 }
 
-/* 玩家卡左右鏡像：頭像貼齊中央、分數留在最外側，兩張卡的中間就是棋盤 */
-.players > .player-card:first-child {
-  flex-direction: row-reverse;
+/* 分數貼在頭像旁邊，姓名與回合標籤在右側直向排，320px 也不截斷 */
+.player-card .picture {
+  order: 1;
 }
 
-.players > .player-card:first-child .name {
-  text-align: right;
+.player-card .score {
+  order: 2;
 }
 
-/* 分數跑到左邊了，+1 也要跟著過去 */
-.players > .player-card:first-child .score-float {
+.player-card .name {
+  order: 3;
+}
+
+/* 玩家卡：姓名＋回合標籤 → 分數 → 頭像，頭像靠中間和電腦卡對視 */
+.players .player-card:first-child .name {
+  order: 1;
+  align-items: flex-end;
+}
+
+.players .player-card:first-child .score {
+  order: 2;
+}
+
+.players .player-card:first-child .picture {
+  order: 3;
+}
+
+.player-card .score-float {
   right: auto;
-  left: clamp(38px, 4vw, 54px);
+  left: clamp(64px, 7vw, 96px);
 }
 
 .player-card.is-active {
@@ -111,9 +134,17 @@ body {
 .name {
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   font-size: clamp(var(--text-sm), 1.6vw, var(--text-md));
   font-weight: bold;
   line-height: 1.25;
+}
+
+.name > span {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -216,57 +247,68 @@ table td {
   display: none;
 }
 
-#skill,#rule {
-  width: 46px;
-  height: 46px;
-  flex: 0 0 auto;
-  object-fit: contain;
-  cursor: pointer;
-  transition: transform .18s ease, filter .18s ease;
-}
-
-#skill:hover,
-#rule:hover {
-  transform: translateY(-1px) scale(1.05);
-  filter: brightness(1.12);
-}
-
-#skill:active,
-#rule:active {
-  transform: scale(.95);
-}
-
-.sound-toggle {
+.top-tool {
   flex: 0 0 auto;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
-  transition: transform .18s ease, color .18s ease;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--white);
+  gap: 1px;
+  width: 52px;
+  height: 54px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 2px 3px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .07);
+  color: var(--paper);
+  font: inherit;
   cursor: pointer;
+  transition: transform .18s ease, filter .18s ease, background-color .18s ease;
 }
 
-.sound-toggle:hover {
-  transform: translateY(-1px) scale(1.05);
+.top-tool:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
+  background: rgba(255, 255, 255, .13);
 }
 
-.sound-toggle:active {
-  transform: scale(.95);
+.top-tool:active {
+  transform: scale(.96);
 }
 
-.sound-toggle svg {
+.top-tool img,
+.top-tool svg {
   width: 30px;
   height: 30px;
+  object-fit: contain;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.top-tool-label {
+  font-size: 10px;
+  font-weight: bold;
+  line-height: 1;
+  letter-spacing: .1em;
+  pointer-events: none;
+}
+
+/* 技能可用時呼吸光暈提醒玩家；用過後灰階（.activated） */
+#skill:not(.activated) {
+  animation: skill-ready 2.2s ease-in-out infinite;
+}
+
+@keyframes skill-ready {
+  50% {
+    box-shadow: 0 0 0 4px rgba(232, 180, 90, .35), 0 0 16px rgba(232, 180, 90, .55);
+    border-color: rgba(232, 180, 90, .8);
+  }
 }
 
 .sound-toggle .sound-body {
@@ -286,17 +328,9 @@ table td {
   display: block;
 }
 
-.sound-toggle:focus-visible {
+.top-tool:focus-visible {
   outline: 3px solid var(--red);
-  outline-offset: 3px;
-  border-radius: 8px;
-}
-
-#skill:focus-visible,
-#rule:focus-visible {
-  outline: 3px solid var(--red);
-  outline-offset: 3px;
-  border-radius: 8px;
+  outline-offset: 2px;
 }
 
 .rule {
@@ -431,10 +465,9 @@ table td {
 }
 
 @media (max-width: 790px) {
-  /* 4 columns × 8 rows: the header eats ~140px, the rest belongs to the board */
   :root {
-    --board-width: min(calc((100vw - 64px) / 4), calc((100dvh - 170px) / 8), 84px);
-    --board-height: min(calc((100vw - 64px) / 4), calc((100dvh - 170px) / 8), 84px);
+    --board-reserve: 190px;
+    --tile-cap: 84px;
   }
 
   .top {
@@ -446,18 +479,19 @@ table td {
     padding: 2px 12px;
   }
 
-  #skill,#rule {
-    width: 38px;
+  .top-tool {
+    width: 44px;
+    height: 48px;
   }
 
-  .sound-toggle {
-    width: 38px;
-    height: 38px;
+  .top-tool img,
+  .top-tool svg {
+    width: 26px;
+    height: 26px;
   }
 
-  .sound-toggle svg {
-    width: 24px;
-    height: 24px;
+  #timer {
+    padding: 2px 8px;
   }
 
   .players {
@@ -465,21 +499,27 @@ table td {
   }
 
   .player-card {
-    column-gap: 8px;
-    padding: 6px 10px;
+    column-gap: 6px;
+    padding: 6px 8px;
   }
 
   .picture {
-    min-width: 42px;
+    min-width: 36px;
   }
 
   .picture img {
-    width: 42px;
-    height: 42px;
+    width: 36px;
+    height: 36px;
   }
 
   .name {
-    font-size: var(--text-xs);
+    font-size: 12px;
+    gap: 2px;
+  }
+
+  .turn-tag {
+    padding: 1px 6px;
+    font-size: 10px;
   }
 
   .score {
@@ -504,24 +544,45 @@ table td {
 /* 橫放的手機沿用桌機的 8×4 盤面，但桌機的 330px 保留值會把格子壓到十幾 px */
 @media (min-width: 791px) and (max-height: 520px) {
   :root {
-    --board-width: min(calc((100vw - 96px) / 8), calc((100dvh - 150px) / 4), 132px);
-    --board-height: min(calc((100vw - 96px) / 8), calc((100dvh - 150px) / 4), 132px);
+    --board-reserve: 170px;
   }
 }
 
 /* ---- 回合提示 ---- */
 .turn-tag {
-  min-height: 1.1em;
-  color: var(--gold);
-  font-size: clamp(var(--text-sm), 1.2vw, var(--text-base));
+  min-height: 1.5em;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #2B2415;
+  font-size: clamp(11px, 1.2vw, var(--text-sm));
+  font-weight: bold;
   letter-spacing: .06em;
-  line-height: 1.1;
-  opacity: .9;
+  line-height: 1.35;
+  white-space: nowrap;
+  opacity: 1;
   transition: opacity .2s ease;
 }
 
 .player-card:not(.is-active) .turn-tag {
   opacity: 0;
+}
+
+/* AI 思考中：頭像輕晃＋標籤脈衝，不再乾等 */
+.player-card.is-thinking .picture img {
+  animation: thinking-bob .7s ease-in-out infinite;
+}
+
+.player-card.is-thinking .turn-tag {
+  animation: thinking-pulse .7s ease-in-out infinite;
+}
+
+@keyframes thinking-bob {
+  50% { transform: translateY(-4px) rotate(-3deg); }
+}
+
+@keyframes thinking-pulse {
+  50% { opacity: .55; }
 }
 
 /* ---- 得分回饋 ---- */
@@ -611,5 +672,91 @@ table td {
   .chess.matched,
   .chess.miss {
     animation: none;
+  }
+}
+
+/* ---- 連莊橫幅與配對粒子 ---- */
+.combo-banner {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  z-index: 55;
+  padding: 8px 22px;
+  border-radius: 999px;
+  background: rgba(27, 27, 27, .88);
+  color: var(--gold);
+  font-size: clamp(var(--text-base), 3vw, var(--text-lg));
+  font-weight: bold;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: combo-pop .35s cubic-bezier(.22, .8, .35, 1.2) both;
+}
+
+@keyframes combo-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(.7);
+  }
+}
+
+.chess-board {
+  position: relative;
+  overflow: hidden;
+}
+
+.match-particle {
+  position: absolute;
+  z-index: 4;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(232, 180, 90, .9);
+  pointer-events: none;
+  animation: particle-fly .65s ease-out forwards;
+}
+
+@keyframes particle-fly {
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(.4);
+  }
+}
+
+/* 結算比分 */
+.result-score {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 10px;
+  color: #33312C;
+  font-size: var(--text-md);
+  font-weight: bold;
+}
+
+.result-score .result-num {
+  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
+  color: var(--emerald);
+}
+
+.result-score .result-num--enemy {
+  color: #B3322B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #skill:not(.activated),
+  .player-card.is-thinking .picture img,
+  .player-card.is-thinking .turn-tag,
+  .combo-banner,
+  .match-particle {
+    animation: none;
+  }
+
+  .match-particle {
+    display: none;
   }
 }

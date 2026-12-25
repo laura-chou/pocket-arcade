@@ -70,6 +70,37 @@ export const getSpawnRange = (remaining) => {
   }
 };
 
+export const MAX_ACTIVE_BILLS = 12;
+export const BILL_LIFETIME_MIN_MS = 4000;
+export const BILL_LIFETIME_MAX_MS = 6000;
+export const CLOCK_BONUS_SECONDS = 5;
+export const COMBO_WINDOW_MS = 1200;
+
+// Denomination tiers: 100 is common/slow, 1000 is rare/fast. All bills
+// render at the same size; only rarity and speed differ.
+export const DENOMINATIONS = Object.freeze([
+  Object.freeze({ image: "one-hundred", score: 100, weight: 0.6, width: 100, speedScale: 0.75 }),
+  Object.freeze({ image: "five-hundred", score: 500, weight: 0.3, width: 100, speedScale: 1 }),
+  Object.freeze({ image: "one-thousand", score: 1000, weight: 0.1, width: 100, speedScale: 1.45 })
+]);
+
+export const pickDenomination = (roll = Math.random()) => {
+  const value = Number.isFinite(Number(roll)) ? Number(roll) : 0;
+  let cumulative = 0;
+  for (const denomination of DENOMINATIONS) {
+    cumulative += denomination.weight;
+    if (value < cumulative) {
+      return denomination;
+    }
+  }
+  return DENOMINATIONS[DENOMINATIONS.length - 1];
+};
+
+export const getComboRate = (combo, baseRate = 1) => {
+  const steps = Math.max(0, Math.floor(Number(combo) || 0) - 1);
+  return Math.min(1.7, (Number(baseRate) || 1) + steps * 0.04);
+};
+
 export const getFallDurationRange = (remaining) => {
   switch (getDifficulty(remaining)) {
     case "early":

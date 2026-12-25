@@ -23,6 +23,7 @@ export const connectServer = () => {
     $.ajax({
       url: API_DOMAIN,
       method: "GET",
+      timeout: 4000,
       success: function () {
         setStoreItem("connect", true)
         resolve(true)
@@ -117,10 +118,10 @@ export const getAllPlayers = () => {
   return requestData({ url: hitMonstersUrl, method: "GET" });
 };
 
-export const insertPlayer = (playerName) => {
+export const insertPlayer = (playerName, spentTime = getTime()) => {
   const data = {
     player: playerName,
-    spentTime: getTime()
+    spentTime
   };
   return requestData({
     url: `${hitMonstersUrl}/create`,
@@ -128,4 +129,33 @@ export const insertPlayer = (playerName) => {
     contentType: "application/json",
     data: JSON.stringify(data)
   });
+};
+
+// 通關成績暫存：送分失敗時先存 localStorage，回首頁或下次開啟自動補送，
+// 不讓打了四分鐘的成績因為 API 掛掉就消失。
+const PENDING_SCORE_KEY = "monster-pending-score";
+
+export const savePendingScore = (player, spentTime) => {
+  try {
+    localStorage.setItem(PENDING_SCORE_KEY, JSON.stringify({ player, spentTime }));
+  } catch {
+    /* localStorage 不可用時就只能靠當下重試 */
+  }
+};
+
+export const getPendingScore = () => {
+  try {
+    const pending = JSON.parse(localStorage.getItem(PENDING_SCORE_KEY));
+    return pending && pending.player && pending.spentTime ? pending : null;
+  } catch {
+    return null;
+  }
+};
+
+export const clearPendingScore = () => {
+  try {
+    localStorage.removeItem(PENDING_SCORE_KEY);
+  } catch {
+    /* ignore */
+  }
 };

@@ -47,9 +47,9 @@ export const setPlayerInfo = (id, name) => {
   setStoreItem("chess-player", JSON.stringify(player));
 };
 
-export const setPlayerScore = () => {
+export const setPlayerScore = (points = 1) => {
   let playerInfo = getPlayerInfo();
-  playerInfo.score++;
+  playerInfo.score += points;
   $(".score span").eq(0).text(playerInfo.score);
   setStoreItem("chess-player", JSON.stringify(playerInfo));
 };
@@ -80,11 +80,39 @@ export const getEnemySuccessRate = () => {
   return getEnemyInfo().successRate;
 }
 
-export const setEnemyScore = () => {
+export const setEnemyScore = (points = 1) => {
   let enemyInfo = getEnemyInfo();
-  enemyInfo.score++;
+  enemyInfo.score += points;
   $(".score span").eq(1).text(enemyInfo.score);
   setStoreItem("chess-enemy", JSON.stringify(enemyInfo));
+};
+
+export const getStreak = () => {
+  try {
+    const data = JSON.parse(getStoreItem("streak"));
+    return { player: data?.player | 0, enemy: data?.enemy | 0 };
+  } catch {
+    return { player: 0, enemy: 0 };
+  }
+};
+
+export const setStreak = (streak) => {
+  setStoreItem("streak", JSON.stringify(streak));
+};
+
+export const getAiMemory = () => {
+  try {
+    const data = JSON.parse(getStoreItem("ai-memory"));
+    return Array.isArray(data)
+      ? data.filter((item) => Number.isInteger(item?.index) && Number.isInteger(item?.key))
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+export const setAiMemory = (memory) => {
+  setStoreItem("ai-memory", JSON.stringify(memory));
 };
 
 export const getTime = () => {
@@ -203,27 +231,81 @@ export const clearSubmissionId = () => {
   sessionStorage.removeItem("submission-id");
 };
 
-export const insertPlayer = async (message) => {
-  const player = getPlayerInfo();
+const PENDING_SCORE_KEY = "chess-pending-score";
+
+const pendingStore = () => {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+};
+
+export const getPendingScore = () => {
+  try {
+    const raw = pendingStore()?.getItem(PENDING_SCORE_KEY);
+    const data = raw ? JSON.parse(raw) : null;
+    return data && typeof data === "object" && data.payload ? data : null;
+  } catch {
+    return null;
+  }
+};
+
+export const clearPendingScore = () => {
+  try {
+    pendingStore()?.removeItem(PENDING_SCORE_KEY);
+  } catch {
+    // 存不了就算了，成績本來就是 best-effort
+  }
+};
+
+const savePendingScore = (payload) => {
+  try {
+    pendingStore()?.setItem(
+      PENDING_SCORE_KEY,
+      JSON.stringify({ payload, savedAt: new Date().toISOString() })
+    );
+  } catch {
+    // 同上
+  }
+};
+
+export const insertScorePayload = async (payload) => {
   const result = await request({
     url: `${turnChessUrl}/create`,
     method: "POST",
     contentType: "application/json",
-    data: JSON.stringify({
-      character: player.id,
-      player: player.name,
-      score: player.score,
-      spentTime: getTime(),
-      message: message,
-      submissionId: getSubmissionId()
-    })
+    data: JSON.stringify(payload)
   });
 
   if (!result.ok) {
+    // 離線/伺服器掛掉時先把成績暫存，之後可補送，不讓玩家白打一局
+    savePendingScore(payload);
     return null;
   }
+  clearPendingScore();
   clearSubmissionId();
   return result.data;
+};
+
+export const retryPendingScore = async () => {
+  const pending = getPendingScore();
+  if (!pending) {
+    return null;
+  }
+  return insertScorePayload(pending.payload);
+};
+
+export const insertPlayer = async (message) => {
+  const player = getPlayerInfo();
+  return insertScorePayload({
+    character: player.id,
+    player: player.name,
+    score: player.score,
+    spentTime: getTime(),
+    message: message,
+    submissionId: getSubmissionId()
+  });
 };
 
 export const connectServer = async () => {
@@ -246,6 +328,8 @@ export const removeStorage = () => {
   sessionStorage.removeItem("open-chess");
   sessionStorage.removeItem("time");
   sessionStorage.removeItem("perspective");
+  sessionStorage.removeItem("streak");
+  sessionStorage.removeItem("ai-memory");
   sessionStorage.removeItem("connect");
   clearSubmissionId();
 };

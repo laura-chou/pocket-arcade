@@ -8,7 +8,7 @@ const getPlayers = (item) => (Array.isArray(item?.players) ? item.players : []);
 
 export const getRankHtml = (data = [], emptyText = "") => {
   const rows = getInfoHtml(data)
-    || (emptyText ? `<tr><td class="rank-empty" colspan="3">${emptyText}</td></tr>` : "");
+    || (emptyText ? `<tr><td class="rank-empty-cell" colspan="3">${emptyText}</td></tr>` : "");
 
   return `<table class="table is-striped">
             <thead>

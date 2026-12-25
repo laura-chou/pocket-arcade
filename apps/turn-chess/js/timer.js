@@ -22,6 +22,8 @@ const updateTimer = () => {
 export const timeTo = (action = "start") => {
   switch (action) {
     case "start":
+      // 防重入：漏 stop 的路徑不能疊出第二個 interval 讓計時加速
+      clearInterval(timerInterval);
       timerInterval = setInterval(updateTimer, 1000);
       break;
     case "stop":

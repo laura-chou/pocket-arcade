@@ -23,6 +23,10 @@
       <span class="game-title-line game-title-sub">大作戰 <small>V3</small></span>
     </h1>
   </div>
+  <div id="connection-status" class="connection-status" role="status" hidden>
+    <span id="connection-status-text">伺服器暫時無法使用 遊戲可玩 排行榜與送分暫停</span>
+    <button type="button" id="connection-retry">再試一次</button>
+  </div>
   <div class="select-section">
     <button type="button" id="start" class="menu-button" aria-label="開始遊戲">開始</button>
     <button type="button" id="ranking" class="menu-button" aria-label="排行榜">排行榜</button>
@@ -34,46 +38,57 @@
 <script src="./js/particles.min.js"></script>
 <script src="./js/fontawesome.min.js"></script>
 <script type="module">
-  import { connectServer, getStoreItem, getProcess, getTopFivePlayers, getJackpot } from "./js/store.js";
+  import { connectServer, getPendingScore, getStoreItem, getProcess, getTopFivePlayers,
+    getJackpot, submitPendingScore } from "./js/store.js";
   import { GAME_STATE } from "./js/config.js";
   import { getTopRankHtml, getJackpotPoolHtml } from "./js/rank.js";
-  import { setParticles, accordionEffect, showDialog } from "./js/common.js";
+  import { setParticles, accordionEffect, setupPageChrome, showDialog, showToast } from "./js/common.js";
 
   $(window).on("pageshow", () => {
-    if (getStoreItem("process") != undefined) {
-      $("#start").text("繼續").attr("aria-label", "繼續遊戲");
+    const inProgress = getStoreItem("process") != undefined;
+    $("#start").text(inProgress ? "繼續" : "開始")
+      .attr("aria-label", inProgress ? "繼續遊戲" : "開始遊戲");
+  });
+
+  setupPageChrome({
+    backLabel: "主選單",
+    backIcon: "home",
+    onBack: () => {
+      window.location.href = "../../index.html";
     }
   });
 
-  const showConnectError = async ({ maintenance }) => {
-    const result = await showDialog({
-      icon: maintenance ? "info" : "warning",
-      title: maintenance ? "伺服器維護中" : "伺服器無法使用",
-      html: "<h4>請稍後再試</h4>",
-      confirmButtonText: "重新載入",
-      allowOutsideClick: false,
-    });
-    if (result.value) {
-      window.location.reload();
+  // Offline-first: connection checks run in the background and never block
+  // the menu. A failed check only shows a small banner; the game itself is
+  // fully playable offline, and any pending score is resubmitted on reconnect.
+  const checkConnection = async () => {
+    const connection = await connectServer();
+    if (connection.ok) {
+      $("#connection-status").prop("hidden", true);
+      if (getPendingScore()) {
+        const submitted = await submitPendingScore();
+        showToast(submitted.ok
+          ? "已連線，暫存成績已補送上排行榜。"
+          : "已連線，但暫存成績補送失敗，稍後會再試。", { tone: submitted.ok ? "info" : "warning" });
+      }
+    } else {
+      $("#connection-status-text").text(connection.maintenance
+        ? "伺服器維護中：目前離線模式，可正常遊玩，排行榜與送分暫停。"
+        : "目前離線模式：可正常遊玩，排行榜與送分暫停。");
+      $("#connection-status").prop("hidden", false);
     }
+    return connection;
   };
 
-  $(async () => {
-    setParticles("night");
+  $("#connection-retry").click(async () => {
+    $("#connection-retry").prop("disabled", true).text("連線中…");
+    await checkConnection();
+    $("#connection-retry").prop("disabled", false).text("重新連線");
+  });
 
-    if (getStoreItem("connect") !== "true") {
-      showDialog({
-        html: `<div><img src="./images/loading.svg" alt="載入中"><h2>請稍後</h2></div>`,
-        allowOutsideClick: false,
-        showConfirmButton:false
-      });
-      const connection = await connectServer();
-      if (connection.ok) {
-        Swal.close();
-      } else {
-        await showConnectError(connection);
-      }
-    }
+  $(() => {
+    setParticles("night");
+    checkConnection();
   });
 
   $("#start").click(() => {
@@ -104,7 +119,7 @@
     if (response.ok) {
       $("#data").html(jackpotHtml + getTopRankHtml(response.data));
     } else {
-      $("#data").html(`${jackpotHtml}<p>排行榜載入失敗，請稍後再試</p>`);
+      $("#data").html(`${jackpotHtml}<p>目前離線或排行榜服務暫時無法使用。<br>遊戲仍可正常遊玩，成績會先暫存，連線後自動補送。</p>`);
     }
 
     $("#data").on("click", ".accordion", event => {
@@ -121,7 +136,7 @@
       allowOutsideClick: false,
       html: `<div class="alert-instructions">
               <img src="./images/new-taiwan-dollar.png" alt="">&nbsp;
-              <span>抓取移動的鈔票&ensp;&ensp;</span>
+              <span>30 秒內抓取移動的鈔票</span>
             </div>
             <div class="alert-instructions">
               <img src="./images/lottery.png" alt="">&nbsp;
@@ -129,7 +144,7 @@
             </div>
             <div class="alert-instructions">
               <img src="./images/clock.png" alt="">&nbsp;
-              <span>時間會不定時落下</span>
+              <span>時鐘落下抓到 +5 秒</span>
             </div>`
       ,
       confirmButtonText: "確定",

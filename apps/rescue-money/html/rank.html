@@ -13,42 +13,39 @@
   <link rel="stylesheet" href="../css/table.style.css">
   <link rel="stylesheet" href="../css/ui.css">
   <link rel="stylesheet" href="../css/rank.style.css">
+  <link rel="stylesheet" href="../../../shared/css/rank-page.css">
   <link rel="stylesheet" href="../css/fonts.css">
 </head>
 <body>
-  <div id="particles-js">
-    <div class="particle-modal">
-      <header class="rank-header">
-        <img src="../images/top-three.png" alt="">
-        <div class="rank-heading">
-          <h1>富豪排行榜</h1>
-        </div>
-      </header>
-
-      <div id="latest-winner" aria-live="polite"></div>
-      <div id="current-jackpot" aria-live="polite"></div>
-
-      <div class="search">
-        <input id="search" type="text" autocomplete="off" maxlength="20" placeholder="搜尋玩家姓名" aria-label="搜尋玩家">
-        <button id="clear" type="button" aria-label="清除搜尋">
-          <i class="fa-solid fa-x" aria-hidden="true"></i>
-        </button>
+  <div id="particles-js" aria-hidden="true"></div>
+  <section class="rank-page">
+    <header class="rank-header">
+      <img src="../images/top-three.png" alt="">
+      <div class="rank-heading">
+        <h1>富豪排行榜</h1>
       </div>
+    </header>
 
-      <div id="rank">
-        <img class="load" src="../images/loading.svg" alt="載入中">
-      </div>
-      <div id="rank-pagination" aria-live="polite"></div>
+    <div id="latest-winner" aria-live="polite"></div>
+    <div id="current-jackpot" aria-live="polite"></div>
 
+    <div class="search">
+      <input id="search" type="text" autocomplete="off" maxlength="20" placeholder="搜尋玩家姓名" aria-label="搜尋玩家">
+      <button id="clear" type="button" aria-label="清除搜尋"></button>
     </div>
-  </div>
+
+    <div id="rank">
+      <img class="load" src="../images/loading.svg" alt="載入中">
+    </div>
+    <div id="rank-pagination" aria-live="polite"></div>
+  </section>
 </body>
 <script src="../js/particles.min.js"></script>
 <script src="../../../shared/vendor/jquery-3.7.1.min.js"></script>
 <script src="../../../shared/vendor/sweetalert2@11.js"></script>
 <script src="../js/fontawesome.min.js"></script>
 <script type="module">
-  import { setParticles, accordionEffect } from "../js/common.js"
+  import { setParticles, accordionEffect, redirectToHome, setupPageChrome } from "../js/common.js"
   import {
     getRankHtml,
     getPaginationHtml,
@@ -56,6 +53,7 @@
     getJackpotPoolHtml
   } from "../js/rank.js"
   import { getLeaderboardPage, getJackpot, getJackpotHistory } from "../js/store.js"
+  import { ICONS } from "../../../shared/js/icons.js"
 
   const PAGE_SIZE = 10
   let currentPage = 1
@@ -65,16 +63,23 @@
 
   const renderRank = (payload, q = "") => {
     const items = Array.isArray(payload?.items) ? payload.items : []
+    const emptyText = q ? "查無富豪" : "暫無富豪"
 
     $("#rank-pagination").show().html(getPaginationHtml(payload))
-    $("#rank").html(getRankHtml(items, q ? "查無富豪" : "暫無富豪"))
+    $("#rank").html(items.length === 0
+      ? `<div class="rank-empty"><p>${emptyText}</p></div>`
+      : getRankHtml(items, emptyText))
   }
 
   const renderError = () => {
     $("#rank-pagination").hide().empty()
-    $("#rank").html(`<div class="load-error">
-      <p>排行榜載入失敗，請稍後再試</p>
-      <button type="button" class="retry-btn" data-retry>重新載入</button>
+    $("#rank").html(`<div class="rank-empty" role="alert">
+      <p>目前離線或排行榜服務暫時無法使用。</p>
+      <p class="rank-note">遊戲仍可正常遊玩，成績會先暫存，連線後自動補送。</p>
+      <div class="rank-empty-actions">
+        <button type="button" class="rank-retry" data-retry>重新載入</button>
+        <button type="button" class="rank-retry secondary" data-home>回首頁</button>
+      </div>
     </div>`)
   }
 
@@ -129,7 +134,19 @@
   })
 
   $("#rank").on("click", "[data-retry]", () => {
+    $("#rank").html(`<img class="load" src="../images/loading.svg" alt="載入中">`)
     loadRank({ page: currentPage, q: currentQuery })
+    loadLatestWinner()
+    loadCurrentJackpot()
+  })
+
+  $("#rank").on("click", "[data-home]", () => {
+    // Rank is often opened in a new tab; closing it returns to the game tab.
+    if (window.opener) {
+      window.close()
+    } else {
+      redirectToHome()
+    }
   })
 
   $("#rank-pagination").on("click", ".page-btn", event => {
@@ -144,7 +161,19 @@
     accordionEffect(event.currentTarget)
   })
 
+  setupPageChrome({
+    backLabel: "回首頁",
+    onBack: () => {
+      if (window.opener) {
+        window.close()
+      } else {
+        redirectToHome()
+      }
+    }
+  })
+
   $(() => {
+    $("#clear").html(ICONS.close)
     setParticles("coin")
     loadRank({ page: 1, q: "" })
     loadLatestWinner()

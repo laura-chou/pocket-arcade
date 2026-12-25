@@ -40,7 +40,7 @@ body, html {
   border: 0;
 }
 
-.icon {
+img.icon {
   width: 30px !important;
   margin-right: .5rem;
 }
@@ -105,4 +105,151 @@ body, html {
 /* 標題上方的警示圖示，預設的 1em 上下留白對這張卡片太多 */
 .dlg-icon {
   margin: 0 auto 2px;
+}
+
+/* ---- 統一頁首工具列：左上返回、右上音效，44px 觸控目標 ---- */
+.page-chrome {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  pointer-events: none;
+}
+
+.chrome-btn {
+  box-sizing: border-box;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid rgba(252, 252, 252, .55);
+  border-radius: 999px;
+  background: rgba(44, 31, 58, .55);
+  color: var(--white);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: bold;
+  text-decoration: none;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+
+.chrome-btn:hover,
+.chrome-btn:focus-visible {
+  border-color: var(--white);
+  color: var(--white);
+}
+
+.chrome-back svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chrome-sound {
+  padding: 0;
+  width: 44px;
+}
+
+.chrome-sound .icon-speaker {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- 離線提示：非阻擋橫幅，遊戲照常可玩 ---- */
+.offline-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92vw, 460px);
+  padding: 10px 14px;
+  border: 2px solid rgba(255, 228, 76, .7);
+  border-radius: 14px;
+  background: rgba(44, 31, 58, .92);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: bold;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .4);
+}
+
+.offline-banner[hidden] {
+  display: none;
+}
+
+.offline-banner button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--golden);
+  color: var(--dark-gray);
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* ---- 排行榜錯誤狀態 ---- */
+.rank-error {
+  padding: 34px 18px;
+  background: rgba(251, 245, 233, .96);
+  color: var(--dark-gray);
+  text-align: center;
+}
+
+.rank-error p {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.rank-error button {
+  min-height: 44px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 999px;
+  background: var(--purple);
+  color: var(--white);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* 彈窗按鈕與遊戲主色協調：確認紫、取消灰、否決橘 */
+.swal2-cancel {
+  background-color: #8a7f96 !important;
+}
+
+.swal2-deny {
+  background-color: #ff6347 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-custom {
+    transition: none;
+  }
 }

@@ -13,20 +13,20 @@
 <body onselectstart="return false">
   <div class="top">
     <div class="top-group">
-      <img id="skill" src="../images/skill.webp" role="button" tabindex="0" aria-label="使用技能">
+      <button id="back" type="button" class="top-tool" data-icon="back" aria-label="返回首頁"></button>
+      <button id="skill" type="button" class="top-tool" aria-label="使用技能">
+        <img src="../images/skill.webp" alt="">
+      </button>
     </div>
     <div id="timer">00:00</div>
     <div class="top-group top-group--end">
-      <img id="rule" src="../images/rule1.webp" role="button" tabindex="0" aria-label="查看遊戲規則">
-      <button id="sound" type="button" class="sound-toggle" aria-pressed="true" aria-label="關閉音效">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path class="sound-body" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>
-          <path class="sound-waves" d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/>
-          <path class="sound-slash" d="M5 5l14 14"/>
-        </svg>
+      <button id="rule" type="button" class="top-tool" aria-label="查看遊戲規則">
+        <img src="../images/rule1.webp" alt="">
       </button>
+      <button id="sound" type="button" class="top-tool sound-toggle" aria-pressed="true" aria-label="關閉音效"></button>
     </div>
   </div>
+  <div id="combo-banner" class="combo-banner" aria-live="polite" hidden></div>
   <div class="players">
     <div class="player-card">
       <div class="picture">

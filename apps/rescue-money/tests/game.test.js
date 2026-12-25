@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { GAME_STATE } from "../js/config.js";
-import { addTime, GAME_EVENTS, getDeadline, getDifficulty, getFallDurationRange,
-  getNextGameState, getSpawnRange, getTimerRemaining } from "../js/game.js";
+import { addTime, BILL_LIFETIME_MAX_MS, BILL_LIFETIME_MIN_MS, CLOCK_BONUS_SECONDS,
+  DENOMINATIONS, GAME_EVENTS, getComboRate, getDeadline, getDifficulty,
+  getFallDurationRange, getNextGameState, getSpawnRange, getTimerRemaining,
+  MAX_ACTIVE_BILLS, pickDenomination } from "../js/game.js";
 
 test("getDifficulty changes with remaining time", () => {
   assert.equal(getDifficulty(30), "early");
@@ -56,4 +58,31 @@ test("timer helpers clamp at zero and add clock time", () => {
   assert.equal(getDeadline(1000, -5), 1000);
   assert.equal(addTime(31000, 10), 41000);
   assert.equal(addTime(31000, -10), 21000);
+});
+
+test("denominations are tiered by rarity and speed, all bills same size", () => {
+  assert.deepEqual(DENOMINATIONS.map((d) => d.score), [100, 500, 1000]);
+  assert.deepEqual(DENOMINATIONS.map((d) => d.weight), [0.6, 0.3, 0.1]);
+  assert.ok(Math.abs(DENOMINATIONS.reduce((sum, d) => sum + d.weight, 0) - 1) < 1e-9);
+  assert.deepEqual(DENOMINATIONS.map((d) => d.width), [100, 100, 100]);
+  assert.ok(DENOMINATIONS[0].speedScale < DENOMINATIONS[1].speedScale);
+  assert.ok(DENOMINATIONS[1].speedScale < DENOMINATIONS[2].speedScale);
+  assert.equal(pickDenomination(0).score, 100);
+  assert.equal(pickDenomination(0.59).score, 100);
+  assert.equal(pickDenomination(0.6).score, 500);
+  assert.equal(pickDenomination(0.89).score, 500);
+  assert.equal(pickDenomination(0.9).score, 1000);
+  assert.equal(pickDenomination(0.999).score, 1000);
+});
+
+test("bill cap, lifetime and clock bonus stay in the tuned range", () => {
+  assert.equal(MAX_ACTIVE_BILLS, 12);
+  assert.ok(BILL_LIFETIME_MIN_MS >= 4000 && BILL_LIFETIME_MAX_MS <= 6000);
+  assert.equal(CLOCK_BONUS_SECONDS, 5);
+});
+
+test("combo rate rises with consecutive catches and caps out", () => {
+  assert.equal(getComboRate(1), 1);
+  assert.ok(getComboRate(5) > getComboRate(2));
+  assert.ok(getComboRate(100, 1.35) <= 1.7);
 });

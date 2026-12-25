@@ -302,3 +302,48 @@ body {
 .table thead th:nth-child(2) {
   width: auto !important;
 }
+.connection-status {
+  position: relative;
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  width: min(92vw, 640px);
+  margin: 0 auto;
+  padding: 10px 16px;
+  border: 1px solid rgba(232, 161, 58, .65);
+  border-radius: var(--radius-pill);
+  background: rgba(63, 42, 8, .88);
+  color: #fff7e0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.connection-status[hidden] {
+  display: none;
+}
+
+.connection-status button {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--gold);
+  color: var(--white);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.connection-status button:hover {
+  background: var(--gold-dark);
+}
+
+.connection-status button:disabled {
+  opacity: .6;
+  cursor: wait;
+}

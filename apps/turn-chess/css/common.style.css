@@ -285,3 +285,137 @@ img.over + .dlg-headline {
   color: #3F3B33;
   font-size: var(--text-base);
 }
+
+/* ---- 角落導覽：左上返回、右上音效，各頁同一套規格（44px 觸控目標） ---- */
+.corner-nav {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 60;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.nav-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 48px;
+  height: 48px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 2px 3px;
+  border: 1px solid rgba(0, 0, 0, .08);
+  border-radius: 14px;
+  background: rgba(253, 251, 246, .92);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .14);
+  color: #3F3B33;
+  font: inherit;
+  cursor: pointer;
+  transition: transform .18s ease, filter .18s ease;
+}
+
+.nav-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.nav-btn:active {
+  transform: scale(.96);
+}
+
+.nav-btn:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+.nav-btn svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-btn .sound-body {
+  fill: currentColor;
+  stroke: none;
+}
+
+.nav-btn .sound-slash {
+  display: none;
+}
+
+.nav-btn[aria-pressed="false"] .sound-waves {
+  display: none;
+}
+
+.nav-btn[aria-pressed="false"] .sound-slash {
+  display: block;
+}
+
+.nav-btn-label {
+  font-size: 10px;
+  font-weight: bold;
+  line-height: 1;
+  letter-spacing: .08em;
+}
+
+/* ---- 離線提示：非阻擋，遊戲照玩，只有排行榜/送分停用 ---- */
+.offline-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(92vw, 520px);
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(27, 27, 27, .92);
+  color: var(--paper);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .3);
+  transform: translateX(-50%);
+  /* 橫幅本體不擋底下按鈕，只有它自己的按鈕可點 */
+  pointer-events: none;
+}
+
+.offline-banner > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.offline-banner button {
+  pointer-events: auto;
+}
+
+.offline-banner button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #2B2415;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.offline-banner .offline-dismiss {
+  min-width: 36px;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, .14);
+  color: var(--paper);
+}

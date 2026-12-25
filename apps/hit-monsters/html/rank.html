@@ -10,9 +10,10 @@
   <link rel="stylesheet" href="../css/common.style.css">
   <link rel="stylesheet" href="../css/table.style.css">
   <link rel="stylesheet" href="../css/rank.style.css">
+  <link rel="stylesheet" href="../../../shared/css/rank-page.css">
 </head>
 <body>
-  <section>
+  <section class="rank-page">
     <header class="rank-header">
       <img src="../images/book.png" alt="">
       <div class="rank-heading">
@@ -21,9 +22,7 @@
     </header>
     <div class="search">
       <input id="search" type="text" autocomplete="off" placeholder="請輸入姓名" aria-label="搜尋勇者">
-      <button id="clear" type="button" aria-label="清除搜尋">
-        <svg class="icon-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <button id="clear" type="button" aria-label="清除搜尋"></button>
     </div>
     <div id="rank">
       <img class="load" src="../images/loading.svg" alt="">
@@ -34,27 +33,47 @@
 <script src="../../../shared/vendor/jquery-3.7.1.min.js"></script>
 <script src="../../../shared/vendor/sweetalert2@11.js"></script>
 <script type="module">
-  import { accordionEffect, serverError, isNullOrEmpty } from "../js/common.js";
+  import { accordionEffect, isNullOrEmpty } from "../js/common.js";
   import { getRankHtml, getPageCount, getPageData, getPaginationHtml } from "../js/rank.js";
   import { getAllPlayers } from "../js/store.js";
+  import { mountPageChrome } from "../js/chrome.js";
+  import { ICONS } from "../../../shared/js/icons.js";
 
-  const players = await getAllPlayers();
+  mountPageChrome({ backHref: "../", backLabel: "返回首頁", showLabel: false });
+  $("#clear").html(ICONS.close);
+
   const state = { all: [], list: [], page: 1 };
 
   const render = (emptyText = "暫無勇者") => {
     const totalPages = getPageCount(state.list.length);
     state.page = Math.min(state.page, totalPages);
-    $("#rank").html(getRankHtml(getPageData(state.list, state.page), emptyText));
+    $("#rank").html(state.list.length === 0
+      ? `<div class="rank-empty"><p>${emptyText}</p></div>`
+      : getRankHtml(getPageData(state.list, state.page), emptyText));
     $("#rank-pagination").html(getPaginationHtml(state.page, totalPages));
   };
 
-  if (players) {
-    state.all = players;
-    state.list = players;
-    render();
-  } else {
-    serverError(false);
-  }
+  const loadPlayers = async () => {
+    $("#rank").html(`<img class="load" src="../images/loading.svg" alt="">`);
+    $("#rank-pagination").html("");
+    const players = await getAllPlayers();
+    if (players) {
+      state.all = players;
+      state.list = players;
+      state.page = 1;
+      render();
+    } else {
+      // API 失敗顯示錯誤狀態＋重試，不再永遠轉圈；返回鈕在左上角。
+      $("#rank").html(`
+        <div class="rank-empty" role="alert">
+          <p>勇者名錄載入失敗，請確認連線後再試。</p>
+          <button type="button" class="rank-retry" id="rank-retry">重新載入</button>
+        </div>`);
+      $("#rank-retry").on("click", loadPlayers);
+    }
+  };
+
+  loadPlayers();
 
   $("#rank").on("click", ".accordion", event => {
     accordionEffect(event.currentTarget);
@@ -67,7 +86,7 @@
     }
     state.page = page;
     render(isNullOrEmpty($("#search").val()) ? "暫無勇者" : "查無勇者");
-    document.querySelector("section").scrollTop = 0;
+    document.getElementById("rank").scrollIntoView({ block: "start" });
   });
 
   $("#search").on("input", () => {

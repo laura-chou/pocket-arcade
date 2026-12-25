@@ -1,18 +1,20 @@
-html,body {
-  height: auto;
-  min-height: 100vh;
-}
-
-section {
-  height: auto;
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 0 16px 24px;
-  box-sizing: border-box;
-}
-
-.rank-header {
-  margin: 18px 0 6px;
+/* 腦力名人堂的顏色（版面幾何交給 shared/css/rank-page.css） */
+:root {
+  --rank-th-bg: var(--table-head);
+  --rank-th-color: var(--paper);
+  --rank-tr-bg: var(--table-tr-bg);
+  --rank-tr-stripe: var(--table-tr-stripe);
+  --rank-tr-color: var(--table-tr-color);
+  --rank-line: rgba(0, 0, 0, .07);
+  --rank-col-1: 58px;
+  --rank-col-2: auto;
+  --rank-col-3: 72px;
+  --rank-focus: var(--table-head);
+  --rank-focus-ring: rgba(30, 92, 66, .15);
+  --rank-empty-line: var(--light-gray);
+  --rank-empty-ink: var(--dark-gray);
+  --rank-retry-bg: var(--emerald);
+  --rank-retry-ink: var(--paper);
 }
 
 .rank-header img {
@@ -32,84 +34,8 @@ section {
   --rank-page-info: var(--dark-gray);
 }
 
-/* ---- search ---- */
-/* 搜尋框要和表格同寬，否則兩塊寬度不一致會像版面壞掉 */
-.search {
-  position: relative;
-  margin: 4px auto 12px;
-  padding: 0;
-}
-
-input[type=text] {
-  width: 100%;
-  height: 48px;
-  box-sizing: border-box;
-  padding: 0 48px 0 46px;
-  border: 1px solid rgba(0, 0, 0, .12);
-  border-radius: var(--radius-md);
-  background-color: rgba(255, 255, 255, .96);
-  background-image: url('../images/search.webp');
-  background-position: 14px center;
-  background-repeat: no-repeat;
-  background-size: 20px 20px;
-  color: var(--table-tr-color);
-  font-family: inherit;
-  font-size: var(--text-base);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, .06);
-  transition: border-color .18s ease, box-shadow .18s ease;
-}
-
-input[type=text]::placeholder {
-  color: #99928A;
-}
-
-input[type=text]:focus {
-  outline: none;
-  border-color: var(--table-head);
-  box-shadow: 0 0 0 3px rgba(30, 92, 66, .15);
-}
-
-#clear {
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(51, 49, 44, .08);
-  color: #6B6459;
-  font-size: var(--text-xs);
-  cursor: pointer;
-  transform: translateY(-50%);
-  transition: background-color .18s ease, color .18s ease;
-}
-
-#clear:hover {
-  background: rgba(51, 49, 44, .16);
-  color: var(--table-tr-color);
-}
-
-/* ---- ranking ---- */
-#rank {
-  text-align: center;
-  transition: opacity .2s ease;
-}
-
 #rank.is-loading {
   opacity: .55;
-}
-
-.rank-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  border-radius: var(--radius-md);
-  background: var(--table-tr-bg);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, .07);
-  -webkit-overflow-scrolling: touch;
 }
 
 .rank-skeleton {
@@ -137,46 +63,8 @@ input[type=text]:focus {
   }
 }
 
-.rank-empty {
-  margin: 24px 0;
-  padding: 28px 16px;
-  border: 2px dashed var(--light-gray);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .7);
-  color: var(--dark-gray);
-}
-
-.rank-empty p {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: bold;
-}
-
 .player .avatar:focus-visible {
   outline: 3px solid var(--red);
   outline-offset: 2px;
   border-radius: 50%;
-}
-
-@media (max-width: 450px) {
-  input[type=text] {
-    height: 44px;
-    font-size: var(--text-xs);
-  }
-
-  #clear {
-    right: 8px;
-    width: 28px;
-    height: 28px;
-    font-size: var(--text-xs);
-  }
-
-  .table thead th,
-  .table tbody td {
-    padding: 6px 8px;
-  }
-
-  .rank-empty p {
-    font-size: var(--text-base);
-  }
 }

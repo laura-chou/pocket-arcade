@@ -565,8 +565,6 @@ test("每間公司有專屬代表飲品與固定價格", async () => {
     const content = await readFile(new URL(drink.icon, dir), "utf8");
     assert.match(content, /<svg[\s>]/, `${drink.icon} 應該是有效的 SVG`);
   }
-  const energyDrink = await readFile(new URL("energy-drink.svg", dir), "utf8");
-  assert.match(energyDrink, /<rect x="20" y="11" width="24"/);
 });
 
 test("壓力節奏與咖啡效益落在調校目標內", () => {

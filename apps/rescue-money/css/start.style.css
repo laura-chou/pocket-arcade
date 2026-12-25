@@ -52,10 +52,10 @@ section span {
   cursor: url('../images/grab.png') 32 32, auto;
 }
 
-.pause-toggle,
 .sound-toggle {
   position: absolute;
   top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
   z-index: 99;
   display: grid;
   place-items: center;
@@ -66,84 +66,33 @@ section span {
   border: none;
   border-radius: 50%;
   background: rgba(255, 255, 255, .75);
-  color: #1f2937;
-  font-size: 18px;
-  line-height: 1;
+  color: #0f5132;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
 }
 
-.pause-toggle {
-  left: max(10px, env(safe-area-inset-left));
-}
-
-.sound-toggle {
-  right: max(10px, env(safe-area-inset-right));
-  color: #0f5132;
-}
-
-.pause-toggle:hover,
 .sound-toggle:hover {
   background: #fff;
 }
 
-.pause-toggle:focus-visible,
 .sound-toggle:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 2px;
 }
 
-.pause-menu {
-  position: fixed;
-  inset: 0;
-  z-index: 10001;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, .45);
+.sound-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.pause-menu[hidden] {
-  display: none;
-}
-
-.pause-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 240px;
-  padding: 24px;
-  border-radius: 12px;
-  background: #fff;
-}
-
-.pause-card h2 {
-  margin: 0 0 8px;
-  text-align: center;
-  font-family: var(--font-body);
-}
-
-.menu-btn {
-  border: none;
-  border-radius: 6px;
-  padding: 12px 20px;
-  background: #2d871a;
-  color: #fff;
-  font-size: 17px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.menu-btn:hover {
-  background: #246d15;
-}
-
-.menu-btn.danger {
-  background: #c62828;
-}
-
-.menu-btn.danger:hover {
-  background: #a31f1f;
+.sound-toggle .sound-body {
+  fill: currentColor;
+  stroke: none;
 }
 
 #time-iframe {
@@ -153,10 +102,37 @@ section span {
   transform: translate(-50%, 0);
 }
 
-.money,
 .clock {
   position: absolute;
   width: 100px;
+}
+
+.money {
+  position: absolute;
+  width: min(var(--bill-width, 100px), 34vw);
+  will-change: top, left, right, opacity;
+}
+
+.money-expired {
+  pointer-events: none;
+}
+
+.combo {
+  position: absolute;
+  top: calc(max(10px, env(safe-area-inset-top)) + 58px);
+  left: 50%;
+  z-index: 99;
+  transform: translateX(-50%);
+  padding: 4px 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(63, 42, 8, .82);
+  color: #ffe15a;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  pointer-events: none;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .45);
 }
 .money-fly,
 .fly-token {
@@ -204,10 +180,15 @@ section span {
   z-index: 10000;
   pointer-events: none;
   font-family: var(--font-body);
-  font-size: 30px;
-  font-weight: bold;
-  color: #ffd700;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, .35);
+  font-size: 32px;
+  font-weight: 900;
+  color: #fff7b0;
+  -webkit-text-stroke: 2px #5a3400;
+  paint-order: stroke fill;
+  text-shadow:
+    0 2px 0 #5a3400,
+    0 0 10px rgba(255, 235, 120, .9),
+    0 0 22px rgba(255, 180, 0, .55);
   transform: translate(-50%, -50%);
   animation: catch-float 800ms ease-out forwards;
 }
@@ -297,6 +278,33 @@ section span {
 
 .timeTo-alert {
   color: var(--timer-red) !important;
+}
+
+#timer .timeTo figure {
+  margin: 0 -3px;
+}
+
+#timer .timeTo div {
+  width: 36px;
+  height: 66px;
+}
+
+#timer .timeTo ul {
+  left: 2px;
+}
+
+#timer.timer-warning .timeTo {
+  color: var(--timer-red);
+  animation: timer-pulse 0.5s ease-in-out infinite alternate;
+}
+
+#timer.timer-warning .timeTo div {
+  color: var(--timer-red) !important;
+}
+
+@keyframes timer-pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.09); }
 }
 
 .time-stop {
@@ -405,9 +413,21 @@ section span {
     font-size: 30px;
   }
 
-  .money,
   .clock {
     width: 72px;
+  }
+
+  .money {
+    width: min(calc(var(--bill-width, 100px) * 0.78), 34vw);
+  }
+
+  .combo {
+    font-size: 18px;
+  }
+
+  #timer .timeTo div {
+    width: 31px;
+    height: 58px;
   }
 
   .lotto {
@@ -427,7 +447,8 @@ section span {
 @media (prefers-reduced-motion: reduce) {
   .catch-amount,
   .time-bonus,
-  .win-confetti i {
+  .win-confetti i,
+  #timer.timer-warning .timeTo {
     animation: none;
   }
 }
