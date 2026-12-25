@@ -49,6 +49,26 @@ section {
   width: min(100%, 300px);
 }
 
+/* 離線橫幅出現時改成頁面底部的一列，不再蓋住「開始」與「勇者名錄」。 */
+body.has-offline-banner {
+  display: flex;
+  flex-direction: column;
+}
+
+body.has-offline-banner section {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+}
+
+body.has-offline-banner .offline-banner {
+  position: static;
+  order: 2;
+  flex: 0 0 auto;
+  margin: 0 auto 14px;
+  transform: none;
+}
+
 /* 首頁前五名彈窗 */
 #data {
   max-height: 52vh;
@@ -81,4 +101,29 @@ section {
   height: 36px;
   font-size: 28px;
   color: #9a9a9a;
+}
+
+/* 手機橫放時可用高度很矮，標題縮小才不會把「勇者名錄」推出畫面。 */
+@media (orientation: landscape) and (max-height: 520px) {
+  section {
+    padding: 6vh 6% 4vh;
+  }
+
+  .title img {
+    width: auto;
+    max-height: 18vh;
+  }
+
+  .title-row {
+    gap: 4px;
+  }
+
+  .version {
+    margin-bottom: 4px;
+    font-size: 11px;
+  }
+
+  .action {
+    gap: 8px;
+  }
 }

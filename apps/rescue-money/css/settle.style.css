@@ -203,3 +203,40 @@ body {
 .page-sound-btn {
   right: max(16px, calc((100vw - 560px) / 2), env(safe-area-inset-right));
 }
+
+/* 手機橫放時高度很矮，結算卡收緊才不會被切掉。 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .background {
+    padding: 8px 16px;
+  }
+
+  .settle-panel {
+    padding: 12px 20px;
+  }
+
+  .page-title,
+  .worth-title {
+    margin: 6px 0 2px;
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 6vw, 3rem);
+  }
+
+  .worth-title {
+    font-size: clamp(1.2rem, 3vw, 1.6rem);
+  }
+
+  .wallet {
+    margin-bottom: 8px;
+    font-size: clamp(1.8rem, 5vw, 2.4rem);
+  }
+
+  .button {
+    margin-top: 10px;
+  }
+
+  .btn {
+    padding: 8px 22px;
+  }
+}

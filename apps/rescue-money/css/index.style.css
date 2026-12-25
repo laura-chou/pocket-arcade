@@ -163,6 +163,38 @@ body {
   }
 }
 
+/* 手機橫放時把標題與選單收緊，三個選項才不會被推到畫面外。 */
+@media (orientation: landscape) and (max-height: 520px) {
+  body {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .title-section {
+    min-height: 0;
+  }
+
+  .game-title {
+    padding-top: 0;
+  }
+
+  .game-title-line {
+    font-size: clamp(2rem, 5.5vw, 3rem);
+  }
+
+  .game-title-sub {
+    margin-top: .5rem;
+    font-size: clamp(1.6rem, 4.5vw, 2.4rem);
+  }
+
+  .select-section .menu-button {
+    min-height: 40px;
+    margin-top: 4px;
+    padding: 0 24px;
+    font-size: clamp(1.6rem, 4.5vw, 2.2rem);
+  }
+}
+
 /* ---- sweetalert ---- */
 .swal2-image {
   margin-bottom: 0;
@@ -296,6 +328,26 @@ body {
   }
   .alert-instructions span {
     font-size: 26px;
+  }
+}
+
+/* 手機橫放時說明彈窗收緊，確定鈕才不會落到畫面外。 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-popup .alert-instructions {
+    padding: 2px;
+  }
+
+  .app-popup .alert-instructions img {
+    width: 36px;
+  }
+
+  .app-popup .alert-instructions span {
+    font-size: 22px;
+  }
+
+  .app-popup .swal2-image {
+    width: 56px !important;
+    height: 56px !important;
   }
 }
 

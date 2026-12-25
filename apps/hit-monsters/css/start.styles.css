@@ -335,6 +335,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  container-type: size;
 }
 
 /* 手機直立時多餘的垂直空間會把九宮格往下推，和上方提示之間空一大塊；
@@ -350,8 +351,11 @@ body {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  width: min(100%, calc(100dvh - 320px));
-  min-width: 240px;
+  /* 先給不支援容器單位／dvh 的瀏覽器一個可用的寬度，再用實際可見高度收斂，
+     避免 LINE 等內建瀏覽器把工具列算進高度時，最下面一排格子被切掉。 */
+  width: min(100%, calc(100vh - 320px));
+  width: min(100%, calc(var(--app-height, 100dvh) - 320px), 100cqh);
+  min-width: 0;
   aspect-ratio: 1;
 }
 
@@ -668,6 +672,66 @@ body {
   width: min(100%, 240px);
 }
 
+/* 橫放矮螢幕：收緊結算區塊，GO 才不會落到畫面外。 */
+@media (max-height: 520px) {
+  #settle {
+    gap: 5px;
+    justify-content: flex-start;
+    padding: 6px 16px;
+    overflow-y: auto;
+  }
+
+  #settle .title {
+    font-size: 22px;
+  }
+
+  #settle .entity {
+    padding: 8px 10px;
+  }
+
+  #settle .vs {
+    width: 56px;
+    height: 76px;
+  }
+
+  #settle .entity .monster-icon {
+    width: 42px;
+    margin-bottom: 0;
+  }
+
+  #settle .entity .icon {
+    width: 22px;
+  }
+
+  #settle .entity .info-block {
+    margin-top: 1px;
+  }
+}
+
+/* 更矮的橫放視窗（例如扣掉瀏覽器工具列後）再收一級。 */
+@media (max-height: 380px) {
+  #settle {
+    gap: 1px;
+    padding: 2px 16px 4px;
+  }
+
+  #settle .title {
+    font-size: 20px;
+  }
+
+  #settle .entity .monster-icon {
+    width: 34px;
+  }
+
+  #settle .entity .icon {
+    width: 20px;
+  }
+
+  #settle .reward-hint {
+    font-size: 12px;
+  }
+}
+
 
 /* ---- 階段回饋：鎖定搖晃、浮動傷害數字 ---- */
 .pad.shake {
@@ -751,7 +815,8 @@ body {
   }
 
   .pads {
-    width: min(100%, 320px, calc(100dvh - 330px));
+    width: min(100%, 320px, calc(100vh - 330px));
+    width: min(100%, 320px, calc(var(--app-height, 100dvh) - 330px), 100cqh);
   }
 
   .default-font {

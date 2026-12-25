@@ -392,11 +392,11 @@ const clickChess = (event, options = {}) => {
 
 const resultScoreHtml = (playerInfo, enemyInfo) => `
   <div class="result-score" aria-label="比分 ${playerInfo.score} 比 ${enemyInfo.score}">
-    <span>${playerInfo.name}</span>
+    <span class="result-name result-name--player">${playerInfo.name}</span>
     <span class="result-num" data-target="${playerInfo.score}">0</span>
-    <span>:</span>
+    <span class="result-colon">:</span>
     <span class="result-num result-num--enemy" data-target="${enemyInfo.score}">0</span>
-    <span>${enemyInfo.name}</span>
+    <span class="result-name result-name--enemy">${enemyInfo.name}</span>
   </div>`;
 
 const animateResultScore = () => {

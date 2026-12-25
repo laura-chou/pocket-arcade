@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="../../shared/js/viewport-height.js"></script>
   <title>怪獸終結者 V2</title>
   <link rel="icon" type="image/png" href="./images/punching.png">
   <link rel="stylesheet" href="./css/bootstrap.min.css">
@@ -46,8 +47,12 @@
     $("#offline-text").text(text);
     $("#offline-retry").text(buttonText);
     $("#offline-banner").prop("hidden", false);
+    $("body").addClass("has-offline-banner");
   };
-  const hideBanner = () => $("#offline-banner").prop("hidden", true);
+  const hideBanner = () => {
+    $("#offline-banner").prop("hidden", true);
+    $("body").removeClass("has-offline-banner");
+  };
 
   // 連線只影響排行榜/送分：失敗就離線遊玩，不再用不可關閉彈窗鎖死首頁。
   // 有暫存成績時連上就自動補送。

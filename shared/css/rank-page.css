@@ -243,11 +243,6 @@ body {
   color: var(--rank-empty-ink, #33312c);
 }
 
-/* 有「更多玩家」箭頭的欄位預留右側空間，名字才不會被箭頭蓋住。 */
-.rank-page #rank .table tbody td:has(.accordion) {
-  padding-right: 44px;
-}
-
 @media (max-width: 600px) {
   .rank-page .rank-header {
     gap: 10px;
@@ -278,9 +273,5 @@ body {
   .rank-page #rank .table thead th,
   .rank-page #rank .table tbody td {
     padding: 6px 8px;
-  }
-
-  .rank-page #rank .table tbody td:has(.accordion) {
-    padding-right: 36px;
   }
 }

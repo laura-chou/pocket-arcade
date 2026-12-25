@@ -20,12 +20,26 @@ textarea,
   font-family: var(--bs-body-font-family);
 }
 
+/* 矮螢幕（LINE 壓縮高度或手機橫放）上，長彈窗要能捲動才按得到按鈕。 */
+@media (max-height: 720px) {
+  .swal2-popup {
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 body, html {
   margin: 0;
   padding: 0;
   height: 100%;
   width: 100%;
   overflow: hidden;
+}
+
+body {
+  height: var(--app-height, 100%);
 }
 
 .sr-only {

@@ -229,3 +229,13 @@
     animation: none;
   }
 }
+
+/* 矮螢幕（LINE 壓縮高度或手機橫放）上，長彈窗要能捲動才按得到按鈕。 */
+@media (max-height: 720px) {
+  .swal2-popup {
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

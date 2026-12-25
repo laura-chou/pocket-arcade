@@ -203,6 +203,16 @@ section {
   font-family: var(--font-body);
 }
 
+/* 矮螢幕（例如 320x568 或 LINE 壓縮高度）上，長結算彈窗要能捲動才按得到確定。 */
+@media (max-height: 720px) {
+  .swal2-popup {
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 .swal2-title {
   padding: 0;
   color: #1B1B1B;

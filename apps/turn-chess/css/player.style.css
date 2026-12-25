@@ -177,6 +177,71 @@ input[type=text].error {
   }
 }
 
+/* 320-380px 寬時，四個頭像加上間距會撐破卡片，瀏覽器會把整頁縮小。 */
+@media (max-width: 380px) {
+  .nav-tabs {
+    gap: 6px;
+  }
+
+  .nav-tabs .nav-link {
+    padding: 4px;
+  }
+
+  .nav-tabs .nav-link img {
+    width: 48px;
+  }
+}
+
+/* 手機橫放時高度很矮，表單與頭像一起收緊，確定鈕才不會被切掉。 */
+@media (orientation: landscape) and (max-height: 520px) {
+  section {
+    padding: 8px 16px;
+  }
+
+  .info {
+    gap: 6px;
+    padding: 10px 14px;
+  }
+
+  .info-hint {
+    font-size: var(--text-xs);
+  }
+
+  input[type=text] {
+    height: 40px;
+  }
+
+  .nav-tabs .nav-link {
+    padding: 4px;
+  }
+
+  .nav-tabs .nav-link img {
+    width: 44px;
+  }
+
+  .tab-content {
+    min-height: 54px;
+    padding: 6px 10px;
+  }
+
+  .tab-pane p {
+    font-size: var(--text-sm);
+    line-height: 1.3;
+  }
+
+  .tab-pane p:first-child {
+    margin-bottom: 2px;
+    font-size: var(--text-xs);
+  }
+
+  .confirm {
+    min-width: 160px;
+    margin-top: 0;
+    padding: 6px 24px;
+    font-size: var(--text-lg);
+  }
+}
+
 .skill-skeleton {
   color: #9C968B !important;
   animation: skill-skeleton-pulse 1.1s ease-in-out infinite;
