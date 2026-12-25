@@ -2,10 +2,10 @@
 export const COMPANY_INCOME_PACE_MULTIPLIERS = [2, 2.55, 3.2, 4.44, 1.67];
 export const FINAL_COMPANY_INCOME_MULTIPLIER = 14.8;
 export const FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS = { calm: 14.8, hustle: 12.4 };
-export const STARTING_CAPITAL_CAP = 6900;
+export const STARTING_CAPITAL_CAP = 4500;
 export const FINAL_VISITOR_INCOME_MULTIPLIER = 2;
-export const FINAL_SKY_INCOME_MULTIPLIER = 0.85;
-export const FINAL_BOSS_INCOME_MULTIPLIER = 0.92;
+export const FINAL_BOSS_INCOME_MULTIPLIER = 0.69;
+export const BOSS_REWARD_MULTIPLIER = 0.55;
 export const BOSS_FAIL_COST_PERCENT = 0.05;
 export const BOSS_FAIL_COST_CAP = 4500;
 export const WORKDAY_START_MINUTES = 8 * 60;
@@ -31,7 +31,6 @@ export const WORKDAY_WINDOWS = [
   },
 ];
 export const NON_FINAL_INTERVAL_SPEED_MULTIPLIER = 2.5;
-export const NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER = 1.5;
 export const COMPANY_TIME_MULTIPLIERS = [
   { morning: 1.1, evening: 1.2 },
   { morning: 1.2, evening: 1.5 },
@@ -39,47 +38,43 @@ export const COMPANY_TIME_MULTIPLIERS = [
   { morning: 1.2, evening: 1.5 },
   { morning: 1.2, evening: 1.5 },
 ];
-export const COMPANY_ESTIMATED_MINUTES = [3.5, 3.5, 4.5, 5, 13.5];
+export const COMPANY_ESTIMATED_MINUTES = [3.5, 4, 5, 6, 11];
 export const FINAL_STRETCH_PROGRESS = 0.95;
 export const FINAL_STRETCH_BOSS_DELAY_MULTIPLIER = 0.85;
-export const BOSS_MIN_MS = 45000;
-export const BOSS_MAX_MS = 60000;
-export const BOSS_WINDOW_MS = 10000;
-export const FIRST_BOSS_WINDOW_MS = 12000;
-export const BOSS_IDLE_GRACE_MS = 20000;
+export const BOSS_MIN_MS = 30000;
+export const BOSS_MAX_MS = 45000;
+export const FIRST_BOSS_MIN_MS = 30000;
 export const BOSS_PRESSURE_MAX = 100;
 export const PRESSURE_HIGH_THRESHOLD = 80;
-export const PRESSURE_HIGH_INCOME_MULTIPLIER = 0.88;
-export const PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER = 1.25;
+export const PRESSURE_GAIN_PER_SECOND = [0.55, 0.6, 0.65, 0.7, 0.75];
+export const FORCED_REST_MS = 25000;
+export const AUTO_COFFEE_DEFAULT_THRESHOLD = 70;
+export const AUTO_COFFEE_THRESHOLDS = [50, 60, 70, 80, 90];
 export const BOSS_PRESSURE_RELIEF = 20;
 export const BOSS_HARD_SUCCESS_EXTRA_RELIEF = 10;
 export const BOSS_DODGE_RELIEF = 10;
 export const BOSS_TIMEOUT_PRESSURE = 5;
 export const COFFEE_COOLDOWN_MS = 8000;
-export const SKY_BASE_REWARD = 7;
-export const FINAL_SKY_BASE_REWARD = 10;
-export const BOSS_PRESSURE_PER_CUSTOMER = 6;
-export const BOSS_PRESSURE_PER_SKY = 5;
 export const BOSS_PRESSURE_PER_COFFEE = 32;
 export const COFFEE_RELIEF_PER_COMPANY = 4;
 export const FINAL_COFFEE_PRESSURE_RELIEF = 26;
-export const FINAL_BOSS_PRESSURE_PER_CUSTOMER = 8;
-export const FINAL_BOSS_PRESSURE_PER_SKY = 4;
 export const FINAL_EVENT_SOFT_PRESSURE = -8;
 export const FINAL_EVENT_HARD_PRESSURE = 10;
 export const FINAL_EVENT_TIMEOUT_PRESSURE = 5;
+export const FINAL_EVENT_DODGE_PRESSURE = -10;
 export const PUBLIC_REST_PRESSURE_THRESHOLD = 60;
 export const PUBLIC_REST_PRESSURE_RELIEF = 30;
 export const PUBLIC_REST_INCOME_MULTIPLIER = 0.9;
 export const VISITOR_STAY_MS = 3000;
 export const VISITOR_MIN = 5000;
 export const VISITOR_MAX = 8000;
-export const SKY_MIN_MS = 7000;
-export const SKY_MAX_MS = 12000;
 export const MAX_COINS = 15;
-export const MAX_SKY = 2;
+// 純放置金幣收入速率（$/秒，未含壓力/時段倍率）；事件獎勵約佔總收入四成。
+export const COIN_INCOME_RATES = [1.7, 2.7, 4.4, 6.6, 55];
+export const INTERN_COIN_RATE_BONUS = 0.15;
+export const AI_COIN_RATE_BONUS = 0.25;
 export const COMPANY_UNLOCK_RESIGNS = 4;
-export const RETIRE_THRESHOLD = 150000;
+export const RETIRE_THRESHOLD = 97500;
 
 export const COMPANY_DRINKS = [
   { id: "instant-coffee", name: "即溶咖啡", cost: 10, icon: "instant-coffee.svg", tone: "#92400e", quote: "只要有咖啡因，口感只是細節。" },
@@ -112,14 +107,6 @@ export const COLLEAGUES = [
     { id: "taichi", company: 4, name: "太極宗師", title: "全自動甩鍋機", emoji: "☯️", tone: "#f87171", desc: "在老闆面前永遠一臉無辜，出事時把鍋推給大環境，有功勞時第一個跑來報告。", quotes: ["老闆，我是完全照你上次說的方向做的耶，是不是我會錯意了？", "這塊我一直有在盯，主要是其他部門那邊沒有配合好。", "這次客戶會滿意真的好險，還好我最後一刻有跳下來救火。"] },
   ];
 
-export const GENERAL_COIN_WEIGHTS = [95, 5, 0];
-export const HOME_COIN_WEIGHTS = [90, 10, 0];
-export const FINAL_GENERAL_COIN_WEIGHTS = [70, 25, 5];
-export const FINAL_HOME_COIN_WEIGHTS = [0, 55, 45];
-  COLLEAGUES.forEach((customer) => {
-    customer.coinWeights = [...GENERAL_COIN_WEIGHTS];
-    customer.homeCoinWeights = [...HOME_COIN_WEIGHTS];
-  });
 
 export const COLLEAGUE_ID_ALIASES = {
     simple: "vague",
@@ -238,27 +225,24 @@ export const COMPANIES = [
 export const COMPANY_RULES = {
   1: {
     label: "年輕人的舞台",
-    desc: "配合公司，雷包與日常收入較高，突襲較少。",
+    desc: "配合公司，雷包與金幣收入較高，突襲較少。",
     customerIncomeMultiplier: 1.15,
-    skyIncomeMultiplier: 1.15,
     bossIntervalScale: 1.2,
     bossIncomeMultiplier: 0.9,
     pressureGainMultiplier: 0.9,
   },
   2: {
     label: "擁抱變化",
-    desc: "站穩腳步，雷包與日常收入較高，突襲較少。",
+    desc: "站穩腳步，雷包與金幣收入較高，突襲較少。",
     customerIncomeMultiplier: 1.15,
-    skyIncomeMultiplier: 1.15,
     bossIntervalScale: 1.2,
     bossIncomeMultiplier: 0.9,
     pressureGainMultiplier: 0.9,
   },
   3: {
     label: "明年一定調薪",
-    desc: "相信明年，雷包與日常收入較高，突襲較少，咖啡降壓更強。",
+    desc: "相信明年，雷包與金幣收入較高，突襲較少，咖啡降壓更強。",
     customerIncomeMultiplier: 1.15,
-    skyIncomeMultiplier: 1.15,
     bossIntervalScale: 1.2,
     bossIncomeMultiplier: 0.9,
     pressureGainMultiplier: 0.9,
@@ -278,10 +262,9 @@ export const COMPANY_STANCE_OPTIONS = {
       {
         id: "stage",
         title: "接受舞台",
-        desc: "配合公司，雷包與日常收入較高，突襲較少。",
+        desc: "配合公司，雷包與金幣收入較高，突襲較少。",
         effects: {
           customerIncomeMultiplier: 1.15,
-          skyIncomeMultiplier: 1.15,
           bossIntervalScale: 1.2,
           bossIncomeMultiplier: 0.9,
           pressureGainMultiplier: 0.9,
@@ -290,10 +273,9 @@ export const COMPANY_STANCE_OPTIONS = {
       {
         id: "boundary",
         title: "拒絕畫餅",
-        desc: "守住界線，日常收入較低，但突襲更多、突襲報酬更高。",
+        desc: "守住界線，金幣收入較低，但突襲更多、突襲報酬更高。",
         effects: {
           customerIncomeMultiplier: 0.9,
-          skyIncomeMultiplier: 0.9,
           bossIntervalScale: 0.85,
           bossIncomeMultiplier: 1.2,
           pressureGainMultiplier: 1.1,
@@ -308,11 +290,10 @@ export const COMPANY_STANCE_OPTIONS = {
       {
         id: "pivot",
         title: "擁抱變化",
-        desc: "日常收入較低，但雷包來得更快、突襲更多、突襲報酬更高。",
+        desc: "金幣收入較低，但雷包來得更快、突襲更多、突襲報酬更高。",
         effects: {
           customerSpeedMultiplier: 1.15,
           customerIncomeMultiplier: 0.9,
-          skyIncomeMultiplier: 0.9,
           bossIntervalScale: 0.85,
           bossIncomeMultiplier: 1.2,
           pressureGainMultiplier: 1.1,
@@ -321,10 +302,9 @@ export const COMPANY_STANCE_OPTIONS = {
       {
         id: "stable",
         title: "站穩腳步",
-        desc: "站穩腳步，雷包與日常收入較高，突襲較少。",
+        desc: "站穩腳步，雷包與金幣收入較高，突襲較少。",
         effects: {
           customerIncomeMultiplier: 1.15,
-          skyIncomeMultiplier: 1.15,
           bossIntervalScale: 1.2,
           bossIncomeMultiplier: 0.9,
           pressureGainMultiplier: 0.9,
@@ -339,10 +319,9 @@ export const COMPANY_STANCE_OPTIONS = {
       {
         id: "loyal",
         title: "相信明年",
-        desc: "相信明年，雷包與日常收入較高，突襲較少，咖啡降壓更強。",
+        desc: "相信明年，雷包與金幣收入較高，突襲較少，咖啡降壓更強。",
         effects: {
           customerIncomeMultiplier: 1.15,
-          skyIncomeMultiplier: 1.15,
           bossIntervalScale: 1.2,
           bossIncomeMultiplier: 0.9,
           pressureGainMultiplier: 0.9,
@@ -352,10 +331,9 @@ export const COMPANY_STANCE_OPTIONS = {
       {
         id: "leave",
         title: "先顧自己",
-        desc: "先顧自己，日常收入較低，但突襲更多、突襲報酬更高。",
+        desc: "先顧自己，金幣收入較低，但突襲更多、突襲報酬更高。",
         effects: {
           customerIncomeMultiplier: 0.9,
-          skyIncomeMultiplier: 0.9,
           bossIntervalScale: 0.85,
           bossIncomeMultiplier: 1.2,
           pressureGainMultiplier: 1.1,
@@ -366,19 +344,17 @@ export const COMPANY_STANCE_OPTIONS = {
   },
   4: {
     label: "工作室經營方向",
-    desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？這會影響員工、日常事件、收入、壓力與商戰事件。",
+    desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？這會影響員工、金幣收入、壓力與商戰事件。",
     options: [
       {
         id: "calm",
         title: "佛系老闆",
         kpi: "KPI：有呼吸就好",
         motto: "工作不是生活",
-        desc: "員工慢一點、日常事件少一點、收入少一點，但壓力累積低，商戰事件也比較少。",
+        desc: "員工慢一點、金幣收入少一點，但壓力累積低，商戰事件也比較少。",
         effects: {
           customerSpeedMultiplier: 0.9,
           customerIncomeMultiplier: 0.9,
-          skyIntervalScale: 1.2,
-          skyIncomeMultiplier: 0.9,
           pressureGainMultiplier: 0.8,
           bossIntervalScale: 1.2,
         },
@@ -388,12 +364,10 @@ export const COMPANY_STANCE_OPTIONS = {
         title: "慣老闆",
         kpi: "KPI：把公司當家",
         motto: "工作就是生活",
-        desc: "員工快一點、日常事件多一些、收入高一點，但壓力累積高，商戰事件也更密集。",
+        desc: "員工快一點、金幣收入高一點，但壓力累積高，商戰事件也更密集。",
         effects: {
           customerSpeedMultiplier: 1.15,
           customerIncomeMultiplier: 1.15,
-          skyIntervalScale: 0.8,
-          skyIncomeMultiplier: 1.15,
           pressureGainMultiplier: 1.2,
           bossIntervalScale: 0.9,
         },
@@ -418,14 +392,14 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
   createBusinessEvent({
     id: "g_biz_01",
     title: "客戶凌晨三點改稿：「這版感覺不對，早上要。」",
-    desc: "倒數結束前，決定要接這份急件，還是把界線畫清楚。",
+    desc: "公文送達後，決定要接這份急件，還是把界線畫清楚。",
     soft: { role: "直接開噴", action: "回：「這不是改稿，是重生，請找別家。」", reward: 0, pressure: -12 },
     hard: { role: "加錢就改", action: "打開報價單：急件可以，先補加班費。", reward: 120, pressure: 10 },
   }),
   createBusinessEvent({
     id: "g_biz_02",
     title: "客戶臨時追加：「順便再做一個版本，預算一樣。」",
-    desc: "倒數結束前，決定要不要先收訂金再開工。",
+    desc: "公文送達後，決定要不要先收訂金再開工。",
     minProgress: 0.05,
     soft: { role: "收訂金再接", action: "先收訂金與追加費用，再排時程。", reward: 100, pressure: 10 },
     hard: { role: "不收訂金先做", action: "先做出來，賭客戶會認帳。", reward: 280, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 11 },
@@ -433,7 +407,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
   createBusinessEvent({
     id: "g_biz_03",
     title: "奧客殺價：「你們工作室看起來很閒，算便宜一點啦！」",
-    desc: "倒數結束前，決定要維持行情，還是先求開張。",
+    desc: "公文送達後，決定要維持行情，還是先求開張。",
     minProgress: 0.15,
     soft: { role: "直接送客", action: "維持行情，請他去比價。", reward: 0, pressure: -8 },
     hard: { role: "含淚打折", action: "先求開張，打八折接案。", reward: 90, pressure: 8 },
@@ -441,7 +415,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
   createBusinessEvent({
     id: "g_biz_04",
     title: "競爭對手削價競爭，還送免費保固",
-    desc: "倒數結束前，決定要跟價，還是賭對手先倒。",
+    desc: "公文送達後，決定要跟價，還是賭對手先倒。",
     minProgress: 0.35,
     soft: { role: "小幅跟價", action: "小幅跟價，保住基本盤。", reward: 80, pressure: 8 },
     hard: { role: "玩價格戰", action: "跟它玩價格戰，賭對手先倒。", reward: 280, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 10 },
@@ -449,7 +423,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
   createBusinessEvent({
     id: "g_biz_05",
     title: "稅務突襲：「這筆發票看起來像小說。」",
-    desc: "倒數結束前，決定要補件繳稅，還是硬拗週轉。",
+    desc: "公文送達後，決定要補件繳稅，還是硬拗週轉。",
     minProgress: 0.45,
     soft: { role: "乖乖補件繳稅", action: "先停下接案，把帳做乾淨。", reward: 0, pressure: -8 },
     hard: { role: "硬拗", action: "硬拗，省下補件費先拿去週轉。", reward: 60, pressure: 10 },
@@ -457,7 +431,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
   createBusinessEvent({
     id: "g_biz_06",
     title: "百萬網紅想找你們合作，但要求「用曝光度抵費用」",
-    desc: "倒數結束前，決定要照價收費，還是賭一波免費曝光。",
+    desc: "公文送達後，決定要照價收費，還是賭一波免費曝光。",
     minProgress: 0.7,
     soft: { role: "照價收費", action: "照價收費，拒絕白嫖。", reward: 100, pressure: 10 },
     hard: { role: "免費接案", action: "免費接案還倒貼贈品，賭一波曝光。", reward: 300, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 12 },
@@ -465,7 +439,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
   createBusinessEvent({
     id: "g_biz_07",
     title: "投資人帶對賭合約上門，還要把狗寄養在你家",
-    desc: "倒數結束前，決定要拒絕對賭，還是簽下去兼當保姆。",
+    desc: "公文送達後，決定要拒絕對賭，還是簽下去兼當保姆。",
     minProgress: 0.85,
     soft: { role: "拒絕對賭", action: "拒絕並把狗請走，守住主導權。", reward: 0, pressure: -8 },
     hard: { role: "簽下去兼保姆", action: "簽下對賭，順便當狗的保姆。", reward: 500, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 20 },
@@ -622,35 +596,35 @@ export const COMPANY_STANCE_EVENTS = {
       createStanceEvent({
         id: "c_stage_01",
         title: "老闆：「展覽零預算，但能累積神級作品集！」",
-        desc: "倒數結束前，回應無預算曝光機會。",
+        desc: "公文送達後，回應無預算曝光機會。",
         soft: { action: "點頭接下，先想辦法把資源湊出來。" },
         hard: { action: "攤開報價單：「請先付基本製作費。」" },
       }),
       createStanceEvent({
         id: "c_stage_02",
         title: "總監：「下週論壇缺講者，免費幫公司露臉吧！」",
-        desc: "倒數結束前，決定是否接下免費講座。",
+        desc: "公文送達後，決定是否接下免費講座。",
         soft: { action: "一口答應，說服自己這是難得曝光。" },
         hard: { action: "回覆：「代表公司演講，請給公假與車馬費。」" },
       }),
       createStanceEvent({
         id: "c_stage_03",
         title: "組長：「公司手頭緊，你的高階相機借團隊用一下？」",
-        desc: "倒數結束前，面對被借用私人資源。",
+        desc: "公文送達後，面對被借用私人資源。",
         soft: { action: "心疼折舊，還是默默打包借出。" },
         hard: { action: "拿出租賃單：「私人器材按日計費，損壞照價賠。」" },
       }),
       createStanceEvent({
         id: "c_stage_04",
         title: "客戶：「免費多做三款主視覺，以後大單都給你！」",
-        desc: "倒數結束前，評估這張未來大餅。",
+        desc: "公文送達後，評估這張未來大餅。",
         soft: { action: "硬著頭皮答應，先把主視覺完成。" },
         hard: { action: "禮貌打斷：「合約外項目請先簽追加報價單。」" },
       }),
       createStanceEvent({
         id: "c_stage_05",
         title: "老闆：「發布會主持人確診，你免費頂一下！」",
-        desc: "倒數結束前，應對突如其來的免費主持。",
+        desc: "公文送達後，應對突如其來的免費主持。",
         soft: { action: "深呼吸說好，先把主持流程順過一遍。" },
         hard: { action: "雙手一攤：「沒有主持津貼，我上台會失聲。」" },
       }),
@@ -658,7 +632,7 @@ export const COMPANY_STANCE_EVENTS = {
         id: "c_stage_wacky",
         wacky: true,
         title: "尾牙表演規定要模仿董事長，優勝者可獲得一天特休。",
-        desc: "倒數結束前，決定要不要上台模仿老闆。",
+        desc: "公文送達後，決定要不要上台模仿老闆。",
         soft: { action: "上台模仿，還加碼學董事長咳嗽。" },
         hard: { action: "拒絕，問：「特休不是本來就有嗎？」" },
       }),
@@ -667,35 +641,35 @@ export const COMPANY_STANCE_EVENTS = {
       createStanceEvent({
         id: "c_boundary_01",
         title: "客戶：「提案檔先給我們內部參考，放心不會外流。」",
-        desc: "倒數結束前，守住作品與資料邊界。",
+        desc: "公文送達後，守住作品與資料邊界。",
         soft: { action: "只給 PDF 浮水印版，合約簽了才給原始檔。" },
         hard: { action: "「原始檔另外計價，先簽保密與授權。」" },
       }),
       createStanceEvent({
         id: "c_boundary_02",
         title: "同事：「你比較快，這份簡報順便幫我做完啦。」",
-        desc: "倒數結束前，拒絕「順便」外包。",
+        desc: "公文送達後，拒絕「順便」外包。",
         soft: { action: "回「我可以教你架構，但不能幫你做。」" },
         hard: { action: "「這是你的 KPI，不是我的順便。」" },
       }),
       createStanceEvent({
         id: "c_boundary_03",
         title: "主管：「把你私人 IG 借公司發業配，年輕人要挺公司。」",
-        desc: "倒數結束前，守住私人帳號。",
+        desc: "公文送達後，守住私人帳號。",
         soft: { action: "說明帳號只作私人用途，建議開公司官方帳號。" },
         hard: { action: "「私人帳號不借，要發就給官方帳號權限。」" },
       }),
       createStanceEvent({
         id: "c_boundary_04",
         title: "PM 傍晚六點丟修改單：「客戶今晚要，不計工時衝一波！」",
-        desc: "倒數結束前，守住下班時間。",
+        desc: "公文送達後，守住下班時間。",
         soft: { action: "截圖紀錄時間，回覆「明早上班優先處理」。" },
         hard: { action: "貼出加班費公式：「現在起算加班，請先簽核。」" },
       }),
       createStanceEvent({
         id: "c_boundary_05",
         title: "老闆飯局微醺：「好好幹，年底包六位數紅包！」",
-        desc: "倒數結束前，面對酒後口頭承諾。",
+        desc: "公文送達後，面對酒後口頭承諾。",
         soft: { action: "笑著敬酒，隔天發信請老闆與人資確認標準。" },
         hard: { action: "拿出手機：「請打字簽名並傳群組作證。」" },
       }),
@@ -703,7 +677,7 @@ export const COMPANY_STANCE_EVENTS = {
         id: "c_boundary_wacky",
         wacky: true,
         title: "公司：「把你的臉做成 AI 分身，這樣你請假也能上班！」",
-        desc: "倒數結束前，決定要不要賣出肖像權。",
+        desc: "公文送達後，決定要不要賣出肖像權。",
         soft: { action: "要求先簽肖像授權、加班費與下架條款。" },
         hard: { action: "「分身可以，先付本尊三倍授權費。」" },
       }),
@@ -714,49 +688,49 @@ export const COMPANY_STANCE_EVENTS = {
       createStanceEvent({
         id: "e_pivot_01",
         title: "凌晨兩點，創辦人：「產品明天全面轉型！」",
-        desc: "倒數結束前，應對深夜突襲轉型。",
+        desc: "公文送達後，應對深夜突襲轉型。",
         soft: { action: "爬起床搜尋新技術，準備明天跟上。" },
         hard: { action: "群組發問：「上月才轉型，舊版還沒上線又要改？」" },
       }),
       createStanceEvent({
         id: "e_pivot_02",
         title: "技術長：「下週全面導入 AI，效率必須翻三倍！」",
-        desc: "倒數結束前，面對 AI 效率革命。",
+        desc: "公文送達後，面對 AI 效率革命。",
         soft: { action: "立刻報名課程，下班後練習新工具。" },
         hard: { action: "舉手：「AI 錯誤率極高，誰負責品質把關？」" },
       }),
       createStanceEvent({
         id: "e_pivot_03",
         title: "PM 丟來新工具連結：「舊系統太慢，下午全搬過去！」",
-        desc: "倒數結束前，應對頻繁更換工具。",
+        desc: "公文送達後，應對頻繁更換工具。",
         soft: { action: "註冊帳號，先把必要檔案搬過去。" },
         hard: { action: "拒絕搬遷：「今年換第四套了，舊資料沒轉完我不換。」" },
       }),
       createStanceEvent({
         id: "e_pivot_04",
         title: "營運長：「電商模組放生，全員衝新社群功能！」",
-        desc: "倒數結束前，看著心血專案被腰斬。",
+        desc: "公文送達後，看著心血專案被腰斬。",
         soft: { action: "壓下失落，立刻切換頻道投入新功能。" },
         hard: { action: "攤開進度表：「只差三天收尾，先結案再轉！」" },
       }),
       createStanceEvent({
         id: "e_pivot_05",
         title: "CEO：「每天上線一個新功能，快速迭代才是王道！」",
-        desc: "倒數結束前，面對犧牲品質的指令。",
+        desc: "公文送達後，面對犧牲品質的指令。",
         soft: { action: "點頭記下，加快節奏並準備修 Bug。" },
         hard: { action: "冷靜打斷：「沒測試就上線，崩潰誰來扛？」" },
       }),
       createStanceEvent({
         id: "e_pivot_06",
         title: "創辦人宣布週六共識營，不參加就是不認同公司。",
-        desc: "倒數結束前，面對用文化包裝的加班。",
+        desc: "公文送達後，面對用文化包裝的加班。",
         soft: { action: "先報名，再把活動時數登記為加班。" },
         hard: { action: "回：「共識營可以，請給補休或加班費。」" },
       }),
       createStanceEvent({
         id: "e_pivot_07",
         title: "KPI 改成每週翻倍，沒達標就上公開排行榜。",
-        desc: "倒數結束前，面對狼性數字管理。",
+        desc: "公文送達後，面對狼性數字管理。",
         soft: { action: "先拆解數字，找出本週能守住的最低目標。" },
         hard: { action: "在會議上問：「目標怎麼算的？請公開公式。」" },
       }),
@@ -764,7 +738,7 @@ export const COMPANY_STANCE_EVENTS = {
         id: "e_pivot_wacky",
         wacky: true,
         title: "客戶要 logo「像獨角獸、有國際感」，但預算只夠用小畫家畫。",
-        desc: "倒數結束前，決定要不要接下這張夢幻大單。",
+        desc: "公文送達後，決定要不要接下這張夢幻大單。",
         soft: { action: "用小畫家畫一隻獨角獸，交稿時說這是極簡風。" },
         hard: { action: "報價專業繪圖，請客戶先補預算。" },
       }),
@@ -773,42 +747,42 @@ export const COMPANY_STANCE_EVENTS = {
       createStanceEvent({
         id: "e_stable_01",
         title: "業務沒知會技術部，擅自答應客戶下週推出新功能。",
-        desc: "倒數結束前，在混亂承諾中穩住陣腳。",
+        desc: "公文送達後，在混亂承諾中穩住陣腳。",
         soft: { action: "先列風險與工時清單，找業務和主管溝通。" },
         hard: { action: "直接拒絕：「沒經評估流程的承諾，工程部不接！」" },
       }),
       createStanceEvent({
         id: "e_stable_02",
         title: "後台頻繁異常，主管卻要你先做投資人看的新畫面。",
-        desc: "倒數結束前，決定優先處理底層風險或表面功夫。",
+        desc: "公文送達後，決定優先處理底層風險或表面功夫。",
         soft: { action: "寫信條列崩潰風險，建議至少撥兩天修復。" },
         hard: { action: "鎖住新功能：「地基都要垮了，先修好再說！」" },
       }),
       createStanceEvent({
         id: "e_stable_03",
         title: "新專案剛啟動，主管又要你兼任兩個實驗專案。",
-        desc: "倒數結束前，面對不斷膨脹的職責。",
+        desc: "公文送達後，面對不斷膨脹的職責。",
         soft: { action: "列出優先順序，請主管勾選哪項可延後。" },
         hard: { action: "直接拍桌：「一人當三人用只會爛尾，不補人不接！」" },
       }),
       createStanceEvent({
         id: "e_stable_04",
         title: "系統半年沒維護變慢，高層卻只想辦下一場導流活動。",
-        desc: "倒數結束前，為日常維護爭取空間。",
+        desc: "公文送達後，為日常維護爭取空間。",
         soft: { action: "提出負載數據，溝通活動前維護的必要性。" },
         hard: { action: "發出公告：「維護沒到位前嚴禁導流，後果自負。」" },
       }),
       createStanceEvent({
         id: "e_stable_05",
         title: "投資人來訪，CEO 喊：「手邊全停，立刻生 Demo！」",
-        desc: "倒數結束前，面對高層亂衝指令。",
+        desc: "公文送達後，面對高層亂衝指令。",
         soft: { action: "冷靜分析素材，提出風險最低的展示方案。" },
         hard: { action: "不動如山：「團隊在衝核心版本，這種亂衝我不配合。」" },
       }),
       createStanceEvent({
         id: "e_stable_06",
         title: "監控預算被砍，主管說出事再靠你通靈。",
-        desc: "倒數結束前，為沒有預算的穩定性想辦法。",
+        desc: "公文送達後，為沒有預算的穩定性想辦法。",
         soft: { action: "先寫風險清單，爭取最低限度的告警。" },
         hard: { action: "回：「沒有監控就沒有 SLA，出事別找我通靈。」" },
       }),
@@ -816,7 +790,7 @@ export const COMPANY_STANCE_EVENTS = {
         id: "e_stable_wacky",
         wacky: true,
         title: "客戶要 logo「像獨角獸、有國際感」，但指定要用 PowerPoint 內建圖案。",
-        desc: "倒數結束前，決定要不要用 PPT 拯救品牌。",
+        desc: "公文送達後，決定要不要用 PPT 拯救品牌。",
         soft: { action: "用 PPT 拉一隻獨角獸，還加彩虹漸層。" },
         hard: { action: "寄報價單，註明「獨角獸另計」。" },
       }),
@@ -827,49 +801,49 @@ export const COMPANY_STANCE_EVENTS = {
       createStanceEvent({
         id: "f_loyal_05",
         title: "主管：「考績甲等都給老闆親戚，你委屈拿乙等，明年補你！」",
-        desc: "倒數結束前，面對皇親國戚優先潛規則。",
+        desc: "公文送達後，面對皇親國戚優先潛規則。",
         soft: { action: "先接受乙等，但把考績與承諾記錄下來。" },
         hard: { action: "拒簽：「我業績第一憑什麼拿乙等？請寫進補償協議！」" },
       }),
       createStanceEvent({
         id: "f_loyal_08",
         title: "表弟：「明年我接班一定罩你」，要你先交出客戶名單。",
-        desc: "倒數結束前，面對一張明年才兌現的保護傘。",
+        desc: "公文送達後，面對一張明年才兌現的保護傘。",
         soft: { action: "先整理公開名單給他，順便留下交接紀錄。" },
         hard: { action: "回：「先把權限與保密條款簽好，再談名單。」" },
       }),
       createStanceEvent({
         id: "f_loyal_09",
         title: "二代空降特助，老闆：「先帶他跑客戶，明年升你當主管。」",
-        desc: "倒數結束前，面對升遷的未來承諾。",
+        desc: "公文送達後，面對升遷的未來承諾。",
         soft: { action: "排好拜訪行程，把升遷承諾記進行事曆。" },
         hard: { action: "回：「請先公告升遷標準與生效日。」" },
       }),
       createStanceEvent({
         id: "f_loyal_10",
         title: "老臣退休宴上，老闆宣布退休金分十年給。",
-        desc: "倒數結束前，面對資深員工的退休金。",
+        desc: "公文送達後，面對資深員工的退休金。",
         soft: { action: "舉杯祝福，私下提醒老臣保留單據。" },
         hard: { action: "當場問：「退休金分期有無書面保證？」" },
       }),
       createStanceEvent({
         id: "f_loyal_11",
         title: "老闆娘：「公司只是短期周轉，先向你借五十萬，明年連本帶利還你。」",
-        desc: "倒數結束前，面對未來的還款承諾。",
+        desc: "公文送達後，面對未來的還款承諾。",
         soft: { action: "先借一部分，要求寫借據與還款日。" },
         hard: { action: "拒絕借款：「公司週轉不能拿員工的錢來補。」" },
       }),
       createStanceEvent({
         id: "f_loyal_12",
         title: "老闆要你陪二代應酬，說：「這單談成，明年獎金多給你一份。」",
-        desc: "倒數結束前，面對用未來獎金換今晚的飯局。",
+        desc: "公文送達後，面對用未來獎金換今晚的飯局。",
         soft: { action: "先擋兩杯，把獎金承諾記下來。" },
         hard: { action: "回：「擋酒可以，先把獎金比例寫進紙本。」" },
       }),
       createStanceEvent({
         id: "f_loyal_13",
         title: "二代接班第一刀砍老臣，說：「明年位置就是你的，今年先共體時艱。」",
-        desc: "倒數結束前，面對接班與減薪的未來承諾。",
+        desc: "公文送達後，面對接班與減薪的未來承諾。",
         soft: { action: "先接下位置，要求把明年調薪寫進合約。" },
         hard: { action: "在會議上要求公開資遣計算與交接名單。" },
         minProgress: 0.6,
@@ -879,7 +853,7 @@ export const COMPANY_STANCE_EVENTS = {
         id: "f_loyal_wacky",
         wacky: true,
         title: "老闆娘要把公司吉祥物換成她的鸚鵡，還要幫鸚鵡保勞健保。",
-        desc: "倒數結束前，決定要不要幫鸚鵡辦到職。",
+        desc: "公文送達後，決定要不要幫鸚鵡辦到職。",
         soft: { action: "幫鸚鵡辦到職，還準備專屬識別證。" },
         hard: { action: "問：「鸚鵡的勞退要提撥幾趴？」" },
       }),
@@ -888,49 +862,49 @@ export const COMPANY_STANCE_EVENTS = {
       createStanceEvent({
         id: "f_self_01",
         title: "發薪日發現加班二十小時，全被老闆娘用「互相幫忙」勾銷。",
-        desc: "倒數結束前，討回自己的辛苦錢。",
+        desc: "公文送達後，討回自己的辛苦錢。",
         soft: { action: "截圖出勤紀錄存證，開始更新履歷。" },
         hard: { action: "拿出勤表進財務室：「不給加班費就勞工局見。」" },
       }),
       createStanceEvent({
         id: "f_self_02",
         title: "下班時間已過，老闆小兒子：「幫我做完私人簡報再走。」",
-        desc: "倒數結束前，拒絕家族成員公私不分使喚。",
+        desc: "公文送達後，拒絕家族成員公私不分使喚。",
         soft: { action: "委婉推說「晚上約了看診」，準時打卡離開。" },
         hard: { action: "直接拒絕：「合約只服務公司業務，作業請自己做。」" },
       }),
       createStanceEvent({
         id: "f_self_05",
         title: "老闆要調你去虧損子公司，薪水不變、職務降級。",
-        desc: "倒數結束前，面對變相逼退調動。",
+        desc: "公文送達後，面對變相逼退調動。",
         soft: { action: "先說需要時間交接，拍照留證準備申請資遣費。" },
         hard: { action: "直接談條件：「加薪兩萬並簽保障約，否則依法資遣。」" },
       }),
       createStanceEvent({
         id: "f_self_06",
         title: "人資提醒：今年特休沒休完，明年歸零不補錢。",
-        desc: "倒數結束前，把該休的假討回來。",
+        desc: "公文送達後，把該休的假討回來。",
         soft: { action: "先排幾天休假，把該休的休完。" },
         hard: { action: "寄信要求特休折現，並副本勞工局。" },
       }),
       createStanceEvent({
         id: "f_self_08",
         title: "公司要你簽「自願放棄加班費」切結，否則考績乙等。",
-        desc: "倒數結束前，拒絕簽下賣身條款。",
+        desc: "公文送達後，拒絕簽下賣身條款。",
         soft: { action: "先不簽，要求帶回合約審閱。" },
         hard: { action: "拒絕簽署，寄出勞基法條文與申訴管道。" },
       }),
       createStanceEvent({
         id: "f_self_09",
         title: "薪資單投保級距被調低，勞保退休金跟著縮水。",
-        desc: "倒數結束前，發現高薪低報。",
+        desc: "公文送達後，發現高薪低報。",
         soft: { action: "先截圖薪資單，寄信問人資計算方式。" },
         hard: { action: "要求補足差額，否則向勞保局檢舉。" },
       }),
       createStanceEvent({
         id: "f_self_13",
         title: "你檢舉高薪低報後，人資開始約談其他同事。",
-        desc: "倒數結束前，面對秋後算帳。",
+        desc: "公文送達後，面對秋後算帳。",
         soft: { action: "提醒同事保留薪資單，先不要集體簽名。" },
         hard: { action: "陪同同事一起進人資會議，全程錄音。" },
         minProgress: 0.65,
@@ -940,7 +914,7 @@ export const COMPANY_STANCE_EVENTS = {
         id: "f_self_wacky",
         wacky: true,
         title: "人資宣布特休可以折換公司股票，但股票是老闆娘的手寫欠條。",
-        desc: "倒數結束前，決定要不要把假換成一張紙。",
+        desc: "公文送達後，決定要不要把假換成一張紙。",
         soft: { action: "不換，特休留著真的休息。" },
         hard: { action: "換一張，說不定退休前會兌現。" },
       }),
@@ -953,23 +927,13 @@ export const COMPANY_STANCE_EVENTS = {
 
 };
 
-export const AUTO_COLLECT_INTERVAL_MS = 20000;
-export const IDLE_INCOME_GRACE_MS = 6000;
-export const IDLE_INCOME_INTERVAL_MS = 5000;
-export const IDLE_INCOME_BASE = 1;
-export const IDLE_INCOME_COMPANY_MULTIPLIERS = [3.4, 3.9, 2.6, 2.9, 3.5];
-export const IDLE_INCOME_PACE_MULTIPLIERS = [2, 2.65, 3.66, 5.05, 2.2];
-export const AI_SKY_INTERVAL_MS = 30000;
-export const AI_SKY_REWARD_MULTIPLIER = 0.5;
-export const AI_SKY_PRESSURE_MULTIPLIER = 0.5;
 export const INTERN_UNLOCK_COMPANY_INDEX = 3;
-export const INTERN_COLLECT_INTERVAL_MS = 60000;
 
 export const RETIREMENT_MILESTONES = [0.25, 0.5, 0.75, 1];
 export const OFFICE_LEVELS = [
   { level: 1, name: "極簡出租屋", theme: "冷灰牆 × 白板黑框 × 塑膠盆栽", multiplier: 1, cost: 0, revenue: 0, tradeoff: "無" },
-  { level: 2, name: "北歐植栽風", theme: "鼠尾草綠牆 × 軟木佈告欄 × 龜背芋", multiplier: 1.15, cost: 10000, revenue: 8000, retireDiscount: 20000, coffeeCostMultiplier: 1.15, tradeoff: "咖啡貴 15%" },
-  { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", multiplier: 1.3, cost: 25000, revenue: 20000, retireDiscount: 40000, bossPressureMultiplier: 1.25, tradeoff: "突發事件壓力 +25%", tradeoffNote: "取代 Lv2 咖啡 +15%", upgradeNote: "咖啡加價已解除，改為突發事件壓力 +25%。", colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
+  { level: 2, name: "北歐植栽風", theme: "鼠尾草綠牆 × 軟木佈告欄 × 龜背芋", multiplier: 1.15, cost: 6500, revenue: 5200, retireDiscount: 13000, coffeeCostMultiplier: 1.15, tradeoff: "咖啡貴 15%" },
+  { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", multiplier: 1.3, cost: 16250, revenue: 13000, retireDiscount: 26000, bossPressureMultiplier: 1.25, tradeoff: "壓力累積 +25%", tradeoffNote: "取代 Lv2 咖啡 +15%", upgradeNote: "咖啡加價已解除，改為壓力累積 +25%。", colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
 ];
 
 export const RANDOM_EVENTS = {
@@ -977,35 +941,35 @@ export const RANDOM_EVENTS = {
       {
         id: "emp_wd_slacking",
         title: "正在摸魚時，主管突然出現在你背後！",
-        desc: "倒數結束前，選一個切換手速。",
+        desc: "公文送達後，選一個切換手速。",
         soft: { role: "穩健派", action: "瞬間切回 Excel 假裝在核對報表", reward: 45 },
         hard: { role: "硬漢派", action: "淡定說是在做競品調查", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_potluck",
         title: "福委會發起每人自掏腰包 500 元幫主管慶生！",
-        desc: "倒數結束前，選一個合群程度。",
+        desc: "公文送達後，選一個合群程度。",
         soft: { role: "穩健派", action: "默默轉帳五百元當作花錢消災", reward: 45 },
         hard: { role: "硬漢派", action: "回「吃土中，精神祝福」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "urgent_meeting",
         title: "PM 突然發起一個「簡單對齊一下」的會議！",
-        desc: "倒數結束前，選一個應對態度。",
+        desc: "公文送達後，選一個應對態度。",
         soft: { role: "穩健派", action: "帶筆記本進去瘋狂點頭", reward: 45 },
         hard: { role: "硬漢派", action: "問「這件事不能打字嗎？」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "groupchat",
         title: "雷包同事在群組 @你 幫忙收尾！",
-        desc: "倒數結束前，選一個回應招式。",
+        desc: "公文送達後，選一個回應招式。",
         soft: { role: "穩健派", action: "禮貌回覆晚點再看", reward: 45 },
         hard: { role: "硬漢派", action: "截圖證據直接甩回去", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_credit_steal",
         title: "開會時，隔壁部門主管把你的提案講成他的功勞！",
-        desc: "倒數結束前，選一個反擊力道。",
+        desc: "公文送達後，選一個反擊力道。",
         soft: { role: "穩健派", action: "會後私下把原始檔案寄給大老闆看", reward: 45 },
         hard: { role: "硬漢派", action: "問「這不是我上週版本嗎？」", reward: 80, chance: 0.7, failReward: 0 },
       },
@@ -1013,63 +977,63 @@ export const RANDOM_EVENTS = {
         id: "emp_wd_wacky_cup",
         wacky: true,
         title: "尾牙頭獎是董事長的二手保溫杯，抽到的人還要發表得獎感言。",
-        desc: "倒數結束前，決定要不要上台感謝這份大禮。",
+        desc: "公文送達後，決定要不要上台感謝這份大禮。",
         soft: { role: "穩健派", action: "上台感謝，並稱讚保溫杯保溫效果很好。", reward: 45 },
         hard: { role: "硬漢派", action: "問：「這杯能折現嗎？」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_printer_resume",
         title: "影印機卡紙，吐出來的卻是隔壁同事的履歷！",
-        desc: "倒數結束前，選一個處理方式。",
+        desc: "公文送達後，選一個處理方式。",
         soft: { role: "穩健派", action: "默默把紙抽掉，假裝沒看到", reward: 45 },
         hard: { role: "硬漢派", action: "拿去問他：「你要走了嗎？」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_lunch_meeting",
         title: "主管宣布中午開「便當會」，結果只有便當沒有會！",
-        desc: "倒數結束前，選一個參與程度。",
+        desc: "公文送達後，選一個參與程度。",
         soft: { role: "穩健派", action: "準時拿便當，吃完立刻回座位", reward: 45 },
         hard: { role: "硬漢派", action: "問：「沒有會議紀錄，這算加班嗎？」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_timesheet",
         title: "人資要求填每半小時工時，你有一半時間在等系統轉圈！",
-        desc: "倒數結束前，選一個填表策略。",
+        desc: "公文送達後，選一個填表策略。",
         soft: { role: "穩健派", action: "把「等待載入」寫成「跨部門協作」", reward: 45 },
         hard: { role: "硬漢派", action: "照實填，附上 47 張當機截圖", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_standup",
         title: "每日站立會議開了一小時，大家站到小腿抽筋！",
-        desc: "倒數結束前，選一個會議生存法。",
+        desc: "公文送達後，選一個會議生存法。",
         soft: { role: "穩健派", action: "靠牆偷偷拉筋，繼續點頭", reward: 45 },
         hard: { role: "硬漢派", action: "提議：「以後用文字同步就好。」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_aircon_remote",
         title: "冷氣出風口正對你，遙控器卻鎖在主管辦公室！",
-        desc: "倒數結束前，選一個調節溫度的方式。",
+        desc: "公文送達後，選一個調節溫度的方式。",
         soft: { role: "穩健派", action: "穿外套加圍巾，假裝北歐風格", reward: 45 },
         hard: { role: "硬漢派", action: "拿紙箱做出個人風道，順便通報職安", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_old_cake",
         title: "公司慶生會端出上個月的蛋糕，蠟燭還是問號！",
-        desc: "倒數結束前，選一個捧場方式。",
+        desc: "公文送達後，選一個捧場方式。",
         soft: { role: "穩健派", action: "帶頭唱生日快樂歌，假裝沒看到日期", reward: 45 },
         hard: { role: "硬漢派", action: "問：「這蛋糕的保存期限也過太久了嗎？」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_ot_dinner",
         title: "加班訂晚餐，老闆說「這餐算公司的」，結果只付運費！",
-        desc: "倒數結束前，選一個反應。",
+        desc: "公文送達後，選一個反應。",
         soft: { role: "穩健派", action: "摸摸鼻子吃完，把發票收好", reward: 45 },
         hard: { role: "硬漢派", action: "把運費明細貼群組，問：「公司是指運費嗎？」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_wd_tool_switch",
         title: "群組公告「今天起改用新協作工具」，這已是本月第三個！",
-        desc: "倒數結束前，選一個遷移姿勢。",
+        desc: "公文送達後，選一個遷移姿勢。",
         soft: { role: "穩健派", action: "先註冊，然後繼續用原本的檔案", reward: 45 },
         hard: { role: "硬漢派", action: "回：「要不要先改用同一個窗口？」", reward: 80, chance: 0.7, failReward: 0 },
       },
@@ -1078,63 +1042,63 @@ export const RANDOM_EVENTS = {
       {
         id: "weekend_msg",
         title: "在群組收到「在嗎？」的奪命連環敲！",
-        desc: "倒數結束前，選一個反應速度。",
+        desc: "公文送達後，選一個反應速度。",
         soft: { role: "穩健派", action: "裝作沒看到等週一再回", reward: 45 },
         hard: { role: "硬漢派", action: "貼出勞基法加班費公式", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_teambuilding",
         title: "部門群組突然投票「下週六自願參加淨灘團建活動」！",
-        desc: "倒數結束前，選一個表態方式。",
+        desc: "公文送達後，選一個表態方式。",
         soft: { role: "穩健派", action: "立刻投票說那天剛好有事", reward: 45 },
         hard: { role: "硬漢派", action: "問「算加班費還是補休？」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_ot_blame",
         title: "被拉進緊急群組，行銷部把出包責任全推給你們組！",
-        desc: "倒數結束前，選一個甩鍋防禦。",
+        desc: "公文送達後，選一個甩鍋防禦。",
         soft: { role: "穩健派", action: "禮貌回覆「我們週一上班會再仔細核對流程」", reward: 45 },
         hard: { role: "硬漢派", action: "截圖置頂公告", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_boss_idea",
         title: "老闆在群組丟了一篇長文連結並標記全員「大家有空看看，很有啟發」！",
-        desc: "倒數結束前，選一個捧場姿勢。",
+        desc: "公文送達後，選一個捧場姿勢。",
         soft: { role: "穩健派", action: "連點都沒點開就先回一排「謝謝老闆分享！受用無窮」", reward: 45 },
         hard: { role: "硬漢派", action: "反問「這跟調薪有關嗎？」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_survey",
         title: "福委會在群組催促「請大家今天內填完員工旅遊意願調查表」！",
-        desc: "倒數結束前，選一個填寫方式。",
+        desc: "公文送達後，選一個填寫方式。",
         soft: { role: "穩健派", action: "隨便勾選「不參加」然後默默潛水", reward: 45 },
         hard: { role: "硬漢派", action: "備註「旅遊補助折現」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_online_family_day",
         title: "主管週五下班前宣布：週末家庭日改成線上參加！",
-        desc: "倒數結束前，選一個出席方式。",
+        desc: "公文送達後，選一個出席方式。",
         soft: { role: "穩健派", action: "開鏡頭露臉五分鐘，之後關掉", reward: 45 },
         hard: { role: "硬漢派", action: "回：「家庭日算公假還是加班？」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_fold_dm",
         title: "公司寄來一箱文宣，要你週末在家摺 DM！",
-        desc: "倒數結束前，選一個處理方式。",
+        desc: "公文送達後，選一個處理方式。",
         soft: { role: "穩健派", action: "邊看劇邊摺，摺完拍照交差", reward: 45 },
         hard: { role: "硬漢派", action: "把箱子原封不動寄回，備註「非工作範圍」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_sunday_visit",
         title: "客戶臨時約週日場勘，說「不會占用你太多時間」！",
-        desc: "倒數結束前，選一個週末界線。",
+        desc: "公文送達後，選一個週末界線。",
         soft: { role: "穩健派", action: "還是去了，順便當散步", reward: 45 },
         hard: { role: "硬漢派", action: "回：「週日場勘請先報加班費與車馬費。」", reward: 80, chance: 0.7, failReward: 0 },
       },
       {
         id: "emp_we_only_you",
         title: "前同事私訊：「只有你會，可以遠端幫看一下嗎？」",
-        desc: "倒數結束前，選一個幫忙尺度。",
+        desc: "公文送達後，選一個幫忙尺度。",
         soft: { role: "穩健派", action: "開電腦看一下，順便懷舊", reward: 45 },
         hard: { role: "硬漢派", action: "貼出顧問報價單：「這次要收費。」", reward: 80, chance: 0.7, failReward: 0 },
       },
@@ -1145,42 +1109,41 @@ export const J_BOSS_SCENARIOS = [
     {
       id: "resignation",
       title: "員工拿著辭呈靠近你的辦公室！",
-      desc: "倒數結束前，選一個留才話術。",
+      desc: "公文送達後，選一個留才話術。",
       soft: { role: "穩健派", action: "畫一張超大願景餅", reward: 45 },
       hard: { role: "硬漢派", action: "直接批准讓他走", reward: 80, chance: 0.7, failReward: 0 },
     },
     {
       id: "inspection",
       title: "勞動局稽查員已經到一樓大廳！",
-      desc: "倒數結束前，選一個應對姿勢。",
+      desc: "公文送達後，選一個應對姿勢。",
       soft: { role: "穩健派", action: "火速藏好AB打卡表", reward: 45 },
       hard: { role: "硬漢派", action: "硬拗這叫責任制彈性", reward: 80, chance: 0.7, failReward: 0 },
     },
     {
       id: "database",
       title: "雷包員工把正式資料庫刪了！",
-      desc: "倒數結束前，選一個危機處理。",
+      desc: "公文送達後，選一個危機處理。",
       soft: { role: "穩健派", action: "微笑說沒事重做就好", reward: 45 },
       hard: { role: "硬漢派", action: "當場開噴扣年終", reward: 80, chance: 0.7, failReward: 0 },
     },
     {
       id: "office_ac",
       title: "下午兩點全辦公室冷氣突然壞掉，員工躁動中！",
-      desc: "倒數結束前，選一個降溫對策。",
+      desc: "公文送達後，選一個降溫對策。",
       soft: { role: "穩健派", action: "全體請喝十元麥香紅茶並宣導心靜自然涼", reward: 45 },
       hard: { role: "硬漢派", action: "宣布現在開始三溫暖排毒", reward: 80, chance: 0.7, failReward: 0 },
     },
     {
       id: "black_heart_post",
       title: "匿名靠北版出現爆料你工作室的爆紅黑特文！",
-      desc: "倒數結束前，選一個公關手段。",
+      desc: "公文送達後，選一個公關手段。",
       soft: { role: "穩健派", action: "派人資假裝成路人留言洗地護航", reward: 45 },
       hard: { role: "硬漢派", action: "發信警告爆料者法務見", reward: 80, chance: 0.7, failReward: 0 },
     },
   ];
 
 
-export const STORY_BOSS_WINDOW_MS = 18000;
 
 export const OLD_BOSS_STORY_EVENTS = [
   {
@@ -1295,14 +1258,14 @@ export const INTERN_STORY_EVENTS = [
     desc: "他看起來很認真，讓你有點不忍心。",
     soft: {
       role: "穩健派",
-      action: "先教他怎麼收幣，也教他怎麼準時下班",
+      action: "先教他怎麼整理公文，也教他怎麼準時下班",
       reward: 45,
       pressure: 2,
       storyValue: "teach",
     },
     hard: {
       role: "硬漢派",
-      action: "直接把影印機、訂飲料、收幣全丟給他",
+      action: "直接把影印機、訂飲料、公文全丟給他",
       reward: 65,
       pressure: 4,
       storyValue: "exploit",
@@ -1322,7 +1285,7 @@ export const INTERN_STORY_EVENTS = [
     title: "AI 代理上線，工讀生的桌子被移到影印機旁",
     desc: "AI 說它不會累，工讀生說他會學。",
     recapByFlag: {
-      teach: "上次你教他收幣與下班，他這次主動說想留下來。",
+      teach: "上次你教他整理公文與下班，他這次主動說想留下來。",
       exploit: "上次你把雜事全丟給他，他這次問能不能只做有名字的工作。",
       missed: "上次你沒回應，他這次自己把桌子搬到影印機旁。",
     },
@@ -1355,7 +1318,7 @@ export const INTERN_STORY_EVENTS = [
     title: "工讀生和 AI 同時站在你面前，說要談未來",
     desc: "一個說想學，一個說不會累。你只能留下一個位置。",
     recapByFlag: {
-      teach: "上次你留下他，他這次帶著自己的收幣紀錄來談判。",
+      teach: "上次你留下他，他這次帶著自己的公文紀錄來談判。",
       exploit: "上次你把他當雜工，他這次帶著別家的錄取通知來。",
       keep: "上次你留下他，他這次想和 AI 一起留下來。",
       replace: "上次你選了 AI，他這次回來問能不能再試一次。",
@@ -1389,11 +1352,11 @@ export const AI_STORY_EVENTS = [
     minProgress: 0.05,
     once: true,
     flag: "ai",
-    title: "公司買了 AI 工具，主管問你要不要讓它碰天空事件",
+    title: "公司買了 AI 工具，主管問你要不要讓它碰待處理公文",
     desc: "AI 說它可以 24 小時處理，但沒人知道它會不會把急案也吃掉。",
     soft: {
       role: "穩健派",
-      action: "讓 AI 接手天空事件，先跑一週",
+      action: "讓 AI 接手整理公文，先跑一週",
       reward: 40,
       pressure: 2,
       storyValue: "adopt",
@@ -1468,7 +1431,7 @@ export const AI_STORY_EVENTS = [
     },
     hard: {
       role: "硬漢派",
-      action: "拔掉 AI，天空事件回到自己手上",
+      action: "拔掉 AI，公文回到自己手上",
       reward: 65,
       pressure: 2,
       storyValue: "unplug",
@@ -1532,17 +1495,17 @@ export const SECOND_RUN_STORY_VARIANTS = {
     desc: "他這次直接問有沒有勞健保。",
     soft: {
       role: "穩健派",
-      action: "教他收幣，也教他怎麼拒絕加班",
+      action: "教他整理公文，也教他怎麼拒絕加班",
       reward: 55,
       pressure: 2,
-      effects: { internCollectMs: 30000 },
+      effects: { coinRateBonus: 0.05 },
     },
     hard: {
       role: "硬漢派",
       action: "先丟三箱影印紙，測試他的極限",
       reward: 75,
       pressure: 5,
-      effects: { internCollectMs: 75000 },
+      effects: { coinRateBonus: -0.03 },
     },
   },
   story_intern_2: {
@@ -1550,17 +1513,17 @@ export const SECOND_RUN_STORY_VARIANTS = {
     desc: "他說不想再被移到影印機旁。",
     soft: {
       role: "穩健派",
-      action: "讓工讀生當 AI 的助理，一起收幣",
+      action: "讓工讀生當 AI 的助理，一起整理公文",
       reward: 70,
       pressure: 2,
-      effects: { autoCollectMs: 14000 },
+      effects: { coinRateBonus: 0.06 },
     },
     hard: {
       role: "硬漢派",
       action: "把工讀生調去管 AI 的電源線",
       reward: 100,
       pressure: 7,
-      effects: { autoCollectMs: 22000 },
+      effects: { coinRateBonus: -0.02 },
     },
   },
   story_intern_3: {
@@ -1571,14 +1534,14 @@ export const SECOND_RUN_STORY_VARIANTS = {
       action: "讓工讀生帶 AI，兩個都留",
       reward: 120,
       pressure: 3,
-      effects: { autoCollectMs: 12000 },
+      effects: { coinRateBonus: 0.1 },
     },
     hard: {
       role: "硬漢派",
       action: "只留 AI，把工讀生推薦給前東家",
       reward: 85,
       pressure: 1,
-      effects: { autoCollectMs: 20000 },
+      effects: { coinRateBonus: 0 },
     },
   },
   story_ai_1: {
@@ -1589,14 +1552,14 @@ export const SECOND_RUN_STORY_VARIANTS = {
       action: "先讓 AI 接手一週，條款晚點再看",
       reward: 55,
       pressure: 4,
-      effects: { aiRewardBonus: 0.05, aiPressureBonus: -0.05 },
+      effects: { coinRateBonus: 0.05 },
     },
     hard: {
       role: "硬漢派",
       action: "只讓 AI 寫草稿，權限自己握著",
       reward: 45,
       pressure: 1,
-      effects: { aiRewardBonus: -0.02, aiPressureBonus: 0.03 },
+      effects: { coinRateBonus: -0.02 },
     },
   },
   story_ai_2: {
@@ -1607,14 +1570,14 @@ export const SECOND_RUN_STORY_VARIANTS = {
       action: "交出排程權，讓 AI 全權處理",
       reward: 75,
       pressure: 5,
-      effects: { aiRewardBonus: 0.08, aiPressureBonus: 0.05 },
+      effects: { coinRateBonus: 0.08 },
     },
     hard: {
       role: "硬漢派",
       action: "保留人工抽查，順便把裁員建議退回",
       reward: 95,
       pressure: 2,
-      effects: { aiRewardBonus: 0.03, aiPressureBonus: -0.03 },
+      effects: { coinRateBonus: 0.03 },
     },
   },
   story_ai_3: {
@@ -1625,14 +1588,14 @@ export const SECOND_RUN_STORY_VARIANTS = {
       action: "接受入股，讓 AI 變成共同經營者",
       reward: 130,
       pressure: 6,
-      effects: { aiRewardBonus: 0.1, aiPressureBonus: 0.1 },
+      effects: { coinRateBonus: 0.1 },
     },
     hard: {
       role: "硬漢派",
       action: "拔掉 AI，把估價單印出來墊便當",
       reward: 75,
       pressure: 0,
-      effects: { aiRewardBonus: -0.05, aiPressureBonus: -0.05 },
+      effects: { coinRateBonus: -0.05 },
     },
   },
 };
@@ -1643,7 +1606,7 @@ export const SECOND_RUN_BOSS_SCENARIOS = [
     requiresRuns: 1,
     secondRun: true,
     title: "前老闆傳訊息問你：「要不要回來救火？這次真的會改。」",
-    desc: "第二輪限定。倒數結束前，選一個回覆方式。",
+    desc: "第二輪限定。公文送達後，選一個回覆方式。",
     soft: { role: "穩健派", action: "已讀，回一張目前薪資條", reward: 45 },
     hard: { role: "硬漢派", action: "回：「可以，先簽顧問約，時薪三倍。」", reward: 80, chance: 0.7, failReward: 0 },
   },
@@ -1652,7 +1615,7 @@ export const SECOND_RUN_BOSS_SCENARIOS = [
     requiresRuns: 1,
     secondRun: true,
     title: "前公司的群組忘了踢你，還把你拉進新專案。",
-    desc: "第二輪限定。倒數結束前，選一個退出方式。",
+    desc: "第二輪限定。公文送達後，選一個退出方式。",
     soft: { role: "穩健派", action: "默默退出群組，順便關閉通知", reward: 45 },
     hard: { role: "硬漢派", action: "留言：「我已離職，請找現任負責人。」", reward: 80, chance: 0.7, failReward: 0 },
   },
@@ -1661,7 +1624,7 @@ export const SECOND_RUN_BOSS_SCENARIOS = [
     requiresRuns: 1,
     secondRun: true,
     title: "鸚鵡出現在新公司，說牠也被挖角了。",
-    desc: "第二輪限定。倒數結束前，選一個打招呼的方式。",
+    desc: "第二輪限定。公文送達後，選一個打招呼的方式。",
     soft: { role: "穩健派", action: "假裝不認識，先確認牠的勞健保", reward: 45 },
     hard: { role: "硬漢派", action: "問牠：「這次是誰教你說共體時艱？」", reward: 80, chance: 0.7, failReward: 0 },
   },
@@ -1670,7 +1633,7 @@ export const SECOND_RUN_BOSS_SCENARIOS = [
     requiresRuns: 1,
     secondRun: true,
     title: "掃地阿姨遞給你一張名片：「我現在是競爭對手的顧問。」",
-    desc: "第二輪限定。倒數結束前，選一個回應。",
+    desc: "第二輪限定。公文送達後，選一個回應。",
     soft: { role: "穩健派", action: "收下名片，約她下班後聊", reward: 45 },
     hard: { role: "硬漢派", action: "回：「那張影印機的退休證明，還算數嗎？」", reward: 80, chance: 0.7, failReward: 0 },
   },
@@ -1679,7 +1642,7 @@ export const SECOND_RUN_BOSS_SCENARIOS = [
     requiresRuns: 1,
     secondRun: true,
     title: "新公司打給你前主管做 reference check，他第一句是「你確定要問我？」",
-    desc: "第二輪限定。倒數結束前，選一個補救方式。",
+    desc: "第二輪限定。公文送達後，選一個補救方式。",
     soft: { role: "穩健派", action: "先傳訊息拜託前主管手下留情", reward: 45 },
     hard: { role: "硬漢派", action: "回：「沒關係，他講什麼我都錄音了。」", reward: 80, chance: 0.7, failReward: 0 },
   },
@@ -1688,7 +1651,7 @@ export const SECOND_RUN_BOSS_SCENARIOS = [
     requiresRuns: 1,
     secondRun: true,
     title: "前公司 HR 在你的 LinkedIn 留言：「歡迎回鍋，薪資可以再談。」",
-    desc: "第二輪限定。倒數結束前，選一個回覆方式。",
+    desc: "第二輪限定。公文送達後，選一個回覆方式。",
     soft: { role: "穩健派", action: "按讚後設為不顯示", reward: 45 },
     hard: { role: "硬漢派", action: "回：「先把上次的加班費匯來再說。」", reward: 80, chance: 0.7, failReward: 0 },
   },
@@ -1697,7 +1660,7 @@ export const SECOND_RUN_BOSS_SCENARIOS = [
     requiresRuns: 1,
     secondRun: true,
     title: "前公司尾牙邀請你回去表演，預算比照工讀生！",
-    desc: "第二輪限定。倒數結束前，選一個演出條件。",
+    desc: "第二輪限定。公文送達後，選一個演出條件。",
     soft: { role: "穩健派", action: "婉拒，說當天要陪家人", reward: 45 },
     hard: { role: "硬漢派", action: "回：「可以，照市場行情加急件費。」", reward: 80, chance: 0.7, failReward: 0 },
   },
@@ -1706,7 +1669,7 @@ export const SECOND_RUN_BOSS_SCENARIOS = [
     requiresRuns: 1,
     secondRun: true,
     title: "前同事在匿名評論標註你，說新公司「換湯不換藥」！",
-    desc: "第二輪限定。倒數結束前，選一個回應。",
+    desc: "第二輪限定。公文送達後，選一個回應。",
     soft: { role: "穩健派", action: "假裝沒看到，先把手邊案子做好", reward: 45 },
     hard: { role: "硬漢派", action: "回覆：「至少這家的湯有換。」", reward: 80, chance: 0.7, failReward: 0 },
   },
@@ -1717,7 +1680,7 @@ export const J_LATE_BOSS_SCENARIOS = [
       id: "g_late_01",
       minProgress: 0.5,
       title: "第一個員工提離職，說想去你以前待過的公司。",
-      desc: "倒數結束前，選一個留才或放手的態度。",
+      desc: "公文送達後，選一個留才或放手的態度。",
       soft: { role: "穩健派", action: "坐下來聽完，開一張留才條件", reward: 45 },
       hard: { role: "硬漢派", action: "批准辭呈，順便把客戶名單收回來", reward: 80, chance: 0.7, failReward: 0 },
     },
@@ -1725,7 +1688,7 @@ export const J_LATE_BOSS_SCENARIOS = [
       id: "g_late_02",
       minProgress: 0.65,
       title: "投資人想入股，條件是簽三年對賭與裁員條款。",
-      desc: "倒數結束前，選一個資金與自主權的平衡。",
+      desc: "公文送達後，選一個資金與自主權的平衡。",
       soft: { role: "穩健派", action: "先拖住，要求修改合約再談", reward: 45 },
       hard: { role: "硬漢派", action: "拒絕入股，寧可慢慢賺", reward: 80, chance: 0.7, failReward: 0 },
     },
@@ -1733,7 +1696,7 @@ export const J_LATE_BOSS_SCENARIOS = [
       id: "g_late_03",
       minProgress: 0.8,
       title: "前東家老闆來電：「你現在有空幫我免費看一下嗎？」",
-      desc: "倒數結束前，選一個前老闆界線。",
+      desc: "公文送達後，選一個前老闆界線。",
       soft: { role: "穩健派", action: "說目前排滿，介紹付費顧問", reward: 45 },
       hard: { role: "硬漢派", action: "回：「可以，先簽顧問約與報價單。」", reward: 80, chance: 0.7, failReward: 0 },
     },
@@ -1741,7 +1704,7 @@ export const J_LATE_BOSS_SCENARIOS = [
       id: "g_late_04",
       minProgress: 0.55,
       title: "房東看工作室賺錢，開口要漲租 50% 並簽五年。",
-      desc: "倒數結束前，選一個房東談判策略。",
+      desc: "公文送達後，選一個房東談判策略。",
       soft: { role: "穩健派", action: "先談一年短約，爭取搬遷緩衝", reward: 45 },
       hard: { role: "硬漢派", action: "拒絕漲租：「五年約可以，先降回原價。」", reward: 80, chance: 0.7, failReward: 0 },
     },
@@ -1749,7 +1712,7 @@ export const J_LATE_BOSS_SCENARIOS = [
       id: "g_late_05",
       minProgress: 0.7,
       title: "核心員工被前東家挖角，還帶走三個大客戶。",
-      desc: "倒數結束前，選一個留人或反制策略。",
+      desc: "公文送達後，選一個留人或反制策略。",
       soft: { role: "穩健派", action: "約談留人，開出分紅與彈性工時", reward: 45 },
       hard: { role: "硬漢派", action: "啟動競業與客戶合約，寄出存證信函", reward: 80, chance: 0.7, failReward: 0 },
     },
@@ -1757,7 +1720,7 @@ export const J_LATE_BOSS_SCENARIOS = [
       id: "g_late_06",
       minProgress: 0.85,
       title: "銀行突然抽銀根，供應商要求全部改現金交易。",
-      desc: "倒數結束前，選一個現金流急救方案。",
+      desc: "公文送達後，選一個現金流急救方案。",
       soft: { role: "穩健派", action: "先談展延，拿訂單與報表爭取時間", reward: 45 },
       hard: { role: "硬漢派", action: "砍掉低毛利案件，要求客戶預付貨款", reward: 80, chance: 0.7, failReward: 0 },
     },
@@ -1941,87 +1904,4 @@ export const CHILL_BOSS_WEEKDAY_NOTES = [
     "下午\n請喝\n星巴克",
     "下班\n嚴禁\n傳訊息",
   ];
-
-export const SKY_TYPES = [
-    {
-      id: "pie",
-      label: "老闆畫的大餅，點擊完美閃避",
-      html: `<span class="sky-object-inner"><svg class="sky-pie" viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="34" fill="#fbbf24" stroke="#92400e" stroke-width="3"/>
-        <path d="M50 16 A34 34 0 0 1 81 62 L50 50 Z" fill="#f59e0b" opacity=".65"/>
-        <path d="M16 50 Q50 34 84 50" stroke="#92400e" stroke-width="2" fill="none" stroke-dasharray="4 3"/>
-        <text x="50" y="57" text-anchor="middle" font-size="15" font-weight="900" fill="#78350f">大餅</text>
-      </svg></span>`,
-    },
-    {
-      id: "meeting",
-      label: "突發會議邀請，點擊已讀亂回",
-      html: `<span class="sky-object-inner"><span class="sky-card meeting"><span>會議邀請</span><strong>緊急</strong><small>今天 17:59</small></span></span>`,
-    },
-    {
-      id: "slack",
-      label: "Slack 未讀紅點，點擊假裝沒看到",
-      html: `<span class="sky-object-inner"><span class="sky-card slack"><span class="slack-icon">#</span><span class="slack-dot">99+</span><small>Slack</small></span></span>`,
-    },
-  ];
-
-export const BOSS_SKY_TYPES = [
-    {
-      id: "raise",
-      label: "員工提加薪申請，點擊啟動「共體時艱」畫大餅",
-      rewardScale: 1.2,
-      pressureScale: 1.1,
-      html: `<span class="sky-object-inner"><svg class="sky-pie" viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="34" fill="#f59e0b" stroke="#78350f" stroke-width="3"/>
-        <path d="M50 16 A34 34 0 0 1 81 62 L50 50 Z" fill="#d97706" opacity=".75"/>
-        <path d="M16 50 Q50 34 84 50" stroke="#78350f" stroke-width="2" fill="none" stroke-dasharray="4 3"/>
-        <text x="50" y="56" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff">共體時艱</text>
-      </svg></span>`,
-    },
-    {
-      id: "daily_meeting",
-      label: "員工準備下班，點擊召開下班前同步會議",
-      rewardScale: 0.9,
-      pressureScale: 1.3,
-      html: `<span class="sky-object-inner"><span class="sky-card meeting"><strong>下班前同步會議</strong><small>很快十分鐘就好</small></span></span>`,
-    },
-    {
-      id: "slack",
-      label: "Slack 群組已讀不回，點擊 @all 奪命連環催",
-      rewardScale: 1,
-      pressureScale: 0.9,
-      html: `<span class="sky-object-inner"><span class="sky-card slack"><span class="slack-icon">#</span><span class="slack-dot">已讀不回</span><small>@all 已送出</small></span></span>`,
-    },
-  ];
-
-export const ZEN_BOSS_SKY_TYPES = [
-    {
-      id: "leave",
-      label: "員工申請臨時休假，點擊准假並接手他的急案",
-      rewardScale: 1,
-      pressureScale: 0.7,
-      html: `<span class="sky-object-inner"><svg class="sky-pie" viewBox="0 0 100 100" aria-hidden="true">
-        <rect x="20" y="24" width="60" height="52" rx="8" fill="#10b981" stroke="#065f46" stroke-width="3"/>
-        <path d="M20 40 H80" stroke="#065f46" stroke-width="2" stroke-dasharray="4 3"/>
-        <text x="50" y="35" text-anchor="middle" font-size="9" font-weight="700" fill="#ecfdf5">佛系特休券</text>
-        <text x="50" y="55" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff">准假去吧</text>
-        <text x="50" y="68" text-anchor="middle" font-size="7.5" font-weight="700" fill="#d1fae5">案子我扛</text>
-      </svg></span>`,
-    },
-    {
-      id: "daily_meeting",
-      label: "員工準備下班，點擊發送「準時回家」祝福",
-      rewardScale: 0.8,
-      pressureScale: 0.7,
-      html: `<span class="sky-object-inner"><span class="sky-card meeting"><strong>會議取消</strong><small>時間到就回家</small></span></span>`,
-    },
-    {
-      id: "slack",
-      label: "Slack 訊息跳出通知，點擊自動切換「隨緣已讀」模式",
-      rewardScale: 1.2,
-      pressureScale: 1,
-      html: `<span class="sky-object-inner"><span class="sky-card slack"><span class="slack-icon">#</span><span class="slack-dot">明天再說</span><small>施主請先休息</small></span></span>`,
-    },
-  ];
-
 

@@ -12,7 +12,6 @@ export function createCardExporter({
   getReceiptTitle,
   getReceiptButtonLabel,
   getMoneyLabel,
-  getIncomeMultiplier,
   isFinalCompany,
   getActiveCompanyIndex,
   formatNumber,
@@ -230,7 +229,6 @@ export function createCardExporter({
     let y = 330;
     const info = [
       ["職稱 / 公司", `${rank.title} · ${company.short}`],
-      ["收入倍率", `x${getIncomeMultiplier().toFixed(2)}`],
     ];
     for (const [label, value] of info) {
       ctx.textAlign = "left";
@@ -244,25 +242,23 @@ export function createCardExporter({
       y += 50;
     }
 
-    drawDashedLine(ctx, margin, 450, W - margin, 450, [12, 10], "#94a3b8", 3);
+    drawDashedLine(ctx, margin, 400, W - margin, 400, [12, 10], "#94a3b8", 3);
 
     ctx.textAlign = "left";
     ctx.fillStyle = "#1f2937";
     setCanvasFont(ctx, 32, 900);
-    ctx.fillText("明細", margin, 510);
+    ctx.fillText("明細", margin, 460);
 
     const servedLabel = isFinalCompany() ? "員工來訪" : "雷包來訪";
     const items = [
       [drink.name, `x${state.today.coffees}`, `-$${formatNumber(getCoffeeSpend())}`],
       ["自我激勵", `x${state.today.pats}`, "$0"],
       [servedLabel, `x${state.today.served}`, `+$${formatNumber(state.today.customerEarned)}`],
-      ["日常干擾處理數", `x${state.today.dodged}`, `+$${formatNumber(state.today.skyEarned)}`],
       ["職場事件", `已處理 ${bossHandled}・錯過 ${state.today.bossCaught}`, `+$${formatNumber(state.today.bossEarned)}`],
-      ["底薪", "", `+$${formatNumber(state.today.idleEarned)}`],
       [getMoneyLabel(), "", `+$${formatNumber(state.today.earned)}`],
     ];
 
-    y = 575;
+    y = 525;
     for (const [label, qty, amount] of items) {
       ctx.textAlign = "left";
       ctx.fillStyle = "#334155";
@@ -279,55 +275,55 @@ export function createCardExporter({
       y += 46;
     }
 
-    drawDashedLine(ctx, margin, 900, W - margin, 900, [12, 10], "#94a3b8", 3);
+    drawDashedLine(ctx, margin, 800, W - margin, 800, [12, 10], "#94a3b8", 3);
 
     ctx.fillStyle = "#fef3c7";
     ctx.strokeStyle = "#b45309";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(margin, 940, W - margin * 2, 120, 14);
+    ctx.roundRect(margin, 840, W - margin * 2, 120, 14);
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = "left";
     ctx.fillStyle = "#78350f";
     setCanvasFont(ctx, 32, 900);
-    ctx.fillText(isFinalCompany() ? "淨收入" : "淨賠償", margin + 28, 1000);
+    ctx.fillText(isFinalCompany() ? "淨收入" : "淨賠償", margin + 28, 900);
     ctx.textAlign = "right";
     setCanvasFont(ctx, 40, 900);
-    ctx.fillText(`${net < 0 ? "-" : ""}$${formatNumber(Math.abs(net))}`, W - margin - 28, 1002);
+    ctx.fillText(`${net < 0 ? "-" : ""}$${formatNumber(Math.abs(net))}`, W - margin - 28, 902);
     ctx.textAlign = "left";
     ctx.fillStyle = "#92400e";
     setCanvasFont(ctx, 20, 700);
     const netSource = isFinalCompany() ? "營業收入" : "精神賠償";
-    ctx.fillText(`= ${netSource} − ${drink.name}`, margin + 28, 1036);
+    ctx.fillText(`= ${netSource} − ${drink.name}`, margin + 28, 936);
 
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#cbd5e1";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(margin, 1080, W - margin * 2, 250, 14);
+    ctx.roundRect(margin, 980, W - margin * 2, 250, 14);
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = "left";
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 800);
-    ctx.fillText("老闆評語", margin + 26, 1126);
+    ctx.fillText("老闆評語", margin + 26, 1026);
     ctx.fillStyle = "#1f2937";
     setCanvasFont(ctx, 28, 700);
-    wrapText(ctx, pick(RECEIPT_COMMENTS), margin + 26, 1178, W - margin * 2 - 52, 44, 3);
+    wrapText(ctx, pick(RECEIPT_COMMENTS), margin + 26, 1078, W - margin * 2 - 52, 44, 3);
 
-    drawBarcode(ctx, margin + 40, 1480, W - margin * 2 - 80, 130, serial);
+    drawBarcode(ctx, margin + 40, 1380, W - margin * 2 - 80, 130, serial);
     ctx.textAlign = "center";
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 700);
-    ctx.fillText(serial, W / 2, 1652);
+    ctx.fillText(serial, W / 2, 1552);
 
     ctx.fillStyle = "#1f2937";
     setCanvasFont(ctx, 28, 900);
-    ctx.fillText(isFinalCompany() ? "辛苦了，明天也勉強營業中。" : "辛苦了，明天也勉強在職中。", W / 2, 1840);
+    ctx.fillText(isFinalCompany() ? "辛苦了，明天也勉強營業中。" : "辛苦了，明天也勉強在職中。", W / 2, 1740);
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 700);
-    ctx.fillText("本收據僅供心靈報帳使用，無法抵稅。", W / 2, 1890);
+    ctx.fillText("本收據僅供心靈報帳使用，無法抵稅。", W / 2, 1790);
     setCanvasFont(ctx, 20, 700);
     ctx.fillText("統一編號 94879487", W / 2, 1945);
   }

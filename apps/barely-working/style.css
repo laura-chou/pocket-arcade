@@ -1067,11 +1067,13 @@ button, a { font-family: inherit; }
   margin-top: 6px;
 }
 
+.today-bar { flex-wrap: wrap; }
+
 .today-bar .rank-chip { flex: 0 0 auto; }
 
 .today-chip {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 104px;
   align-items: center;
   gap: 5px;
   min-width: 0;
@@ -1127,30 +1129,176 @@ button, a { font-family: inherit; }
 }
 
 .auto-chip-short { display: none; }
-.auto-chip-sep { opacity: 0.55; }
-.auto-chip-icon {
-  flex: 0 0 auto;
-  width: 11px;
-  height: 11px;
-}
-.auto-chip-coin,
-.auto-chip-event { color: #b45309; }
-.auto-chip-divider { opacity: 0.45; }
-.auto-chip-countdown,
-.auto-chip-sky-countdown {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.72;
-}
-.auto-chip-sky-countdown.is-ready {
-  color: #b45309;
-  font-weight: 900;
-  opacity: 1;
-}
 
 
 @media (max-width: 340px) {
   .auto-chip-full { display: none; }
   .auto-chip-short { display: inline; }
+}
+
+.queue-chip {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 1.5px solid #2b2118;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fffdf4, #f1e8d2);
+  color: #43331f;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(43, 33, 24, 0.22);
+  transform: rotate(-0.25deg);
+}
+
+.queue-chip:disabled { cursor: default; opacity: 0.62; box-shadow: none; }
+.queue-chip.has-queue:not(:disabled) {
+  border-color: #b91c1c;
+  background: linear-gradient(180deg, #fff7ed, #ffedd5);
+  color: #991b1b;
+  animation: queuePulse 1.6s ease-in-out infinite;
+}
+.queue-chip.is-full:not(:disabled) { background: linear-gradient(180deg, #fef2f2, #fee2e2); }
+
+@keyframes queuePulse {
+  0%, 100% { box-shadow: 2px 2px 0 rgba(185, 28, 28, 0.28); }
+  50% { box-shadow: 2px 2px 0 rgba(185, 28, 28, 0.28), 0 0 0 4px rgba(239, 68, 68, 0.16); }
+}
+
+.queue-chip-stack {
+  position: relative;
+  display: inline-block;
+  width: 15px;
+  height: 13px;
+  flex: 0 0 auto;
+}
+.queue-chip-stack span {
+  position: absolute;
+  left: 0;
+  width: 13px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  background: #fffdf4;
+}
+.queue-chip-stack span:nth-child(1) { top: 4px; transform: rotate(-4deg); }
+.queue-chip-stack span:nth-child(2) { top: 2px; left: 1px; transform: rotate(2deg); }
+.queue-chip-stack span:nth-child(3) { top: 0; left: 2px; transform: rotate(-1deg); }
+.queue-chip-count {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.queue-chip:disabled .queue-chip-count { background: #94a3b8; }
+
+.forced-rest-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 24;
+  max-width: calc(100% - 24px);
+  padding: 7px 12px;
+  transform: translateX(-50%) rotate(-0.6deg);
+  border: 2px solid #2b2118;
+  border-radius: 4px;
+  background: repeating-linear-gradient(180deg, transparent 0 15px, rgba(185, 28, 28, 0.14) 15px 16px), #fdf0ee;
+  color: #991b1b;
+  font-size: 11px;
+  font-weight: 900;
+  text-align: center;
+  box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.28);
+  pointer-events: none;
+}
+
+.auto-coffee-settings {
+  order: 3;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1.5px dashed rgba(107, 84, 58, 0.65);
+  border-radius: 8px;
+  background: #fff8e1;
+  color: #43331f;
+  font-size: 10px;
+  font-weight: 900;
+}
+.controls .action-coffee { order: 1; }
+.controls .action-report { order: 2; }
+.auto-coffee-toggle {
+  min-width: 44px;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 2px solid #2b2118;
+  border-radius: 999px;
+  background: #fbbf24;
+  color: #78350f;
+  font: inherit;
+  cursor: pointer;
+}
+.auto-coffee-toggle.is-off { background: #e2e8f0; color: #64748b; }
+.auto-coffee-threshold { display: inline-flex; align-items: center; gap: 4px; }
+.auto-coffee-threshold select {
+  min-height: 28px;
+  border: 1.5px solid #2b2118;
+  border-radius: 6px;
+  background: #fffdf4;
+  color: #43331f;
+  font: inherit;
+}
+
+.boss-close {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1.5px dashed rgba(107, 84, 58, 0.8);
+  border-radius: 999px;
+  background: #fff8e1;
+  color: #43331f;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.offline-card { max-width: 380px; }
+.offline-receipt {
+  padding: 22px 20px 18px;
+  border: 2px solid #2b2118;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(107, 84, 58, 0.08) 27px 28px),
+    linear-gradient(180deg, #fffdf4, #f8f4e8);
+  color: #2b2118;
+  text-align: center;
+  box-shadow: 5px 5px 0 rgba(43, 33, 24, 0.3);
+  transform: rotate(-0.4deg);
+}
+.offline-kicker { margin: 0; color: #8a6d3b; font-size: 10px; font-weight: 900; letter-spacing: 0.18em; }
+.offline-receipt h2 { margin: 6px 0 16px; font-size: 24px; font-weight: 900; }
+.offline-row,
+.offline-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1.5px dashed rgba(107, 84, 58, 0.55);
+  font-size: 13px;
+}
+.offline-total { font-size: 18px; font-weight: 900; color: #991b1b; }
+.offline-note { color: #6b543a; font-size: 11px; font-weight: 700; line-height: 1.6; }
+.offline-receipt .btn { width: 100%; margin-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .queue-chip.has-queue:not(:disabled) { animation: none; }
 }
 
 .rank-chip {
@@ -1711,138 +1859,6 @@ button, a { font-family: inherit; }
 .is-night .desk-paper,
 .is-night .desk-nameplate {
   filter: brightness(0.78) saturate(0.8);
-}
-
-/* ---------- sky objects ---------- */
-.sky-layer {
-  position: absolute;
-  inset: 0 0 48% 0;
-  z-index: 16;
-  pointer-events: none;
-}
-
-.sky-object {
-  position: absolute;
-  left: 100%;
-  display: block;
-  transform: translateX(-100%);
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  pointer-events: auto;
-  touch-action: manipulation;
-  animation: skyDrift linear forwards;
-  will-change: transform;
-}
-
-.sky-object-inner {
-  display: block;
-  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 2px rgba(30, 41, 59, 0.6));
-}
-
-.sky-object-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-}
-
-.sky-risk {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  padding: 2px 6px;
-  border: 1.5px solid rgba(255, 255, 255, 0.92);
-  border-radius: 999px;
-  background: #b45309;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 900;
-  line-height: 1.1;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.32);
-  pointer-events: none;
-}
-
-.sky-risk[data-risk="low"] { background: #047857; }
-.sky-risk[data-risk="mid"] { background: #b45309; }
-.sky-risk[data-risk="high"] { background: #b91c1c; }
-
-.sky-object:hover .sky-object-inner { transform: scale(1.06); }
-.sky-object:active .sky-object-inner { transform: scale(0.94); }
-.sky-object.poof .sky-risk { opacity: 0; transition: opacity 0.12s linear; }
-
-.sky-pie {
-  width: 86px;
-  height: 86px;
-}
-
-.sky-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 82px;
-  padding: 7px 9px;
-  border: 2px solid #334155;
-  border-radius: 9px;
-  background: #fff;
-  color: #1e293b;
-  font-size: 8px;
-  line-height: 1.2;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
-}
-
-.sky-card strong {
-  color: #dc2626;
-  font-size: 11px;
-  font-weight: 900;
-}
-
-.sky-card small { color: #64748b; font-size: 7px; }
-
-.sky-card.meeting { transform: rotate(-2deg); border-color: #b45309; background: #fffbeb; }
-.sky-card.slack { position: relative; border-color: #4a154b; background: #f8f5fb; }
-.sky-card.slack .slack-icon {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-  background: #4a154b;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 900;
-}
-.sky-card.slack .slack-dot {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  padding: 2px 5px;
-  border: 2px solid #fff;
-  border-radius: 999px;
-  background: #ef4444;
-  color: #fff;
-  font-size: 7px;
-  font-weight: 900;
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
-}
-
-.sky-object.poof .sky-object-inner {
-  animation: poofAway 0.28s ease forwards;
-}
-
-.poof-dot {
-  position: fixed;
-  z-index: 190;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #fbbf24;
-  pointer-events: none;
-  animation: poofDot 0.5s ease-out forwards;
 }
 
 /* ---------- employee ---------- */
@@ -3035,24 +3051,6 @@ button, a { font-family: inherit; }
   font-size: 11px;
   font-weight: 700;
   line-height: 1.5;
-}
-
-.boss-countdown {
-  height: 10px;
-  margin-top: 18px;
-  overflow: hidden;
-  border: 1px solid #fca5a5;
-  border-radius: 999px;
-  background: #fee2e2;
-}
-
-.boss-countdown span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #f59e0b, #dc2626);
-  transition: width 0.1s linear;
 }
 
 .boss-time {
@@ -4450,11 +4448,6 @@ button, a { font-family: inherit; }
   100% { transform: translate3d(var(--dx, 0px), 780px, 0) rotate(var(--rot, 420deg)); opacity: 0; }
 }
 
-@keyframes skyDrift {
-  from { transform: translateX(-100%) translateY(0) rotate(-2deg); }
-  50% { transform: translateX(calc(-100% - 290px)) translateY(7px) rotate(1deg); }
-  to { transform: translateX(calc(-100% - 620px)) translateY(-4px) rotate(3deg); }
-}
 
 @keyframes poofAway {
   0% { transform: scale(1); opacity: 1; }
@@ -6249,8 +6242,8 @@ a:focus-visible {
 
 /* ---------- 3. 右半邊實體辦公文件（僅桌機右欄） ----------
    .stat-card 由 renderReport() 產生後複製到右欄，順序固定為：
-   1 賠償金 2 底薪 3 來訪 4 日常干擾 5 職場事件 6 光榮離職 7 情緒性裸辭
-   （最終公司只有前 5 張）順序若改版，這裡要同步調整。 */
+   1 累計賠償 2 來訪 3 職場事件 4 光榮離職 5 情緒性裸辭
+   （最終公司只有前 3 張）順序若改版，這裡要同步調整。 */
 
 @media (min-width: 900px) {
   .desktop-sidebar {
@@ -6333,41 +6326,26 @@ a:focus-visible {
       3px 3px 0 rgba(43, 33, 24, 0.28);
   }
 
-  /* 2：人事考核表 */
-  .desktop-sidebar .stat-card:nth-child(2) {
-    padding-left: 16px;
-    background:
-      linear-gradient(90deg, transparent 0 9px, rgba(185, 28, 28, 0.45) 9px 10px, transparent 10px),
-      repeating-linear-gradient(180deg, transparent 0 21px, rgba(71, 85, 105, 0.28) 21px 22px),
-      linear-gradient(180deg, #fffdf4, #f7efdb);
-  }
 
-  /* 3：訪客登記表 */
-  .desktop-sidebar .stat-card:nth-child(3) {
+  /* 2：訪客登記表 */
+  .desktop-sidebar .stat-card:nth-child(2) {
     background:
       repeating-linear-gradient(180deg, transparent 0 17px, rgba(21, 101, 52, 0.14) 17px 18px),
       repeating-linear-gradient(90deg, transparent 0 17px, rgba(21, 101, 52, 0.1) 17px 18px),
       linear-gradient(180deg, #f2f5e8, #e6edd8);
   }
 
-  /* 4：日常干擾處理單 */
-  .desktop-sidebar .stat-card:nth-child(4) {
-    background:
-      linear-gradient(180deg, rgba(30, 64, 175, 0.16) 0 18px, transparent 18px),
-      repeating-linear-gradient(180deg, transparent 0 21px, rgba(71, 85, 105, 0.22) 21px 22px),
-      linear-gradient(180deg, #f4f7fa, #e7edf2);
-  }
 
-  /* 5：職場事件報告 */
-  .desktop-sidebar .stat-card:nth-child(5) {
+  /* 3：職場事件報告 */
+  .desktop-sidebar .stat-card:nth-child(3) {
     background:
       linear-gradient(180deg, rgba(185, 28, 28, 0.75) 0 3px, transparent 3px),
       repeating-linear-gradient(180deg, transparent 0 21px, rgba(107, 84, 58, 0.16) 21px 22px),
       linear-gradient(180deg, #fffaf0, #f8f0dc);
   }
 
-  /* 6：離職申請書 */
-  .desktop-sidebar .stat-card:nth-child(6) {
+  /* 4：離職申請書 */
+  .desktop-sidebar .stat-card:nth-child(4) {
     background:
       repeating-linear-gradient(180deg, transparent 0 21px, rgba(71, 85, 105, 0.24) 21px 22px),
       linear-gradient(180deg, #fbf7ec, #f1e8d2);
@@ -6375,16 +6353,16 @@ a:focus-visible {
     outline-offset: -6px;
   }
 
-  /* 7：情緒性裸辭 */
-  .desktop-sidebar .stat-card:nth-child(7) {
+  /* 5：情緒性裸辭 */
+  .desktop-sidebar .stat-card:nth-child(5) {
     background:
       repeating-linear-gradient(180deg, transparent 0 21px, rgba(185, 28, 28, 0.16) 21px 22px),
       linear-gradient(180deg, #fdf0ee, #f7ded9);
   }
 
   /* 紅色印章（壓在文字下層，不擋數值） */
-  .desktop-sidebar .stat-card:nth-child(5)::after,
-  .desktop-sidebar .stat-card:nth-child(7)::after {
+  .desktop-sidebar .stat-card:nth-child(3)::after,
+  .desktop-sidebar .stat-card:nth-child(5)::after {
     position: absolute;
     right: 8px;
     bottom: 6px;
@@ -6408,12 +6386,12 @@ a:focus-visible {
     pointer-events: none;
   }
 
-  .desktop-sidebar .stat-card:nth-child(5)::after {
+  .desktop-sidebar .stat-card:nth-child(3)::after {
     content: "已閱";
     transform: rotate(-12deg);
   }
 
-  .desktop-sidebar .stat-card:nth-child(7)::after {
+  .desktop-sidebar .stat-card:nth-child(5)::after {
     content: "裸辭";
     transform: rotate(10deg);
   }
@@ -6580,7 +6558,7 @@ a:focus-visible {
 
 /* ---------- 3b. 手機版文件化（<900px：HUD 紙條＋生存明細 modal） ----------
    桌機右欄的文件造型在手機上改落在 HUD 與 #reportModal，
-   .stat-card 順序同桌機：1 賠償金 2 底薪 3 來訪 4 干擾 5 事件 6 離職 7 裸辭。 */
+   .stat-card 順序同桌機：1 累計賠償 2 來訪 3 事件 4 離職 5 裸辭。 */
 
 @media (max-width: 899px) {
   /* 環境光在窄舞台上加強存在感 */
@@ -6762,41 +6740,26 @@ a:focus-visible {
       3px 3px 0 rgba(43, 33, 24, 0.28);
   }
 
-  /* 2：人事考核表 */
-  .report-card .stat-card:nth-child(2) {
-    padding-left: 14px;
-    background:
-      linear-gradient(90deg, transparent 0 8px, rgba(185, 28, 28, 0.45) 8px 9px, transparent 9px),
-      repeating-linear-gradient(180deg, transparent 0 19px, rgba(71, 85, 105, 0.28) 19px 20px),
-      linear-gradient(180deg, #fffdf4, #f7efdb);
-  }
 
-  /* 3：訪客登記表 */
-  .report-card .stat-card:nth-child(3) {
+  /* 2：訪客登記表 */
+  .report-card .stat-card:nth-child(2) {
     background:
       repeating-linear-gradient(180deg, transparent 0 15px, rgba(21, 101, 52, 0.14) 15px 16px),
       repeating-linear-gradient(90deg, transparent 0 15px, rgba(21, 101, 52, 0.1) 15px 16px),
       linear-gradient(180deg, #f2f5e8, #e6edd8);
   }
 
-  /* 4：日常干擾處理單 */
-  .report-card .stat-card:nth-child(4) {
-    background:
-      linear-gradient(180deg, rgba(30, 64, 175, 0.16) 0 16px, transparent 16px),
-      repeating-linear-gradient(180deg, transparent 0 19px, rgba(71, 85, 105, 0.22) 19px 20px),
-      linear-gradient(180deg, #f4f7fa, #e7edf2);
-  }
 
-  /* 5：職場事件報告 */
-  .report-card .stat-card:nth-child(5) {
+  /* 3：職場事件報告 */
+  .report-card .stat-card:nth-child(3) {
     background:
       linear-gradient(180deg, rgba(185, 28, 28, 0.75) 0 3px, transparent 3px),
       repeating-linear-gradient(180deg, transparent 0 19px, rgba(107, 84, 58, 0.16) 19px 20px),
       linear-gradient(180deg, #fffaf0, #f8f0dc);
   }
 
-  /* 6：離職申請書 */
-  .report-card .stat-card:nth-child(6) {
+  /* 4：離職申請書 */
+  .report-card .stat-card:nth-child(4) {
     background:
       repeating-linear-gradient(180deg, transparent 0 19px, rgba(71, 85, 105, 0.24) 19px 20px),
       linear-gradient(180deg, #fbf7ec, #f1e8d2);
@@ -6804,15 +6767,15 @@ a:focus-visible {
     outline-offset: -6px;
   }
 
-  /* 7：情緒性裸辭 */
-  .report-card .stat-card:nth-child(7) {
+  /* 5：情緒性裸辭 */
+  .report-card .stat-card:nth-child(5) {
     background:
       repeating-linear-gradient(180deg, transparent 0 19px, rgba(185, 28, 28, 0.16) 19px 20px),
       linear-gradient(180deg, #fdf0ee, #f7ded9);
   }
 
-  .report-card .stat-card:nth-child(5)::after,
-  .report-card .stat-card:nth-child(7)::after {
+  .report-card .stat-card:nth-child(3)::after,
+  .report-card .stat-card:nth-child(5)::after {
     position: absolute;
     right: 6px;
     bottom: 5px;
@@ -6832,12 +6795,12 @@ a:focus-visible {
     pointer-events: none;
   }
 
-  .report-card .stat-card:nth-child(5)::after {
+  .report-card .stat-card:nth-child(3)::after {
     content: "已閱";
     transform: rotate(-12deg);
   }
 
-  .report-card .stat-card:nth-child(7)::after {
+  .report-card .stat-card:nth-child(5)::after {
     content: "裸辭";
     transform: rotate(10deg);
   }

@@ -19,21 +19,27 @@ import {
   getInternEpilogue,
   getAiEpilogue,
   SECOND_RUN_STORY_EPILOGUES,
+  getPressureIncomeMultiplier,
+  shouldAutoCollectCoins,
+  enqueueEventQueue,
+  calculateOfflineEarnings,
+  EVENT_QUEUE_MAX,
+  COIN_AUTO_COLLECT_COUNT,
+  OFFLINE_MAX_MS,
 } from "./apps/barely-working/game-state.js";
 import {
-  AUTO_COLLECT_INTERVAL_MS,
-  IDLE_INCOME_GRACE_MS,
-  IDLE_INCOME_INTERVAL_MS,
-  IDLE_INCOME_BASE,
-  IDLE_INCOME_COMPANY_MULTIPLIERS,
-  IDLE_INCOME_PACE_MULTIPLIERS,
-  AI_SKY_INTERVAL_MS,
-  AI_SKY_REWARD_MULTIPLIER,
-  AI_SKY_PRESSURE_MULTIPLIER,
   INTERN_UNLOCK_COMPANY_INDEX,
-  INTERN_COLLECT_INTERVAL_MS,
-  BOSS_SKY_TYPES,
-  ZEN_BOSS_SKY_TYPES,
+  INTERN_COIN_RATE_BONUS,
+  AI_COIN_RATE_BONUS,
+  COIN_INCOME_RATES,
+  MAX_COINS,
+  PRESSURE_GAIN_PER_SECOND,
+  FORCED_REST_MS,
+  AUTO_COFFEE_DEFAULT_THRESHOLD,
+  AUTO_COFFEE_THRESHOLDS,
+  BOSS_REWARD_MULTIPLIER,
+  FIRST_BOSS_MIN_MS,
+  STARTING_CAPITAL_CAP,
   COMPANY_RULES,
   COMPANY_STANCE_OPTIONS,
   COMPANY_DRINKS,
@@ -48,7 +54,6 @@ import {
   STORY_EVENTS,
   STORY_FLAG_LABELS,
   SECOND_RUN_STORY_VARIANTS,
-  STORY_BOSS_WINDOW_MS,
   BOSS_WEEKDAY_NOTES,
   CHILL_BOSS_WEEKDAY_NOTES,
   COMPANY_UNLOCK_RESIGNS,
@@ -70,42 +75,33 @@ import {
   COMPANY_TIME_MULTIPLIERS,
   COMPANY_ESTIMATED_MINUTES,
   NON_FINAL_INTERVAL_SPEED_MULTIPLIER,
-  NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER,
   BOSS_MIN_MS,
   BOSS_MAX_MS,
   BOSS_PRESSURE_MAX,
   BOSS_PRESSURE_RELIEF,
-  BOSS_PRESSURE_PER_CUSTOMER,
-  BOSS_PRESSURE_PER_SKY,
   BOSS_PRESSURE_PER_COFFEE,
   COFFEE_RELIEF_PER_COMPANY,
-  PRESSURE_HIGH_INCOME_MULTIPLIER,
-  PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER,
   FINAL_COFFEE_PRESSURE_RELIEF,
   FINAL_EVENT_SOFT_PRESSURE,
   FINAL_EVENT_HARD_PRESSURE,
   FINAL_EVENT_TIMEOUT_PRESSURE,
+  FINAL_EVENT_DODGE_PRESSURE,
   PUBLIC_REST_PRESSURE_THRESHOLD,
   PUBLIC_REST_PRESSURE_RELIEF,
   PUBLIC_REST_INCOME_MULTIPLIER,
-  FINAL_BOSS_PRESSURE_PER_CUSTOMER,
-  FINAL_BOSS_PRESSURE_PER_SKY,
   COMPANY_INCOME_PACE_MULTIPLIERS,
   FINAL_COMPANY_INCOME_MULTIPLIER,
   FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS,
   FINAL_VISITOR_INCOME_MULTIPLIER,
-  FINAL_SKY_INCOME_MULTIPLIER,
   FINAL_BOSS_INCOME_MULTIPLIER,
   VISITOR_STAY_MS,
   VISITOR_MIN,
   VISITOR_MAX,
-  SKY_MIN_MS,
-  SKY_MAX_MS,
 } from "./apps/barely-working/game-data.js";
 
 test("離職門檻依次數遞增", () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 8].map(getResignThreshold), [1100, 1750, 3800, 7000, 11550, 85609]);
-  assert.equal([0, 1, 2, 3].reduce((sum, count) => sum + getResignThreshold(count), 0), 13650);
+  assert.deepEqual([0, 1, 2, 3, 4, 8].map(getResignThreshold), [700, 1150, 2500, 4550, 7508, 55646]);
+  assert.equal([0, 1, 2, 3].reduce((sum, count) => sum + getResignThreshold(count), 0), 8900);
 });
 
 test("職稱依離職次數提升並在最後一階封頂", () => {
@@ -233,9 +229,9 @@ test("第二輪故事變體有獨立獎勵與機制", () => {
       assert.notEqual(variant[choice].reward, base[choice].reward, `${id}.${choice} reward should differ`);
     }
   }
-  assert.equal(SECOND_RUN_STORY_VARIANTS.story_intern_1.soft.effects.internCollectMs, 30000);
-  assert.equal(SECOND_RUN_STORY_VARIANTS.story_intern_3.soft.effects.autoCollectMs, 12000);
-  assert.equal(SECOND_RUN_STORY_VARIANTS.story_ai_1.soft.effects.aiRewardBonus, 0.05);
+  assert.equal(SECOND_RUN_STORY_VARIANTS.story_intern_1.soft.effects.coinRateBonus, 0.05);
+  assert.equal(SECOND_RUN_STORY_VARIANTS.story_intern_3.soft.effects.coinRateBonus, 0.1);
+  assert.equal(SECOND_RUN_STORY_VARIANTS.story_ai_1.soft.effects.coinRateBonus, 0.05);
   assert.ok(STORY_FLAG_LABELS.old_boss.refuse);
   assert.ok(STORY_FLAG_LABELS.intern.mentor);
   assert.ok(STORY_FLAG_LABELS.ai.partner);
@@ -279,8 +275,8 @@ test("E 立場有自己的 KPI 與 Motto", () => {
 
 test("E 的壓力與公休數值", () => {
   assert.equal(FINAL_COFFEE_PRESSURE_RELIEF, 26);
-  assert.equal(FINAL_BOSS_PRESSURE_PER_CUSTOMER, 8);
-  assert.equal(FINAL_BOSS_PRESSURE_PER_SKY, 4);
+  assert.equal(PRESSURE_GAIN_PER_SECOND[4], 0.75);
+  assert.equal(FINAL_EVENT_DODGE_PRESSURE, -10);
   assert.equal(FINAL_EVENT_SOFT_PRESSURE, -8);
   assert.equal(FINAL_EVENT_HARD_PRESSURE, 10);
   assert.equal(FINAL_EVENT_TIMEOUT_PRESSURE, 5);
@@ -313,14 +309,63 @@ test("新遊戲的今日與累計狀態是乾淨的", () => {
   assert.equal(lifetime.compensation, 0);
 });
 
-test("掛機底薪有明確的寬限與發放節奏", () => {
-  assert.equal(IDLE_INCOME_GRACE_MS, 6000);
-  assert.equal(IDLE_INCOME_INTERVAL_MS, 5000);
-  assert.equal(IDLE_INCOME_BASE, 1);
-  assert.deepEqual(IDLE_INCOME_COMPANY_MULTIPLIERS, [3.4, 3.9, 2.6, 2.9, 3.5]);
-  assert.deepEqual(IDLE_INCOME_PACE_MULTIPLIERS, [2, 2.65, 3.66, 5.05, 2.2]);
-  assert.equal(IDLE_INCOME_PACE_MULTIPLIERS.length, COMPANIES.length);
-  assert.ok(IDLE_INCOME_GRACE_MS < AUTO_COLLECT_INTERVAL_MS);
+test("純放置金幣速率與第一間公司節奏", () => {
+  assert.deepEqual(COIN_INCOME_RATES, [1.7, 2.7, 4.4, 6.6, 55]);
+  assert.equal(COIN_INCOME_RATES.length, COMPANIES.length);
+  assert.equal(MAX_COINS, 15);
+  assert.equal(COIN_AUTO_COLLECT_COUNT, 15);
+  assert.equal(shouldAutoCollectCoins(14), false);
+  assert.equal(shouldAutoCollectCoins(15), true);
+  // A 公司：金幣 $1.7/秒 + 穩健公文 45×節奏2×0.55，每 37.5 秒一件。
+  const bossPerSecond = 45 * COMPANY_INCOME_PACE_MULTIPLIERS[0] * BOSS_REWARD_MULTIPLIER / 37.5;
+  const totalBase = COIN_INCOME_RATES[0] + bossPerSecond;
+  const bossShare = bossPerSecond / totalBase;
+  assert.ok(bossShare >= 0.35 && bossShare <= 0.48, `事件收入佔比 ${(bossShare * 100).toFixed(1)}%`);
+  const secondsToResign = getResignThreshold(0) / (totalBase * 1.2);
+  assert.ok(secondsToResign >= 180 && secondsToResign <= 240, `A 公司約 ${secondsToResign.toFixed(0)} 秒達標`);
+});
+
+test("壓力倍率線性上升並在 80% 封頂", () => {
+  assert.equal(getPressureIncomeMultiplier(0), 1);
+  assert.ok(Math.abs(getPressureIncomeMultiplier(40) - 1.2) < 1e-9);
+  assert.ok(Math.abs(getPressureIncomeMultiplier(70) - 1.35) < 1e-9);
+  assert.ok(Math.abs(getPressureIncomeMultiplier(80) - 1.4) < 1e-9);
+  assert.ok(Math.abs(getPressureIncomeMultiplier(100) - 1.4) < 1e-9);
+  assert.deepEqual(PRESSURE_GAIN_PER_SECOND, [0.55, 0.6, 0.65, 0.7, 0.75]);
+  assert.equal(FORCED_REST_MS, 25000);
+  assert.equal(AUTO_COFFEE_DEFAULT_THRESHOLD, 70);
+  assert.deepEqual(AUTO_COFFEE_THRESHOLDS, [50, 60, 70, 80, 90]);
+});
+
+test("事件佇列上限 3 件，滿時回傳溢出 id 且不重複入列", () => {
+  assert.equal(EVENT_QUEUE_MAX, 3);
+  let result = enqueueEventQueue([], "a");
+  assert.deepEqual(result.queue, ["a"]);
+  result = enqueueEventQueue(result.queue, "b");
+  result = enqueueEventQueue(result.queue, "c");
+  assert.equal(result.accepted, true);
+  const overflow = enqueueEventQueue(result.queue, "d");
+  assert.equal(overflow.accepted, false);
+  assert.equal(overflow.overflowId, "d");
+  assert.deepEqual(overflow.queue, ["a", "b", "c"]);
+  const duplicate = enqueueEventQueue(result.queue, "b");
+  assert.equal(duplicate.duplicate, true);
+  assert.deepEqual(duplicate.queue, ["a", "b", "c"]);
+  assert.equal(BOSS_MIN_MS, 30000);
+  assert.equal(BOSS_MAX_MS, 45000);
+  assert.equal(FIRST_BOSS_MIN_MS, 30000);
+});
+
+test("離線收益 50% 效率、上限 8 小時", () => {
+  const twoHours = calculateOfflineEarnings(2 * 60 * 60 * 1000, COIN_INCOME_RATES[0]);
+  assert.equal(twoHours.seconds, 7200);
+  assert.equal(twoHours.amount, Math.floor(7200 * 1.7 * 0.5));
+  assert.equal(twoHours.capped, false);
+  const overCap = calculateOfflineEarnings(24 * 60 * 60 * 1000, COIN_INCOME_RATES[0]);
+  assert.equal(overCap.elapsedMs, OFFLINE_MAX_MS);
+  assert.equal(overCap.seconds, 8 * 60 * 60);
+  assert.equal(overCap.capped, true);
+  assert.equal(calculateOfflineEarnings(-1000, 10).amount, 0);
 });
 
 test("公司、職稱與雷包資料彼此對應", () => {
@@ -355,7 +400,7 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(COMPANY_RULES[2].label, "擁抱變化");
   assert.equal(COMPANY_RULES[3].label, "明年一定調薪");
   assert.equal(COMPANY_RULES[4].label, "工作室經營方向");
-  assert.match(COMPANY_RULES[1].desc, /雷包與日常收入較高/);
+  assert.match(COMPANY_RULES[1].desc, /雷包與金幣收入較高/);
   assert.doesNotMatch(COMPANY_RULES[1].desc, /Boss/);
   assert.deepEqual(Object.keys(COMPANY_STANCE_OPTIONS), ["1", "2", "3", "4"]);
   for (let index = 1; index < 5; index += 1) {
@@ -366,14 +411,12 @@ test("中後段公司有規則與立場事件", () => {
   }
   assert.deepEqual(COMPANY_STANCE_OPTIONS[1].options[0].effects, {
     customerIncomeMultiplier: 1.15,
-    skyIncomeMultiplier: 1.15,
     bossIntervalScale: 1.2,
     bossIncomeMultiplier: 0.9,
     pressureGainMultiplier: 0.9,
   });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[1].options[1].effects, {
     customerIncomeMultiplier: 0.9,
-    skyIncomeMultiplier: 0.9,
     bossIntervalScale: 0.85,
     bossIncomeMultiplier: 1.2,
     pressureGainMultiplier: 1.1,
@@ -381,14 +424,12 @@ test("中後段公司有規則與立場事件", () => {
   assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[0].effects, {
     customerSpeedMultiplier: 1.15,
     customerIncomeMultiplier: 0.9,
-    skyIncomeMultiplier: 0.9,
     bossIntervalScale: 0.85,
     bossIncomeMultiplier: 1.2,
     pressureGainMultiplier: 1.1,
   });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[1].effects, {
     customerIncomeMultiplier: 1.15,
-    skyIncomeMultiplier: 1.15,
     bossIntervalScale: 1.2,
     bossIncomeMultiplier: 0.9,
     pressureGainMultiplier: 0.9,
@@ -396,28 +437,18 @@ test("中後段公司有規則與立場事件", () => {
   assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[0].effects, {
     customerSpeedMultiplier: 0.9,
     customerIncomeMultiplier: 0.9,
-    skyIntervalScale: 1.2,
-    skyIncomeMultiplier: 0.9,
     pressureGainMultiplier: 0.8,
     bossIntervalScale: 1.2,
   });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[1].effects, {
     customerSpeedMultiplier: 1.15,
     customerIncomeMultiplier: 1.15,
-    skyIntervalScale: 0.8,
-    skyIncomeMultiplier: 1.15,
     pressureGainMultiplier: 1.2,
     bossIntervalScale: 0.9,
   });
   assert.equal(BOSS_PRESSURE_MAX, 100);
-  assert.equal(BOSS_PRESSURE_PER_CUSTOMER, 6);
-  assert.equal(BOSS_PRESSURE_PER_SKY, 5);
   assert.equal(BOSS_PRESSURE_PER_COFFEE, 32);
   assert.equal(COFFEE_RELIEF_PER_COMPANY, 4);
-  assert.equal(PRESSURE_HIGH_INCOME_MULTIPLIER, 0.88);
-  assert.equal(PRESSURE_HIGH_CUSTOMER_DELAY_MULTIPLIER, 1.25);
-  assert.ok(FINAL_BOSS_PRESSURE_PER_CUSTOMER > 0);
-  assert.ok(FINAL_BOSS_PRESSURE_PER_SKY > 0);
   assert.deepEqual(Object.keys(COMPANY_STANCE_EVENTS), ["1", "2", "3", "4"]);
   const expectedStances = { 1: ["stage", "boundary"], 2: ["pivot", "stable"], 3: ["loyal", "leave"], 4: ["calm", "hustle"] };
   const expectedEventCounts = {
@@ -595,73 +626,32 @@ test("每間公司有專屬代表飲品與固定價格", async () => {
   }
 });
 
-test("壓力節奏與咖啡效益落在調校目標內", () => {
-  const customerCycle = VISITOR_STAY_MS + (VISITOR_MIN + VISITOR_MAX) / 2 / NON_FINAL_INTERVAL_SPEED_MULTIPLIER;
-  const skyCycle = (SKY_MIN_MS + SKY_MAX_MS) / 2;
-  const bossCycle = (BOSS_MIN_MS + BOSS_MAX_MS) / 2 / NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER;
-  const gainPerSecond =
-    (BOSS_PRESSURE_PER_CUSTOMER * 1000) / customerCycle +
-    (BOSS_PRESSURE_PER_SKY * 1000) / skyCycle -
-    (BOSS_PRESSURE_RELIEF * 1000) / bossCycle;
-  assert.ok(gainPerSecond >= 0.85 && gainPerSecond <= 1.15, `淨壓力 ${gainPerSecond.toFixed(2)}/秒`);
-  const secondsToMax = 100 / gainPerSecond;
-  assert.ok(secondsToMax >= 85 && secondsToMax <= 120, `0→100 壓力 ${secondsToMax.toFixed(0)} 秒`);
-  const coffeeWindow = BOSS_PRESSURE_PER_COFFEE / gainPerSecond;
-  assert.ok(coffeeWindow >= 27 && coffeeWindow <= 38, `咖啡低壓 ${coffeeWindow.toFixed(1)} 秒`);
+test("壓力自動累積、公文降壓與咖啡效益落在調校目標內", () => {
+  const gain = PRESSURE_GAIN_PER_SECOND[0];
+  const secondsToAutoCoffee = AUTO_COFFEE_DEFAULT_THRESHOLD / gain;
+  assert.ok(secondsToAutoCoffee >= 110 && secondsToAutoCoffee <= 140, `0→70 壓力 ${secondsToAutoCoffee.toFixed(0)} 秒`);
+  const secondsToMax = 100 / gain;
+  assert.ok(secondsToMax >= 160 && secondsToMax <= 200, `0→100 壓力 ${secondsToMax.toFixed(0)} 秒`);
+  const coffeeWindow = BOSS_PRESSURE_PER_COFFEE / gain;
+  assert.ok(coffeeWindow >= 50 && coffeeWindow <= 65, `咖啡降壓約買回 ${coffeeWindow.toFixed(1)} 秒`);
+  const bossReliefPerSecond = BOSS_PRESSURE_RELIEF / ((BOSS_MIN_MS + BOSS_MAX_MS) / 2000);
+  assert.ok(Math.abs(gain - bossReliefPerSecond) < 0.1, "穩健處理公文大致抵銷自動壓力");
 });
 
 test("各公司咖啡成本維持在 8 枚金幣以內", () => {
   const dayMultiplier = 1.1;
   const coinValues = COMPANY_INCOME_PACE_MULTIPLIERS.map(
     (pace, index) =>
+      (index === COMPANIES.length - 1 ? 1 : 3) *
       pace *
       RANKS[index].multiplier *
       dayMultiplier *
-      (index === COMPANIES.length - 1 ? FINAL_COMPANY_INCOME_MULTIPLIER : 1),
+      (index === COMPANIES.length - 1 ? FINAL_COMPANY_INCOME_MULTIPLIER * FINAL_VISITOR_INCOME_MULTIPLIER : 1),
   );
   COMPANY_DRINKS.forEach((drink, index) => {
     const costInCoins = drink.cost / coinValues[index];
-    assert.ok(costInCoins >= 2 && costInCoins <= 8, `${drink.name} 每杯 ${costInCoins.toFixed(1)} 枚金幣`);
+    assert.ok(costInCoins >= 1 && costInCoins <= 8, `${drink.name} 每杯 ${costInCoins.toFixed(1)} 枚金幣`);
   });
-});
-
-test("Boss 日常干擾事件使用新版文案與事件 id", () => {
-  assert.deepEqual(BOSS_SKY_TYPES.map((type) => type.id), ["raise", "daily_meeting", "slack"]);
-  assert.match(BOSS_SKY_TYPES[0].label, /「共體時艱」畫大餅/);
-  assert.match(BOSS_SKY_TYPES[0].html, /共體時艱/);
-  assert.match(BOSS_SKY_TYPES[1].label, /員工準備下班，點擊召開下班前同步會議/);
-  assert.match(BOSS_SKY_TYPES[1].html, /下班前同步會議/);
-  assert.match(BOSS_SKY_TYPES[1].html, /很快十分鐘就好/);
-  assert.doesNotMatch(BOSS_SKY_TYPES[1].html, /17:00|順便開個會/);
-  assert.match(BOSS_SKY_TYPES[2].html, /已讀不回/);
-  assert.match(BOSS_SKY_TYPES[2].html, /@all 已送出/);
-  assert.doesNotMatch(BOSS_SKY_TYPES[2].html, /3 分鐘前/);
-});
-
-test("佛系天空事件使用休假與準時回家文案", () => {
-  assert.deepEqual(ZEN_BOSS_SKY_TYPES.map((type) => type.id), ["leave", "daily_meeting", "slack"]);
-  assert.match(ZEN_BOSS_SKY_TYPES[0].label, /准假並接手他的急案/);
-  assert.match(ZEN_BOSS_SKY_TYPES[0].html, /佛系特休券/);
-  assert.match(ZEN_BOSS_SKY_TYPES[0].html, /案子我扛/);
-  assert.match(ZEN_BOSS_SKY_TYPES[1].label, /準時回家/);
-  assert.match(ZEN_BOSS_SKY_TYPES[1].html, /會議取消/);
-  assert.match(ZEN_BOSS_SKY_TYPES[2].label, /隨緣已讀/);
-  assert.match(ZEN_BOSS_SKY_TYPES[2].html, /明天再說/);
-});
-
-test("天空事件有不同風險與報酬", () => {
-  const events = [...BOSS_SKY_TYPES, ...ZEN_BOSS_SKY_TYPES];
-  for (const event of events) {
-    assert.ok(event.rewardScale > 0, `${event.id} 的報酬係數`);
-    assert.ok(event.pressureScale > 0, `${event.id} 的壓力係數`);
-  }
-  const boss = Object.fromEntries(BOSS_SKY_TYPES.map((event) => [event.id, event]));
-  const zen = Object.fromEntries(ZEN_BOSS_SKY_TYPES.map((event) => [event.id, event]));
-  assert.ok(boss.raise.rewardScale > boss.slack.rewardScale);
-  assert.ok(boss.daily_meeting.pressureScale > boss.raise.pressureScale);
-  assert.ok(zen.slack.rewardScale > zen.daily_meeting.rewardScale);
-  assert.ok(zen.slack.pressureScale > zen.leave.pressureScale);
-  assert.ok(zen.leave.pressureScale < boss.slack.pressureScale);
 });
 
 test("最終職稱依佛系或慣老闆切換", () => {
@@ -682,12 +672,13 @@ test("最終職稱依佛系或慣老闆切換", () => {
 });
 
 test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", () => {
-  assert.equal(RETIRE_THRESHOLD, 150000);
+  assert.equal(RETIRE_THRESHOLD, 97500);
+  assert.equal(STARTING_CAPITAL_CAP, 4500);
   assert.equal(OFFICE_LEVELS.length, 3);
-  assert.deepEqual(OFFICE_LEVELS.map((level) => level.cost), [0, 10000, 25000]);
+  assert.deepEqual(OFFICE_LEVELS.map((level) => level.cost), [0, 6500, 16250]);
   assert.deepEqual(OFFICE_LEVELS.map((level) => level.multiplier), [1, 1.15, 1.3]);
-  assert.deepEqual(OFFICE_LEVELS.map((level) => level.retireDiscount || 0), [0, 20000, 40000]);
-  assert.deepEqual(OFFICE_LEVELS.map((level) => level.tradeoff), ["無", "咖啡貴 15%", "突發事件壓力 +25%"]);
+  assert.deepEqual(OFFICE_LEVELS.map((level) => level.retireDiscount || 0), [0, 13000, 26000]);
+  assert.deepEqual(OFFICE_LEVELS.map((level) => level.tradeoff), ["無", "咖啡貴 15%", "壓力累積 +25%"]);
   assert.equal(OFFICE_LEVELS[1].coffeeCostMultiplier, 1.15);
   assert.equal(OFFICE_LEVELS[2].bossPressureMultiplier, 1.25);
   assert.equal(OFFICE_LEVELS[2].tradeoffNote, "取代 Lv2 咖啡 +15%");
@@ -699,7 +690,6 @@ test("工作室佈置為 3 級，費用、收入倍率與退休減免遞增", ()
     assert.ok(OFFICE_LEVELS[index].cost > OFFICE_LEVELS[index - 1].cost);
     assert.ok((OFFICE_LEVELS[index].retireDiscount || 0) > (OFFICE_LEVELS[index - 1].retireDiscount || 0));
   }
-  assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
 });
 
 test("工作室收入倍率是 14.8，員工權重較高", () => {
@@ -708,25 +698,22 @@ test("工作室收入倍率是 14.8，員工權重較高", () => {
   assert.equal(FINAL_COMPANY_INCOME_MULTIPLIER, 14.8);
   assert.deepEqual(FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS, { calm: 14.8, hustle: 12.4 });
   assert.equal(FINAL_VISITOR_INCOME_MULTIPLIER, 2);
-  assert.equal(FINAL_SKY_INCOME_MULTIPLIER, 0.85);
-  assert.equal(FINAL_BOSS_INCOME_MULTIPLIER, 0.92);
+  assert.equal(FINAL_BOSS_INCOME_MULTIPLIER, 0.69);
+  assert.equal(BOSS_REWARD_MULTIPLIER, 0.55);
 });
 
-test("工讀生從 D 公司解鎖，E 改成 AI 20 秒並低頻處理天空事件", () => {
+test("工讀生從 D 公司解鎖，E 改成 AI 金幣速率加成", () => {
   assert.equal(INTERN_UNLOCK_COMPANY_INDEX, 3);
   assert.equal(COMPANIES[INTERN_UNLOCK_COMPANY_INDEX].short, "D 公司");
-  assert.equal(INTERN_COLLECT_INTERVAL_MS, 60000);
-  assert.equal(AUTO_COLLECT_INTERVAL_MS, 20000);
-  assert.equal(AI_SKY_INTERVAL_MS, 30000);
-  assert.equal(AI_SKY_REWARD_MULTIPLIER, 0.5);
-  assert.equal(AI_SKY_PRESSURE_MULTIPLIER, 0.5);
+  assert.equal(INTERN_COIN_RATE_BONUS, 0.15);
+  assert.equal(AI_COIN_RATE_BONUS, 0.25);
 });
 
-test("Lv3 的退休規劃是 2.5 萬換 4 萬減免", () => {
+test("Lv3 的退休規劃是 16250 換 26000 減免", () => {
   const lv3 = OFFICE_LEVELS[2];
-  assert.equal(RETIRE_THRESHOLD - (lv3.retireDiscount || 0), 110000);
-  assert.equal(lv3.cost, 25000);
-  assert.equal(OFFICE_LEVELS.reduce((sum, level) => sum + level.cost, 0), 35000);
+  assert.equal(RETIRE_THRESHOLD - (lv3.retireDiscount || 0), 71500);
+  assert.equal(lv3.cost, 16250);
+  assert.equal(OFFICE_LEVELS.reduce((sum, level) => sum + level.cost, 0), 22750);
 });
 
 test("硬漢派事件是 70% 成功、30% 失敗", () => {
@@ -759,14 +746,12 @@ test("工作日只有開工與收工兩個收入時段", () => {
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[2], { morning: 1.2, evening: 1.5 });
   assert.deepEqual(COMPANY_TIME_MULTIPLIERS[4], { morning: 1.2, evening: 1.5 });
   assert.equal(COMPANY_ESTIMATED_MINUTES.length, COMPANIES.length);
-  assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [3.5, 3.5, 4.5, 5, 13.5]);
-  assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 30);
+  assert.deepEqual(COMPANY_ESTIMATED_MINUTES, [3.5, 4, 5, 6, 11]);
+  assert.equal(COMPANY_ESTIMATED_MINUTES.reduce((sum, minutes) => sum + minutes, 0), 29.5);
   assert.equal(NON_FINAL_INTERVAL_SPEED_MULTIPLIER, 2.5);
-  assert.equal(NON_FINAL_BOSS_INTERVAL_SPEED_MULTIPLIER, 1.5);
 });
 
 test("前老闆故事線是三個公司節點，選擇會留下旗標與退休尾聲", () => {
-  assert.equal(STORY_BOSS_WINDOW_MS, 18000);
   assert.equal(OLD_BOSS_STORY_EVENTS.length, 3);
   assert.deepEqual(OLD_BOSS_STORY_EVENTS.map((event) => event.company), [0, 2, 4]);
   assert.deepEqual(OLD_BOSS_STORY_EVENTS.map((event) => event.chapter), [1, 2, 3]);
@@ -802,7 +787,7 @@ test("工讀生故事線接在 D 與 E 公司，並留下可讀的退休尾聲",
   assert.equal(getInternEpilogue(""), "");
 });
 
-test("AI 故事線穿過 B、D、E 公司，並能改變天空事件比例", () => {
+test("AI 故事線穿過 B、D、E 公司，並能改變金幣速率", () => {
   assert.equal(AI_STORY_EVENTS.length, 3);
   assert.deepEqual(AI_STORY_EVENTS.map((event) => event.company), [1, 3, 4]);
   assert.deepEqual(AI_STORY_EVENTS.map((event) => event.chapter), [1, 2, 3]);
@@ -834,6 +819,22 @@ test("第二輪故事變體覆蓋三條故事線", () => {
   assert.match(getOldBossEpilogue("mentor", true), /第二輪/);
   assert.match(getInternEpilogue("mentor", true), /第二輪/);
   assert.match(getAiEpilogue("partner", true), /第二輪/);
+});
+
+test("收據與統計不再顯示收入倍率、今日累計、底薪或天空事件", async () => {
+  const [exportCards, game, index] = await Promise.all([
+    readFile(new URL("./apps/barely-working/export-cards.js", import.meta.url), "utf8"),
+    readFile(new URL("./apps/barely-working/game.js", import.meta.url), "utf8"),
+    readFile(new URL("./apps/barely-working/index.html", import.meta.url), "utf8"),
+  ]);
+  assert.doesNotMatch(exportCards, /收入倍率|日常干擾|底薪|skyEarned|idleEarned/);
+  assert.doesNotMatch(index, /skyLayer|天空干擾|bossCountdown/);
+  assert.match(index, /金幣會自動回收 · 處理待辦公文賺賠償 · 存滿目標就能離職/);
+  assert.match(index, /id="queueButton"/);
+  assert.match(index, /id="autoCoffeeToggle"/);
+  assert.match(index, /id="offlineModal"/);
+  assert.match(game, /累計賠償/);
+  assert.doesNotMatch(game, /今日累計賠償|今日營業收入|日常干擾處理數/);
 });
 
 test("emoji SVG assets 都是有效檔案", async () => {

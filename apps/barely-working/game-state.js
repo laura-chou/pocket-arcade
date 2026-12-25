@@ -17,13 +17,56 @@ export function getRank(count, finalStance = "") {
   return rank;
 }
 
-export const RESIGN_THRESHOLDS = [1100, 1750, 3800, 7000];
+export const RESIGN_THRESHOLDS = [700, 1150, 2500, 4550];
 
 export function getResignThreshold(count) {
   const safeCount = Math.max(0, Math.floor(toNumber(count)));
   if (safeCount < RESIGN_THRESHOLDS.length) return RESIGN_THRESHOLDS[safeCount];
   const last = RESIGN_THRESHOLDS[RESIGN_THRESHOLDS.length - 1];
   return Math.round(last * Math.pow(1.65, safeCount - (RESIGN_THRESHOLDS.length - 1)));
+}
+
+export const PRESSURE_INCOME_CAP = 80;
+export const PRESSURE_INCOME_MAX_BONUS = 0.4;
+export const EVENT_QUEUE_MAX = 3;
+export const COIN_AUTO_COLLECT_COUNT = 15;
+export const OFFLINE_MAX_MS = 8 * 60 * 60 * 1000;
+export const OFFLINE_EFFICIENCY = 0.5;
+
+// 壓力越高、收入越高：0% ×1.0，80% 起封頂 ×1.4（線性）。
+export function getPressureIncomeMultiplier(pressure) {
+  const capped = clamp(toNumber(pressure), 0, PRESSURE_INCOME_CAP);
+  return 1 + (capped / PRESSURE_INCOME_CAP) * PRESSURE_INCOME_MAX_BONUS;
+}
+
+export function shouldAutoCollectCoins(count, max = COIN_AUTO_COLLECT_COUNT) {
+  return toNumber(count) >= max;
+}
+
+// 純函式佇列入列：滿了不入列，回傳 overflowId 讓呼叫端以「錯過」結算。
+export function enqueueEventQueue(queue, eventId, max = EVENT_QUEUE_MAX) {
+  const current = Array.isArray(queue) ? [...queue] : [];
+  if (!eventId || current.some((entry) => (entry?.id || entry) === eventId)) {
+    return { queue: current, accepted: false, duplicate: true, overflowId: "" };
+  }
+  if (current.length >= max) {
+    return { queue: current, accepted: false, duplicate: false, overflowId: eventId };
+  }
+  current.push(eventId);
+  return { queue: current, accepted: true, duplicate: false, overflowId: "" };
+}
+
+export function calculateOfflineEarnings(elapsedMs, ratePerSecond) {
+  const elapsed = clamp(toNumber(elapsedMs), 0, OFFLINE_MAX_MS);
+  const rate = Math.max(0, toNumber(ratePerSecond));
+  return {
+    elapsedMs: elapsed,
+    seconds: Math.floor(elapsed / 1000),
+    capped: toNumber(elapsedMs) > OFFLINE_MAX_MS,
+    efficiency: OFFLINE_EFFICIENCY,
+    ratePerSecond: rate,
+    amount: Math.floor((elapsed / 1000) * rate * OFFLINE_EFFICIENCY),
+  };
 }
 
 export function createFreshToday() {
@@ -213,12 +256,12 @@ export function getInternEpilogue(value = "", secondRun = false) {
 }
 
 export const AI_EPILOGUES = {
-  adopt: "AI 最後留下來了，天空事件從此沒有再砸到你頭上。",
+  adopt: "AI 最後留下來了，待處理公文從此自己排隊。",
   restrict: "AI 只負責草稿，最後一鍵還是你自己按。",
   delegate: "AI 接管了排程，你開始懷疑誰才是老闆。",
   audit: "你保留抽查權，AI 每次出手前都先看你一眼。",
   partner: "AI 成了你的合夥人，退休那天它幫你關了最後一盞燈。",
-  unplug: "你把 AI 拔掉，天空事件回到自己手上，也回到自己的熬夜裡。",
+  unplug: "你把 AI 拔掉，待處理公文回到自己手上，也回到自己的熬夜裡。",
   missed: "AI 的權限申請停在待簽核，最後它自己學會了裝忙。",
 };
 
@@ -252,7 +295,7 @@ export const SECOND_RUN_STORY_EPILOGUES = {
     delegate: "第二輪 AI 接管排程，你開始懷念自己按鈕的日子。",
     audit: "第二輪你保留抽查，AI 學會把錯誤藏在第二頁。",
     partner: "第二輪 AI 成了合夥人，退休那天它幫你關燈，也幫你報稅。",
-    unplug: "第二輪你把 AI 拔掉，天空事件回到手上，這次你請了工讀生。",
+    unplug: "第二輪你把 AI 拔掉，公文回到手上，這次你請了工讀生。",
     missed: "第二輪 AI 的申請又停在待簽核，它這次直接自己蓋章。",
   },
 };

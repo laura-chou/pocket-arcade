@@ -1,5 +1,5 @@
 import { clamp } from "./game-state.js";
-import { PUBLIC_REST_INCOME_MULTIPLIER, PUBLIC_REST_PRESSURE_THRESHOLD } from "./game-data.js";
+import { PUBLIC_REST_PRESSURE_THRESHOLD, PUBLIC_REST_INCOME_MULTIPLIER } from "./game-data.js";
 
 export function createRenderer({
   dom,
@@ -40,7 +40,8 @@ export function createRenderer({
   CHILL_BOSS_WEEKDAY_NOTES,
   BOSS_PRESSURE_MAX,
   PRESSURE_HIGH_THRESHOLD,
-  PRESSURE_HIGH_INCOME_MULTIPLIER,
+  getPressureIncomeMultiplier,
+  getForcedRestRemainingMs,
   setReceiptCopy,
   updateOfficeReadyGlow,
   checkRetirementMilestone,
@@ -116,7 +117,8 @@ export function createRenderer({
 
   function renderDeskProgress() {
     if (!dom.deskFileStack) return;
-    const level = state.lifetime.dodged >= 30 ? 3 : state.lifetime.dodged >= 10 ? 2 : 1;
+    const handled = state.lifetime.bossDodged + state.lifetime.bossStared + state.lifetime.bossCaught;
+    const level = handled >= 30 ? 3 : handled >= 10 ? 2 : 1;
     dom.deskFileStack.dataset.level = String(level);
   }
 
@@ -167,9 +169,17 @@ export function createRenderer({
 
   function renderSleepControls() {
     const away = isUnpaidLeaveToday();
+    const forcedRest = getForcedRestRemainingMs() > 0;
     const noPressure = getBossPressure() <= 0;
     dom.phone.classList.toggle("is-unpaid-leave", away);
-    dom.coffeeButton.disabled = away || noPressure;
+    dom.phone.classList.toggle("is-forced-rest", forcedRest);
+    if (dom.forcedRestBanner) {
+      dom.forcedRestBanner.hidden = !forcedRest;
+      if (forcedRest && dom.forcedRestCountdown) {
+        dom.forcedRestCountdown.textContent = `${Math.ceil(getForcedRestRemainingMs() / 1000)}s`;
+      }
+    }
+    dom.coffeeButton.disabled = away || forcedRest || noPressure;
     dom.coffeeButton.setAttribute("aria-disabled", String(dom.coffeeButton.disabled));
     dom.employeeButton.disabled = away;
     dom.employeeButton.setAttribute("aria-disabled", String(away));
@@ -352,30 +362,37 @@ export function createRenderer({
       renderedPressureValue = value;
       dom.phone?.style.setProperty("--pressure", String(value / 100));
     }
-    const targetLabel = isFinalCompany() ? "員工" : "雷包";
-    const incomeLoss = Math.round((1 - PRESSURE_HIGH_INCOME_MULTIPLIER) * 100);
+    const multiplier = getPressureIncomeMultiplier();
+    const forcedRestSeconds = Math.ceil(getForcedRestRemainingMs() / 1000);
     const coffeeRelief = getCoffeePressureRelief();
     const coffeeSeconds = getCoffeeReliefSeconds();
-    const penalty = `收入 -${incomeLoss}% | ${targetLabel}出現變慢`;
+    const effect = forcedRestSeconds > 0
+      ? `強制公休 ${forcedRestSeconds}s · 收入暫停`
+      : `收入 ×${multiplier.toFixed(2)}`;
     const coffeeHint = coffeeRelief > 0 ? `喝咖啡可降 ${coffeeRelief} 點（約 ${coffeeSeconds} 秒）。` : "";
-    const title = highPressure
-      ? `職場壓力 ${value}%：高壓中，${penalty}；${coffeeHint}突襲事件另外計時。`
-      : `職場壓力 ${value}%：處理雷包與日常干擾會累積；60% 開始注意、${PRESSURE_HIGH_THRESHOLD}% 以上${penalty}，${coffeeHint}突襲事件另外計時。`;
-    dom.pressureEffect.textContent = highPressure ? penalty : "效率正常";
-    if (dom.pressureThresholds) dom.pressureThresholds.textContent = `60 注意 · ${PRESSURE_HIGH_THRESHOLD} 失控`;
+    const title = forcedRestSeconds > 0
+      ? `強制公休中，還剩 ${forcedRestSeconds} 秒：金幣收入暫停、壓力已歸零，待處理公文仍可處理。`
+      : `職場壓力 ${value}%：壓力自動累積，收入倍率 ×${multiplier.toFixed(2)}（80% 起封頂 ×1.40）；100% 強制公休。${coffeeHint}待處理公文不倒數。`;
+    dom.pressureEffect.textContent = effect;
+    if (dom.pressureThresholds) dom.pressureThresholds.textContent = `80 收入 ×1.4 · 100 強制公休`;
     if (dom.pressureCoffee) {
-      dom.pressureCoffee.textContent = coffeeRelief > 0 ? `咖啡 -${coffeeRelief} · ${coffeeSeconds}s` : "咖啡已達標";
-      dom.pressureCoffee.title = coffeeRelief > 0 ? `降壓 ${coffeeRelief} 點，約 ${coffeeSeconds} 秒` : "目前不需要咖啡";
+      dom.pressureCoffee.textContent = forcedRestSeconds > 0
+        ? `公休 ${forcedRestSeconds}s`
+        : coffeeRelief > 0 ? `咖啡 -${coffeeRelief} · ${coffeeSeconds}s` : "咖啡已達標";
+      dom.pressureCoffee.title = forcedRestSeconds > 0
+        ? "強制公休中，壓力已歸零"
+        : coffeeRelief > 0 ? `降壓 ${coffeeRelief} 點，約 ${coffeeSeconds} 秒` : "目前不需要咖啡";
     }
     dom.pressureBar.title = title;
     dom.pressureBar.setAttribute("aria-label", title);
     renderSignMood(value);
     renderSleepControls();
     renderResign();
+    renderRank();
     refreshFace();
     if (highPressure && value < BOSS_PRESSURE_MAX && !getPressureWarned()) {
       setPressureWarned(true);
-      showToast(`壓力 ${PRESSURE_HIGH_THRESHOLD}%：${penalty}。喝杯咖啡買回效率。`, 3200, 2, { key: "pressure" });
+      showToast(`壓力 ${PRESSURE_HIGH_THRESHOLD}%：收入 ×1.40，但 100% 會強制公休。`, 3200, 2, { key: "pressure" });
     } else if (!highPressure) {
       setPressureWarned(false);
     }
