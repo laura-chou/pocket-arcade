@@ -622,8 +622,8 @@ import { createRenderer } from "./renderer.js";
     return INTERN_COIN_RATE_BONUS + flagBonus + getStoryCoinRateBonus();
   }
 
-  function getAiCoinRateBonus() {
-    if (!isFinalCompany()) return 0;
+  function getAiCoinRateBonus({ preview = false } = {}) {
+    if (!preview && !isFinalCompany()) return 0;
     const value = state.story.flags.ai;
     const flagBonus =
       value === "partner" ? 0.1
@@ -3548,7 +3548,7 @@ import { createRenderer } from "./renderer.js";
     dom.startStudioButton.textContent = opening ? "去上班" : "下一步";
     if (opening) {
       dom.studioOpenName.textContent = sanitizeStudioName(dom.studioNameInput.value) || "無名工作室";
-      dom.studioAiCopy.textContent = `AI 代理讓金幣生成速率 +${Math.round(getAiCoinRateBonus() * 100)}%；桌面滿 ${MAX_COINS} 枚金幣會自動回收。`;
+      dom.studioAiCopy.textContent = `AI 代理讓金幣生成速率 +${Math.round(getAiCoinRateBonus({ preview: true }) * 100)}%；桌面滿 ${MAX_COINS} 枚金幣會自動回收。`;
     }
   }
 
@@ -4989,7 +4989,10 @@ import { createRenderer } from "./renderer.js";
 
     const setProgress = (value) => {
       const target = getWorkdayTarget();
-      state.today.earned = clampInt(target * clamp(Number(value) || 0, 0, 1), 0, 99999999);
+      const amount = clampInt(target * clamp(Number(value) || 0, 0, 1), 0, 99999999);
+      // 進度（時鐘／海報／時段倍率）一律讀 state.coins，只寫 today.earned 會讓畫面停在原地。
+      state.coins = amount;
+      state.today.earned = amount;
       Renderer.invalidate();
       renderAll();
       queueSave();
@@ -5179,6 +5182,10 @@ import { createRenderer } from "./renderer.js";
       collectAllCoins,
       enqueueBoss: () => enqueueBossEvent({ force: true }),
       openQueue: () => openQueuedBoss(),
+      startBoss: () => {
+        enqueueBossEvent({ force: true });
+        return openQueuedBoss();
+      },
       getQueue: () => JSON.parse(JSON.stringify(state.bossQueue)),
       scheduleBossGeneration: (delay = 1000) => scheduleBossGeneration(delay),
       pressure: () => bossPressure,
@@ -5192,6 +5199,13 @@ import { createRenderer } from "./renderer.js";
         renderAutoCoffeeSettings();
         queueSave();
         return { enabled: state.autoCoffeeEnabled, threshold: state.autoCoffeeThreshold };
+      },
+      setCoffeeCooldown: (seconds = 0) => {
+        const remaining = Math.max(0, Number(seconds) || 0);
+        lastCoffeeAt = Date.now() - COFFEE_COOLDOWN_MS + remaining * 1000;
+        Renderer.invalidate();
+        renderAll();
+        return remaining;
       },
       coinInfo: () => ({
         ratePerSecond: getCoinRatePerSecond(),
