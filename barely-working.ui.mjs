@@ -84,6 +84,21 @@ async function continueBoss(page) {
   await page.locator("#bossRaid").waitFor({ state: "hidden", timeout: 3000 });
 }
 
+async function finishRetire(page) {
+  // 退休前若還有「已開始但沒收尾」的故事線，遊戲會先補一張公文，處理完才進結局。
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (!(await page.locator("#bossRaid").isVisible().catch(() => false))) return;
+    if (await page.locator("#bossActions").isVisible().catch(() => false)) {
+      await page.locator("#bossExcel").click({ force: true });
+      await page.waitForTimeout(150);
+    }
+    if (await page.locator("#bossResult").isVisible().catch(() => false)) {
+      await page.locator("#bossResult").press("Enter");
+      await page.waitForTimeout(150);
+    }
+  }
+}
+
 test("barely-working UI smoke", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -198,30 +213,49 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
         assert.equal(layout.overflowX, 0);
 
         if (viewport.width <= 370) {
-          await page.evaluate(() => {
-            setGameCompany(1);
-            const bubble = document.querySelector("#employeeBubble");
-            bubble.textContent = "新的一天，深呼吸。";
-            bubble.classList.add("show");
-          });
-          await page.waitForTimeout(100);
+          await page.evaluate(() => setGameCompany(1));
+          await page.locator("#employeeButton").click({ force: true });
+          await page.waitForTimeout(400);
           const bubble = await page.evaluate(() => {
             const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
             const phone = rect("#phone");
+            const head = rect("#employee .employee-head");
             const speech = rect("#employeeBubble");
+            const stage = rect(".stage");
             const desk = rect(".desk");
             return {
               phoneLeft: phone.left,
               phoneRight: phone.right,
+              phoneTop: phone.top,
+              phoneBottom: phone.bottom,
               left: speech.left,
               right: speech.right,
+              top: speech.top,
               bottom: speech.bottom,
+              headTop: head.top,
+              headBottom: head.bottom,
+              stageTop: stage.top,
+              stageBottom: stage.bottom,
               deskTop: desk.top,
               zIndex: Number(getComputedStyle(document.querySelector("#employeeBubble")).zIndex),
               deskZ: Number(getComputedStyle(document.querySelector(".desk")).zIndex),
             };
           });
-          assert.ok(bubble.bottom <= bubble.deskTop, "employee bubble should stay above the desk");
+          assert.ok(
+            bubble.top >= bubble.phoneTop - 1 && bubble.bottom <= bubble.phoneBottom + 1,
+            "employee bubble should stay inside the phone",
+          );
+          // 320x480 這種極矮視窗舞台會被壓到 45px（角色整個被裁掉），不放對話框進舞台檢查。
+          if (bubble.stageBottom - bubble.stageTop >= 120) {
+            assert.ok(
+              bubble.top >= bubble.stageTop - 1 && bubble.bottom <= bubble.stageBottom + 1,
+              "employee bubble should stay inside the stage",
+            );
+          }
+          assert.ok(
+            !(bubble.top < bubble.headBottom && bubble.bottom > bubble.headTop),
+            "employee bubble should not cover the head on short viewports",
+          );
           assert.ok(bubble.left >= bubble.phoneLeft && bubble.right <= bubble.phoneRight);
           assert.ok(bubble.zIndex > bubble.deskZ);
 
@@ -356,17 +390,27 @@ test("barely-working dialogue bubbles sit above characters", { skip: !hasChromiu
           const bubble = bubbleEl.getBoundingClientRect();
           const stage = document.querySelector(".stage").getBoundingClientRect();
           return {
-            gap: head.top - bubble.bottom,
-            hasRoom: stage.top + bubbleEl.offsetHeight + 15 <= head.top,
-            bubbleInsideStage: bubble.top >= stage.top - 1 && bubble.bottom <= stage.bottom + 1,
+            gapAbove: head.top - bubble.bottom,
+            gapBelow: bubble.top - head.bottom,
+            insideStage: bubble.top >= stage.top - 1 && bubble.bottom <= stage.bottom + 1,
+            coversHead: bubble.top < head.bottom && bubble.bottom > head.top,
+            below: bubbleEl.classList.contains("is-below"),
             whiteboardOpacity: getComputedStyle(document.querySelector(".whiteboard")).opacity,
           };
         });
-        // 矮螢幕的舞台塞不下「頭頂 + 對話框」，此時對話框只能留在舞台內。
-        if (employee.hasRoom) {
-          assert.ok(employee.gap >= 10 && employee.gap <= 20, `employee bubble gap should be about 15px at ${viewport.width}px: ${employee.gap}`);
+        // 舞台放得下就掛在頭頂（尾巴朝下）；矮螢幕放不下時改掛頭下方（尾巴朝上），但永遠不能蓋到臉。
+        assert.ok(employee.insideStage, `employee bubble should stay inside the stage at ${viewport.width}px`);
+        assert.ok(!employee.coversHead, `employee bubble must not cover the head at ${viewport.width}px`);
+        if (employee.below) {
+          assert.ok(
+            employee.gapBelow >= 10 && employee.gapBelow <= 20,
+            `below-head bubble gap should be about 15px at ${viewport.width}px: ${employee.gapBelow}`,
+          );
         } else {
-          assert.ok(employee.bubbleInsideStage, "沒有空間時對話框仍要留在舞台內，不能被裁掉");
+          assert.ok(
+            employee.gapAbove >= 10 && employee.gapAbove <= 20,
+            `above-head bubble gap should be about 15px at ${viewport.width}px: ${employee.gapAbove}`,
+          );
         }
         assert.equal(employee.whiteboardOpacity, viewport.width <= 370 ? "0" : "1");
 
@@ -676,7 +720,8 @@ test("barely-working rage quit advances to the next company", { skip: !hasChromi
       assert.equal(pacing.companies[1].reason, "in-progress");
       assert.equal(after.rageQuits, 1);
       assert.equal(after.today, 0);
-      assert.equal(after.pressure, 0);
+      // 壓力每秒回彈，等了 600ms 才讀值，驗「已歸零」而不是嚴格等於 0。
+      assert.ok(after.pressure < 5, `新公司壓力應該幾乎歸零：${after.pressure}`);
       assert.equal(after.clock, "08:00");
       assert.deepEqual(errors, []);
     } finally {
@@ -867,9 +912,12 @@ test("barely-working report resets when company changes", { skip: !hasChromium }
       assert.ok(lifetimeText, `報表應顯示累計賠償：${statsText}`);
       await page.locator("#reportClose").click();
 
-      await page.evaluate(() => setGameCompany(1));
+      // 壓力會隨時間回彈，切公司與讀值要同一次 evaluate 才驗得到「歸零」。
+      const after = await page.evaluate(() => {
+        setGameCompany(1);
+        return window.__barelyDebug.getState();
+      });
       await page.waitForTimeout(300);
-      const after = await page.evaluate(() => window.__barelyDebug.getState());
       assert.equal(after.today.earned, 0);
       assert.equal(after.lifetime.earned, lifetimeBefore);
       assert.equal(after.pressure, 0);
@@ -1314,6 +1362,7 @@ test("barely-working old boss story carries choices into retirement", { skip: !h
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#retireConfirmModal").isVisible(), true);
       await page.locator("#retireConfirmStart").click();
+      await finishRetire(page);
       await page.waitForTimeout(3700);
       assert.equal(await page.locator("#epilogueModal").isVisible(), true);
       assert.equal(await page.locator("#epilogueStory").isVisible(), true);
@@ -1379,6 +1428,7 @@ test("barely-working intern story raises the coin rate and retirement", { skip: 
       await page.locator("#resignButton").click({ force: true });
       await page.waitForTimeout(200);
       await page.locator("#retireConfirmStart").click();
+      await finishRetire(page);
       await page.waitForTimeout(3700);
       assert.equal(await page.locator("#epilogueModal").isVisible(), true);
       assert.match(await page.locator("#epilogueStoryKicker").innerText(), /工讀生線/);
@@ -1438,10 +1488,77 @@ test("barely-working AI story raises the coin rate and retirement", { skip: !has
       await page.locator("#resignButton").click({ force: true });
       await page.waitForTimeout(200);
       await page.locator("#retireConfirmStart").click();
+      await finishRetire(page);
       await page.waitForTimeout(3700);
       assert.equal(await page.locator("#epilogueModal").isVisible(), true);
       assert.match(await page.locator("#epilogueStoryKicker").innerText(), /AI 線/);
       assert.match(await page.locator("#epilogueStoryText").innerText(), /合夥人/);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working retirement closes out the last unfinished final-company chapter", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
+      await page.evaluate(() => { setGameCompany(4); setGameResignCount(4); setGameProgress(0.5); });
+      await page.waitForTimeout(200);
+
+      // 最後一家公司有四章，先處理三章，留最後一章沒收尾。
+      for (let chapter = 0; chapter < 3; chapter += 1) {
+        await page.evaluate(() => {
+          window.__barelyDebug.closeCompanyRule();
+          window.__barelyDebug.enqueueBoss();
+          window.__barelyDebug.openQueue();
+        });
+        await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
+        assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線/);
+        await page.locator("#bossExcel").click({ force: true });
+        await page.waitForTimeout(200);
+        await continueBoss(page);
+      }
+      const unfinished = await page.evaluate(() => {
+        const seen = window.__barelyDebug.getState().story.seen;
+        return ["story_ai_3", "story_old_boss_3", "story_intern_2", "story_intern_3"].filter((id) => !seen[id]);
+      });
+      assert.deepEqual(unfinished, ["story_intern_3"], "只留工讀生第三章沒收尾");
+
+      await page.evaluate(() => setGameCoins(110000));
+      await page.waitForTimeout(150);
+      await page.locator("#resignButton").click({ force: true });
+      await page.waitForTimeout(200);
+      await page.locator("#retireConfirmStart").click();
+
+      await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
+      assert.match(await page.locator("#bossStoryKicker").innerText(), /工讀生 3\/3/);
+      assert.match(await page.locator("#bossHint").innerText(), /退休前最後一封公文/);
+      assert.equal(await page.locator("#epilogueModal").isVisible(), false, "收尾公文沒處理完不能進結局");
+
+      await page.locator("#bossExcel").click({ force: true });
+      await page.waitForTimeout(200);
+      assert.equal(
+        await page.evaluate(() => Boolean(window.__barelyDebug.getState().story.seen.story_intern_3)),
+        true,
+        "收尾公文要把章節記進 story.seen",
+      );
+      await page.locator("#bossResult").press("Enter");
+
+      await page.waitForTimeout(3700);
+      assert.equal(await page.locator("#epilogueModal").isVisible(), true, "收尾完要自動辦退休");
+      assert.equal(await page.locator("#bossRaid").isVisible(), false);
+      assert.match(await page.locator("#epilogueStoryKicker").innerText(), /工讀生線/);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -1986,11 +2103,13 @@ test("barely-working second run shows story variants", { skip: !hasChromium }, a
       await page.locator("#resignButton").click({ force: true });
       await page.waitForTimeout(200);
       await page.locator("#retireConfirmStart").click();
+      await finishRetire(page);
       await page.waitForTimeout(3700);
       assert.match(await page.locator("#epilogueStoryText").innerText(), /第二輪/);
       const meta = await page.evaluate(() => window.__barelyDebug.getMeta());
       assert.equal(meta.runsCompleted, 2);
-      assert.equal(meta.lastRunStory.old_boss, "help");
+      // 前老闆線只玩了第 1 章就退休，收尾公文會把第 2、3 章補完，所以結局記到第 3 章的選擇。
+      assert.equal(meta.lastRunStory.old_boss, "mentor");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -2153,6 +2272,7 @@ test("barely-working final retirement decision changes the ending", { skip: !has
       await page.waitForTimeout(100);
       assert.equal(await page.locator('#finalDecisionOptions [data-final-outcome="partner"]').getAttribute("aria-pressed"), "true");
       await page.locator("#retireConfirmStart").click();
+      await finishRetire(page);
       await page.waitForTimeout(3700);
       assert.equal(await page.locator("#epilogueModal").isVisible(), true);
       assert.equal(await page.locator("#epilogueStats .epilogue-title-name").innerText(), "共同經營");
@@ -2220,6 +2340,7 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       await page.locator("#resignButton").click({ force: true });
       await page.waitForTimeout(150);
       await page.locator("#retireConfirmStart").click();
+      await finishRetire(page);
       await page.waitForTimeout(3700);
       assert.equal(await page.locator("#epilogueModal").isVisible(), true);
       assert.equal(await page.locator("#epilogueTitle").innerText(), "職涯尾聲");
@@ -2333,6 +2454,7 @@ test("barely-working founder choice defaults to majority and can flip the 2:2 ti
       await page.locator("#resignButton").click({ force: true });
       await page.waitForTimeout(150);
       await page.locator("#retireConfirmStart").click();
+      await finishRetire(page);
       await page.waitForTimeout(3700);
       assert.equal(await page.locator("#epilogueModal").isVisible(), true);
       assert.equal(await page.locator("#epilogueStats .epilogue-title-name").innerText(), "精緻利己主義者");
@@ -2872,6 +2994,7 @@ test("barely-working final week resolves one thread and records the run memory",
       await page.locator("#resignButton").click({ force: true });
       await page.waitForTimeout(200);
       await page.locator("#retireConfirmStart").click();
+      await finishRetire(page);
       await page.waitForTimeout(3700);
       assert.equal(await page.locator("#epilogueModal").isVisible(), true);
       assert.match(await page.locator("#epilogueMemory").innerText(), /處理 1 顆未爆彈/);

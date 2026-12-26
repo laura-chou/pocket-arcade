@@ -554,6 +554,50 @@ import { createRenderer } from "./renderer.js";
   }
 
   let storyDeferredId = "";
+  let retireStoryPending = false;
+  let retireStoryQueue = [];
+
+  function getRetireCloseoutChapters() {
+    // 退休前補完最後一家公司裡「已經開始、卻還沒走到最後一章」的故事線。
+    // 完全沒碰過的線不強迫收尾（交給 epilogue 的 missed 文案）；finale 的優先權不動。
+    if (!isFinalCompany()) return [];
+    const startedArcs = new Set(
+      STORY_EVENTS.filter((event) => state.story.seen[event.id]).map((event) => event.arc),
+    );
+    const progress = getProgressRatio(state.coins, getRetireTarget());
+    return STORY_EVENTS.filter((event) => {
+      if (event.company !== activeCompanyIndex) return false;
+      if (state.story.seen[event.id]) return false;
+      if (!startedArcs.has(event.arc)) return false;
+      if (progress < (event.minProgress || 0)) return false;
+      if (event.requiresFlag) {
+        const value = state.story.flags[event.requiresFlag.key];
+        if (value !== undefined && !event.requiresFlag.values.includes(value)) return false;
+      }
+      return true;
+    });
+  }
+
+  function openRetireCloseoutChapter() {
+    const next = retireStoryQueue.shift();
+    if (!next) {
+      retireStoryPending = false;
+      startRetirement();
+      return;
+    }
+    state.bossQueue.push({
+      id: next.id,
+      companyIndex: activeCompanyIndex,
+      queuedAt: Date.now(),
+      variantIndex: -1,
+    });
+    renderQueueChip();
+    if (!openQueuedBoss()) {
+      retireStoryQueue = [];
+      retireStoryPending = false;
+      startRetirement();
+    }
+  }
 
   function getStoryEventCandidate() {
     const target = isFinalCompany() ? getRetireTarget() : getResignThreshold(state.resignCount);
@@ -1968,18 +2012,25 @@ import { createRenderer } from "./renderer.js";
     dom.toast.textContent = "";
   }
 
+  const BUBBLE_HEAD_GAP = 15;
+
   function positionEmployeeBubble() {
     if (!dom.employeeBubble || !dom.employeeArea || !dom.employee) return;
     if (getComputedStyle(dom.employeeBubble).display === "none") return;
-    const area = dom.employeeArea.getBoundingClientRect();
     const head = dom.employee.querySelector(".employee-head")?.getBoundingClientRect();
     const stage = dom.stage.getBoundingClientRect();
-    if (!head || !area.height) return;
+    if (!head || !stage.height) return;
     const height = dom.employeeBubble.offsetHeight;
     if (!height) return;
-    const desired = area.bottom - head.top + 15;
-    const maxBottom = area.bottom - (stage.top + 8) - height;
-    dom.employeeBubble.style.bottom = `${Math.round(Math.max(8, Math.min(desired, Math.max(8, maxBottom))))}px`;
+    const maxBottom = Math.max(8, stage.height - height - 2);
+    const above = stage.bottom - head.top + BUBBLE_HEAD_GAP;
+    // 舞台太矮時頭頂貼齊（甚至超出）舞台上緣，上方放不下對話框就改掛在頭下方，尾巴朝上。
+    const below = above > maxBottom;
+    const bottom = below
+      ? clamp(stage.bottom - head.bottom - BUBBLE_HEAD_GAP - height, 8, maxBottom)
+      : Math.max(8, Math.min(above, maxBottom));
+    dom.employeeBubble.classList.toggle("is-below", below);
+    dom.employeeBubble.style.bottom = `${Math.round(bottom)}px`;
   }
 
   function showEmployeeBubble(text, duration = 4200) {
@@ -3135,9 +3186,23 @@ import { createRenderer } from "./renderer.js";
 
   function confirmRetirement() {
     if (!retireConfirmOpen) return;
+    if (isUnpaidLeaveToday()) {
+      closeRetireConfirm();
+      showToast("今天請的是無薪假，退休手續明天下班時間再辦。", 3200);
+      return;
+    }
     state.finalBusinessOutcome = pendingFinalOutcome === "keep" ? "" : pendingFinalOutcome;
     queueSave();
     closeRetireConfirm();
+    retireStoryQueue = getRetireCloseoutChapters();
+    if (retireStoryQueue.length) {
+      // 退休當天桌上剩下的公文一律作廢（跟 startRetirement 一致），只留收尾用的故事線。
+      state.bossQueue = [];
+      retireStoryPending = true;
+      showToast(`退休前還有一封公文：${retireStoryQueue.length} 條故事線還沒收尾。`, 3600, 2, { key: "retire-closeout" });
+      openRetireCloseoutChapter();
+      return;
+    }
     startRetirement();
   }
 
@@ -4047,6 +4112,9 @@ import { createRenderer } from "./renderer.js";
     dom.bossHint.textContent = scenario.arc
       ? "不倒數；裝死會保留故事線、之後再來；放回佇列不算錯過。處理期間金幣照常生成。"
       : "不倒數；放回佇列稍後處理。佇列滿 3 件時，新公文會以錯過結算。處理期間金幣照常生成。";
+    if (retireStoryPending) {
+      dom.bossHint.textContent = "退休前最後一封公文：處理完就繼續辦退休。裝死等於放棄這條線的收尾。";
+    }
     dom.bossCard.classList.remove("is-result");
     dom.bossResult.hidden = true;
     dom.bossResultKicker.textContent = "事件結果";
@@ -4451,6 +4519,7 @@ import { createRenderer } from "./renderer.js";
   function closeBoss() {
     clearBossResultTimer();
     const wasResolved = bossResolved;
+    const closedId = activeBossScenario?.id || "";
     bossOpen = false;
     bossResolved = false;
     activeBossScenario = null;
@@ -4467,6 +4536,11 @@ import { createRenderer } from "./renderer.js";
     if (focusTarget && typeof focusTarget.focus === "function") focusTarget.focus();
     bossReturnFocus = null;
     if (!wasResolved) Sound.click();
+    if (retireStoryPending) {
+      // 退休流程裡沒有「之後再處理」，被放回佇列的那張直接丟掉，往下走完收尾或辦退休。
+      if (closedId) state.bossQueue = state.bossQueue.filter((entry) => entry.id !== closedId);
+      openRetireCloseoutChapter();
+    }
   }
 
   const FINAL_WEEK_FALLBACKS = [
