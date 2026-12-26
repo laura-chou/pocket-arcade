@@ -2153,18 +2153,21 @@ test("barely-working second run reveals hidden events", { skip: !hasChromium }, 
       const secondRunPool = await page.evaluate(() => window.__barelyDebug.getSecondRunBossPool());
       assert.equal(secondRunPool.length, 8);
       const titles = [];
-      for (let draw = 0; draw < 14; draw += 1) {
-        await page.evaluate(() => window.__barelyDebug.startBoss());
+      // 抽卡是隨機取樣，固定抽 14 張偶爾會不足 4 種；抽到夠了或抽完池子就停。
+      const secondRunTitles = () => [...new Set(titles.filter((title) =>
+        secondRunPool.some((event) => event.title === title),
+      ))];
+      for (let draw = 0; draw < 40; draw += 1) {
+        const opened = await page.evaluate(() => window.__barelyDebug.startBoss());
+        if (!opened) break;
         await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
         titles.push(await page.locator("#bossTitle").innerText());
         await page.locator("#bossSoftAction").click({ force: true });
         await page.waitForTimeout(200);
         await continueBoss(page);
+        if (secondRunTitles().length >= 4) break;
       }
-      const secondRunTitles = [...new Set(titles.filter((title) =>
-        secondRunPool.some((event) => event.title === title),
-      ))];
-      assert.ok(secondRunTitles.length >= 4, `第二輪限定事件太少：${secondRunTitles.join(" | ")}`);
+      assert.ok(secondRunTitles().length >= 4, `第二輪限定事件太少：${secondRunTitles().join(" | ")}`);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getMeta().runsCompleted), 1);
       assert.deepEqual(errors, []);
     } finally {
