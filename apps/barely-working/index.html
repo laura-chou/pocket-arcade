@@ -44,14 +44,10 @@
               <path d="M6 18v2M18 18v2"/>
             </svg>
           </button>
-          <button class="mute-button" id="muteButton" type="button" aria-pressed="false" aria-label="切換音效">
-            <svg class="ui-icon ui-icon-sound-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M4 9v6h4l5 4V5L8 9H4Z"/>
-              <path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13"/>
-            </svg>
-            <svg class="ui-icon ui-icon-sound-off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M4 9v6h4l5 4V5L8 9H4Z"/>
-              <path d="m16 9 5 6M21 9l-5 6"/>
+          <button class="mute-button settings-button" id="settingsButton" type="button" aria-label="自動化設定" title="自動化設定">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="3.4"/>
+              <path d="M12 3.2v2.6M12 18.2v2.6M3.2 12h2.6M18.2 12h2.6M5.8 5.8l1.8 1.8M16.4 16.4l1.8 1.8M18.2 5.8l-1.8 1.8M7.6 16.4l-1.8 1.8"/>
             </svg>
           </button>
           <button class="mute-button home-button" id="homeButton" type="button" aria-label="回首頁" title="回首頁">
@@ -618,23 +614,6 @@
         <span class="action-label" id="coffeeLabel">即溶咖啡</span>
         <span class="action-cost" id="coffeeCost">-$10</span>
       </button>
-      <div class="auto-coffee-settings" role="group" aria-label="自動咖啡設定">
-        <span class="auto-coffee-label">自動咖啡</span>
-        <button class="auto-coffee-toggle" id="autoCoffeeToggle" type="button" aria-pressed="true">開</button>
-        <label class="auto-coffee-threshold">壓力 ≥
-          <select id="autoCoffeeThreshold" aria-label="自動咖啡壓力門檻">
-            <option value="50">50%</option>
-            <option value="60">60%</option>
-            <option value="70" selected>70%</option>
-            <option value="80">80%</option>
-            <option value="90">90%</option>
-          </select>
-        </label>
-      </div>
-      <div class="auto-coffee-settings assistant-settings" id="assistantSettings" role="group" aria-label="助手處理公文設定" hidden>
-        <span class="auto-coffee-label">助手處理公文</span>
-        <button class="auto-coffee-toggle" id="assistantToggle" type="button" aria-pressed="true">開</button>
-      </div>
       <button class="action action-report" id="reportButton" type="button">
         <svg class="action-icon ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/>
@@ -839,6 +818,46 @@
           </div>
         </div>
         <div class="modal-body collection-detail-body" id="collectionDetailBody"></div>
+      </div>
+    </div>
+
+    <div class="modal" id="settingsModal" hidden>
+      <div class="modal-backdrop" data-close="settings"></div>
+      <div class="modal-card settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="modal-head">
+          <div>
+            <p class="modal-kicker">AUTOMATION</p>
+            <h2 id="settingsTitle">自動化設定</h2>
+          </div>
+          <div class="report-head-right">
+            <button class="modal-close" id="settingsClose" type="button" aria-label="關閉自動化設定">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="modal-body settings-body">
+          <div class="auto-coffee-settings sound-settings" role="group" aria-label="音效設定">
+            <span class="auto-coffee-label">音效</span>
+            <button class="auto-coffee-toggle" id="muteButton" type="button" aria-pressed="false" aria-label="關閉音效">開</button>
+          </div>
+          <div class="auto-coffee-settings" role="group" aria-label="自動咖啡設定">
+            <span class="auto-coffee-label">自動咖啡</span>
+            <button class="auto-coffee-toggle" id="autoCoffeeToggle" type="button" aria-pressed="true">開</button>
+            <label class="auto-coffee-threshold">壓力 ≥
+              <select id="autoCoffeeThreshold" aria-label="自動咖啡壓力門檻">
+                <option value="50">50%</option>
+                <option value="60">60%</option>
+                <option value="70" selected>70%</option>
+                <option value="80">80%</option>
+                <option value="90">90%</option>
+              </select>
+            </label>
+          </div>
+          <div class="auto-coffee-settings assistant-settings" id="assistantSettings" role="group" aria-label="助手處理公文設定" hidden>
+            <span class="auto-coffee-label">助手處理公文</span>
+            <button class="auto-coffee-toggle" id="assistantToggle" type="button" aria-pressed="true">開</button>
+          </div>
+        </div>
       </div>
     </div>
 

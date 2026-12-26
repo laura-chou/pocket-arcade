@@ -974,7 +974,7 @@ test("barely-working has no real-time close and report stays available", { skip:
       assert.match(await page.locator("#reportDayNote").innerText(), /待處理公文 \d\/3｜金幣約 \$[\d.]+\/秒（事件壓力 ×[\d.]+）｜自動咖啡(開（≥\d+%）|關)/);
       await page.locator("#reportClose").click();
 
-      await page.evaluate(() => { setGameCompany(1); setPressure(80); });
+      await page.evaluate(() => { setGameCompany(1); window.__barelyDebug.closeCompanyRule(); setPressure(80); });
       await page.waitForTimeout(200);
       await page.evaluate(() => document.querySelector("#rageButton").click());
       await page.waitForTimeout(200);
@@ -1002,7 +1002,8 @@ test("barely-working home button returns to the start screen", { skip: !hasChrom
       await page.locator("#startButton").click();
       await page.waitForTimeout(200);
       const order = await page.evaluate(() => [...document.querySelectorAll(".top-actions button")].map((button) => button.id));
-      assert.deepEqual(order.slice(-2), ["muteButton", "homeButton"]);
+      assert.deepEqual(order.slice(-2), ["settingsButton", "homeButton"]);
+      assert.equal(order.includes("muteButton"), false, "頂部不再有靜音按鈕");
       assert.equal(await page.locator("#homeButton").getAttribute("aria-label"), "回首頁");
       await page.evaluate(() => { setGameProgress(0.2); setGameCoins(220); });
       await page.waitForTimeout(200);
@@ -1096,8 +1097,15 @@ test("barely-working intern unlock and assistant chip", { skip: !hasChromium }, 
       assert.equal(await page.locator("#autoChip").isVisible(), true);
       assert.match(await page.locator("#autoChipFull").innerText(), /^工讀生 待命$/);
       assert.match(await page.locator("#autoChip").getAttribute("title"), /工讀生會自動以穩健方式處理擱置超過 60 秒的一般公文/);
+      assert.equal(await page.locator("#assistantSettings").isVisible(), false, "設定列不在底部，modal 未開不可見");
+      await page.locator("#settingsButton").click();
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#settingsModal").isVisible(), true);
       assert.equal(await page.locator("#assistantSettings").isVisible(), true);
       assert.equal(await page.locator("#assistantToggle").innerText(), "開");
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(120);
+      assert.equal(await page.locator("#settingsModal").isVisible(), false);
 
       await page.evaluate(() => window.__barelyDebug.openCompanyRule(3));
       await page.waitForTimeout(120);
@@ -3086,8 +3094,11 @@ test("barely-working assistant auto-processes queued documents and queue browsin
       assert.equal((await page.evaluate(() => window.__barelyDebug.getQueue())).length, 3);
       assert.match(await page.locator("#autoChipFull").innerText(), /^工讀生 待命$/);
 
-      // 打開開關立即處理最舊的一般公文，故事線跳過
+      // 打開開關立即處理最舊的一般公文，故事線跳過（開關在設定 modal 內）
+      await page.locator("#settingsButton").click();
+      await page.waitForTimeout(150);
       await page.locator("#assistantToggle").click();
+      await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
       assert.deepEqual(
         (await page.evaluate(() => window.__barelyDebug.getQueue())).map((entry) => entry.id),
@@ -3168,6 +3179,83 @@ test("barely-working assistant auto-processes queued documents and queue browsin
         return window.__barelyDebug.assistantAutoProcess();
       });
       assert.equal(aiSecond.id, "emp_wd_potluck", "有未爆彈仍處理一般公文");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working automation settings live in the gear modal", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => { setGameCompany(4); window.__barelyDebug.closeCompanyRule(); });
+      await page.waitForTimeout(200);
+
+      // 底部只剩咖啡與明細，頂部沒有靜音按鈕
+      assert.equal(await page.locator(".controls .auto-coffee-settings").count(), 0);
+      assert.equal(await page.locator(".controls > button").count(), 2);
+      assert.equal(await page.locator(".top-actions #muteButton").count(), 0);
+      assert.equal(await page.locator("#settingsModal").isVisible(), false);
+
+      // 齒輪開啟設定，三組都在
+      await page.locator("#settingsButton").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#settingsModal").isVisible(), true);
+      assert.equal(await page.locator("#settingsTitle").innerText(), "自動化設定");
+      assert.equal(await page.locator("#muteButton").isVisible(), true);
+      assert.equal(await page.locator("#autoCoffeeToggle").isVisible(), true);
+      assert.equal(await page.locator("#assistantSettings").isVisible(), true);
+
+      // 音效開關
+      const mutedBefore = await page.evaluate(() => window.__barelyDebug.getState().muted);
+      await page.locator("#muteButton").click();
+      await page.waitForTimeout(120);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().muted), !mutedBefore);
+      assert.equal(await page.locator("#muteButton").innerText(), mutedBefore ? "開" : "關");
+      assert.equal(await page.locator("#muteButton").getAttribute("aria-pressed"), String(!mutedBefore));
+
+      // 自動咖啡開關＋門檻
+      await page.locator("#autoCoffeeToggle").click();
+      await page.waitForTimeout(120);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().autoCoffeeEnabled), false);
+      assert.equal(await page.locator("#autoCoffeeThreshold").isDisabled(), true);
+      await page.locator("#autoCoffeeToggle").click();
+      await page.locator("#autoCoffeeThreshold").selectOption("80");
+      await page.waitForTimeout(120);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().autoCoffeeThreshold), 80);
+
+      // 助手開關
+      await page.locator("#assistantToggle").click();
+      await page.waitForTimeout(120);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().assistantAutoEnabled), false);
+      await page.locator("#assistantToggle").click();
+      await page.waitForTimeout(120);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().assistantAutoEnabled), true);
+
+      // Esc 關閉、焦點返回齒輪
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#settingsModal").isVisible(), false);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "settingsButton");
+
+      // 背景點擊關閉
+      await page.locator("#settingsButton").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#settingsModal").isVisible(), true);
+      await page.locator("#settingsModal .modal-backdrop").click({ position: { x: 8, y: 8 } });
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#settingsModal").isVisible(), false);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

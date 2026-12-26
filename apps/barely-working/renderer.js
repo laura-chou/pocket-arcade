@@ -314,6 +314,10 @@ export function createRenderer({
       button.setAttribute("aria-pressed", String(state.muted));
       button.setAttribute("aria-label", state.muted ? "開啟音效" : "關閉音效");
     }
+    if (dom.muteButton) {
+      dom.muteButton.textContent = state.muted ? "關" : "開";
+      dom.muteButton.classList.toggle("is-off", state.muted);
+    }
   }
 
   function refreshFace() {

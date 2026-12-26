@@ -1314,6 +1314,7 @@ import { createRenderer } from "./renderer.js";
   let resetting = false;
   let reportOpen = false;
   let collectionOpen = false;
+  let settingsOpen = false;
   let collectionDetailOpen = false;
   let collectionDetailReturnFocus = null;
   let resignOpen = false;
@@ -1505,6 +1506,9 @@ import { createRenderer } from "./renderer.js";
     reportTitle: $("reportTitle"),
     deskReportButton: $("deskReportButton"),
     collectionButton: $("collectionButton"),
+    settingsButton: $("settingsButton"),
+    settingsModal: $("settingsModal"),
+    settingsClose: $("settingsClose"),
     deskFileStack: $("deskFileStack"),
     deskCalendar: $("deskCalendar"),
     calendarCountdown: $("calendarCountdown"),
@@ -1700,7 +1704,7 @@ import { createRenderer } from "./renderer.js";
   };
 
   function hasBlockingModal() {
-    return companyRuleOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || bossOpen || Boolean(offlineSettlement && dom.offlineModal && !dom.offlineModal.hidden);
+    return companyRuleOpen || reportOpen || collectionOpen || settingsOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || bossOpen || Boolean(offlineSettlement && dom.offlineModal && !dom.offlineModal.hidden);
   }
 
   // 純放置核心：開著報表/公文卡時，金幣、壓力與事件生成都照常（處理公文不暫停收入）。
@@ -2858,8 +2862,29 @@ import { createRenderer } from "./renderer.js";
     fitReportEventStat();
   }
 
+  function openSettings() {
+    if (settingsOpen || hasBlockingModal() || startScreenOpen || resignBusy || !dom.resignScene.hidden) return;
+    modalReturnFocus = document.activeElement;
+    settingsOpen = true;
+    renderAutoCoffeeSettings();
+    renderAssistantSettings();
+    renderMute();
+    dom.settingsModal.hidden = false;
+    Sound.click();
+    dom.settingsClose.focus();
+  }
+
+  function closeSettings() {
+    if (!settingsOpen) return;
+    settingsOpen = false;
+    dom.settingsModal.hidden = true;
+    Sound.click();
+    if (modalReturnFocus && typeof modalReturnFocus.focus === "function") modalReturnFocus.focus();
+    modalReturnFocus = null;
+  }
+
   function openCollection() {
-    if (resignBusy || companyRuleOpen || collectionOpen || reportOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) return;
+    if (resignBusy || companyRuleOpen || collectionOpen || settingsOpen || reportOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) return;
     modalReturnFocus = document.activeElement;
     collectionOpen = true;
     renderCollection();
@@ -4926,6 +4951,11 @@ import { createRenderer } from "./renderer.js";
       closeCollectionDetail();
       return;
     }
+    if (event.key === "Escape" && settingsOpen) {
+      event.preventDefault();
+      closeSettings();
+      return;
+    }
     if (event.key === "Escape" && collectionOpen) {
       event.preventDefault();
       closeCollection();
@@ -4961,7 +4991,7 @@ import { createRenderer } from "./renderer.js";
       closeRageConfirm();
       return;
     }
-    if (event.key !== "Tab" || (!companyRuleOpen && !reportOpen && !collectionOpen && !officeOpen && !internOpen && !resignOpen && !unpaidLeaveOpen && !rageConfirmOpen && !retireConfirmOpen && !bossOpen)) return;
+    if (event.key !== "Tab" || (!companyRuleOpen && !reportOpen && !collectionOpen && !settingsOpen && !officeOpen && !internOpen && !resignOpen && !unpaidLeaveOpen && !rageConfirmOpen && !retireConfirmOpen && !bossOpen)) return;
 
     const modal = collectionDetailOpen
       ? dom.collectionDetailModal
@@ -4983,9 +5013,11 @@ import { createRenderer } from "./renderer.js";
                     ? dom.reportModal
                     : officeOpen
                       ? dom.officeModal
-                      : collectionOpen
-                        ? dom.collectionModal
-                        : dom.resignModal;
+                      : settingsOpen
+                        ? dom.settingsModal
+                        : collectionOpen
+                          ? dom.collectionModal
+                          : dom.resignModal;
     trapFocus(event, modal);
   }
 
@@ -5050,6 +5082,9 @@ import { createRenderer } from "./renderer.js";
     bind(dom.unpaidLeaveCancel, "click", closePublicRestModal, "unpaidLeaveCancel");
     bind(dom.unpaidLeaveConfirm, "click", confirmPublicRest, "unpaidLeaveConfirm");
     bind(dom.unpaidLeaveModal.querySelector(".modal-backdrop"), "click", closePublicRestModal, "unpaidLeaveModal");
+    bind(dom.settingsButton, "click", openSettings, "settingsButton");
+    bind(dom.settingsClose, "click", closeSettings, "settingsClose");
+    bind(dom.settingsModal.querySelector(".modal-backdrop"), "click", closeSettings, "settingsModal");
     bind(dom.collectionButton, "click", openCollection, "collectionButton");
     bind(dom.collectionClose, "click", closeCollection, "collectionClose");
     bind(dom.collectionModal.querySelector(".modal-backdrop"), "click", closeCollection, "collectionModal");
