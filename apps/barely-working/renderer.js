@@ -1,5 +1,5 @@
 import { clamp } from "./game-state.js";
-import { PUBLIC_REST_PRESSURE_THRESHOLD, PUBLIC_REST_INCOME_MULTIPLIER } from "./game-data.js";
+import { PUBLIC_REST_PRESSURE_THRESHOLD } from "./game-data.js";
 
 export function createRenderer({
   dom,
@@ -21,10 +21,9 @@ export function createRenderer({
   getWorkdayClockMinutes,
   getDayModifier,
   getRank,
-  getOfficeMultiplier,
-  getIncomeMultiplier,
-  getIncomePaceMultiplier,
-  getFinalIncomeMultiplier,
+  getRankRelative,
+  getStanceCoinMultiplier,
+  getStanceEventMultiplier,
   getRetireTarget,
   getResignThreshold,
   getProgressRatio,
@@ -70,7 +69,7 @@ export function createRenderer({
       : WEEKDAY_NOTES;
     dom.posterNote.textContent = notes[posterSlot] || notes[0];
     const chipText = overtime ? "已達標" : day.label;
-    const todayText = overtime ? "已達標 · 收入×1.0" : `時段加成 ${chipText}`;
+    const todayText = overtime ? "已達標" : chipText;
     dom.todayText.textContent = chipText;
     dom.todayChip.title = todayText;
     dom.todayChip.dataset.detail = todayText;
@@ -187,18 +186,14 @@ export function createRenderer({
 
   function renderRank() {
     const rank = getRank(state.resignCount);
-    const day = getDayModifier();
-    const office = getOfficeMultiplier();
-    const total = getIncomeMultiplier();
-    const dayLabel = day.window ? day.window.label : day.label;
-    const pacePart = `・節奏 ×${getIncomePaceMultiplier().toFixed(2)}`;
-    const officePart = office > 1 ? `・裝潢 ×${office.toFixed(2)}` : "";
-    const finalPart = isFinalCompany() ? `・工作室 ×${getFinalIncomeMultiplier().toFixed(2)}` : "";
+    const rankRelative = getRankRelative();
+    const stanceCoin = getStanceCoinMultiplier();
+    const stanceEvent = getStanceEventMultiplier();
     dom.deskRankTitle.textContent = rank.title;
-    dom.rankMultiplier.textContent = `x${total.toFixed(2)}`;
-    dom.rankChip.title = `${rank.title}：${rank.comment}｜時段收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}${pacePart}・${dayLabel}${officePart}${finalPart}）`;
+    dom.rankMultiplier.textContent = `x${rankRelative.toFixed(2)}`;
+    dom.rankChip.title = `${rank.title}：${rank.comment}｜職稱相對倍率 ×${rankRelative.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}）・立場金幣 ×${stanceCoin.toFixed(2)}・事件 ×${stanceEvent.toFixed(2)}`;
     dom.rankChip.dataset.detail = dom.rankChip.title;
-    dom.rankChip.setAttribute("aria-label", `時段收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}，節奏 ${getIncomePaceMultiplier().toFixed(2)} 倍${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，工作室 ${getFinalIncomeMultiplier().toFixed(2)} 倍` : ""}`);
+    dom.rankChip.setAttribute("aria-label", `職稱相對倍率 ${rankRelative.toFixed(2)} 倍，職稱 ${rank.title}，立場金幣 ${stanceCoin.toFixed(2)} 倍，事件 ${stanceEvent.toFixed(2)} 倍`);
     scheduleDesktopSidebar();
   }
 
@@ -313,7 +308,7 @@ export function createRenderer({
       dom.rageButton.title = "重新開始工作日";
     } else if (atFinalCompany) {
       dom.rageButton.innerHTML = "公休";
-      dom.rageButton.title = `壓力 ≥${PUBLIC_REST_PRESSURE_THRESHOLD}，可公休一次；今日剩餘收入 -${Math.round((1 - PUBLIC_REST_INCOME_MULTIPLIER) * 100)}%`;
+      dom.rageButton.title = `壓力 ≥${PUBLIC_REST_PRESSURE_THRESHOLD}，可公休一次，壓力 -30`;
     } else {
       dom.rageButton.innerHTML = `<span class="resign-fire" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3c1.5 4.5-2.5 5.5-2.5 9A2.5 2.5 0 0 0 12 14.5c1.7 0 3-1.3 3-3 0-1.2-.5-2.2-1.2-3.1 3.1 1.1 5.2 4 5.2 7.1A7 7 0 0 1 5 15.5c0-4.8 3.2-7.8 7-12.5Z"/></svg></span>情緒性裸辭`;
       dom.rageButton.title = "職場壓力 ≥80，情緒性裸辭";
@@ -368,13 +363,13 @@ export function createRenderer({
     const coffeeSeconds = getCoffeeReliefSeconds();
     const effect = forcedRestSeconds > 0
       ? `強制公休 ${forcedRestSeconds}s · 收入暫停`
-      : `收入 ×${multiplier.toFixed(2)}`;
+      : `事件 ×${multiplier.toFixed(2)}`;
     const coffeeHint = coffeeRelief > 0 ? `喝咖啡可降 ${coffeeRelief} 點（約 ${coffeeSeconds} 秒）。` : "";
     const title = forcedRestSeconds > 0
       ? `強制公休中，還剩 ${forcedRestSeconds} 秒：金幣收入暫停、壓力已歸零，待處理公文仍可處理。`
-      : `職場壓力 ${value}%：壓力自動累積，收入倍率 ×${multiplier.toFixed(2)}（80% 起封頂 ×1.40）；100% 強制公休。${coffeeHint}待處理公文不倒數。`;
+      : `職場壓力 ${value}%：壓力自動累積，事件獎勵倍率 ×${multiplier.toFixed(2)}（80% 起封頂 ×1.40，金幣不受影響）；100% 強制公休。${coffeeHint}待處理公文不倒數。`;
     dom.pressureEffect.textContent = effect;
-    if (dom.pressureThresholds) dom.pressureThresholds.textContent = `80 收入 ×1.4 · 100 強制公休`;
+    if (dom.pressureThresholds) dom.pressureThresholds.textContent = `80 事件 ×1.4 · 100 強制公休`;
     if (dom.pressureCoffee) {
       dom.pressureCoffee.textContent = forcedRestSeconds > 0
         ? `公休 ${forcedRestSeconds}s`
@@ -392,7 +387,7 @@ export function createRenderer({
     refreshFace();
     if (highPressure && value < BOSS_PRESSURE_MAX && !getPressureWarned()) {
       setPressureWarned(true);
-      showToast(`壓力 ${PRESSURE_HIGH_THRESHOLD}%：收入 ×1.40，但 100% 會強制公休。`, 3200, 2, { key: "pressure" });
+      showToast(`壓力 ${PRESSURE_HIGH_THRESHOLD}%：事件獎勵 ×1.40，但 100% 會強制公休。`, 3200, 2, { key: "pressure" });
     } else if (!highPressure) {
       setPressureWarned(false);
     }

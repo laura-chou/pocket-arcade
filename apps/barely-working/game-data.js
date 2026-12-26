@@ -1,11 +1,9 @@
 // Static content and balance data for Barely Working.
-export const COMPANY_INCOME_PACE_MULTIPLIERS = [2, 2.55, 3.2, 4.44, 1.67];
-export const FINAL_COMPANY_INCOME_MULTIPLIER = 14.8;
-export const FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS = { calm: 14.8, hustle: 12.4 };
 export const STARTING_CAPITAL_CAP = 4500;
-export const FINAL_VISITOR_INCOME_MULTIPLIER = 2;
-export const FINAL_BOSS_INCOME_MULTIPLIER = 0.69;
 export const BOSS_REWARD_MULTIPLIER = 0.55;
+// 事件獎勵逐公司 scale：已折入舊 pace × expectedRank（E 再折最終公司倍率與 0.69/0.55）。
+// 事件獎勵 = choiceReward × scale × 0.55 × rankRelative × stanceEvent × 壓力 × (1+故事加成)。
+export const EVENT_REWARD_SCALES = [2, 3.06, 4.48, 7.99, 85.5];
 export const BOSS_FAIL_COST_PERCENT = 0.05;
 export const BOSS_FAIL_COST_CAP = 4500;
 export const WORKDAY_START_MINUTES = 8 * 60;
@@ -15,29 +13,22 @@ export const WORKDAY_WINDOWS = [
     id: "morning",
     start: 8 * 60,
     end: 10 * 60,
-    label: "開工紅利",
+    label: "開工時段",
     minMinutes: 0.5,
     maxMinutes: 4,
-    signText: "開工紅利，先裝忙再說。",
+    signText: "開工了，先裝忙再說。",
   },
   {
     id: "evening",
     start: 20 * 60,
     end: 23 * 60,
-    label: "收工衝刺",
+    label: "收工時段",
     minMinutes: 0.75,
     maxMinutes: 72,
-    signText: "再撐一下，收工加成來了。",
+    signText: "再撐一下，快收工了。",
   },
 ];
 export const NON_FINAL_INTERVAL_SPEED_MULTIPLIER = 2.5;
-export const COMPANY_TIME_MULTIPLIERS = [
-  { morning: 1.1, evening: 1.2 },
-  { morning: 1.2, evening: 1.5 },
-  { morning: 1.2, evening: 1.5 },
-  { morning: 1.2, evening: 1.5 },
-  { morning: 1.2, evening: 1.5 },
-];
 export const COMPANY_ESTIMATED_MINUTES = [3.5, 4, 5, 6, 11];
 export const FINAL_STRETCH_PROGRESS = 0.95;
 export const FINAL_STRETCH_BOSS_DELAY_MULTIPLIER = 0.85;
@@ -64,15 +55,12 @@ export const FINAL_EVENT_TIMEOUT_PRESSURE = 5;
 export const FINAL_EVENT_DODGE_PRESSURE = -10;
 export const PUBLIC_REST_PRESSURE_THRESHOLD = 60;
 export const PUBLIC_REST_PRESSURE_RELIEF = 30;
-export const PUBLIC_REST_INCOME_MULTIPLIER = 0.9;
 export const VISITOR_STAY_MS = 3000;
 export const VISITOR_MIN = 5000;
 export const VISITOR_MAX = 8000;
 export const MAX_COINS = 15;
-// 純放置金幣收入速率（$/秒，未含壓力/時段倍率）；事件獎勵約佔總收入四成。
-export const COIN_INCOME_RATES = [1.7, 2.7, 4.4, 6.6, 55];
-export const INTERN_COIN_RATE_BONUS = 0.15;
-export const AI_COIN_RATE_BONUS = 0.25;
+// 純放置金幣 base 速率（$/秒）：實際速率 = base × rankRelative × stanceCoin；事件獎勵約佔總收入四成。
+export const COIN_INCOME_RATES = [1.7, 2.7, 4.4, 7.6, 69];
 export const COMPANY_UNLOCK_RESIGNS = 4;
 export const RETIRE_THRESHOLD = 97500;
 
@@ -222,64 +210,48 @@ export const COMPANIES = [
     { className: "company-6", short: "E 公司", name: "自己的工作室", motto: "終於當老闆", kpi: "KPI：壓榨員工" },
   ];
 
+// 立場只有兩個數字：金幣倍率 × 事件倍率（穩健 1.10/0.90、硬派 0.90/1.20）。
 export const COMPANY_RULES = {
   1: {
     label: "年輕人的舞台",
-    desc: "配合公司，雷包與金幣收入較高，突襲較少。",
-    customerIncomeMultiplier: 1.15,
-    bossIntervalScale: 1.2,
-    bossIncomeMultiplier: 0.9,
-    pressureGainMultiplier: 0.9,
+    desc: "配合公司：金幣 ×1.10、事件獎勵 ×0.90。",
+    coinMultiplier: 1.1,
+    eventMultiplier: 0.9,
   },
   2: {
     label: "擁抱變化",
-    desc: "站穩腳步，雷包與金幣收入較高，突襲較少。",
-    customerIncomeMultiplier: 1.15,
-    bossIntervalScale: 1.2,
-    bossIncomeMultiplier: 0.9,
-    pressureGainMultiplier: 0.9,
+    desc: "站穩腳步：金幣 ×1.10、事件獎勵 ×0.90。",
+    coinMultiplier: 1.1,
+    eventMultiplier: 0.9,
   },
   3: {
     label: "明年一定調薪",
-    desc: "相信明年，雷包與金幣收入較高，突襲較少，咖啡降壓更強。",
-    customerIncomeMultiplier: 1.15,
-    bossIntervalScale: 1.2,
-    bossIncomeMultiplier: 0.9,
-    pressureGainMultiplier: 0.9,
-    coffeePressureMultiplier: 1.3,
+    desc: "相信明年：金幣 ×1.10、事件獎勵 ×0.90。",
+    coinMultiplier: 1.1,
+    eventMultiplier: 0.9,
   },
   4: {
     label: "工作室經營方向",
-    desc: "你要當哪種老闆？這會影響顧客、收入、壓力與突發事件。",
+    desc: "你要當哪種老闆？立場只影響金幣與事件獎勵兩個數字。",
   },
 };
 
 export const COMPANY_STANCE_OPTIONS = {
   1: {
     label: "年輕人的舞台",
-    desc: "有舞台、沒預算。你可以配合公司拿穩定收入，也可以拒絕畫餅、換取更高的突襲報酬。",
+    desc: "有舞台、沒預算。配合公司金幣較多，拒絕畫餅事件獎勵較高。",
     options: [
       {
         id: "stage",
         title: "接受舞台",
-        desc: "配合公司，雷包與金幣收入較高，突襲較少。",
-        effects: {
-          customerIncomeMultiplier: 1.15,
-          bossIntervalScale: 1.2,
-          bossIncomeMultiplier: 0.9,
-          pressureGainMultiplier: 0.9,
-        },
+        desc: "穩健：金幣 ×1.10、事件獎勵 ×0.90。",
+        effects: { coinMultiplier: 1.1, eventMultiplier: 0.9 },
       },
       {
         id: "boundary",
         title: "拒絕畫餅",
-        desc: "守住界線，金幣收入較低，但突襲更多、突襲報酬更高。",
-        effects: {
-          customerIncomeMultiplier: 0.9,
-          bossIntervalScale: 0.85,
-          bossIncomeMultiplier: 1.2,
-          pressureGainMultiplier: 1.1,
-        },
+        desc: "硬派：金幣 ×0.90、事件獎勵 ×1.20。",
+        effects: { coinMultiplier: 0.9, eventMultiplier: 1.2 },
       },
     ],
   },
@@ -290,87 +262,54 @@ export const COMPANY_STANCE_OPTIONS = {
       {
         id: "pivot",
         title: "擁抱變化",
-        desc: "金幣收入較低，但雷包來得更快、突襲更多、突襲報酬更高。",
-        effects: {
-          customerSpeedMultiplier: 1.15,
-          customerIncomeMultiplier: 0.9,
-          bossIntervalScale: 0.85,
-          bossIncomeMultiplier: 1.2,
-          pressureGainMultiplier: 1.1,
-        },
+        desc: "硬派：金幣 ×0.90、事件獎勵 ×1.20。",
+        effects: { coinMultiplier: 0.9, eventMultiplier: 1.2 },
       },
       {
         id: "stable",
         title: "站穩腳步",
-        desc: "站穩腳步，雷包與金幣收入較高，突襲較少。",
-        effects: {
-          customerIncomeMultiplier: 1.15,
-          bossIntervalScale: 1.2,
-          bossIncomeMultiplier: 0.9,
-          pressureGainMultiplier: 0.9,
-        },
+        desc: "穩健：金幣 ×1.10、事件獎勵 ×0.90。",
+        effects: { coinMultiplier: 1.1, eventMultiplier: 0.9 },
       },
     ],
   },
   3: {
     label: "明年一定調薪",
-    desc: "今年先共體時艱。咖啡降壓多寡，就看你信不信明年。",
+    desc: "今年先共體時艱。金幣穩一點，還是事件獎勵高一點，就看你信不信明年。",
     options: [
       {
         id: "loyal",
         title: "相信明年",
-        desc: "相信明年，雷包與金幣收入較高，突襲較少，咖啡降壓更強。",
-        effects: {
-          customerIncomeMultiplier: 1.15,
-          bossIntervalScale: 1.2,
-          bossIncomeMultiplier: 0.9,
-          pressureGainMultiplier: 0.9,
-          coffeePressureMultiplier: 1.3,
-        },
+        desc: "穩健：金幣 ×1.10、事件獎勵 ×0.90。",
+        effects: { coinMultiplier: 1.1, eventMultiplier: 0.9 },
       },
       {
         id: "leave",
         title: "先顧自己",
-        desc: "先顧自己，金幣收入較低，但突襲更多、突襲報酬更高。",
-        effects: {
-          customerIncomeMultiplier: 0.9,
-          bossIntervalScale: 0.85,
-          bossIncomeMultiplier: 1.2,
-          pressureGainMultiplier: 1.1,
-          coffeePressureMultiplier: 0.95,
-        },
+        desc: "硬派：金幣 ×0.90、事件獎勵 ×1.20。",
+        effects: { coinMultiplier: 0.9, eventMultiplier: 1.2 },
       },
     ],
   },
   4: {
     label: "工作室經營方向",
-    desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？這會影響員工、金幣收入、壓力與商戰事件。",
+    desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？立場只影響金幣與事件獎勵兩個數字。",
     options: [
       {
         id: "calm",
         title: "佛系老闆",
         kpi: "KPI：有呼吸就好",
         motto: "工作不是生活",
-        desc: "員工慢一點、金幣收入少一點，但壓力累積低，商戰事件也比較少。",
-        effects: {
-          customerSpeedMultiplier: 0.9,
-          customerIncomeMultiplier: 0.9,
-          pressureGainMultiplier: 0.8,
-          bossIntervalScale: 1.2,
-        },
+        desc: "穩健：金幣 ×1.10、事件獎勵 ×0.90。",
+        effects: { coinMultiplier: 1.1, eventMultiplier: 0.9 },
       },
       {
         id: "hustle",
         title: "慣老闆",
         kpi: "KPI：把公司當家",
         motto: "工作就是生活",
-        desc: "員工快一點、金幣收入高一點，但壓力累積高，商戰事件也更密集。",
-        effects: {
-          customerSpeedMultiplier: 1.15,
-          customerIncomeMultiplier: 1.15,
-          pressureGainMultiplier: 1.2,
-          bossIntervalScale: 0.9,
-        },
+        desc: "硬派：金幣 ×0.90、事件獎勵 ×1.20。",
+        effects: { coinMultiplier: 0.9, eventMultiplier: 1.2 },
       },
     ],
   },
@@ -931,9 +870,9 @@ export const INTERN_UNLOCK_COMPANY_INDEX = 3;
 
 export const RETIREMENT_MILESTONES = [0.25, 0.5, 0.75, 1];
 export const OFFICE_LEVELS = [
-  { level: 1, name: "極簡出租屋", theme: "冷灰牆 × 白板黑框 × 塑膠盆栽", multiplier: 1, cost: 0, revenue: 0, tradeoff: "無" },
-  { level: 2, name: "北歐植栽風", theme: "鼠尾草綠牆 × 軟木佈告欄 × 龜背芋", multiplier: 1.15, cost: 6500, revenue: 5200, retireDiscount: 13000, coffeeCostMultiplier: 1.15, tradeoff: "咖啡貴 15%" },
-  { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", multiplier: 1.3, cost: 16250, revenue: 13000, retireDiscount: 26000, bossPressureMultiplier: 1.25, tradeoff: "壓力累積 +25%", tradeoffNote: "取代 Lv2 咖啡 +15%", upgradeNote: "咖啡加價已解除，改為壓力累積 +25%。", colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
+  { level: 1, name: "極簡出租屋", theme: "冷灰牆 × 白板黑框 × 塑膠盆栽", cost: 0, revenue: 0, retireDiscount: 0 },
+  { level: 2, name: "北歐植栽風", theme: "鼠尾草綠牆 × 軟木佈告欄 × 龜背芋", cost: 6500, revenue: 5200, retireDiscount: 13000 },
+  { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", cost: 10400, revenue: 13000, retireDiscount: 26000, colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
 ];
 
 export const RANDOM_EVENTS = {

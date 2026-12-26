@@ -85,7 +85,7 @@
             <span class="wallet-value"><span id="coinCount">0</span><small>元</small></span>
           </div>
         </div>
-        <div class="pressure-bar" id="pressureBar" role="progressbar" aria-label="職場壓力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="職場壓力會自動累積；壓力越高收入倍率越高（80% 起 ×1.4），100% 強制公休。喝咖啡或處理待處理公文可降低。">
+        <div class="pressure-bar" id="pressureBar" role="progressbar" aria-label="職場壓力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="職場壓力會自動累積；壓力越高事件獎勵倍率越高（80% 起 ×1.4，金幣不受影響），100% 強制公休。喝咖啡或處理待處理公文可降低。">
           <div class="pressure-head">
             <span class="pressure-heading"><span>職場壓力</span><span class="pressure-effect" id="pressureEffect">效率正常</span></span>
             <span id="pressureText">0%</span>
@@ -96,7 +96,7 @@
             <span class="pressure-marker pressure-marker-high" style="left: 80%" aria-hidden="true"></span>
           </div>
           <div class="pressure-meta">
-            <span id="pressureThresholds">80 收入 ×1.4 · 100 強制公休</span>
+            <span id="pressureThresholds">80 事件 ×1.4 · 100 強制公休</span>
             <span id="pressureCoffee">咖啡 -32 · 22s</span>
           </div>
         </div>
@@ -105,22 +105,22 @@
       <div class="today-bar">
         <div class="rank-chip" id="rankChip" title="">
           <span class="rank-main">
-            <span class="rank-label">收入加成</span>
+            <span class="rank-label">職稱倍率</span>
             <span class="rank-multiplier" id="rankMultiplier">x1.0</span>
           </span>
         </div>
         <div class="today-chip" id="todayChip" title="">
-          <span class="today-label">時段加成</span>
-          <span class="today-text" id="todayText">一般時段 · 收入×1.0</span>
+          <span class="today-label">目前時段</span>
+          <span class="today-text" id="todayText">一般時段</span>
         </div>
         <button class="queue-chip" id="queueButton" type="button" aria-label="待處理公文 0 件，點開逐件處理" title="待處理公文：事件不會彈窗打斷，也不倒數；佇列滿 3 件時新事件會以錯過結算">
           <span class="queue-chip-stack" aria-hidden="true"><span></span><span></span><span></span></span>
           <span class="queue-chip-label">待處理公文</span>
           <strong class="queue-chip-count" id="queueCount">0/3</strong>
         </button>
-        <div class="auto-chip" id="autoChip" title="工讀生讓金幣生成速率 +15%" hidden>
-          <span class="auto-chip-full" id="autoChipFull">工讀生 金幣 +15%</span>
-          <span class="auto-chip-short" id="autoChipShort">工讀生 +15%</span>
+        <div class="auto-chip" id="autoChip" title="工讀生幫忙回收金幣；桌面滿 15 枚自動回收" hidden>
+          <span class="auto-chip-full" id="autoChipFull">工讀生 自動回收</span>
+          <span class="auto-chip-short" id="autoChipShort">工讀生 回收</span>
         </div>
         <button class="aftermath-chip" id="aftermathChip" type="button" aria-expanded="false" hidden>未爆彈 <strong id="aftermathCount">0</strong></button>
       </div>
@@ -311,6 +311,21 @@
         <div class="poster" id="posterNote">明天<br>記得<br>帶面具</div>
       </div>
 
+
+      <div class="office-ambience" aria-hidden="true">
+        <span class="amb-sunbeam"></span>
+        <span class="amb-dust"></span>
+        <span class="amb-hanging-plant"><i></i><i></i><i></i></span>
+        <span class="amb-floor-lamp"><i></i></span>
+        <span class="amb-sticky-notes"><i></i><i></i><i></i></span>
+        <span class="amb-rug"></span>
+        <span class="amb-bookshelf"><i></i><i></i><i></i></span>
+        <span class="amb-desk-lamp"><i></i></span>
+        <span class="amb-certificate"></span>
+        <span class="amb-curtain amb-curtain-left"></span>
+        <span class="amb-curtain amb-curtain-right"></span>
+        <span class="amb-vignette"></span>
+      </div>
 
       <div class="forced-rest-banner" id="forcedRestBanner" role="status" hidden>強制公休中 · 收入暫停 · <span id="forcedRestCountdown">25s</span></div>
 
@@ -805,6 +820,24 @@
       </div>
     </div>
 
+    <div class="modal collection-detail-modal" id="collectionDetailModal" hidden>
+      <div class="modal-backdrop" data-close="collection-detail"></div>
+      <div class="modal-card collection-detail-card" role="dialog" aria-modal="true" aria-labelledby="collectionDetailTitle">
+        <div class="modal-head">
+          <div>
+            <p class="modal-kicker">OFFICE ENCYCLOPEDIA</p>
+            <h2 id="collectionDetailTitle">圖鑑說明</h2>
+          </div>
+          <div class="report-head-right">
+            <button class="modal-close" id="collectionDetailClose" type="button" aria-label="關閉圖鑑說明">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="modal-body collection-detail-body" id="collectionDetailBody"></div>
+      </div>
+    </div>
+
     <section class="start-screen" id="startScreen" role="dialog" aria-modal="true" aria-labelledby="startTitle" hidden>
       <div class="start-topbar">
         <div class="start-clock">
@@ -875,10 +908,9 @@
               <p class="office-block-title">目前工作室</p>
               <p>目前等級：<strong id="officeCurrent">Lv1 極簡出租屋</strong></p>
               <p>目前風格：<strong id="officeCurrentTheme">冷灰牆 × 白板黑框 × 塑膠盆栽</strong></p>
-              <p>收入倍率：<strong id="officeMultiplier">×1.00</strong></p>
+              <p>退休門檻折扣：<strong id="officeRetireDiscount">無</strong></p>
               <p>目前退休門檻：<strong id="officeRetireTarget">$97,500</strong></p>
               <p>工作室累計營業額：<strong id="officeRevenue">$0</strong></p>
-              <p>目前代價：<strong id="officeCurrentTradeoff">無</strong></p>
               <div class="office-progress" id="officeProgressBar" role="progressbar" aria-label="退休進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="officeProgressFill"></span></div>
               <p class="office-progress-label"><strong id="officeProgress">0%</strong> <span id="officeMilestone">下一個里程碑：25%</span></p>
             </div>
@@ -887,9 +919,8 @@
               <div id="officeNextDetails">
                 <p class="office-next-title">下一級：<strong id="officeNextName">Lv2</strong></p>
                 <p class="office-theme-hint" id="officeNextTheme">北歐植栽風</p>
-                <p class="office-arrow-line">收入倍率：<strong id="officeMultiplierFrom">×1.00</strong> <span class="office-arrow" aria-hidden="true">➔</span> <strong id="officeNextMultiplier">×1.15</strong></p>
+                <p class="office-arrow-line">新風格：<strong id="officeNextThemeDetail">鼠尾草綠牆 × 軟木佈告欄 × 龜背芋</strong></p>
                 <p class="office-arrow-line">退休門檻：<strong id="officeRetireTargetFrom">$97,500</strong> <span class="office-arrow" aria-hidden="true">➔</span> <strong id="officeNextRetireTarget">$84,500</strong> <span class="office-retire-saving" id="officeRetireSaving">（省下 $13,000）</span></p>
-                <p class="office-arrow-line">代價：<strong id="officeNextTradeoff">無</strong></p>
                 <p class="office-condition" id="officeCondition">解鎖條件：累計營業額 $8,000（目前 $0，還差 $8,000）</p>
               </div>
               <p class="office-max" id="officeMax" hidden>已達最高等級 Lv3。</p>
@@ -912,10 +943,9 @@
           </div>
         </div>
         <div class="modal-body unpaid-leave-body">
-          <p class="unpaid-leave-earned" id="unpaidLeaveEarned">目前壓力 0%，公休後 -30，今日剩餘收入 -10%</p>
+          <p class="unpaid-leave-earned" id="unpaidLeaveEarned">目前壓力 0%，公休後壓力 -30，今天只能公休一次</p>
           <div class="unpaid-leave-effects" id="unpaidLeaveEffects">
             <p>壓力 -30</p>
-            <p>今日剩餘收入 -10%</p>
             <p>今天只能公休一次</p>
           </div>
           <div class="unpaid-leave-actions">
@@ -1022,7 +1052,7 @@
                 </span>
                 <div>
                   <strong>AI 代理接手</strong>
-                  <p id="studioAiCopy">AI 代理讓金幣生成速率 +25%；桌面滿 15 枚金幣會自動回收。</p>
+                  <p id="studioAiCopy">AI 代理幫忙回收金幣；桌面滿 15 枚金幣會自動回收。</p>
                 </div>
               </div>
               <div class="studio-tip">
@@ -1035,7 +1065,7 @@
                 </span>
                 <div>
                   <strong>辦公室裝潢</strong>
-                  <p>進工作室後，點右上角沙發圖示就能裝潢；提升收入倍率，也會降低退休門檻。</p>
+                  <p>進工作室後，點右上角沙發圖示就能裝潢；換風格，也會降低退休門檻。</p>
                 </div>
               </div>
             </div>
@@ -1065,7 +1095,7 @@
           <div class="company-rule-effects" id="companyRuleEffects" role="group" aria-label="立場選項"></div>
           <div class="company-rule-intern" id="companyRuleIntern" hidden>
             <p class="company-rule-intern-title">這家公司有工讀生</p>
-            <p class="company-rule-intern-body" id="companyRuleInternBody">工讀生讓金幣生成速率 +15%。</p>
+            <p class="company-rule-intern-body" id="companyRuleInternBody">工讀生幫忙回收金幣；桌面滿 15 枚會自動回收。</p>
           </div>
           <p class="company-rule-report-hint">選一個立場；選後鎖定，之後可在生存明細查看。</p>
         </div>
@@ -1085,7 +1115,7 @@
           </div>
         </div>
         <div class="modal-body">
-          <p class="intern-body" id="internBody">從現在開始，工讀生讓金幣生成速率 +15%；桌面滿 15 枚會自動回收。</p>
+          <p class="intern-body" id="internBody">從現在開始，工讀生幫忙回收金幣；桌面滿 15 枚會自動回收。</p>
         </div>
         <div class="modal-footer">
           <button class="btn btn-primary" id="internClose" type="button">知道了</button>

@@ -1,16 +1,11 @@
 import {
-  COMPANY_INCOME_PACE_MULTIPLIERS,
-  FINAL_COMPANY_INCOME_MULTIPLIER,
-  FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS,
   STARTING_CAPITAL_CAP,
-  FINAL_VISITOR_INCOME_MULTIPLIER,
-  FINAL_BOSS_INCOME_MULTIPLIER,
   BOSS_REWARD_MULTIPLIER,
+  EVENT_REWARD_SCALES,
   BOSS_FAIL_COST_CAP,
   WORKDAY_START_MINUTES,
   WORKDAY_END_MINUTES,
   WORKDAY_WINDOWS,
-  COMPANY_TIME_MULTIPLIERS,
   COMPANY_ESTIMATED_MINUTES,
   FINAL_STRETCH_PROGRESS,
   FINAL_STRETCH_BOSS_DELAY_MULTIPLIER,
@@ -38,14 +33,11 @@ import {
   FINAL_EVENT_HARD_PRESSURE,
   FINAL_EVENT_TIMEOUT_PRESSURE,
   FINAL_EVENT_DODGE_PRESSURE,
-  PUBLIC_REST_INCOME_MULTIPLIER,
   VISITOR_STAY_MS,
   VISITOR_MIN,
   VISITOR_MAX,
   MAX_COINS,
   COIN_INCOME_RATES,
-  INTERN_COIN_RATE_BONUS,
-  AI_COIN_RATE_BONUS,
   COMPANY_UNLOCK_RESIGNS,
   RETIRE_THRESHOLD,
   RETIREMENT_MILESTONES,
@@ -280,8 +272,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function getCoffeeCost() {
-    const office = isFinalCompany() ? getOfficeLevelInfo().coffeeCostMultiplier ?? 1 : 1;
-    return Math.round(getCompanyDrink().cost * office);
+    return getCompanyDrink().cost;
   }
 
   function getCoffeeSpend(count = state.today.coffees) {
@@ -319,8 +310,7 @@ import { createRenderer } from "./renderer.js";
         window: null,
         progress: 1,
         clockMinutes: getWorkdayClockMinutes(1),
-        multiplier: 1,
-        label: "已達標 · 收入×1.0",
+        label: "已達標",
         signText: isFinalCompany() ? "目標達成，該退休了。" : "目標達成，可以走了。",
         tone: "done",
       };
@@ -332,9 +322,7 @@ import { createRenderer } from "./renderer.js";
     const id = window?.id || "normal";
     const key = `${activeCompanyIndex}:${id}`;
     if (key === cachedTimeWindowKey && cachedTimeWindow) return cachedTimeWindow;
-    const multipliers = COMPANY_TIME_MULTIPLIERS[activeCompanyIndex] || COMPANY_TIME_MULTIPLIERS[COMPANY_TIME_MULTIPLIERS.length - 1];
-    const multiplier = window ? multipliers[window.id] : 1;
-    const label = window ? `${window.label} 收入×${multiplier.toFixed(1)}` : "一般時段 · 收入×1.0";
+    const label = window ? window.label : "一般時段";
     let signText = isFinalCompany() ? "我愛工作，工作使我快樂。" : "只要我夠廢，就沒有人能利用我。";
     if (window) {
       signText = isFinalCompany()
@@ -347,7 +335,6 @@ import { createRenderer } from "./renderer.js";
       window,
       progress,
       clockMinutes: getWorkdayClockMinutes(progress),
-      multiplier,
       label,
       signText,
       tone: window?.id || "normal",
@@ -362,7 +349,6 @@ import { createRenderer } from "./renderer.js";
       friday: false,
       monday: false,
       weekend: false,
-      coinMultiplier: window.multiplier,
       label: window.label,
       signText: window.signText,
       tone: window.tone,
@@ -418,14 +404,12 @@ import { createRenderer } from "./renderer.js";
   function getCoffeePressureRelief() {
     if (isFinalCompany()) return FINAL_COFFEE_PRESSURE_RELIEF;
     const relief = BOSS_PRESSURE_PER_COFFEE + activeCompanyIndex * COFFEE_RELIEF_PER_COMPANY;
-    return Math.max(0, Math.round(relief * (getCompanyRule()?.coffeePressureMultiplier ?? 1)));
+    return Math.max(0, Math.round(relief));
   }
 
   function getPressureGainPerSecond() {
     const base = PRESSURE_GAIN_PER_SECOND[activeCompanyIndex] ?? PRESSURE_GAIN_PER_SECOND[0];
-    const stance = getCompanyRule()?.pressureGainMultiplier ?? 1;
-    const office = isFinalCompany() ? getOfficeLevelInfo().bossPressureMultiplier ?? 1 : 1;
-    return base * stance * office;
+    return base;
   }
 
   function getNominalPressureGainPerSecond() {
@@ -457,11 +441,6 @@ import { createRenderer } from "./renderer.js";
 
   function getFinalBossEvents() {
     return [...getFinalStanceEvents(), ...J_BOSS_SCENARIOS, ...J_LATE_BOSS_SCENARIOS];
-  }
-
-  function getFinalIncomeMultiplier() {
-    const stance = getCompanyStance(COMPANIES.length - 1);
-    return FINAL_COMPANY_STANCE_INCOME_MULTIPLIERS[stance?.id] ?? FINAL_COMPANY_INCOME_MULTIPLIER;
   }
 
   function getFinalExtraBossEvent() {
@@ -655,36 +634,24 @@ import { createRenderer } from "./renderer.js";
     queueSave();
   }
 
-  function getStoryCoinRateBonus() {
-    return clamp(Number(state.story.effects?.coinRateBonus) || 0, -0.2, 0.3);
-  }
-
-  function getInternCoinRateBonus() {
-    if (isFinalCompany()) return 0;
-    if (activeCompanyIndex < INTERN_UNLOCK_COMPANY_INDEX) return 0;
-    const flagBonus = state.story.flags.intern === "teach" ? 0.05 : 0;
-    return INTERN_COIN_RATE_BONUS + flagBonus + getStoryCoinRateBonus();
-  }
-
-  function getAiCoinRateBonus({ preview = false } = {}) {
-    if (!preview && !isFinalCompany()) return 0;
-    const value = state.story.flags.ai;
-    const flagBonus =
-      value === "partner" ? 0.1
-      : value === "delegate" ? 0.06
-      : value === "adopt" ? 0.03
-      : value === "unplug" ? -0.1
-      : 0;
+  // 故事加成改掛事件獎勵：舊存檔的 coinRateBonus 與 intern/ai flag 加成合計 ×1.5，clamp -15%～+20%。
+  function getStoryEventBonus() {
+    const coinRateBonus = clamp(Number(state.story.effects?.coinRateBonus) || 0, -0.2, 0.3);
+    const internFlag = state.story.flags.intern;
     const internBonus =
-      state.story.flags.intern === "mentor" ? 0.08
-      : state.story.flags.intern === "keep" ? 0.04
-      : state.story.flags.intern === "automate" ? 0.02
+      internFlag === "teach" ? 0.05
+      : internFlag === "mentor" ? 0.08
+      : internFlag === "keep" ? 0.04
+      : internFlag === "automate" ? 0.02
       : 0;
-    return Math.max(0, AI_COIN_RATE_BONUS + flagBonus + internBonus + getStoryCoinRateBonus());
-  }
-
-  function getAssistantCoinRateMultiplier() {
-    return 1 + getInternCoinRateBonus() + getAiCoinRateBonus();
+    const aiFlag = state.story.flags.ai;
+    const aiBonus =
+      aiFlag === "partner" ? 0.1
+      : aiFlag === "delegate" ? 0.06
+      : aiFlag === "adopt" ? 0.03
+      : aiFlag === "unplug" ? -0.1
+      : 0;
+    return clamp((coinRateBonus + internBonus + aiBonus) * 1.5, -0.15, 0.2);
   }
 
   // 後果事件（requiresPrev）只在前置事件真的發生、且玩家當時選了指定路線後才進池。
@@ -824,27 +791,25 @@ import { createRenderer } from "./renderer.js";
     return scenario;
   }
 
-  function getCompanyRuleIncomeMultiplier(source) {
-    const rule = getCompanyRule();
-    if (!rule) return 1;
-    if (source === "customer") return rule.customerIncomeMultiplier ?? 1;
-    if (source === "boss") return rule.bossIncomeMultiplier ?? 1;
-    return 1;
+  function getStanceCoinMultiplier() {
+    return getCompanyRule()?.coinMultiplier ?? 1;
+  }
+
+  function getStanceEventMultiplier() {
+    return getCompanyRule()?.eventMultiplier ?? 1;
   }
 
   function getCompanyRuleCustomerDelay() {
-    const speed = getCompanyRule()?.customerSpeedMultiplier ?? 1;
     const pace = isFinalCompany() ? 1 : NON_FINAL_INTERVAL_SPEED_MULTIPLIER;
-    return Math.max(1500, Math.round(randInt(VISITOR_MIN, VISITOR_MAX) / speed / pace));
+    return Math.max(1500, Math.round(randInt(VISITOR_MIN, VISITOR_MAX) / pace));
   }
 
   function getCompanyRuleBossDelay() {
-    const scale = getCompanyRule()?.bossIntervalScale ?? 1;
     const finalStretch = isFinalCompany()
       && getProgressRatio(state.coins, getRetireTarget()) >= FINAL_STRETCH_PROGRESS;
     const finalScale = finalStretch ? FINAL_STRETCH_BOSS_DELAY_MULTIPLIER : 1;
-    // 基礎 30–45 秒；stance/尾段微調後仍夾在 28–48 秒，不再彈窗倒數。
-    return clamp(Math.round(randInt(BOSS_MIN_MS, BOSS_MAX_MS) * scale * finalScale), 28000, 48000);
+    // 基礎 30–45 秒；尾段微調後仍夾在 28–48 秒，不再彈窗倒數。
+    return clamp(Math.round(randInt(BOSS_MIN_MS, BOSS_MAX_MS) * finalScale), 28000, 48000);
   }
 
   function isUnpaidLeaveToday() {
@@ -1343,6 +1308,8 @@ import { createRenderer } from "./renderer.js";
   let resetting = false;
   let reportOpen = false;
   let collectionOpen = false;
+  let collectionDetailOpen = false;
+  let collectionDetailReturnFocus = null;
   let resignOpen = false;
   let epilogueOpen = false;
   let resignBusy = false;
@@ -1569,6 +1536,10 @@ import { createRenderer } from "./renderer.js";
     collectionCompanyGrid: $("collectionCompanyGrid"),
     collectionRankGrid: $("collectionRankGrid"),
     collectionEndingGrid: $("collectionEndingGrid"),
+    collectionDetailModal: $("collectionDetailModal"),
+    collectionDetailClose: $("collectionDetailClose"),
+    collectionDetailTitle: $("collectionDetailTitle"),
+    collectionDetailBody: $("collectionDetailBody"),
     receiptPreview: $("receiptPreview"),
     receiptEmpty: $("receiptEmpty"),
     receiptImage: $("receiptImage"),
@@ -1629,10 +1600,9 @@ import { createRenderer } from "./renderer.js";
     officeClose: $("officeClose"),
     officeCurrent: $("officeCurrent"),
     officeCurrentTheme: $("officeCurrentTheme"),
-    officeMultiplier: $("officeMultiplier"),
+    officeRetireDiscount: $("officeRetireDiscount"),
     officeRevenue: $("officeRevenue"),
     officeRetireTarget: $("officeRetireTarget"),
-    officeCurrentTradeoff: $("officeCurrentTradeoff"),
     officeProgressBar: $("officeProgressBar"),
     officeProgressFill: $("officeProgressFill"),
     officeProgress: $("officeProgress"),
@@ -1641,12 +1611,10 @@ import { createRenderer } from "./renderer.js";
     officeNextDetails: $("officeNextDetails"),
     officeNextName: $("officeNextName"),
     officeNextTheme: $("officeNextTheme"),
-    officeMultiplierFrom: $("officeMultiplierFrom"),
-    officeNextMultiplier: $("officeNextMultiplier"),
+    officeNextThemeDetail: $("officeNextThemeDetail"),
     officeRetireTargetFrom: $("officeRetireTargetFrom"),
     officeNextRetireTarget: $("officeNextRetireTarget"),
     officeRetireSaving: $("officeRetireSaving"),
-    officeNextTradeoff: $("officeNextTradeoff"),
     officeCondition: $("officeCondition"),
     officeUpgrade: $("officeUpgrade"),
     officeBlocked: $("officeBlocked"),
@@ -1804,7 +1772,7 @@ import { createRenderer } from "./renderer.js";
 
   function detailTargetFromEvent(event) {
     const target = event.target instanceof Element ? event.target.closest("[data-detail]") : null;
-    return target?.closest(".boss-card") ? null : target;
+    return target?.closest(".boss-card") || target?.closest(".collection-card") ? null : target;
   }
 
   function handleDetailPointerOver(event) {
@@ -1853,54 +1821,43 @@ import { createRenderer } from "./renderer.js";
     return OFFICE_LEVELS[clampInt(level, 1, OFFICE_LEVELS.length) - 1];
   }
 
-  function getOfficeMultiplier() {
-    return isFinalCompany() ? getOfficeLevelInfo().multiplier : 1;
-  }
-
-  function getIncomeSourceMultiplier(source = "other") {
-    let sourceMultiplier = 1;
-    if (source === "boss") {
-      sourceMultiplier = isFinalCompany() ? FINAL_BOSS_INCOME_MULTIPLIER : BOSS_REWARD_MULTIPLIER;
-    } else if (isFinalCompany() && source === "customer") {
-      sourceMultiplier = FINAL_VISITOR_INCOME_MULTIPLIER;
-    }
-    return sourceMultiplier * getCompanyRuleIncomeMultiplier(source);
-  }
-
-  function getIncomePaceMultiplier() {
-    return COMPANY_INCOME_PACE_MULTIPLIERS[activeCompanyIndex] ?? COMPANY_INCOME_PACE_MULTIPLIERS[0];
-  }
-
-  function getPressureIncomeMultiplier() {
-    return pressureIncomeMultiplierFor(bossPressure);
-  }
-
-  function getIncomeMultiplier(source = "other") {
-    return getIncomePaceMultiplier() * getMultiplier() * getDayModifier().coinMultiplier * getOfficeMultiplier() * (isFinalCompany() ? getFinalIncomeMultiplier() : 1) * getIncomeSourceMultiplier(source) * getPressureIncomeMultiplier() * (state.today.publicRest ? PUBLIC_REST_INCOME_MULTIPLIER : 1);
-  }
-
-  // 金幣面額（不含壓力/時段/公休倍率）：生成間隔用它反推，讓速率可控。
-  function getNominalCoinValue() {
-    const base = isFinalCompany() ? 1 : 3;
-    return base
-      * getIncomePaceMultiplier()
-      * getMultiplier()
-      * getOfficeMultiplier()
-      * (isFinalCompany() ? getFinalIncomeMultiplier() : 1)
-      * getIncomeSourceMultiplier("customer");
-  }
-
   function getExpectedRankMultiplier() {
     return [1, 1.2, 1.4, 1.8, 3][activeCompanyIndex] || 1;
   }
 
-  // 目標金幣速率 $/秒（未含壓力/時段）：公司基礎 × stance × 工讀生/AI × 裝潢 × 職級相對加成。
+  function getRankRelative() {
+    return getMultiplier() / getExpectedRankMultiplier();
+  }
+
+  // 壓力倍率只套事件獎勵，不套金幣/離線。
+  function getPressureIncomeMultiplier() {
+    return pressureIncomeMultiplierFor(bossPressure);
+  }
+
+  // 三乘數公式：
+  // 金幣/秒 = base × rankRelative × stanceCoin
+  // 事件獎勵 = choiceReward × scale × 0.55 × rankRelative × stanceEvent × 壓力 × (1+故事加成)
   function getCoinRatePerSecond() {
     const base = COIN_INCOME_RATES[activeCompanyIndex] ?? COIN_INCOME_RATES[0];
-    const stanceCustomer = getCompanyRuleIncomeMultiplier("customer");
-    const stanceSpeed = getCompanyRule()?.customerSpeedMultiplier ?? 1;
-    const rankRelative = getMultiplier() / getExpectedRankMultiplier();
-    return base * stanceCustomer * stanceSpeed * getAssistantCoinRateMultiplier() * getOfficeMultiplier() * rankRelative;
+    return base * getRankRelative() * getStanceCoinMultiplier();
+  }
+
+  function getEventRewardMultiplier() {
+    const scale = EVENT_REWARD_SCALES[activeCompanyIndex] ?? EVENT_REWARD_SCALES[0];
+    return scale * BOSS_REWARD_MULTIPLIER * getRankRelative() * getStanceEventMultiplier()
+      * getPressureIncomeMultiplier() * (1 + getStoryEventBonus());
+  }
+
+  // 相容舊介面：boss 回傳事件獎勵倍率；customer 回傳單枚金幣面額（base 傳 1）。
+  function getIncomeMultiplier(source = "other") {
+    if (source === "boss") return getEventRewardMultiplier();
+    if (source === "customer") return getNominalCoinValue();
+    return getRankRelative() * getStanceCoinMultiplier();
+  }
+
+  // 金幣面額 = 速率 × 2 秒，生成間隔固定約 2 秒，實際金幣/秒等於公式，不被 clamp 吃掉。
+  function getNominalCoinValue() {
+    return getCoinRatePerSecond() * 2;
   }
 
   function getCoinSpawnIntervalMs() {
@@ -2088,10 +2045,9 @@ import { createRenderer } from "./renderer.js";
     getWorkdayClockMinutes,
     getDayModifier,
     getRank: getActiveRank,
-    getOfficeMultiplier,
-    getIncomeMultiplier,
-    getIncomePaceMultiplier,
-    getFinalIncomeMultiplier,
+    getRankRelative,
+    getStanceCoinMultiplier,
+    getStanceEventMultiplier,
     getRetireTarget,
     getResignThreshold,
     getProgressRatio,
@@ -2177,7 +2133,7 @@ import { createRenderer } from "./renderer.js";
     renderBossPressure();
     if (!state.coffeeHintSeen && before < 50 && bossPressure >= 50 && !startScreenOpen) {
       state.coffeeHintSeen = true;
-      showToast("壓力過半了：壓力越高收入越高，但 100% 會強制公休；自動咖啡預設 70% 觸發。", 4200, 2, { key: "coffee-hint" });
+      showToast("壓力過半了：壓力越高事件獎勵越高，但 100% 會強制公休；自動咖啡預設 70% 觸發。", 4200, 2, { key: "coffee-hint" });
       queueSave();
     }
   }
@@ -2428,7 +2384,7 @@ import { createRenderer } from "./renderer.js";
 
   function spawnCoin() {
     if (!isLivePlaying() || isForcedResting()) return null;
-    const value = getIncome(isFinalCompany() ? 1 : 3, "customer");
+    const value = getIncome(1, "customer");
     const coin = document.createElement("button");
     coin.type = "button";
     coin.className = "coin";
@@ -2557,10 +2513,6 @@ import { createRenderer } from "./renderer.js";
     modalReturnFocus = null;
   }
 
-  function formatOfficeMultiplier(value) {
-    return `×${value.toFixed(2)}`;
-  }
-
   function getOfficeUpgradeState() {
     if (!isFinalCompany()) return null;
     const current = getOfficeLevelInfo();
@@ -2613,10 +2565,9 @@ import { createRenderer } from "./renderer.js";
     const currentTarget = getRetireTarget();
     dom.officeCurrent.textContent = `Lv${current.level} ${current.name}`;
     dom.officeCurrentTheme.textContent = current.theme;
-    dom.officeMultiplier.textContent = formatOfficeMultiplier(current.multiplier);
+    dom.officeRetireDiscount.textContent = current.retireDiscount ? `-$${formatNumber(current.retireDiscount)}` : "無";
     dom.officeRetireTarget.textContent = `$${formatNumber(currentTarget)}`;
     dom.officeRevenue.textContent = `$${formatNumber(state.officeEarned)}`;
-    dom.officeCurrentTradeoff.textContent = current.tradeoff || "無";
     const progress = getProgressRatio(state.coins, currentTarget);
     const percent = Math.round(progress * 100);
     dom.officeProgress.textContent = `${percent}%`;
@@ -2640,12 +2591,10 @@ import { createRenderer } from "./renderer.js";
     const saving = Math.max(0, currentTarget - nextTarget);
     dom.officeNextName.textContent = `Lv${next.level}`;
     dom.officeNextTheme.textContent = next.name;
-    dom.officeMultiplierFrom.textContent = formatOfficeMultiplier(current.multiplier);
-    dom.officeNextMultiplier.textContent = formatOfficeMultiplier(next.multiplier);
+    dom.officeNextThemeDetail.textContent = next.theme;
     dom.officeRetireTargetFrom.textContent = `$${formatNumber(currentTarget)}`;
     dom.officeNextRetireTarget.textContent = `$${formatNumber(nextTarget)}`;
     dom.officeRetireSaving.textContent = `（省下 $${formatNumber(saving)}）`;
-    dom.officeNextTradeoff.textContent = `${next.tradeoff || "無"}${next.tradeoffNote ? `（${next.tradeoffNote}）` : ""}`;
     const revenueGap = Math.max(0, next.revenue - state.officeEarned);
     dom.officeCondition.classList.toggle("is-met", revenueGap === 0);
     dom.officeCondition.textContent =
@@ -2670,12 +2619,10 @@ import { createRenderer } from "./renderer.js";
     const internActive = finalCompany || activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX;
     dom.autoChip.hidden = !internActive;
     if (!internActive) return;
-    const bonus = finalCompany ? getAiCoinRateBonus() : getInternCoinRateBonus();
-    const percent = Math.round(bonus * 100);
     const name = finalCompany ? "AI" : "工讀生";
-    dom.autoChipFull.textContent = `${name} 金幣 +${percent}%`;
-    dom.autoChipShort.textContent = `${name} +${percent}%`;
-    const label = `${name}讓金幣生成速率 +${percent}%；桌面滿 ${MAX_COINS} 枚自動回收`;
+    dom.autoChipFull.textContent = `${name} 自動回收`;
+    dom.autoChipShort.textContent = `${name} 回收`;
+    const label = `${name}幫忙回收金幣；桌面滿 ${MAX_COINS} 枚自動回收`;
     dom.autoChip.title = label;
     dom.autoChip.setAttribute("aria-label", label);
   }
@@ -2747,7 +2694,7 @@ import { createRenderer } from "./renderer.js";
     const targetAfter = getRetireTarget();
     renderAll();
     Sound.tone({ freq: 523, to: 880, type: "triangle", dur: 0.28, vol: 0.08 });
-    const message = `辦公室升級：Lv${next.level} ${next.name}，收入 ${formatOfficeMultiplier(next.multiplier)}，退休門檻 $${formatNumber(targetBefore)} ➔ $${formatNumber(targetAfter)}。${next.upgradeNote ? ` ${next.upgradeNote}` : ""}`;
+    const message = `辦公室升級：Lv${next.level} ${next.name}，退休門檻 $${formatNumber(targetBefore)} ➔ $${formatNumber(targetAfter)}。`;
     showToast(message, 3200, 3, { key: "office-upgrade", replace: true });
     announce(message);
     queueSave();
@@ -2820,7 +2767,7 @@ import { createRenderer } from "./renderer.js";
       const forcedRestSeconds = Math.ceil(getForcedRestRemainingMs() / 1000);
       const statusText = forcedRestSeconds > 0
         ? `強制公休 ${forcedRestSeconds}s`
-        : `金幣約 $${getCoinRatePerSecond().toFixed(2)}/秒（壓力 ×${getPressureIncomeMultiplier().toFixed(2)}）`;
+        : `金幣約 $${getCoinRatePerSecond().toFixed(2)}/秒（事件壓力 ×${getPressureIncomeMultiplier().toFixed(2)}）`;
       dom.reportDayNote.innerHTML = `
         <div class="report-note-row">
           <span class="report-note-label">放置狀態</span>
@@ -2844,11 +2791,46 @@ import { createRenderer } from "./renderer.js";
 
   function closeCollection() {
     if (!collectionOpen) return;
+    if (collectionDetailOpen) {
+      collectionDetailOpen = false;
+      dom.collectionDetailModal.hidden = true;
+      collectionDetailReturnFocus = null;
+    }
     collectionOpen = false;
     dom.collectionModal.hidden = true;
     Sound.click();
     if (modalReturnFocus && typeof modalReturnFocus.focus === "function") modalReturnFocus.focus();
     modalReturnFocus = null;
+  }
+
+  function openCollectionDetail(card) {
+    if (!card || !collectionOpen) return;
+    const parts = String(card.dataset.detail || "").split("｜").filter(Boolean);
+    if (!parts.length) return;
+    collectionDetailReturnFocus = card;
+    collectionDetailOpen = true;
+    hideDetail();
+    dom.collectionDetailTitle.textContent = parts[0];
+    dom.collectionDetailBody.replaceChildren(...parts.slice(1).map((part) => {
+      const line = document.createElement("p");
+      line.className = "collection-detail-line";
+      line.textContent = part;
+      return line;
+    }));
+    dom.collectionDetailModal.hidden = false;
+    Sound.click();
+    dom.collectionDetailClose.focus();
+  }
+
+  function closeCollectionDetail() {
+    if (!collectionDetailOpen) return;
+    collectionDetailOpen = false;
+    dom.collectionDetailModal.hidden = true;
+    Sound.click();
+    if (collectionDetailReturnFocus && typeof collectionDetailReturnFocus.focus === "function") {
+      collectionDetailReturnFocus.focus();
+    }
+    collectionDetailReturnFocus = null;
   }
 
   function switchCollectionTab(tab) {
@@ -2929,17 +2911,17 @@ import { createRenderer } from "./renderer.js";
         : "";
       return heading + group.visitors.map((customer) => {
         if (!state.unlocked[customer.id]) {
-          return `<article class="customer-card collection-card locked" tabindex="0" data-detail="？？？｜還沒遇見的職場${group.noun}。繼續上班，總會遇到。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒遇見的職場${group.noun}。繼續上班，總會遇到。</p></article>`;
+          return `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜還沒遇見的職場${group.noun}。繼續上班，總會遇到。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
         }
         const visits = state.visits[customer.id] || 0;
-        return `<article class="customer-card collection-card" tabindex="0" data-detail="${escapeAttr(`${customer.name}｜${customer.title}｜${customer.desc}｜${group.visitLabel} ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup(customer.emoji, "customer-card-emoji")}<span class="customer-card-name">${customer.name}</span></div><p class="customer-card-desc">${customer.title} — ${customer.desc}</p><span class="customer-card-visits">${group.visitLabel} ${formatNumber(visits)} 次</span></article>`;
+        return `<article class="customer-card collection-card" tabindex="0" role="button" aria-haspopup="dialog" data-detail="${escapeAttr(`${customer.name}｜${customer.title}｜${customer.desc}｜${group.visitLabel} ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup(customer.emoji, "customer-card-emoji")}<span class="customer-card-name">${customer.name}</span></div></article>`;
       }).join("");
     }).join("");
 
     dom.collectionCompanyGrid.innerHTML = COMPANIES.map((company, index) => {
       const visits = state.companyVisits[index] || 0;
       if (!visits) {
-        return `<article class="customer-card collection-card locked" tabindex="0" data-detail="？？？｜還沒入職的公司。換幾次工作，總會輪到。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒入職的公司。換幾次工作，總會輪到。</p></article>`;
+        return `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜還沒入職的公司。換幾次工作，總會輪到。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
       }
       const current = index === activeCompanyIndex;
       const display = index === COMPANIES.length - 1 ? getCompany(index) : company;
@@ -2949,27 +2931,27 @@ import { createRenderer } from "./renderer.js";
       const stanceText = stance ? ` · ${stance.title}` : "";
       const rule = getCompanyRule(index);
       const ruleText = rule ? ` · ${rule.label}` : "";
-      return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${motto} · ${kpi}${stanceText}${ruleText}${rule ? `｜${rule.desc}` : ""}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div><p class="customer-card-desc">${motto} · ${kpi}${stanceText}${ruleText}</p><span class="customer-card-visits">${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次</span></article>`;
+      return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${motto} · ${kpi}${stanceText}${ruleText}${rule ? `｜${rule.desc}` : ""}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div></article>`;
     }).join("");
 
     const finalStanceId = getCompanyStance(COMPANIES.length - 1)?.id || "";
     dom.collectionRankGrid.innerHTML = RANKS.map((rank, index) => {
       if (!state.rankSeen[index]) {
-        return `<article class="customer-card collection-card locked" tabindex="0" data-detail="？？？｜還沒解鎖的職稱。再離職幾次，就會看見。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒解鎖的職稱。再離職幾次，就會看見。</p></article>`;
+        return `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜還沒解鎖的職稱。再離職幾次，就會看見。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
       }
       const displayRank = index === RANKS.length - 1 && finalStanceId
         ? getRank(index, finalStanceId)
         : rank;
-      return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${displayRank.title}｜職稱加成 ×${displayRank.multiplier.toFixed(2)}｜${displayRank.comment}｜${index === currentRankIndex ? "目前職稱" : "已解鎖"}`)}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${displayRank.title}</span></div><p class="customer-card-desc">職稱加成 ×${displayRank.multiplier.toFixed(2)} — ${displayRank.comment}</p><span class="customer-card-visits">${index === currentRankIndex ? "目前職稱" : "已解鎖"}</span></article>`;
+      return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${displayRank.title}｜職稱加成 ×${displayRank.multiplier.toFixed(2)}｜${displayRank.comment}｜${index === currentRankIndex ? "目前職稱" : "已解鎖"}`)}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${displayRank.title}</span></div></article>`;
     }).join("");
 
     dom.collectionEndingGrid.innerHTML = RETIREMENT_TITLE_ORDER.map((title) => {
       if (!meta.endingsSeen[title]) {
-        return `<article class="customer-card collection-card locked" tabindex="0" data-detail="？？？｜還沒解鎖的退休稱號。走完一輪，才知道自己變成誰。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div><p class="customer-card-desc">還沒解鎖的退休稱號。走完一輪，才知道自己變成誰。</p></article>`;
+        return `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜還沒解鎖的退休稱號。走完一輪，才知道自己變成誰。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
       }
       const quote = RETIREMENT_TITLE_QUOTES[title] || "";
       const condition = RETIREMENT_TITLE_CONDITIONS[title] || "";
-      return `<article class="customer-card collection-card ending-card" tabindex="0" data-detail="${escapeAttr(`${title}｜${condition}｜${quote}`)}"><div class="customer-card-top">${retirementTitleIconMarkup(title)}<span class="customer-card-name">${title}</span></div><p class="customer-card-desc">${quote}</p><span class="customer-card-visits">${condition}</span></article>`;
+      return `<article class="customer-card collection-card ending-card" tabindex="0" role="button" aria-haspopup="dialog" data-detail="${escapeAttr(`${title}｜${condition}｜${quote}`)}"><div class="customer-card-top">${retirementTitleIconMarkup(title)}<span class="customer-card-name">${title}</span></div></article>`;
     }).join("");
   }
 
@@ -3091,8 +3073,7 @@ import { createRenderer } from "./renderer.js";
     if (!isFinalCompany() || bossPressure < PUBLIC_REST_PRESSURE_THRESHOLD || state.today.publicRest || isUnpaidLeaveToday()) return;
     modalReturnFocus = document.activeElement;
     unpaidLeaveOpen = true;
-    const incomePenalty = Math.round((1 - PUBLIC_REST_INCOME_MULTIPLIER) * 100);
-    dom.unpaidLeaveEarned.textContent = `目前壓力 ${Math.round(bossPressure)}%，公休後 -${PUBLIC_REST_PRESSURE_RELIEF}，今日剩餘收入 -${incomePenalty}%`;
+    dom.unpaidLeaveEarned.textContent = `目前壓力 ${Math.round(bossPressure)}%，公休後壓力 -${PUBLIC_REST_PRESSURE_RELIEF}，今天只能公休一次`;
     dom.unpaidLeaveModal.hidden = false;
     Sound.click();
     dom.unpaidLeaveCancel.focus();
@@ -3214,8 +3195,7 @@ import { createRenderer } from "./renderer.js";
     pressureWarned = false;
     renderAll();
     refreshFace();
-    const incomePenalty = Math.round((1 - PUBLIC_REST_INCOME_MULTIPLIER) * 100);
-    showToast(`公休生效：壓力 -${PUBLIC_REST_PRESSURE_RELIEF}，今日剩餘收入 -${incomePenalty}%。`, 2800, 2);
+    showToast(`公休生效：壓力 -${PUBLIC_REST_PRESSURE_RELIEF}。`, 2800, 2);
     queueSave();
   }
 
@@ -3613,7 +3593,7 @@ import { createRenderer } from "./renderer.js";
     dom.startStudioButton.textContent = opening ? "去上班" : "下一步";
     if (opening) {
       dom.studioOpenName.textContent = sanitizeStudioName(dom.studioNameInput.value) || "無名工作室";
-      dom.studioAiCopy.textContent = `AI 代理讓金幣生成速率 +${Math.round(getAiCoinRateBonus({ preview: true }) * 100)}%；桌面滿 ${MAX_COINS} 枚金幣會自動回收。`;
+      dom.studioAiCopy.textContent = `AI 代理幫忙回收金幣；桌面滿 ${MAX_COINS} 枚金幣會自動回收。`;
     }
   }
 
@@ -3626,30 +3606,15 @@ import { createRenderer } from "./renderer.js";
     queueSave();
   }
 
-  function companyRuleEffectRows(rule, index = activeCompanyIndex) {
-    const subject = index === COMPANIES.length - 1 ? "員工" : "雷包";
+  function companyRuleEffectRows(rule) {
     const rows = [];
-    if (rule.customerSpeedMultiplier) rows.push([`${subject}出現速度`, `×${rule.customerSpeedMultiplier.toFixed(2)}`]);
-    if (rule.customerIncomeMultiplier) rows.push([`金幣收入`, `×${rule.customerIncomeMultiplier.toFixed(2)}`]);
-    if (rule.pressureGainMultiplier) rows.push(["壓力累積", `×${rule.pressureGainMultiplier.toFixed(2)}`]);
-    if (rule.bossIntervalScale) rows.push(["公文出現間隔", `×${rule.bossIntervalScale.toFixed(2)}`]);
-    if (rule.bossIncomeMultiplier) rows.push(["公文報酬", `×${rule.bossIncomeMultiplier.toFixed(2)}`]);
-    if (rule.coffeePressureMultiplier) rows.push(["咖啡降壓", `×${rule.coffeePressureMultiplier.toFixed(2)}`]);
+    if (rule?.coinMultiplier) rows.push(["金幣", `×${rule.coinMultiplier.toFixed(2)}`]);
+    if (rule?.eventMultiplier) rows.push(["事件獎勵", `×${rule.eventMultiplier.toFixed(2)}`]);
     return rows;
   }
 
-  function companyRuleReportRows(rule, index = activeCompanyIndex) {
-    if (!rule) return [];
-    const subject = index === COMPANIES.length - 1 ? "員工" : "顧客";
-    return [
-      ["customerSpeedMultiplier", `${subject}速度`],
-      ["customerIncomeMultiplier", "金幣收入"],
-      ["pressureGainMultiplier", "壓力累積"],
-      ["bossIntervalScale", "公文間隔"],
-      ["coffeePressureMultiplier", "咖啡降壓"],
-    ]
-      .filter(([key]) => rule[key] && rule[key] !== 1)
-      .map(([key, label]) => [label, `×${rule[key].toFixed(2)}`]);
+  function companyRuleReportRows(rule) {
+    return companyRuleEffectRows(rule);
   }
 
   function createCompanyRuleEffectRow([label, value]) {
@@ -3783,7 +3748,7 @@ import { createRenderer } from "./renderer.js";
     dom.companyRuleIntern.hidden = !hasIntern;
     if (hasIntern) {
       state.internHintSeen = true;
-      dom.companyRuleInternBody.textContent = `工讀生讓金幣生成速率 +${Math.round(getInternCoinRateBonus() * 100)}%。`;
+      dom.companyRuleInternBody.textContent = `工讀生幫忙回收金幣；桌面滿 ${MAX_COINS} 枚會自動回收。`;
     }
     dom.companyRuleClose.hidden = Boolean(stance && !readOnly);
     dom.companyRuleConfirm.hidden = !readOnly && !isFounderChoice;
@@ -4816,6 +4781,11 @@ import { createRenderer } from "./renderer.js";
       closeCompanyRuleModal();
       return;
     }
+    if (event.key === "Escape" && collectionDetailOpen) {
+      event.preventDefault();
+      closeCollectionDetail();
+      return;
+    }
     if (event.key === "Escape" && collectionOpen) {
       event.preventDefault();
       closeCollection();
@@ -4853,8 +4823,10 @@ import { createRenderer } from "./renderer.js";
     }
     if (event.key !== "Tab" || (!companyRuleOpen && !reportOpen && !collectionOpen && !officeOpen && !internOpen && !resignOpen && !unpaidLeaveOpen && !rageConfirmOpen && !retireConfirmOpen && !bossOpen)) return;
 
-    const modal = companyRuleOpen
-      ? dom.companyRuleModal
+    const modal = collectionDetailOpen
+      ? dom.collectionDetailModal
+      : companyRuleOpen
+        ? dom.companyRuleModal
       : bossOpen
         ? dom.bossRaid
         : studioOpen
@@ -4930,6 +4902,19 @@ import { createRenderer } from "./renderer.js";
     dom.collectionModal.querySelectorAll("[data-collection-tab]").forEach((button) => {
       bind(button, "click", () => switchCollectionTab(button.dataset.collectionTab), "collection-tab");
     });
+    bind(dom.collectionModal, "click", (event) => {
+      const card = event.target instanceof Element ? event.target.closest(".collection-card") : null;
+      if (card) openCollectionDetail(card);
+    }, "collection-card");
+    bind(dom.collectionModal, "keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const card = event.target instanceof Element ? event.target.closest(".collection-card") : null;
+      if (!card) return;
+      event.preventDefault();
+      openCollectionDetail(card);
+    }, "collection-card-key");
+    bind(dom.collectionDetailClose, "click", closeCollectionDetail, "collectionDetailClose");
+    bind(dom.collectionDetailModal.querySelector(".modal-backdrop"), "click", closeCollectionDetail, "collectionDetailModal");
     bind(dom.makeReceiptButton, "click", generateReceipt, "makeReceiptButton");
     bind(dom.desktopMakeReceiptButton, "click", generateReceipt, "desktopMakeReceiptButton");
     dom.downloadReceipt.addEventListener("click", () => Sound.click());
@@ -5310,10 +5295,12 @@ import { createRenderer } from "./renderer.js";
       })),
       getPacingReport: () => buildPacingReport(),
       getStoryMechanics: () => ({
-        internCoinRateBonus: getInternCoinRateBonus(),
-        aiCoinRateBonus: getAiCoinRateBonus(),
-        assistantMultiplier: getAssistantCoinRateMultiplier(),
+        storyEventBonus: getStoryEventBonus(),
         coinRatePerSecond: getCoinRatePerSecond(),
+        eventRewardMultiplier: getEventRewardMultiplier(),
+        stanceCoinMultiplier: getStanceCoinMultiplier(),
+        stanceEventMultiplier: getStanceEventMultiplier(),
+        rankRelative: getRankRelative(),
       }),
       getMeta: () => JSON.parse(JSON.stringify(meta)),
       getState: () => ({ ...JSON.parse(JSON.stringify(state)), pressure: bossPressure }),

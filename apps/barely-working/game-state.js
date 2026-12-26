@@ -33,7 +33,7 @@ export const COIN_AUTO_COLLECT_COUNT = 15;
 export const OFFLINE_MAX_MS = 8 * 60 * 60 * 1000;
 export const OFFLINE_EFFICIENCY = 0.5;
 
-// 壓力越高、收入越高：0% ×1.0，80% 起封頂 ×1.4（線性）。
+// 壓力越高、事件獎勵越高（金幣不受影響）：0% ×1.0，80% 起封頂 ×1.4（線性）。
 export function getPressureIncomeMultiplier(pressure) {
   const capped = clamp(toNumber(pressure), 0, PRESSURE_INCOME_CAP);
   return 1 + (capped / PRESSURE_INCOME_CAP) * PRESSURE_INCOME_MAX_BONUS;
