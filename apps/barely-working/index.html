@@ -109,18 +109,14 @@
             <span class="rank-multiplier" id="rankMultiplier">x1.0</span>
           </span>
         </div>
-        <div class="today-chip" id="todayChip" title="">
-          <span class="today-label">目前時段</span>
-          <span class="today-text" id="todayText">一般時段</span>
-        </div>
         <button class="queue-chip" id="queueButton" type="button" aria-label="待處理公文 0 件，點開逐件處理" title="待處理公文：事件不會彈窗打斷，也不倒數；佇列滿 3 件時新事件會以錯過結算">
           <span class="queue-chip-stack" aria-hidden="true"><span></span><span></span><span></span></span>
           <span class="queue-chip-label">待處理公文</span>
           <strong class="queue-chip-count" id="queueCount">0/3</strong>
         </button>
-        <div class="auto-chip" id="autoChip" title="工讀生幫忙回收金幣；桌面滿 15 枚自動回收" hidden>
-          <span class="auto-chip-full" id="autoChipFull">工讀生 自動回收</span>
-          <span class="auto-chip-short" id="autoChipShort">工讀生 回收</span>
+        <div class="auto-chip" id="autoChip" title="工讀生會自動以穩健方式處理擱置超過 60 秒的一般公文" hidden>
+          <span class="auto-chip-full" id="autoChipFull">工讀生 待命</span>
+          <span class="auto-chip-short" id="autoChipShort">工讀生 待命</span>
         </div>
         <button class="aftermath-chip" id="aftermathChip" type="button" aria-expanded="false" hidden>未爆彈 <strong id="aftermathCount">0</strong></button>
       </div>
@@ -635,6 +631,10 @@
           </select>
         </label>
       </div>
+      <div class="auto-coffee-settings assistant-settings" id="assistantSettings" role="group" aria-label="助手處理公文設定" hidden>
+        <span class="auto-coffee-label">助手處理公文</span>
+        <button class="auto-coffee-toggle" id="assistantToggle" type="button" aria-pressed="true">開</button>
+      </div>
       <button class="action action-report" id="reportButton" type="button">
         <svg class="action-icon ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/>
@@ -666,7 +666,11 @@
           <div class="boss-card-head">
             <p class="boss-story-kicker" id="bossStoryKicker" hidden></p>
             <p class="boss-alarm">⚠️ 職場突發事件</p>
-            <p class="boss-time" id="bossTime" role="status">待處理 1/1</p>
+            <div class="boss-nav" id="bossNav">
+              <button class="boss-nav-button" id="bossPrev" type="button" aria-label="上一件公文">‹ 上一件</button>
+              <p class="boss-time" id="bossTime" role="status">待處理 1/1</p>
+              <button class="boss-nav-button" id="bossNext" type="button" aria-label="下一件公文">下一件 ›</button>
+            </div>
             <button class="boss-close" id="bossClose" type="button" aria-label="先放回佇列，稍後再處理">放回佇列</button>
           </div>
           <div class="boss-content">
@@ -1052,7 +1056,7 @@
                 </span>
                 <div>
                   <strong>AI 代理接手</strong>
-                  <p id="studioAiCopy">AI 代理幫忙回收金幣；桌面滿 15 枚金幣會自動回收。</p>
+                  <p id="studioAiCopy">AI 代理已上線：擱置超過 30 秒的一般公文，系統會自動以「穩健方式」批示。故事線公文仍需由你親自決定。功能開關位於下方。</p>
                 </div>
               </div>
               <div class="studio-tip">
@@ -1095,7 +1099,7 @@
           <div class="company-rule-effects" id="companyRuleEffects" role="group" aria-label="立場選項"></div>
           <div class="company-rule-intern" id="companyRuleIntern" hidden>
             <p class="company-rule-intern-title">這家公司有工讀生</p>
-            <p class="company-rule-intern-body" id="companyRuleInternBody">工讀生幫忙回收金幣；桌面滿 15 枚會自動回收。</p>
+            <p class="company-rule-intern-body" id="companyRuleInternBody">自動以「穩健方式」處理擱置超過 60 秒的一般公文（可於下方關閉）。</p>
           </div>
           <p class="company-rule-report-hint">選一個立場；選後鎖定，之後可在生存明細查看。</p>
         </div>
@@ -1115,7 +1119,7 @@
           </div>
         </div>
         <div class="modal-body">
-          <p class="intern-body" id="internBody">從現在開始，工讀生幫忙回收金幣；桌面滿 15 枚會自動回收。</p>
+          <p class="intern-body" id="internBody">從現在開始，工讀生會幫忙分擔業務：擱置超過 60 秒的一般公文，他會自動用「穩健方式」處理。重要（故事線）公文還是得由你親自批示。不想讓他插手的話，隨時可以在下方關閉。</p>
         </div>
         <div class="modal-footer">
           <button class="btn btn-primary" id="internClose" type="button">知道了</button>

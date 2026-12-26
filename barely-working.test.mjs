@@ -22,6 +22,10 @@ import {
   getPressureIncomeMultiplier,
   shouldAutoCollectCoins,
   enqueueEventQueue,
+  getAssistantConfig,
+  pickAssistantQueueEntry,
+  assistantDueAt,
+  resolveQueueIndex,
   calculateOfflineEarnings,
   EVENT_QUEUE_MAX,
   COIN_AUTO_COLLECT_COUNT,
@@ -646,7 +650,7 @@ test("事件獎勵 scale 逐公司折入舊節奏，金幣 base 已重校", () =
   assert.equal(BOSS_REWARD_MULTIPLIER, 0.55);
 });
 
-test("工讀生從 D 公司解鎖，E 改成 AI 自動回收", () => {
+test("工讀生從 D 公司解鎖，E 改成 AI 處理公文", () => {
   assert.equal(INTERN_UNLOCK_COMPANY_INDEX, 3);
   assert.equal(COMPANIES[INTERN_UNLOCK_COMPANY_INDEX].short, "D 公司");
 });
@@ -772,6 +776,60 @@ test("收據與統計不再顯示收入倍率、今日累計、底薪或天空�
   assert.match(index, /id="offlineModal"/);
   assert.match(game, /累計賠償/);
   assert.doesNotMatch(game, /今日累計賠償|今日營業收入|日常干擾處理數/);
+});
+
+test("助手設定：D 工讀生 60 秒/冷卻 90 秒，E AI 30 秒/冷卻 45 秒", () => {
+  assert.equal(getAssistantConfig(0, INTERN_UNLOCK_COMPANY_INDEX, COMPANIES.length), null);
+  assert.equal(getAssistantConfig(2, INTERN_UNLOCK_COMPANY_INDEX, COMPANIES.length), null);
+  assert.deepEqual(getAssistantConfig(3, INTERN_UNLOCK_COMPANY_INDEX, COMPANIES.length),
+    { name: "工讀生", waitMs: 60000, cooldownMs: 90000 });
+  assert.deepEqual(getAssistantConfig(4, INTERN_UNLOCK_COMPANY_INDEX, COMPANIES.length),
+    { name: "AI", waitMs: 30000, cooldownMs: 45000 });
+});
+
+test("助手只挑擱置逾時且 eligible 的最舊公文", () => {
+  const now = 1000000;
+  const queue = [
+    { id: "story", queuedAt: now - 120000 },
+    { id: "fresh", queuedAt: now - 10000 },
+    { id: "old", queuedAt: now - 90000 },
+    { id: "older", queuedAt: now - 110000 },
+  ];
+  const eligible = (entry) => entry.id !== "story";
+  assert.equal(pickAssistantQueueEntry(queue, now, 60000, eligible).id, "older");
+  assert.equal(pickAssistantQueueEntry(queue, now, 200000, eligible), null);
+  assert.equal(pickAssistantQueueEntry([], now, 60000), null);
+  // 未爆彈存在不影響挑件：eligible 只看公文本身
+  assert.equal(pickAssistantQueueEntry([{ id: "general", queuedAt: now - 61000 }], now, 60000, () => true).id, "general");
+});
+
+test("助手到期時間含冷卻，佇列瀏覽索引跟著目前公文", () => {
+  const now = 1000000;
+  const queue = [{ id: "a", queuedAt: now - 10000 }, { id: "b", queuedAt: now - 50000 }];
+  assert.equal(assistantDueAt(queue, 60000, 0), now + 10000);
+  assert.equal(assistantDueAt(queue, 60000, now + 45000), now + 45000);
+  assert.equal(assistantDueAt([], 60000, 0), null);
+  assert.equal(assistantDueAt(queue, 60000, 0, () => false), null);
+  assert.equal(resolveQueueIndex(queue, "b", 0), 1);
+  assert.equal(resolveQueueIndex(queue, "gone", 5), 1);
+  assert.equal(resolveQueueIndex(queue, "", -3), 0);
+  assert.equal(resolveQueueIndex([], "a", 2), 0);
+});
+
+test("助手說明文案與開關存在，時段 chip 已移除", async () => {
+  const [game, index] = await Promise.all([
+    readFile(new URL("./apps/barely-working/game.js", import.meta.url), "utf8"),
+    readFile(new URL("./apps/barely-working/index.html", import.meta.url), "utf8"),
+  ]);
+  assert.match(index, /從現在開始，工讀生會幫忙分擔業務：擱置超過 60 秒的一般公文，他會自動用「穩健方式」處理。重要（故事線）公文還是得由你親自批示。不想讓他插手的話，隨時可以在下方關閉。/);
+  assert.match(index, /自動以「穩健方式」處理擱置超過 60 秒的一般公文（可於下方關閉）。/);
+  assert.match(index, /AI 代理已上線：擱置超過 30 秒的一般公文，系統會自動以「穩健方式」批示。故事線公文仍需由你親自決定。功能開關位於下方。/);
+  assert.match(index, /id="assistantToggle"/);
+  assert.match(index, /id="bossPrev"/);
+  assert.match(index, /id="bossNext"/);
+  assert.doesNotMatch(index, /todayChip|目前時段/);
+  assert.doesNotMatch(game, /todayChip|todayText/);
+  assert.doesNotMatch(index, /幫忙回收金幣/);
 });
 
 test("emoji SVG assets 都是有效檔案", async () => {

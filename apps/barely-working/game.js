@@ -89,6 +89,10 @@ import {
   getPressureIncomeMultiplier as pressureIncomeMultiplierFor,
   shouldAutoCollectCoins,
   enqueueEventQueue,
+  getAssistantConfig,
+  pickAssistantQueueEntry,
+  assistantDueAt,
+  resolveQueueIndex,
   calculateOfflineEarnings,
   EVENT_QUEUE_MAX,
   getRetirementEnding,
@@ -1157,6 +1161,8 @@ import { createRenderer } from "./renderer.js";
       autoCoffeeThreshold: AUTO_COFFEE_THRESHOLDS.includes(Number(source.autoCoffeeThreshold))
         ? Number(source.autoCoffeeThreshold)
         : AUTO_COFFEE_DEFAULT_THRESHOLD,
+      assistantAutoEnabled: source.assistantAutoEnabled == null ? true : Boolean(source.assistantAutoEnabled),
+      assistantAutoHintSeen: Boolean(source.assistantAutoHintSeen),
       lastSeenAt: clampInt(source.lastSeenAt ?? 0, 0, Number.MAX_SAFE_INTEGER),
       forcedRestUntil: clampInt(source.forcedRestUntil ?? 0, 0, Number.MAX_SAFE_INTEGER),
       pendingOffline: sanitizePendingOffline(source.pendingOffline),
@@ -1342,6 +1348,8 @@ import { createRenderer } from "./renderer.js";
   let pressureWarned = false;
   let bossReturnFocus = null;
   let activeBossScenario = null;
+  let bossQueueIndex = 0;
+  let assistantCooldownUntil = 0;
   let lastBossScenarioId = "";
   let lastBossOutcome = null;
   let bossEventBag = [];
@@ -1439,8 +1447,6 @@ import { createRenderer } from "./renderer.js";
     signZh: $("signZh"),
     signEn: $("signEn"),
     signSubtitle: $("signSubtitle"),
-    todayChip: $("todayChip"),
-    todayText: $("todayText"),
     pressureBar: $("pressureBar"),
     pressureFill: $("pressureFill"),
     pressureText: $("pressureText"),
@@ -1456,6 +1462,8 @@ import { createRenderer } from "./renderer.js";
     forcedRestCountdown: $("forcedRestCountdown"),
     autoCoffeeToggle: $("autoCoffeeToggle"),
     autoCoffeeThreshold: $("autoCoffeeThreshold"),
+    assistantSettings: $("assistantSettings"),
+    assistantToggle: $("assistantToggle"),
     offlineModal: $("offlineModal"),
     offlineDuration: $("offlineDuration"),
     offlineRate: $("offlineRate"),
@@ -1665,6 +1673,8 @@ import { createRenderer } from "./renderer.js";
     bossSoftReward: $("bossSoftReward"),
     bossHardReward: $("bossHardReward"),
     bossTime: $("bossTime"),
+    bossPrev: $("bossPrev"),
+    bossNext: $("bossNext"),
     bossClose: $("bossClose"),
     bossExcel: $("bossExcel"),
     bossStare: $("bossStare"),
@@ -2289,6 +2299,7 @@ import { createRenderer } from "./renderer.js";
     maybeScheduleFinalFinale();
     maybeStartFinalWeek();
     renderAftermathLedger();
+    maybeAssistantAutoProcess(now);
     renderInternChip();
     renderQueueChip();
 
@@ -2614,15 +2625,85 @@ import { createRenderer } from "./renderer.js";
     }
   }
 
+  function assistantConfig() {
+    return getAssistantConfig(activeCompanyIndex, INTERN_UNLOCK_COMPANY_INDEX, COMPANIES.length);
+  }
+
+  // 助手只碰一般公文：故事線、finale、里程碑、退休收尾都不自動處理，
+  // 玩家正在看的那件也不搶。未爆彈本身不由助手結算，但不擋一般公文
+  // （E 公司幾乎每次結算都產生未爆彈，擋住等於 AI 只能處理一件）。
+  function assistantScenarioFor(entry) {
+    const base = findBossScenarioById(entry.id);
+    if (!base) return null;
+    const scenario = applyBossVariant(base, entry.variantIndex);
+    if (scenario.arc || scenario.finale || scenario.milestone) return null;
+    return scenario;
+  }
+
+  function isAssistantEligibleEntry(entry) {
+    if (retireStoryPending) return false;
+    if (bossOpen && activeBossScenario?.id === entry.id) return false;
+    return Boolean(assistantScenarioFor(entry));
+  }
+
+  function maybeAssistantAutoProcess(now = Date.now()) {
+    const config = assistantConfig();
+    if (!config || !state.assistantAutoEnabled) return null;
+    if (!isLivePlaying() || isForcedResting(now)) return null;
+    if (now < assistantCooldownUntil) return null;
+    pruneBossQueue();
+    const entry = pickAssistantQueueEntry(state.bossQueue, now, config.waitMs, isAssistantEligibleEntry);
+    if (!entry) return null;
+    const scenario = assistantScenarioFor(entry);
+    if (!scenario) return null;
+    state.bossQueue = state.bossQueue.filter((item) => item.id !== entry.id);
+    const result = settleBossScenario(scenario, "excel");
+    assistantCooldownUntil = now + config.cooldownMs;
+    const reward = result?.reward || 0;
+    const first = !state.assistantAutoHintSeen;
+    state.assistantAutoHintSeen = true;
+    showToast(
+      `${config.name}處理了《${scenario.title}》+$${formatNumber(reward)}${first ? "，不想讓他處理可在下方關閉" : ""}`,
+      3600,
+      2,
+      { key: "assistant-auto" },
+    );
+    announce(`${config.name}處理了公文：${scenario.title}，+$${formatNumber(reward)}。`);
+    syncBossQueueIndex();
+    renderQueueChip();
+    renderInternChip();
+    queueSave();
+    return { id: scenario.id, title: scenario.title, reward, name: config.name };
+  }
+
+  function renderAssistantSettings() {
+    if (!dom.assistantSettings || !dom.assistantToggle) return;
+    dom.assistantSettings.hidden = !assistantConfig();
+    dom.assistantToggle.textContent = state.assistantAutoEnabled ? "開" : "關";
+    dom.assistantToggle.setAttribute("aria-pressed", String(state.assistantAutoEnabled));
+    dom.assistantToggle.classList.toggle("is-off", !state.assistantAutoEnabled);
+  }
+
   function renderInternChip() {
-    const finalCompany = isFinalCompany();
-    const internActive = finalCompany || activeCompanyIndex >= INTERN_UNLOCK_COMPANY_INDEX;
-    dom.autoChip.hidden = !internActive;
-    if (!internActive) return;
-    const name = finalCompany ? "AI" : "工讀生";
-    dom.autoChipFull.textContent = `${name} 自動回收`;
-    dom.autoChipShort.textContent = `${name} 回收`;
-    const label = `${name}幫忙回收金幣；桌面滿 ${MAX_COINS} 枚自動回收`;
+    const config = assistantConfig();
+    dom.autoChip.hidden = !config;
+    renderAssistantSettings();
+    if (!config) return;
+    const { name } = config;
+    let text = `${name} 待命`;
+    if (state.assistantAutoEnabled) {
+      const due = assistantDueAt(state.bossQueue, config.waitMs, assistantCooldownUntil, isAssistantEligibleEntry);
+      if (due != null) {
+        const seconds = Math.ceil((due - Date.now()) / 1000);
+        if (seconds > 0) text = `${name} · ${seconds}s`;
+      }
+    }
+    dom.autoChipFull.textContent = text;
+    dom.autoChipShort.textContent = text;
+    dom.autoChip.classList.toggle("is-off", !state.assistantAutoEnabled);
+    const label = state.assistantAutoEnabled
+      ? `${name}會自動以穩健方式處理擱置超過 ${config.waitMs / 1000} 秒的一般公文`
+      : `${name} 待命（助手處理公文已關閉）`;
     dom.autoChip.title = label;
     dom.autoChip.setAttribute("aria-label", label);
   }
@@ -3593,7 +3674,7 @@ import { createRenderer } from "./renderer.js";
     dom.startStudioButton.textContent = opening ? "去上班" : "下一步";
     if (opening) {
       dom.studioOpenName.textContent = sanitizeStudioName(dom.studioNameInput.value) || "無名工作室";
-      dom.studioAiCopy.textContent = `AI 代理幫忙回收金幣；桌面滿 ${MAX_COINS} 枚金幣會自動回收。`;
+      dom.studioAiCopy.textContent = "AI 代理已上線：擱置超過 30 秒的一般公文，系統會自動以「穩健方式」批示。故事線公文仍需由你親自決定。功能開關位於下方。";
     }
   }
 
@@ -3748,7 +3829,7 @@ import { createRenderer } from "./renderer.js";
     dom.companyRuleIntern.hidden = !hasIntern;
     if (hasIntern) {
       state.internHintSeen = true;
-      dom.companyRuleInternBody.textContent = `工讀生幫忙回收金幣；桌面滿 ${MAX_COINS} 枚會自動回收。`;
+      dom.companyRuleInternBody.textContent = "自動以「穩健方式」處理擱置超過 60 秒的一般公文（可於下方關閉）。";
     }
     dom.companyRuleClose.hidden = Boolean(stance && !readOnly);
     dom.companyRuleConfirm.hidden = !readOnly && !isFounderChoice;
@@ -3979,6 +4060,7 @@ import { createRenderer } from "./renderer.js";
       seen.add(entry.id);
       return true;
     }).slice(0, EVENT_QUEUE_MAX);
+    bossQueueIndex = resolveQueueIndex(state.bossQueue, bossOpen ? activeBossScenario?.id : "", bossQueueIndex);
     return state.bossQueue;
   }
 
@@ -4028,6 +4110,7 @@ import { createRenderer } from "./renderer.js";
         variantIndex: scenario._variantIndex ?? -1,
       });
       renderQueueChip();
+      syncBossQueueIndex();
       Sound.bossAlert({ finale: Boolean(scenario.finale) });
       showToast(`新公文送達：待處理 ${state.bossQueue.length}/${EVENT_QUEUE_MAX}（不倒數，點「待處理公文」處理）`, 3200, 2, { key: "boss-queue" });
       announce(`新待處理公文：${scenario.title}。目前 ${state.bossQueue.length} 件。`);
@@ -4046,31 +4129,48 @@ import { createRenderer } from "./renderer.js";
     return { status: "duplicate", id: scenario.id, queue: state.bossQueue.length };
   }
 
-  function openQueuedBoss() {
-    if (bossOpen || startScreenOpen || resignBusy || pendingResign || state.retired) return false;
-    if (companyRuleOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen) return false;
+  function syncBossQueueIndex() {
+    bossQueueIndex = resolveQueueIndex(
+      state.bossQueue,
+      bossOpen && !bossResolved ? activeBossScenario?.id : "",
+      bossQueueIndex,
+    );
+    renderBossNav();
+    return bossQueueIndex;
+  }
+
+  function renderBossNav() {
+    const count = state.bossQueue.length;
+    const locked = retireStoryPending || bossResolved || count <= 1;
+    if (dom.bossPrev) dom.bossPrev.disabled = locked || bossQueueIndex <= 0;
+    if (dom.bossNext) dom.bossNext.disabled = locked || bossQueueIndex >= count - 1;
+    if (bossOpen && !bossResolved && dom.bossTime) {
+      dom.bossTime.textContent = `待處理 ${count ? bossQueueIndex + 1 : 0}/${count}`;
+      dom.bossTime.hidden = false;
+    }
+  }
+
+  function presentQueuedBoss(index, { focusChoice = false } = {}) {
     pruneBossQueue();
-    const entry = state.bossQueue[0];
+    bossQueueIndex = resolveQueueIndex(state.bossQueue, "", index);
+    const entry = state.bossQueue[bossQueueIndex];
     if (!entry) {
       renderQueueChip();
       return false;
     }
     const base = findBossScenarioById(entry.id);
     if (!base) {
-      state.bossQueue.shift();
+      state.bossQueue = state.bossQueue.filter((item) => item.id !== entry.id);
       renderQueueChip();
       queueSave();
-      return openQueuedBoss();
+      return presentQueuedBoss(bossQueueIndex, { focusChoice });
     }
     const scenario = applyBossVariant(base, entry.variantIndex);
     bossOpen = true;
     bossResolved = false;
     bossPressureApplied = false;
-    bossReturnFocus = document.activeElement;
     activeBossScenario = scenario;
     renderBossScenario(scenario);
-    dom.bossTime.textContent = `待處理 1/${state.bossQueue.length}`;
-    dom.bossTime.hidden = false;
     if (dom.bossClose) dom.bossClose.hidden = false;
     dom.bossActions.hidden = false;
     dom.bossHint.hidden = false;
@@ -4089,10 +4189,35 @@ import { createRenderer } from "./renderer.js";
     dom.phone.classList.add("is-boss");
     hideDetail();
     renderQueueChip();
-    Sound.click();
+    renderBossNav();
     announce(`${scenario.title} ${scenario.desc}`);
-    dom.bossExcel.focus();
+    if (focusChoice) dom.bossExcel.focus();
     return true;
+  }
+
+  function openQueuedBoss() {
+    if (bossOpen || startScreenOpen || resignBusy || pendingResign || state.retired) return false;
+    if (companyRuleOpen || reportOpen || collectionOpen || officeOpen || internOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen) return false;
+    pruneBossQueue();
+    if (!state.bossQueue.length) {
+      renderQueueChip();
+      return false;
+    }
+    bossReturnFocus = document.activeElement;
+    const opened = presentQueuedBoss(0, { focusChoice: true });
+    if (opened) Sound.click();
+    return opened;
+  }
+
+  function browseBoss(delta) {
+    if (!bossOpen || bossResolved || retireStoryPending) return false;
+    pruneBossQueue();
+    syncBossQueueIndex();
+    const nextIndex = bossQueueIndex + delta;
+    if (nextIndex < 0 || nextIndex >= state.bossQueue.length) return false;
+    const browsed = presentQueuedBoss(nextIndex);
+    if (browsed) Sound.click();
+    return browsed;
   }
 
   function getAftermathReward(value) {
@@ -4448,7 +4573,9 @@ import { createRenderer } from "./renderer.js";
     if (!bossOpen || bossResolved || !activeBossScenario) return;
     bossResolved = true;
     const scenario = activeBossScenario;
+    bossQueueIndex = resolveQueueIndex(state.bossQueue, scenario.id, bossQueueIndex);
     state.bossQueue = state.bossQueue.filter((entry) => entry.id !== scenario.id);
+    bossQueueIndex = resolveQueueIndex(state.bossQueue, "", bossQueueIndex);
     renderQueueChip();
     const result = settleBossScenario(scenario, action);
     if (!result) return;
@@ -4460,6 +4587,7 @@ import { createRenderer } from "./renderer.js";
     dom.bossActions.hidden = true;
     dom.bossHint.hidden = true;
     if (dom.bossClose) dom.bossClose.hidden = true;
+    renderBossNav();
     dom.bossCard.classList.add("is-result");
     dom.bossResultKicker.textContent = "事件結果 · 點擊或按 Enter 關閉 · 5 秒後自動關閉";
     dom.bossResultText.textContent = result.message;
@@ -4485,6 +4613,13 @@ import { createRenderer } from "./renderer.js";
     clearBossResultTimer();
     const wasResolved = bossResolved;
     const closedId = activeBossScenario?.id || "";
+    if (wasResolved && !retireStoryPending) {
+      pruneBossQueue();
+      if (state.bossQueue.length) {
+        // 處理完自動跳下一件（索引已指向移除後遞補上來的那件）。
+        if (presentQueuedBoss(bossQueueIndex, { focusChoice: true })) return;
+      }
+    }
     bossOpen = false;
     bossResolved = false;
     activeBossScenario = null;
@@ -4745,6 +4880,11 @@ import { createRenderer } from "./renderer.js";
       }
       return;
     }
+    if (bossOpen && !bossResolved && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      event.preventDefault();
+      browseBoss(event.key === "ArrowLeft" ? -1 : 1);
+      return;
+    }
     if (bossOpen && (event.key === "1" || event.key === "2" || event.key === "3")) {
       event.preventDefault();
       resolveBoss(event.key === "1" ? "excel" : event.key === "2" ? "stare" : "dodge");
@@ -4855,11 +4995,25 @@ import { createRenderer } from "./renderer.js";
     renderAll();
     renderQueueChip();
     renderAutoCoffeeSettings();
+    renderAssistantSettings();
     setupAudioUnlock();
 
     bind(dom.coffeeButton, "click", () => drinkCoffee(), "coffeeButton");
     bind(dom.queueButton, "click", openQueuedBoss, "queueButton");
     bind(dom.bossClose, "click", closeBoss, "bossClose");
+    bind(dom.bossPrev, "click", () => browseBoss(-1), "bossPrev");
+    bind(dom.bossNext, "click", () => browseBoss(1), "bossNext");
+    bind(dom.assistantToggle, "click", () => {
+      state.assistantAutoEnabled = !state.assistantAutoEnabled;
+      renderAssistantSettings();
+      renderInternChip();
+      Sound.click();
+      showToast(state.assistantAutoEnabled
+        ? "助手處理公文已開：擱置太久的一般公文會自動以穩健方式處理。"
+        : "助手處理公文已關：公文要自己處理。", 2600, 1, { key: "assistant-setting" });
+      queueSave();
+      if (state.assistantAutoEnabled) maybeAssistantAutoProcess();
+    }, "assistantToggle");
     bind(dom.autoCoffeeToggle, "click", () => {
       state.autoCoffeeEnabled = !state.autoCoffeeEnabled;
       renderAutoCoffeeSettings();
@@ -5128,8 +5282,6 @@ import { createRenderer } from "./renderer.js";
     const snapshot = () => ({
       clock: dom.clockTime.textContent,
       date: dom.clockDate.textContent,
-      todayChip: dom.todayText.textContent,
-      todayTitle: dom.todayChip.title,
       sign: dom.signSubtitle.textContent,
       phoneClass: dom.phone.className,
       rank: dom.deskRankTitle.textContent,
@@ -5149,6 +5301,8 @@ import { createRenderer } from "./renderer.js";
       coinSpawnIntervalMs: getCoinSpawnIntervalMs(),
       autoCoffeeEnabled: state.autoCoffeeEnabled,
       autoCoffeeThreshold: state.autoCoffeeThreshold,
+      assistantAutoEnabled: state.assistantAutoEnabled,
+      bossQueueIndex,
       forcedRestRemainingMs: getForcedRestRemainingMs(),
     });
 
@@ -5246,6 +5400,19 @@ import { createRenderer } from "./renderer.js";
         return openQueuedBoss();
       },
       getQueue: () => JSON.parse(JSON.stringify(state.bossQueue)),
+      setBossQueue: (entries) => {
+        state.bossQueue = sanitizeBossQueue(entries);
+        bossQueueIndex = 0;
+        renderQueueChip();
+        renderInternChip();
+        queueSave();
+        return JSON.parse(JSON.stringify(state.bossQueue));
+      },
+      setAssistantCooldownUntil: (value) => {
+        assistantCooldownUntil = clampInt(value, 0, Number.MAX_SAFE_INTEGER);
+        renderInternChip();
+        return assistantCooldownUntil;
+      },
       scheduleBossGeneration: (delay = 1000) => scheduleBossGeneration(delay),
       pressure: () => bossPressure,
       pressureGainPerSecond: () => getPressureGainPerSecond(),
@@ -5259,6 +5426,16 @@ import { createRenderer } from "./renderer.js";
         queueSave();
         return { enabled: state.autoCoffeeEnabled, threshold: state.autoCoffeeThreshold };
       },
+      setAssistantAuto: (enabled) => {
+        state.assistantAutoEnabled = Boolean(enabled);
+        renderAssistantSettings();
+        renderInternChip();
+        queueSave();
+        return state.assistantAutoEnabled;
+      },
+      assistantAutoProcess: (now = Date.now()) => maybeAssistantAutoProcess(now),
+      browseBoss: (delta = 1) => browseBoss(delta),
+      getBossQueueIndex: () => bossQueueIndex,
       setCoffeeCooldown: (seconds = 0) => {
         const remaining = Math.max(0, Number(seconds) || 0);
         lastCoffeeAt = Date.now() - COFFEE_COOLDOWN_MS + remaining * 1000;

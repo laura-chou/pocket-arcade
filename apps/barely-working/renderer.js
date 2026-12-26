@@ -68,13 +68,6 @@ export function createRenderer({
         : BOSS_WEEKDAY_NOTES
       : WEEKDAY_NOTES;
     dom.posterNote.textContent = notes[posterSlot] || notes[0];
-    const chipText = overtime ? "已達標" : day.label;
-    const todayText = overtime ? "已達標" : chipText;
-    dom.todayText.textContent = chipText;
-    dom.todayChip.title = todayText;
-    dom.todayChip.dataset.detail = todayText;
-    dom.todayChip.setAttribute("aria-label", todayText);
-    dom.todayChip.dataset.tone = overtime ? "done" : day.tone || "normal";
     dom.phone.classList.remove("is-friday", "is-monday");
     renderRank();
   }

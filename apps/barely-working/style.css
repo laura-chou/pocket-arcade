@@ -1071,45 +1071,6 @@ button, a { font-family: inherit; }
 
 .today-bar .rank-chip { flex: 0 0 auto; }
 
-.today-chip {
-  display: flex;
-  flex: 1 1 104px;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  min-height: 30px;
-  padding: 3px 8px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: #fff;
-  color: var(--slate);
-  font-size: 9px;
-  line-height: 1.25;
-  text-align: left;
-  cursor: default;
-  user-select: none;
-}
-
-.today-chip[data-tone="morning"] { border-color: #fbbf24; background: #fffbeb; }
-.today-chip[data-tone="evening"] { border-color: #a5b4fc; background: #eef2ff; }
-.today-chip[data-tone="monday"] { border-color: #93c5fd; background: #eff6ff; }
-.today-chip[data-tone="friday"] { border-color: #fbbf24; background: #fffbeb; }
-.today-chip[data-tone="weekend"] { border-color: #a5b4fc; background: #eef2ff; }
-
-.today-label {
-  flex: 0 0 auto;
-  color: #94a3b8;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.today-text {
-  min-width: 0;
-  color: #334155;
-  font-weight: 800;
-  white-space: normal;
-}
-
 .auto-chip {
   display: flex;
   flex: 0 0 auto;
@@ -1129,6 +1090,7 @@ button, a { font-family: inherit; }
 }
 
 .auto-chip-short { display: none; }
+.auto-chip.is-off { border-color: #cbd5e1; background: #f1f5f9; color: #64748b; }
 
 
 @media (max-width: 340px) {
@@ -1256,6 +1218,28 @@ button, a { font-family: inherit; }
   color: #43331f;
   font: inherit;
 }
+.assistant-settings { order: 4; }
+.assistant-settings[hidden] { display: none; }
+
+.boss-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.boss-nav-button {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1.5px solid rgba(107, 84, 58, 0.8);
+  border-radius: 999px;
+  background: #fff8e1;
+  color: #43331f;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.boss-nav-button:disabled { opacity: 0.45; cursor: default; }
 
 .boss-close {
   flex: 0 0 auto;
@@ -4632,8 +4616,6 @@ a:focus-visible {
   .wallet-value { font-size: 16px; }
   .resign-button { font-size: 8px; }
   .rank-chip { font-size: 7.5px; }
-  .today-chip { font-size: 8px; padding: 3px 6px; }
-  .today-text { font-size: 8px; }
   .auto-chip { font-size: 7.5px; padding: 3px 4px; }
   .employee-area, .employee-laptop-layer { width: min(70%, 270px); }
   .phone.is-closed .employee-float { transform: translateY(60px) rotate(12deg) scale(0.98); }
@@ -4780,14 +4762,11 @@ a:focus-visible {
 }
 /* Mobile readability: keep critical HUD and modal text at a usable size. */
 @media (max-width: 480px) {
-  .today-chip,
-  .today-text,
   .rank-chip,
   .resign-button { font-size: 10px; }
 
   .auto-chip { font-size: 8px; padding: 3px 5px; }
 
-  .today-label,
   .rank-label,
   .rank-multiplier { font-size: 9px; }
   .resign-sub { font-size: 9px; }
@@ -5365,8 +5344,8 @@ a:focus-visible {
 }
 
 .amb-sticky-notes {
-  top: 124px;
-  left: 164px;
+  top: 138px;
+  left: 18px;
   width: 96px;
   height: 44px;
 }
@@ -5515,15 +5494,19 @@ a:focus-visible {
   background: radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(88, 52, 24, 0.2) 82%, rgba(59, 36, 18, 0.38) 100%);
 }
 
+.phone.office-level-3 .wall-plant { right: 104px; }
+
 @media (max-width: 899px) {
   .amb-bookshelf { width: 44px; height: 138px; opacity: 0.9; }
+  .phone.office-level-3 .wall-plant { right: 88px; }
   .amb-floor-lamp { height: 128px; opacity: 0.92; }
   .amb-certificate { top: 142px; left: 14px; width: 62px; height: 44px; }
-  .amb-sticky-notes { top: 142px; left: 12px; transform: scale(0.82); transform-origin: top left; }
+  .amb-sticky-notes { top: 140px; left: 12px; transform: scale(0.82); transform-origin: top left; }
 }
 
 @media (max-width: 370px) {
   .amb-bookshelf { display: none !important; }
+  .phone.office-level-3 .wall-plant { right: 14px; }
   .amb-floor-lamp { right: 4px; transform: scale(0.86); transform-origin: bottom right; }
   .amb-hanging-plant { right: 58px; }
 }
@@ -6950,23 +6933,14 @@ a:focus-visible {
     transform: rotate(0.25deg);
   }
 
-  /* 時段／收入加成改紙標籤 */
-  .rank-chip,
-  .today-chip {
+  /* 職稱倍率改紙標籤 */
+  .rank-chip {
     border: 1.5px solid #2b2118;
     border-radius: 3px;
     background: #fff8e1;
     color: #43331f;
     box-shadow: 2px 2px 0 rgba(43, 33, 24, 0.22);
-  }
-
-  .rank-chip {
     transform: rotate(-0.4deg);
-  }
-
-  .today-chip {
-    background: #eef3e4;
-    transform: rotate(0.3deg);
   }
 
   /* 底部按鈕收成粗線條紙卡（咖啡鈕保留黃色） */

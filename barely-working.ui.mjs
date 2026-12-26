@@ -633,15 +633,15 @@ test("barely-working workday clock switches time windows", { skip: !hasChromium 
 
       const read = () => page.evaluate(() => ({
         clock: document.querySelector("#clockTime").textContent,
-        chip: document.querySelector("#todayText").textContent,
-        tone: document.querySelector("#todayChip").dataset.tone,
+        chip: document.querySelector("#todayChip"),
+        sign: document.querySelector("#signSubtitle").textContent,
         calendar: document.querySelector("#calendarCountdown").textContent,
         closed: Boolean(document.querySelector("#closedCard")),
       }));
 
       await page.evaluate(() => setGameProgress(0));
       await page.waitForTimeout(100);
-      assert.deepEqual(await read(), { clock: "08:00", chip: "開工時段", tone: "morning", calendar: localCalendarLabel(), closed: false });
+      assert.deepEqual(await read(), { clock: "08:00", chip: null, sign: "開工了，先裝忙再說。", calendar: localCalendarLabel(), closed: false });
 
       const posterNotes = ["明天\n記得\n帶面具", "開會\n記得\n閉嘴", "老闆\n說的\n都對", "不要\n眼神\n接觸", "裝忙\n眉頭\n皺緊", "力拼\n準時\n下班", "群組\n一律\n沒看到"];
       for (let slot = 0; slot < posterNotes.length; slot += 1) {
@@ -652,28 +652,28 @@ test("barely-working workday clock switches time windows", { skip: !hasChromium 
 
       await page.evaluate(() => setGameProgress(0.5));
       await page.waitForTimeout(100);
-      assert.deepEqual(await read(), { clock: "15:30", chip: "一般時段", tone: "normal", calendar: localCalendarLabel(), closed: false });
+      assert.deepEqual(await read(), { clock: "15:30", chip: null, sign: "只要我夠廢，就沒有人能利用我。", calendar: localCalendarLabel(), closed: false });
 
       await page.evaluate(() => setGameProgress(0.9));
       await page.waitForTimeout(100);
-      assert.deepEqual(await read(), { clock: "21:30", chip: "收工時段", tone: "evening", calendar: localCalendarLabel(), closed: false });
+      assert.deepEqual(await read(), { clock: "21:30", chip: null, sign: "再撐一下，快收工了。", calendar: localCalendarLabel(), closed: false });
 
       // 收工時段的起點依公司估算工時而不同：A 公司 0.786 起，B 公司 0.8 起。
       await page.evaluate(() => setGameProgress(0.78));
       await page.waitForTimeout(100);
-      assert.deepEqual(await read(), { clock: "19:42", chip: "一般時段", tone: "normal", calendar: localCalendarLabel(), closed: false });
+      assert.deepEqual(await read(), { clock: "19:42", chip: null, sign: "只要我夠廢，就沒有人能利用我。", calendar: localCalendarLabel(), closed: false });
       await page.evaluate(() => setGameProgress(0.79));
       await page.waitForTimeout(100);
-      assert.deepEqual(await read(), { clock: "19:51", chip: "收工時段", tone: "evening", calendar: localCalendarLabel(), closed: false });
+      assert.deepEqual(await read(), { clock: "19:51", chip: null, sign: "再撐一下，快收工了。", calendar: localCalendarLabel(), closed: false });
 
       await page.evaluate(() => setGameCompany(1));
       await page.waitForTimeout(150);
       await page.evaluate(() => setGameProgress(0.79));
       await page.waitForTimeout(100);
-      assert.deepEqual(await read(), { clock: "19:51", chip: "一般時段", tone: "normal", calendar: localCalendarLabel(), closed: false });
+      assert.deepEqual(await read(), { clock: "19:51", chip: null, sign: "只要我夠廢，就沒有人能利用我。", calendar: localCalendarLabel(), closed: false });
       await page.evaluate(() => setGameProgress(0.9));
       await page.waitForTimeout(100);
-      assert.deepEqual(await read(), { clock: "21:30", chip: "收工時段", tone: "evening", calendar: localCalendarLabel(), closed: false });
+      assert.deepEqual(await read(), { clock: "21:30", chip: null, sign: "再撐一下，快收工了。", calendar: localCalendarLabel(), closed: false });
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -821,7 +821,7 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
       assert.equal(await page.locator("#studioOpenStep").isVisible(), true);
       assert.doesNotMatch(await page.locator("#studioOpenStep").innerText(), /創業基金|4,500/);
       assert.match(await page.locator("#studioOpenStep").innerText(), /AI 代理接手/);
-      assert.equal(await page.locator("#studioAiCopy").innerText(), "AI 代理幫忙回收金幣；桌面滿 15 枚金幣會自動回收。");
+      assert.equal(await page.locator("#studioAiCopy").innerText(), "AI 代理已上線：擱置超過 30 秒的一般公文，系統會自動以「穩健方式」批示。故事線公文仍需由你親自決定。功能開關位於下方。");
       assert.match(await page.locator("#studioOpenStep").innerText(), /辦公室裝潢/);
       assert.equal(await page.locator("#studioOpenStep .studio-tip-icon-ai svg").count(), 2);
       assert.equal(await page.locator("#studioOpenStep .studio-tip-icon-office svg").count(), 1);
@@ -862,7 +862,6 @@ test("barely-working overtime shows 23:00+ instead of freezing", { skip: !hasChr
         clock: document.querySelector("#clockTime").textContent,
         date: document.querySelector("#clockDate").textContent,
         zone: document.querySelector("#clockZone").textContent,
-        chip: document.querySelector("#todayText").textContent,
         calendar: document.querySelector("#calendarCountdown").textContent,
         sign: document.querySelector("#signSubtitle").textContent,
         earned: window.__barelyDebug.getState().today.earned,
@@ -871,7 +870,6 @@ test("barely-working overtime shows 23:00+ instead of freezing", { skip: !hasChr
       assert.equal(overtime.clock, "23:00+");
       assert.equal(overtime.date, "已達標");
       assert.equal(overtime.zone, "目標達成");
-      assert.equal(overtime.chip, "已達標");
       assert.equal(overtime.calendar, localCalendarLabel());
       assert.equal(overtime.sign, "目標達成，可以走了。");
       assert.deepEqual(errors, []);
@@ -1072,7 +1070,7 @@ test("barely-working rehire clears stale coins", { skip: !hasChromium }, async (
   }
 });
 
-test("barely-working intern unlock and auto-recycle chip", { skip: !hasChromium }, async () => {
+test("barely-working intern unlock and assistant chip", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -1096,23 +1094,25 @@ test("barely-working intern unlock and auto-recycle chip", { skip: !hasChromium 
       await page.evaluate(() => { setGameCompany(3); window.__barelyDebug.closeCompanyRule(); });
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#autoChip").isVisible(), true);
-      assert.match(await page.locator("#autoChipFull").innerText(), /^工讀生 自動回收$/);
-      assert.match(await page.locator("#autoChip").getAttribute("title"), /工讀生幫忙回收金幣；桌面滿 15 枚自動回收/);
+      assert.match(await page.locator("#autoChipFull").innerText(), /^工讀生 待命$/);
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /工讀生會自動以穩健方式處理擱置超過 60 秒的一般公文/);
+      assert.equal(await page.locator("#assistantSettings").isVisible(), true);
+      assert.equal(await page.locator("#assistantToggle").innerText(), "開");
 
       await page.evaluate(() => window.__barelyDebug.openCompanyRule(3));
       await page.waitForTimeout(120);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       assert.equal(await page.locator("#companyRuleTitle").innerText(), "D 公司 · 家族實業");
       assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
-      assert.match(await page.locator("#companyRuleInternBody").innerText(), /工讀生幫忙回收金幣；桌面滿 15 枚會自動回收。/);
+      assert.equal(await page.locator("#companyRuleInternBody").innerText(), "自動以「穩健方式」處理擱置超過 60 秒的一般公文（可於下方關閉）。");
       await page.locator("#companyRuleEffects .company-rule-choice").first().click();
       await page.waitForTimeout(120);
 
       await page.evaluate(() => setGameCompany(4));
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#autoChip").isVisible(), true);
-      assert.match(await page.locator("#autoChipFull").innerText(), /^AI 自動回收$/);
-      assert.match(await page.locator("#autoChip").getAttribute("title"), /AI幫忙回收金幣；桌面滿 15 枚自動回收/);
+      assert.match(await page.locator("#autoChipFull").innerText(), /^AI 待命$/);
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /AI會自動以穩健方式處理擱置超過 30 秒的一般公文/);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -1481,7 +1481,7 @@ test("barely-working AI story raises the event bonus and retirement", { skip: !h
       const afterPartner = await page.evaluate(() => window.__barelyDebug.getStoryMechanics());
       assert.ok(afterPartner.storyEventBonus > beforePartner.storyEventBonus, "讓 AI 入股要再拉高事件加成");
       assert.equal(afterPartner.coinRatePerSecond, beforePartner.coinRatePerSecond, "故事加成不影響金幣速率");
-      assert.match(await page.locator("#autoChip").getAttribute("title"), /AI幫忙回收金幣/);
+      assert.match(await page.locator("#autoChip").getAttribute("title"), /AI會自動以穩健方式處理擱置超過 30 秒的一般公文/);
       await continueBoss(page);
 
       await page.evaluate(() => { setGameOffice(3, 200000); setGameCoins(110000); });
@@ -1580,8 +1580,8 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
     try {
       const studioCopy = await page.evaluate(() => document.querySelector("#studioOpenStep").textContent.replace(/\s+/g, " "));
       assert.match(studioCopy, /AI 代理接手/);
-      assert.match(studioCopy, /AI 代理幫忙回收金幣/);
-      assert.match(studioCopy, /桌面滿 15 枚金幣會自動回收/);
+      assert.match(studioCopy, /AI 代理已上線：擱置超過 30 秒的一般公文/);
+      assert.match(studioCopy, /功能開關位於下方/);
       assert.match(studioCopy, /點右上角沙發圖示/);
 
       await page.locator("#startButton").click();
@@ -1589,7 +1589,7 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
       await page.evaluate(() => { setGameCompany(4); setGameOffice(1, 8000); setGameCoins(30000); window.__barelyDebug.closeCompanyRule(); });
       await page.waitForTimeout(250);
       assert.equal(await page.locator("#autoChip").isVisible(), true);
-      assert.match(await page.locator("#autoChipFull").innerText(), /^AI 自動回收$/);
+      assert.match(await page.locator("#autoChipFull").innerText(), /^AI 待命$/);
 
       await page.locator("#officeButton").click();
       await page.waitForTimeout(200);
@@ -1842,7 +1842,7 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       assert.equal(await page.locator("#companyRuleCompany").innerText(), "公司報到");
       assert.match(await page.locator("#companyRuleLabel").innerText(), /明年一定調薪/);
       assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
-      assert.match(await page.locator("#companyRuleInternBody").innerText(), /工讀生幫忙回收金幣；桌面滿 15 枚會自動回收。/);
+      assert.equal(await page.locator("#companyRuleInternBody").innerText(), "自動以「穩健方式」處理擱置超過 60 秒的一般公文（可於下方關閉）。");
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "老闆不會虧待你");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
 
@@ -2665,9 +2665,7 @@ test("barely-working desktop has no global shortcuts and hover details", { skip:
       assert.match(await page.locator("#detailTooltip").innerText(), /×\d+\.\d{2}/);
       assert.equal(await page.locator("#rankChip").getAttribute("aria-describedby"), "detailTooltip");
 
-      await page.locator("#todayChip").hover();
-      await page.waitForTimeout(100);
-      assert.match(await page.locator("#detailTooltip").innerText(), /時段|已達標/);
+      assert.equal(await page.locator("#todayChip").count(), 0);
 
       assert.deepEqual(errors, []);
     } finally {
@@ -3049,6 +3047,127 @@ test("barely-working final week auto-leaves open threads", { skip: !hasChromium 
       assert.equal(state.finalWeek.resolvedId, "");
       assert.deepEqual(state.finalWeek.ignoredIds, ["auto-thread-1", "auto-thread-2"]);
       assert.equal(state.aftermathLog.every((entry) => entry.status === "left"), true);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working assistant auto-processes queued documents and queue browsing", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        setGameCompany(3);
+        window.__barelyDebug.closeCompanyRule();
+        window.__barelyDebug.setAutoCoffee(false);
+        window.__barelyDebug.setPressure(0);
+        window.__barelyDebug.setAssistantAuto(false);
+        const old = Date.now() - 120000;
+        window.__barelyDebug.setBossQueue([
+          { id: "story_intern_1", companyIndex: 3, queuedAt: old, variantIndex: -1 },
+          { id: "emp_wd_slacking", companyIndex: 3, queuedAt: old + 1000, variantIndex: -1 },
+          { id: "emp_wd_potluck", companyIndex: 3, queuedAt: old + 2000, variantIndex: -1 },
+        ]);
+      });
+      await page.waitForTimeout(150);
+      // 開關關閉不處理
+      assert.equal(await page.evaluate(() => window.__barelyDebug.assistantAutoProcess()), null);
+      assert.equal((await page.evaluate(() => window.__barelyDebug.getQueue())).length, 3);
+      assert.match(await page.locator("#autoChipFull").innerText(), /^工讀生 待命$/);
+
+      // 打開開關立即處理最舊的一般公文，故事線跳過
+      await page.locator("#assistantToggle").click();
+      await page.waitForTimeout(200);
+      assert.deepEqual(
+        (await page.evaluate(() => window.__barelyDebug.getQueue())).map((entry) => entry.id),
+        ["story_intern_1", "emp_wd_potluck"],
+      );
+      assert.match(await page.locator("#autoChipFull").innerText(), /^工讀生 · \d+s$/);
+
+      // 冷卻中不處理，冷卻結束後處理下一件，故事線仍留著
+      assert.equal(await page.evaluate(() => window.__barelyDebug.assistantAutoProcess()), null);
+      const processed = await page.evaluate(() => {
+        window.__barelyDebug.setAssistantCooldownUntil(0);
+        return window.__barelyDebug.assistantAutoProcess();
+      });
+      assert.equal(processed.id, "emp_wd_potluck");
+      assert.deepEqual(
+        (await page.evaluate(() => window.__barelyDebug.getQueue())).map((entry) => entry.id),
+        ["story_intern_1"],
+      );
+
+      // 公文切換：上一件/下一件、方向鍵、處理完自動跳下一件
+      await page.evaluate(() => {
+        window.__barelyDebug.setAssistantAuto(false);
+        const now = Date.now();
+        window.__barelyDebug.setBossQueue([
+          { id: "emp_wd_slacking", companyIndex: 3, queuedAt: now, variantIndex: -1 },
+          { id: "emp_wd_potluck", companyIndex: 3, queuedAt: now + 1, variantIndex: -1 },
+          { id: "urgent_meeting", companyIndex: 3, queuedAt: now + 2, variantIndex: -1 },
+        ]);
+        window.__barelyDebug.openQueue();
+      });
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#bossTime").innerText(), "待處理 1/3");
+      const firstTitle = await page.locator("#bossTitle").innerText();
+      await page.locator("#bossNext").click();
+      await page.waitForTimeout(120);
+      assert.equal(await page.locator("#bossTime").innerText(), "待處理 2/3");
+      assert.notEqual(await page.locator("#bossTitle").innerText(), firstTitle);
+      await page.keyboard.press("ArrowRight");
+      await page.waitForTimeout(120);
+      assert.equal(await page.locator("#bossTime").innerText(), "待處理 3/3");
+      assert.equal(await page.locator("#bossNext").isDisabled(), true);
+      await page.keyboard.press("ArrowLeft");
+      await page.waitForTimeout(120);
+      assert.equal(await page.locator("#bossTime").innerText(), "待處理 2/3");
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getBossQueueIndex()), 1);
+      await page.locator("#bossExcel").click({ force: true });
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#bossResult").isVisible(), true);
+      await page.locator("#bossResult").press("Enter");
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#bossRaid").isVisible(), true, "處理完自動跳下一件");
+      assert.equal(await page.locator("#bossTime").innerText(), "待處理 2/2");
+      await page.locator("#bossClose").click();
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#bossRaid").isVisible(), false);
+      assert.equal((await page.evaluate(() => window.__barelyDebug.getQueue())).length, 2);
+
+      // E 公司：有未爆彈時 AI 仍處理一般公文
+      await page.evaluate(() => {
+        setGameCompany(4);
+        window.__barelyDebug.closeCompanyRule();
+        window.__barelyDebug.setPressure(0);
+        window.__barelyDebug.setAssistantAuto(true);
+        window.__barelyDebug.setAssistantCooldownUntil(0);
+        window.__barelyDebug.setBossQueue([
+          { id: "emp_wd_slacking", companyIndex: 4, queuedAt: Date.now() - 60000, variantIndex: -1 },
+        ]);
+      });
+      await page.waitForTimeout(150);
+      const aiFirst = await page.evaluate(() => window.__barelyDebug.assistantAutoProcess());
+      assert.equal(aiFirst.name, "AI");
+      assert.ok(await page.evaluate(() => window.__barelyDebug.getState().bossAftermath), "E 公司結算產生未爆彈");
+      const aiSecond = await page.evaluate(() => {
+        window.__barelyDebug.setAssistantCooldownUntil(0);
+        window.__barelyDebug.setBossQueue([
+          { id: "emp_wd_potluck", companyIndex: 4, queuedAt: Date.now() - 60000, variantIndex: -1 },
+        ]);
+        return window.__barelyDebug.assistantAutoProcess();
+      });
+      assert.equal(aiSecond.id, "emp_wd_potluck", "有未爆彈仍處理一般公文");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

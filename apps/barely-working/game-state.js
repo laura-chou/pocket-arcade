@@ -56,6 +56,48 @@ export function enqueueEventQueue(queue, eventId, max = EVENT_QUEUE_MAX) {
   return { queue: current, accepted: true, duplicate: false, overflowId: "" };
 }
 
+// 助手（D 公司工讀生 / E 公司 AI）自動處理一般公文的節奏。
+export function getAssistantConfig(companyIndex, internUnlockIndex = 3, companyCount = 5) {
+  const index = Math.floor(toNumber(companyIndex));
+  if (index >= companyCount - 1) return { name: "AI", waitMs: 30000, cooldownMs: 45000 };
+  if (index >= internUnlockIndex) return { name: "工讀生", waitMs: 60000, cooldownMs: 90000 };
+  return null;
+}
+
+// 從佇列挑最舊、已擱置超過 waitMs 且 eligible 的一件；沒有回傳 null。
+export function pickAssistantQueueEntry(queue, now, waitMs, eligible = () => true) {
+  const current = Array.isArray(queue) ? queue : [];
+  let best = null;
+  for (const entry of current) {
+    if (!entry || !eligible(entry)) continue;
+    const queuedAt = toNumber(entry.queuedAt);
+    if (now - queuedAt < waitMs) continue;
+    if (!best || queuedAt < toNumber(best.queuedAt)) best = entry;
+  }
+  return best;
+}
+
+// 下一件助手可處理公文的到期時間（含冷卻）；佇列沒有 eligible 公文回傳 null。
+export function assistantDueAt(queue, waitMs, cooldownUntil = 0, eligible = () => true) {
+  const current = Array.isArray(queue) ? queue : [];
+  let due = null;
+  for (const entry of current) {
+    if (!entry || !eligible(entry)) continue;
+    const at = Math.max(toNumber(entry.queuedAt) + waitMs, toNumber(cooldownUntil));
+    if (due == null || at < due) due = at;
+  }
+  return due;
+}
+
+// 佇列瀏覽索引：優先跟著目前開啟的那件，找不到就夾回合法範圍。
+export function resolveQueueIndex(queue, currentId = "", fallbackIndex = 0) {
+  const current = Array.isArray(queue) ? queue : [];
+  if (!current.length) return 0;
+  const found = current.findIndex((entry) => entry?.id === currentId);
+  if (found >= 0) return found;
+  return clampInt(fallbackIndex, 0, current.length - 1);
+}
+
 export function calculateOfflineEarnings(elapsedMs, ratePerSecond) {
   const elapsed = clamp(toNumber(elapsedMs), 0, OFFLINE_MAX_MS);
   const rate = Math.max(0, toNumber(ratePerSecond));
