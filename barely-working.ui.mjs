@@ -1254,7 +1254,7 @@ test("barely-working company stance choice changes the active rule", { skip: !ha
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
       assert.equal(await page.locator("#companyRuleEffects .company-rule-stance-info").count(), 1);
-      assert.match(await page.locator("#companyRuleEffects").innerText(), /目前立場\s*硬派：拒絕畫餅/);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /目前立場\s*拒絕畫餅/);
       assert.match(await page.locator("#companyRuleEffects").innerText(), /立場累積\s*保守 0｜反抗 1/);
       assert.match(await page.locator("#companyRuleModal").innerText(), /立場已鎖定。/);
       const ruleText = await page.locator("#companyRuleModal").innerText();

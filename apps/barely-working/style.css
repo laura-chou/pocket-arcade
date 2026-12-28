@@ -3745,6 +3745,15 @@ button.auto-chip:active { transform: translateY(1px); }
   box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
 }
 
+.company-rule-stance-info .report-note-row {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.company-rule-stance-info .report-note-label {
+  font-size: inherit;
+  font-weight: 700;
+}
+
 .company-rule-choice-title {
   color: #0f172a;
   font-size: 13px;

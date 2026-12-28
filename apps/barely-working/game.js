@@ -3814,7 +3814,7 @@ import { createRenderer } from "./renderer.js";
         const stanceCounts = getStanceCounts(state.companyStances);
         const info = document.createElement("div");
         info.className = "company-rule-stance-info";
-        info.innerHTML = `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance.desc}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${stanceCounts.conservative}｜反抗 ${stanceCounts.rebellious}</strong></span></div>`;
+        info.innerHTML = `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance.title}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${stanceCounts.conservative}｜反抗 ${stanceCounts.rebellious}</strong></span></div>`;
         dom.companyRuleEffects.replaceChildren(info);
       } else {
         renderCompanyStanceChoices(index, stance, { selectOnly: isFounderChoice, selectedId: pendingStanceChoice });
