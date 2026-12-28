@@ -1,5 +1,5 @@
 import { clamp } from "./game-state.js";
-import { PUBLIC_REST_INCOME_MULTIPLIER, PUBLIC_REST_PRESSURE_THRESHOLD } from "./game-data.js";
+import { PUBLIC_REST_PRESSURE_THRESHOLD } from "./game-data.js";
 
 export function createRenderer({
   dom,
@@ -21,10 +21,6 @@ export function createRenderer({
   getWorkdayClockMinutes,
   getDayModifier,
   getRank,
-  getOfficeMultiplier,
-  getIncomeMultiplier,
-  getIncomePaceMultiplier,
-  getFinalIncomeMultiplier,
   getRetireTarget,
   getResignThreshold,
   getProgressRatio,
@@ -40,7 +36,7 @@ export function createRenderer({
   CHILL_BOSS_WEEKDAY_NOTES,
   BOSS_PRESSURE_MAX,
   PRESSURE_HIGH_THRESHOLD,
-  PRESSURE_HIGH_INCOME_MULTIPLIER,
+  getForcedRestRemainingMs,
   setReceiptCopy,
   updateOfficeReadyGlow,
   checkRetirementMilestone,
@@ -51,6 +47,7 @@ export function createRenderer({
 }) {
   let renderedWindowKey = "";
   let desktopSidebarFrame = 0;
+  let renderedPressureValue = -1;
 
   function renderDayTheme() {
     const day = getDayModifier();
@@ -67,13 +64,6 @@ export function createRenderer({
         : BOSS_WEEKDAY_NOTES
       : WEEKDAY_NOTES;
     dom.posterNote.textContent = notes[posterSlot] || notes[0];
-    const chipText = overtime ? "已達標" : day.label;
-    const todayText = overtime ? "已達標 · 收入×1.0" : `時段加成 ${chipText}`;
-    dom.todayText.textContent = chipText;
-    dom.todayChip.title = todayText;
-    dom.todayChip.dataset.detail = todayText;
-    dom.todayChip.setAttribute("aria-label", todayText);
-    dom.todayChip.dataset.tone = overtime ? "done" : day.tone || "normal";
     dom.phone.classList.remove("is-friday", "is-monday");
     renderRank();
   }
@@ -115,7 +105,8 @@ export function createRenderer({
 
   function renderDeskProgress() {
     if (!dom.deskFileStack) return;
-    const level = state.lifetime.dodged >= 30 ? 3 : state.lifetime.dodged >= 10 ? 2 : 1;
+    const handled = state.lifetime.bossDodged + state.lifetime.bossStared + state.lifetime.bossCaught;
+    const level = handled >= 30 ? 3 : handled >= 10 ? 2 : 1;
     dom.deskFileStack.dataset.level = String(level);
   }
 
@@ -166,9 +157,17 @@ export function createRenderer({
 
   function renderSleepControls() {
     const away = isUnpaidLeaveToday();
+    const forcedRest = getForcedRestRemainingMs() > 0;
     const noPressure = getBossPressure() <= 0;
     dom.phone.classList.toggle("is-unpaid-leave", away);
-    dom.coffeeButton.disabled = away || noPressure;
+    dom.phone.classList.toggle("is-forced-rest", forcedRest);
+    if (dom.forcedRestBanner) {
+      dom.forcedRestBanner.hidden = !forcedRest;
+      if (forcedRest && dom.forcedRestCountdown) {
+        dom.forcedRestCountdown.textContent = `${Math.ceil(getForcedRestRemainingMs() / 1000)}s`;
+      }
+    }
+    dom.coffeeButton.disabled = away || forcedRest || noPressure;
     dom.coffeeButton.setAttribute("aria-disabled", String(dom.coffeeButton.disabled));
     dom.employeeButton.disabled = away;
     dom.employeeButton.setAttribute("aria-disabled", String(away));
@@ -176,41 +175,8 @@ export function createRenderer({
 
   function renderRank() {
     const rank = getRank(state.resignCount);
-    const day = getDayModifier();
-    const office = getOfficeMultiplier();
-    const total = getIncomeMultiplier();
-    const dayLabel = day.window ? day.window.label : day.label;
-    const pacePart = `・節奏 ×${getIncomePaceMultiplier().toFixed(2)}`;
-    const officePart = office > 1 ? `・裝潢 ×${office.toFixed(2)}` : "";
-    const finalPart = isFinalCompany() ? `・工作室 ×${getFinalIncomeMultiplier().toFixed(2)}` : "";
     dom.deskRankTitle.textContent = rank.title;
-    dom.rankMultiplier.textContent = `x${total.toFixed(2)}`;
-    dom.rankChip.title = `${rank.title}：${rank.comment}｜時段收入加成 ×${total.toFixed(2)}（職稱 ×${rank.multiplier.toFixed(2)}${pacePart}・${dayLabel}${officePart}${finalPart}）`;
-    dom.rankChip.dataset.detail = dom.rankChip.title;
-    dom.rankChip.setAttribute("aria-label", `時段收入加成 ${total.toFixed(2)} 倍，職稱 ${rank.title}，節奏 ${getIncomePaceMultiplier().toFixed(2)} 倍${office > 1 ? `，裝潢 ${office.toFixed(2)} 倍` : ""}${isFinalCompany() ? `，工作室 ${getFinalIncomeMultiplier().toFixed(2)} 倍` : ""}`);
     scheduleDesktopSidebar();
-  }
-
-  function fitEventStat(container) {
-    const value = container?.querySelector(".stat-card-event .stat-value");
-    if (!value) return;
-    value.style.fontSize = "";
-    value.style.whiteSpace = "nowrap";
-    let size = parseFloat(getComputedStyle(value).fontSize) || 21;
-    while (value.scrollWidth > value.clientWidth + 0.5 && size > 8) {
-      size = Math.max(8, size - 0.5);
-      value.style.fontSize = `${size}px`;
-    }
-    if (value.scrollWidth > value.clientWidth + 0.5) value.style.whiteSpace = "normal";
-  }
-
-  function fitDesktopEventStat() {
-    fitEventStat(dom.desktopReportStats);
-  }
-
-  function fitReportEventStat() {
-    if (!dom.reportModal || dom.reportModal.hidden) return;
-    fitEventStat(dom.reportStats);
   }
 
   function renderDesktopSidebar() {
@@ -219,7 +185,6 @@ export function createRenderer({
     dom.desktopReportStats.innerHTML = dom.reportStats.innerHTML;
     dom.desktopReportItems.innerHTML = dom.reportItems.innerHTML;
     dom.desktopReportDayNote.innerHTML = dom.reportDayNote.innerHTML;
-    fitDesktopEventStat();
   }
 
   function scheduleDesktopSidebar() {
@@ -263,8 +228,9 @@ export function createRenderer({
     const ready = diff <= 0;
     const away = isUnpaidLeaveToday();
     const nextDay = away && atFinalCompany;
-    const restAvailable = atFinalCompany && getBossPressure() >= PUBLIC_REST_PRESSURE_THRESHOLD && !state.today.publicRest && !away && !ready;
-    const ragePriority = !atFinalCompany && getBossPressure() >= 80 && !ready && !away;
+    // 達標後仍保留裸辭/公休入口，讓玩家自己選結局路徑，不被 UI 遮蔽。
+    const restAvailable = atFinalCompany && getBossPressure() >= PUBLIC_REST_PRESSURE_THRESHOLD && !state.today.publicRest && !away;
+    const ragePriority = !atFinalCompany && getBossPressure() >= 80 && !away;
     dom.resignButton.hidden = false;
     dom.resignButton.disabled = !ready || away;
     dom.resignButton.classList.toggle("ready", ready && !away);
@@ -301,7 +267,7 @@ export function createRenderer({
       dom.rageButton.title = "重新開始工作日";
     } else if (atFinalCompany) {
       dom.rageButton.innerHTML = "公休";
-      dom.rageButton.title = `壓力 ≥${PUBLIC_REST_PRESSURE_THRESHOLD}，可公休一次；今日剩餘收入 -${Math.round((1 - PUBLIC_REST_INCOME_MULTIPLIER) * 100)}%`;
+      dom.rageButton.title = `壓力 ≥${PUBLIC_REST_PRESSURE_THRESHOLD}，可公休一次，壓力 -30`;
     } else {
       dom.rageButton.innerHTML = `<span class="resign-fire" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3c1.5 4.5-2.5 5.5-2.5 9A2.5 2.5 0 0 0 12 14.5c1.7 0 3-1.3 3-3 0-1.2-.5-2.2-1.2-3.1 3.1 1.1 5.2 4 5.2 7.1A7 7 0 0 1 5 15.5c0-4.8 3.2-7.8 7-12.5Z"/></svg></span>情緒性裸辭`;
       dom.rageButton.title = "職場壓力 ≥80，情緒性裸辭";
@@ -346,30 +312,28 @@ export function createRenderer({
     dom.pressureText.textContent = `${value}%`;
     dom.pressureBar.setAttribute("aria-valuenow", String(value));
     dom.pressureBar.dataset.level = highPressure ? "high" : warnPressure ? "warn" : value >= 50 ? "mid" : "low";
-    const targetLabel = isFinalCompany() ? "員工" : "雷包";
-    const incomeLoss = Math.round((1 - PRESSURE_HIGH_INCOME_MULTIPLIER) * 100);
+    if (value !== renderedPressureValue) {
+      renderedPressureValue = value;
+      dom.phone?.style.setProperty("--pressure", String(value / 100));
+    }
+    const forcedRestSeconds = Math.ceil(getForcedRestRemainingMs() / 1000);
     const coffeeRelief = getCoffeePressureRelief();
     const coffeeSeconds = getCoffeeReliefSeconds();
-    const penalty = `收入 -${incomeLoss}% | ${targetLabel}出現變慢`;
     const coffeeHint = coffeeRelief > 0 ? `喝咖啡可降 ${coffeeRelief} 點（約 ${coffeeSeconds} 秒）。` : "";
-    const title = highPressure
-      ? `職場壓力 ${value}%：高壓中，${penalty}；${coffeeHint}突襲事件另外計時。`
-      : `職場壓力 ${value}%：處理雷包與日常干擾會累積；60% 開始注意、${PRESSURE_HIGH_THRESHOLD}% 以上${penalty}，${coffeeHint}突襲事件另外計時。`;
-    dom.pressureEffect.textContent = highPressure ? penalty : "效率正常";
-    if (dom.pressureThresholds) dom.pressureThresholds.textContent = `60 注意 · ${PRESSURE_HIGH_THRESHOLD} 失控`;
-    if (dom.pressureCoffee) {
-      dom.pressureCoffee.textContent = coffeeRelief > 0 ? `咖啡 -${coffeeRelief} · ${coffeeSeconds}s` : "咖啡已達標";
-      dom.pressureCoffee.title = coffeeRelief > 0 ? `降壓 ${coffeeRelief} 點，約 ${coffeeSeconds} 秒` : "目前不需要咖啡";
-    }
+    const capHint = isFinalCompany() ? "100% 強制公休，金幣暫停。" : "壓力封頂 100%，不會強制公休。";
+    const title = forcedRestSeconds > 0
+      ? `強制公休中，還剩 ${forcedRestSeconds} 秒：金幣暫停、壓力已歸零，待處理公文仍可處理。`
+      : `職場壓力 ${value}%：壓力自動累積；${capHint}${coffeeHint}待處理公文。`;
     dom.pressureBar.title = title;
     dom.pressureBar.setAttribute("aria-label", title);
     renderSignMood(value);
     renderSleepControls();
     renderResign();
+    renderRank();
     refreshFace();
     if (highPressure && value < BOSS_PRESSURE_MAX && !getPressureWarned()) {
       setPressureWarned(true);
-      showToast(`壓力 ${PRESSURE_HIGH_THRESHOLD}%：${penalty}。喝杯咖啡買回效率。`, 3200, 2, { key: "pressure" });
+      showToast(isFinalCompany() ? `壓力 ${PRESSURE_HIGH_THRESHOLD}%：100% 會強制公休。` : `壓力 ${PRESSURE_HIGH_THRESHOLD}%：接近封頂，記得喝咖啡或處理公文。`, 3200, 2, { key: "pressure" });
     } else if (!highPressure) {
       setPressureWarned(false);
     }
@@ -417,9 +381,6 @@ export function createRenderer({
     renderSignMood,
     renderSleepControls,
     renderRank,
-    fitEventStat,
-    fitDesktopEventStat,
-    fitReportEventStat,
     renderDesktopSidebar,
     scheduleDesktopSidebar,
     renderCompany,
