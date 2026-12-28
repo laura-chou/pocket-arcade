@@ -3809,14 +3809,15 @@ import { createRenderer } from "./renderer.js";
     dom.companyRuleDesc.textContent = readOnly ? "" : stance ? stance.desc : rule.desc;
     dom.companyRuleDesc.hidden = readOnly;
     if (stance) {
-      const selectedId = readOnly ? selectedStance.id : pendingStanceChoice;
-      renderCompanyStanceChoices(index, stance, { readOnly, selectOnly: isFounderChoice, selectedId });
       if (readOnly) {
+        // 鎖定狀態不顯示選項按鈕，只留目前立場與立場累積兩列。
         const stanceCounts = getStanceCounts(state.companyStances);
         const info = document.createElement("div");
         info.className = "company-rule-stance-info";
-        info.innerHTML = `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance.title}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${stanceCounts.conservative}｜反抗 ${stanceCounts.rebellious}</strong></span></div>`;
-        dom.companyRuleEffects.append(info);
+        info.innerHTML = `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance.desc}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${stanceCounts.conservative}｜反抗 ${stanceCounts.rebellious}</strong></span></div>`;
+        dom.companyRuleEffects.replaceChildren(info);
+      } else {
+        renderCompanyStanceChoices(index, stance, { selectOnly: isFounderChoice, selectedId: pendingStanceChoice });
       }
       const hint = dom.companyRuleModal.querySelector(".company-rule-report-hint");
       if (hint) {
@@ -3842,9 +3843,11 @@ import { createRenderer } from "./renderer.js";
     if (footer) footer.hidden = !readOnly && !isFounderChoice;
     dom.companyRuleModal.hidden = false;
     Sound.click();
-    const focusTarget = stance
+    const focusTarget = stance && !readOnly
       ? dom.companyRuleEffects.querySelector(".company-rule-choice.is-selected") || dom.companyRuleEffects.querySelector(".company-rule-choice")
-      : dom.companyRuleClose;
+      : readOnly
+        ? dom.companyRuleConfirm
+        : dom.companyRuleClose;
     focusTarget?.focus();
     queueSave();
     return true;
