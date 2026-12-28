@@ -1252,9 +1252,10 @@ test("barely-working company stance choice changes the active rule", { skip: !ha
       await page.locator("#reportRuleButton").click();
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
-      assert.match(await page.locator("#companyRuleEffects").innerText(), /目前立場\s*硬派：拒絕畫餅/);
-      assert.match(await page.locator("#companyRuleEffects").innerText(), /立場累積\s*保守 0｜反抗 1/);
+      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 1);
+      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice.is-selected").count(), 1);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /^硬派：拒絕畫餅$/);
+      assert.doesNotMatch(await page.locator("#companyRuleModal").innerText(), /目前立場|立場累積|立場已鎖定/);
       const ruleText = await page.locator("#companyRuleModal").innerText();
       assert.equal(ruleText.split("硬派：拒絕畫餅").length - 1, 1, "選完立場後立場句只出現一份");
       assert.doesNotMatch(ruleText, /立場檔位/);
@@ -2077,8 +2078,8 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       assert.equal(await page.locator("#reportModal").isVisible(), false);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
-      assert.match(await page.locator("#companyRuleEffects").innerText(), /目前立場/);
+      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice.is-selected").count(), 1);
+      assert.doesNotMatch(await page.locator("#companyRuleModal").innerText(), /目前立場|立場累積|立場已鎖定/);
       await page.locator("#companyRuleClose").click();
       await page.waitForTimeout(100);
 
