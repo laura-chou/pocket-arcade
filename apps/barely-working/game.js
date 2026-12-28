@@ -80,6 +80,7 @@ import {
   createFreshLifetime,
   getRetirementAmount,
   getFounderDefaultStance,
+  getStanceCounts,
   getRetirementTitleInfo,
   RETIREMENT_TITLE_ORDER,
   RETIREMENT_TITLE_CONDITIONS,
@@ -3809,17 +3810,23 @@ import { createRenderer } from "./renderer.js";
     dom.companyRuleDesc.hidden = readOnly;
     if (stance) {
       if (readOnly) {
-        // 鎖定狀態只顯示單一高亮選項框，文字與選中樣式比照未鎖定選項。
-        renderCompanyStanceChoices(index, stance, { readOnly: true, selectedId: selectedStance.id });
+        // 鎖定狀態保留目前立場與立場累積兩列，整體包成高亮選項框樣式。
+        const stanceCounts = getStanceCounts(state.companyStances);
+        const info = document.createElement("div");
+        info.className = "company-rule-stance-info";
+        info.innerHTML = `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance.desc}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${stanceCounts.conservative}｜反抗 ${stanceCounts.rebellious}</strong></span></div>`;
+        dom.companyRuleEffects.replaceChildren(info);
       } else {
         renderCompanyStanceChoices(index, stance, { selectOnly: isFounderChoice, selectedId: pendingStanceChoice });
       }
       const hint = dom.companyRuleModal.querySelector(".company-rule-report-hint");
       if (hint) {
-        hint.hidden = readOnly;
-        hint.textContent = isFounderChoice
-          ? "已預設延續多數；你可以改成另一邊。"
-          : "選一個立場；選後鎖定，之後可在公司規則查看。";
+        hint.hidden = false;
+        hint.textContent = readOnly
+          ? "立場已鎖定。"
+          : isFounderChoice
+            ? "已預設延續多數；你可以改成另一邊。"
+            : "選一個立場；選後鎖定，之後可在公司規則查看。";
       }
     } else {
       dom.companyRuleEffects.replaceChildren();

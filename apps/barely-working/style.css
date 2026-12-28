@@ -3734,6 +3734,17 @@ button.auto-chip:active { transform: translateY(1px); }
   background: #fffbeb;
 }
 
+/* 鎖定狀態兩列整體包成高亮選項框樣式（比照 .company-rule-choice.is-selected）。 */
+.company-rule-stance-info {
+  display: grid;
+  gap: 5px;
+  padding: 9px 10px;
+  border: 1px solid #f59e0b;
+  border-radius: 10px;
+  background: #fffbeb;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
+}
+
 .company-rule-choice-title {
   color: #0f172a;
   font-size: 13px;
