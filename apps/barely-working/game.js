@@ -3821,10 +3821,8 @@ import { createRenderer } from "./renderer.js";
       }
       const hint = dom.companyRuleModal.querySelector(".company-rule-report-hint");
       if (hint) {
-        hint.hidden = false;
-        hint.textContent = readOnly
-          ? "立場已鎖定。"
-          : isFounderChoice
+        hint.hidden = readOnly;
+        hint.textContent = isFounderChoice
             ? "已預設延續多數；你可以改成另一邊。"
             : "選一個立場；選後鎖定，之後可在公司規則查看。";
       }
