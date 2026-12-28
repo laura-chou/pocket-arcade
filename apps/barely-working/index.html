@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+  <script>
+    // LINE 內建瀏覽器：自動改用系統瀏覽器開啟（LINE 官方參數 openExternalBrowser=1）
+    (() => {
+      if (!/Line\//i.test(navigator.userAgent)) return;
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("openExternalBrowser")) return;
+      url.searchParams.set("openExternalBrowser", "1");
+      window.location.replace(url.href);
+    })();
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#eef2f6">
@@ -44,7 +54,7 @@
               <path d="M6 18v2M18 18v2"/>
             </svg>
           </button>
-          <button class="mute-button" id="muteButton" type="button" aria-pressed="false" aria-label="切換音效">
+          <button class="mute-button" id="muteButton" type="button" aria-pressed="false" aria-label="關閉音效" title="音效">
             <svg class="ui-icon ui-icon-sound-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M4 9v6h4l5 4V5L8 9H4Z"/>
               <path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13"/>
@@ -85,58 +95,49 @@
             <span class="wallet-value"><span id="coinCount">0</span><small>元</small></span>
           </div>
         </div>
-        <div class="pressure-bar" id="pressureBar" role="progressbar" aria-label="職場壓力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="職場壓力：處理雷包與日常干擾會累積；80% 以上收入 -12%、雷包或員工出現變慢，喝咖啡可降低。突襲事件另外計時。">
+        <div class="pressure-bar" id="pressureBar" role="progressbar" aria-label="職場壓力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="職場壓力會自動累積，封頂 100%。喝咖啡或處理待處理公文可降低。">
           <div class="pressure-head">
-            <span class="pressure-heading"><span>職場壓力</span><span class="pressure-effect" id="pressureEffect">效率正常</span></span>
+            <span class="pressure-heading"><span>職場壓力</span></span>
             <span id="pressureText">0%</span>
           </div>
           <div class="pressure-track">
             <span class="pressure-fill" id="pressureFill"></span>
-            <span class="pressure-marker pressure-marker-mid" style="left: 60%" aria-hidden="true"></span>
+            <span class="pressure-marker pressure-marker-mid" style="left: 50%" aria-hidden="true"></span>
             <span class="pressure-marker pressure-marker-high" style="left: 80%" aria-hidden="true"></span>
-          </div>
-          <div class="pressure-meta">
-            <span id="pressureThresholds">60 注意 · 80 失控</span>
-            <span id="pressureCoffee">咖啡 -32 · 22s</span>
           </div>
         </div>
       </div>
 
       <div class="today-bar">
-        <div class="rank-chip" id="rankChip" title="">
-          <span class="rank-main">
-            <span class="rank-label">收入加成</span>
-            <span class="rank-multiplier" id="rankMultiplier">x1.0</span>
-          </span>
+        <button class="queue-chip" id="queueButton" type="button" aria-label="待處理公文 0 件，點開逐件處理" title="待處理公文，放回佇列稍後處理；佇列滿 3 件時新公文會以錯過結算；處理期間金幣照常生成">
+          <span class="queue-chip-stack" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="queue-chip-label">待處理公文</span>
+          <strong class="queue-chip-count" id="queueCount">0/3</strong>
+        </button>
+        <div class="auto-coffee-settings" role="group" aria-label="自動咖啡設定">
+          <span class="auto-coffee-label">自動咖啡</span>
+          <button class="auto-coffee-toggle" id="autoCoffeeToggle" type="button" aria-pressed="true">開</button>
+          <label class="auto-coffee-threshold">壓力 ≥
+            <select id="autoCoffeeThreshold" aria-label="自動咖啡壓力門檻">
+              <option value="50">50%</option>
+              <option value="60">60%</option>
+              <option value="70" selected>70%</option>
+              <option value="80">80%</option>
+              <option value="90">90%</option>
+            </select>
+          </label>
         </div>
-        <div class="today-chip" id="todayChip" title="">
-          <span class="today-label">時段加成</span>
-          <span class="today-text" id="todayText">一般時段 · 收入×1.0</span>
-        </div>
-        <div class="auto-chip" id="autoChip" title="工讀生收幣：每 60 秒收走桌上金幣" hidden>
-          <span class="auto-chip-full" id="autoChipFull">工讀生收幣 60s</span>
-          <span class="auto-chip-short" id="autoChipShort">工讀生 60s</span>
-          <svg class="auto-chip-icon auto-chip-coin" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/>
-            <path d="M12 7.5v9M14.2 9.6c-.5-.6-1.2-1-2.2-1-1.2 0-2 .6-2 1.5s.8 1.3 2 1.5 2 .6 2 1.5-.8 1.5-2 1.5c-1 0-1.7-.4-2.2-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          <span class="auto-chip-sep" id="autoChipSep" aria-hidden="true">·</span>
-          <span class="auto-chip-countdown" id="autoChipCountdown">1:00</span>
-          <span class="auto-chip-divider" id="autoChipSkyDivider" aria-hidden="true" hidden>｜</span>
-          <svg class="auto-chip-icon auto-chip-event" id="autoChipSkyIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden>
-            <rect x="4" y="4" width="16" height="16" rx="4" fill="currentColor" opacity=".16"/>
-            <path d="M12 7.5v5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-            <circle cx="12" cy="16.8" r="1.2" fill="currentColor"/>
-          </svg>
-          <span class="auto-chip-sky-countdown" id="autoChipSkyCountdown" hidden>0:30</span>
-        </div>
-        <button class="aftermath-chip" id="aftermathChip" type="button" aria-expanded="false" hidden>未爆彈 <strong id="aftermathCount">0</strong></button>
+        <button class="auto-chip" id="autoChip" type="button" aria-pressed="true" title="工讀生會自動以穩健方式處理擱置超過 60 秒的一般公文" hidden>
+          <span class="auto-chip-full" id="autoChipFull">工讀生 待命</span>
+          <span class="auto-chip-short" id="autoChipShort">工讀生 待命</span>
+        </button>
       </div>
+
 
       <div class="resign-bar">
         <button class="resign-button has-deficit" id="resignButton" type="button" disabled>
           <span class="resign-main"><span class="resign-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></svg></span> 提離職</span>
-          <span class="resign-sub">0% · 還差 1,100</span>
+          <span class="resign-sub">0% · 還差 700</span>
         </button>
         <button class="rage-button" id="rageButton" type="button" hidden>
           <span class="resign-fire" aria-hidden="true">
@@ -320,10 +321,23 @@
       </div>
 
 
-      <div class="sky-layer" id="skyLayer"></div>
+      <div class="office-ambience" aria-hidden="true">
+        <span class="amb-dust"></span>
+        <span class="amb-hanging-plant"><i></i><i></i><i></i></span>
+        <span class="amb-floor-lamp"><i></i></span>
+        <span class="amb-sticky-notes"><i></i><i></i><i></i></span>
+        <span class="amb-rug"></span>
+        <span class="amb-bookshelf"><i></i><i></i><i></i></span>
+        <span class="amb-curtain amb-curtain-left"></span>
+        <span class="amb-curtain amb-curtain-right"></span>
+        <span class="amb-vignette"></span>
+      </div>
+
+      <div class="forced-rest-banner" id="forcedRestBanner" role="status" hidden>強制公休中 · 金幣暫停 · <span id="forcedRestCountdown">25s</span></div>
+
+      <div class="employee-bubble" id="employeeBubble" role="status" aria-live="polite"></div>
 
       <div class="employee-area" id="employeeArea">
-        <div class="employee-bubble" id="employeeBubble" role="status" aria-live="polite"></div>
         <button class="employee-button" id="employeeButton" type="button" aria-label="點人物，讓社畜說一句自我激勵語錄">
           <span class="employee-float">
             <svg class="employee" id="employee" viewBox="0 0 360 340" role="img" aria-label="坐在辦公桌前的厭世社畜">
@@ -577,7 +591,7 @@
       <div class="hearts" id="hearts" aria-hidden="true"></div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div class="aftermath-board" id="aftermathBoard" hidden>
-        <p class="aftermath-board-title">未爆彈清單</p>
+        <p class="aftermath-board-title">爛攤子清單</p>
         <ul id="aftermathList"></ul>
         <p class="aftermath-board-note">最後一週可以處理一件。</p>
       </div>
@@ -640,42 +654,57 @@
 
     <div class="boss-raid" id="bossRaid" hidden>
       <div class="boss-backdrop"></div>
-      <section class="boss-card" id="bossCard" role="alertdialog" aria-modal="true" aria-labelledby="bossTitle" aria-describedby="bossDesc bossHint">
+      <section class="boss-card" id="bossCard" role="alertdialog" aria-modal="true" aria-labelledby="bossTitle" aria-describedby="bossDesc bossAftermathHint bossHint">
         <div class="boss-card-inner">
+          <div class="boss-title-row">
+            <span class="boss-title-spacer" aria-hidden="true"></span>
+            <p class="boss-alarm">職場突發事件</p>
+            <span class="boss-doc-stamp boss-doc-stamp-top" aria-hidden="true">急件</span>
+          </div>
           <div class="boss-card-head">
             <p class="boss-story-kicker" id="bossStoryKicker" hidden></p>
-            <p class="boss-alarm">⚠️ 職場突發事件</p>
-            <p class="boss-time" id="bossTime" role="timer" aria-label="剩餘時間">10s</p>
+            <div class="boss-nav" id="bossNav">
+              <button class="boss-nav-button" id="bossPrev" type="button" aria-label="上一件公文">‹ 上一件</button>
+              <p class="boss-time" id="bossTime" role="status">待處理 1/1</p>
+              <button class="boss-nav-button" id="bossNext" type="button" aria-label="下一件公文">下一件 ›</button>
+            </div>
+            <button class="boss-close" id="bossClose" type="button" aria-label="先放回佇列，稍後再處理">放回佇列</button>
           </div>
           <div class="boss-content">
             <div class="boss-main">
-              <h2 id="bossTitle">距離下班剩 3 分鐘，主管走過來！</h2>
-              <p id="bossDesc">倒數結束前，選一個求生姿勢。</p>
-              <p class="boss-recap" id="bossRecap" hidden></p>
-              <p class="boss-aftermath" id="bossAftermath" hidden></p>
-              <div class="boss-countdown" id="bossCountdown" role="progressbar" aria-label="剩餘時間" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="bossBar"></span></div>
+              <div class="boss-doc-subject">
+                <span class="boss-doc-label" aria-hidden="true">【主旨】</span>
+                <h2 id="bossTitle">距離下班剩 3 分鐘，主管走過來！</h2>
+              </div>
+              <div class="boss-doc-desc">
+                <span class="boss-doc-label" aria-hidden="true">【說明】</span>
+                <p id="bossDesc" hidden></p>
+              </div>
             </div>
+            <p class="boss-aftermath-hint" id="bossAftermathHint" hidden></p>
+            <p class="boss-doc-plan" aria-hidden="true"><span class="boss-doc-label">【擬辦】</span></p>
             <div class="boss-actions" id="bossActions">
               <button class="boss-choice boss-excel" id="bossExcel" type="button">
-                <span class="boss-choice-role" id="bossSoftRole">穩健派</span>
+                <span class="boss-choice-role" id="bossSoftRole">[穩]</span>
                 <strong id="bossSoftAction">假裝正在接重要電話</strong>
                 <small id="bossSoftReward">+$45</small>
               </button>
               <button class="boss-choice boss-stare" id="bossStare" type="button">
-                <span class="boss-choice-role" id="bossHardRole">硬漢派</span>
+                <span class="boss-choice-role" id="bossHardRole">[硬]</span>
                 <strong id="bossHardAction">準點關機背背包閃人</strong>
                 <small id="bossHardReward">70% +$90<br>30% $0</small>
               </button>
               <button class="boss-choice boss-dodge" id="bossDodge" type="button">
-                <span class="boss-choice-role">生存派</span>
-                <strong id="bossDodgeAction">裝死，讓事情自己長大</strong>
-                <small id="bossDodgeReward">+$0<br>留下未爆彈</small>
+                <span class="boss-choice-role">[躲]</span>
+                <strong id="bossDodgeAction">不作為，讓問題自己找出口</strong>
+                <small id="bossDodgeReward">+$0</small>
               </button>
             </div>
-            <p class="boss-hint" id="bossHint">沒按到：沒有獎金</p>
+            <p class="boss-hint" id="bossHint" hidden></p>
             <div class="boss-result" id="bossResult" hidden aria-live="polite">
-              <p class="boss-result-kicker" id="bossResultKicker">事件結果</p>
-              <p class="boss-result-text" id="bossResultText"></p>
+              <p class="boss-result-label"><span class="boss-doc-label" aria-hidden="true">【事件結果】</span><span class="boss-result-text" id="bossResultText"></span></p>
+              <ul class="boss-result-rows" id="bossResultRows"></ul>
+              <p class="boss-result-kicker" id="bossResultKicker">點擊或按 Enter 關閉 · 5 秒後自動關閉</p>
             </div>
           </div>
         </div>
@@ -734,7 +763,7 @@
           <div>
             <p class="modal-kicker">OFFICE ENCYCLOPEDIA</p>
             <h2 id="collectionTitle">職場圖鑑</h2>
-            <p class="modal-company" id="collectionProgress">雷包 0 / 20 · 公司 0 / 5 · 職稱 0 / 5 · 退休 0 / 4</p>
+            <p class="modal-company" id="collectionProgress">雷包 0 / 20 · 公司 0 / 5 · 職稱 0 / 5 · 退休 0 / 7</p>
           </div>
           <div class="report-head-right">
             <button class="modal-close" id="collectionClose" type="button" aria-label="關閉職場圖鑑">
@@ -746,7 +775,7 @@
           <button class="collection-tab is-active" id="collectionTabCustomers" type="button" role="tab" aria-selected="true" aria-controls="collectionPanelCustomers" data-collection-tab="customers"><span id="collectionCustomerTabLabel">雷包</span> <span id="collectionCustomerTabCount">0/20</span></button>
           <button class="collection-tab" id="collectionTabCompanies" type="button" role="tab" aria-selected="false" aria-controls="collectionPanelCompanies" data-collection-tab="companies">公司 <span id="collectionCompanyTabCount">0/5</span></button>
           <button class="collection-tab" id="collectionTabRanks" type="button" role="tab" aria-selected="false" aria-controls="collectionPanelRanks" data-collection-tab="ranks">職稱 <span id="collectionRankTabCount">0/5</span></button>
-          <button class="collection-tab" id="collectionTabEndings" type="button" role="tab" aria-selected="false" aria-controls="collectionPanelEndings" data-collection-tab="endings">退休 <span id="collectionEndingTabCount">0/4</span></button>
+          <button class="collection-tab" id="collectionTabEndings" type="button" role="tab" aria-selected="false" aria-controls="collectionPanelEndings" data-collection-tab="endings">退休 <span id="collectionEndingTabCount">0/7</span></button>
         </div>
         <div class="modal-body collection-body">
           <p class="section-note">遇過、入職過、升遷過、退休過，才會解鎖。</p>
@@ -774,12 +803,30 @@
           <section class="collection-panel" id="collectionPanelEndings" role="tabpanel" aria-labelledby="collectionTabEndings" hidden>
             <div class="section-head">
               <h3>退休稱號</h3>
-              <span id="collectionEndingCount">0 / 4</span>
+              <span id="collectionEndingCount">0 / 7</span>
             </div>
             <div class="customer-grid" id="collectionEndingGrid"></div>
           </section>
 
         </div>
+      </div>
+    </div>
+
+    <div class="modal collection-detail-modal" id="collectionDetailModal" hidden>
+      <div class="modal-backdrop" data-close="collection-detail"></div>
+      <div class="modal-card collection-detail-card" role="dialog" aria-modal="true" aria-labelledby="collectionDetailTitle">
+        <div class="modal-head">
+          <div>
+            <p class="modal-kicker">OFFICE ENCYCLOPEDIA</p>
+            <h2 id="collectionDetailTitle">圖鑑說明</h2>
+          </div>
+          <div class="report-head-right">
+            <button class="modal-close" id="collectionDetailClose" type="button" aria-label="關閉圖鑑說明">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="modal-body collection-detail-body" id="collectionDetailBody"></div>
       </div>
     </div>
 
@@ -831,6 +878,7 @@
             <span class="start-card-divider" aria-hidden="true"></span>
           </div>
           <button class="start-button" id="startButton" type="button">開始上班</button>
+          <p class="start-howto">金幣自動回收 · 處理待辦公文 · 存滿目標離職</p>
         </div>
       </div>
     </section>
@@ -852,10 +900,9 @@
               <p class="office-block-title">目前工作室</p>
               <p>目前等級：<strong id="officeCurrent">Lv1 極簡出租屋</strong></p>
               <p>目前風格：<strong id="officeCurrentTheme">冷灰牆 × 白板黑框 × 塑膠盆栽</strong></p>
-              <p>收入倍率：<strong id="officeMultiplier">×1.00</strong></p>
-              <p>目前退休門檻：<strong id="officeRetireTarget">$150,000</strong></p>
+              <p>退休門檻折扣：<strong id="officeRetireDiscount">無</strong></p>
+              <p>目前退休門檻：<strong id="officeRetireTarget">$97,500</strong></p>
               <p>工作室累計營業額：<strong id="officeRevenue">$0</strong></p>
-              <p>目前代價：<strong id="officeCurrentTradeoff">無</strong></p>
               <div class="office-progress" id="officeProgressBar" role="progressbar" aria-label="退休進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="officeProgressFill"></span></div>
               <p class="office-progress-label"><strong id="officeProgress">0%</strong> <span id="officeMilestone">下一個里程碑：25%</span></p>
             </div>
@@ -864,9 +911,8 @@
               <div id="officeNextDetails">
                 <p class="office-next-title">下一級：<strong id="officeNextName">Lv2</strong></p>
                 <p class="office-theme-hint" id="officeNextTheme">北歐植栽風</p>
-                <p class="office-arrow-line">收入倍率：<strong id="officeMultiplierFrom">×1.00</strong> <span class="office-arrow" aria-hidden="true">➔</span> <strong id="officeNextMultiplier">×1.15</strong></p>
-                <p class="office-arrow-line">退休門檻：<strong id="officeRetireTargetFrom">$150,000</strong> <span class="office-arrow" aria-hidden="true">➔</span> <strong id="officeNextRetireTarget">$130,000</strong> <span class="office-retire-saving" id="officeRetireSaving">（省下 $20,000）</span></p>
-                <p class="office-arrow-line">代價：<strong id="officeNextTradeoff">無</strong></p>
+                <p class="office-arrow-line">新風格：<strong id="officeNextThemeDetail">鼠尾草綠牆 × 軟木佈告欄 × 龜背芋</strong></p>
+                <p class="office-arrow-line">退休門檻：<strong id="officeRetireTargetFrom">$97,500</strong> <span class="office-arrow" aria-hidden="true">➔</span> <strong id="officeNextRetireTarget">$84,500</strong> <span class="office-retire-saving" id="officeRetireSaving">（省下 $13,000）</span></p>
                 <p class="office-condition" id="officeCondition">解鎖條件：累計營業額 $8,000（目前 $0，還差 $8,000）</p>
               </div>
               <p class="office-max" id="officeMax" hidden>已達最高等級 Lv3。</p>
@@ -889,10 +935,9 @@
           </div>
         </div>
         <div class="modal-body unpaid-leave-body">
-          <p class="unpaid-leave-earned" id="unpaidLeaveEarned">目前壓力 0%，公休後 -30，今日剩餘收入 -10%</p>
+          <p class="unpaid-leave-earned" id="unpaidLeaveEarned">目前壓力 0%，公休後壓力 -30，今天只能公休一次</p>
           <div class="unpaid-leave-effects" id="unpaidLeaveEffects">
             <p>壓力 -30</p>
-            <p>今日剩餘收入 -10%</p>
             <p>今天只能公休一次</p>
           </div>
           <div class="unpaid-leave-actions">
@@ -915,7 +960,7 @@
         <div class="modal-body unpaid-leave-body">
           <div class="unpaid-leave-effects retire-confirm-summary" id="retireConfirmSummary">
             <p>目前總資產（含創業金）：<strong id="retireConfirmCoins">$0</strong></p>
-            <p>退休目標：<strong id="retireConfirmTarget">$150,000</strong></p>
+            <p>退休目標：<strong id="retireConfirmTarget">$97,500</strong></p>
             <p>創業金：<strong id="retireConfirmStartup">$0</strong></p>
           </div>
           <div class="final-decision" id="finalDecision">
@@ -999,7 +1044,7 @@
                 </span>
                 <div>
                   <strong>AI 代理接手</strong>
-                  <p id="studioAiCopy">每 20 秒收走桌上金幣；每 30 秒處理 1 個天空事件（50% 獎勵／50% 壓力）。</p>
+                  <p id="studioAiCopy">AI 代理接手工讀生的工作，比工讀生更快：擱置超過 30 秒的一般公文（工讀生是 60 秒），系統會自動以「穩健方式」批示（獎勵 5 折，冷卻 30 秒）。故事線公文仍需由你親自決定。</p>
                 </div>
               </div>
               <div class="studio-tip">
@@ -1012,7 +1057,20 @@
                 </span>
                 <div>
                   <strong>辦公室裝潢</strong>
-                  <p>進工作室後，點右上角沙發圖示就能裝潢；提升收入倍率，也會降低退休門檻。</p>
+                  <p>進工作室後，點右上角沙發圖示就能裝潢；換風格，也會降低退休門檻。</p>
+                </div>
+              </div>
+              <div class="studio-tip">
+                <span class="studio-tip-icon studio-tip-icon-pressure" aria-hidden="true">
+                  <svg class="studio-tip-svg" viewBox="0 0 24 24" focusable="false">
+                    <rect x="4" y="4" width="16" height="16" rx="4" fill="currentColor" opacity=".16"/>
+                    <path d="M12 7.5v5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    <circle cx="12" cy="16.8" r="1.2" fill="currentColor"/>
+                  </svg>
+                </span>
+                <div>
+                  <strong>壓力管理</strong>
+                  <p>壓力 100% 會強制公休，金幣暫停；記得喝咖啡降壓。</p>
                 </div>
               </div>
             </div>
@@ -1042,7 +1100,7 @@
           <div class="company-rule-effects" id="companyRuleEffects" role="group" aria-label="立場選項"></div>
           <div class="company-rule-intern" id="companyRuleIntern" hidden>
             <p class="company-rule-intern-title">這家公司有工讀生</p>
-            <p class="company-rule-intern-body" id="companyRuleInternBody">每 60 秒會幫你收走桌上的金幣。</p>
+            <p class="company-rule-intern-body" id="companyRuleInternBody">自動以「穩健方式」處理擱置超過 60 秒的一般公文（獎勵 5 折，冷卻 45 秒）。</p>
           </div>
           <p class="company-rule-report-hint">選一個立場；選後鎖定，之後可在生存明細查看。</p>
         </div>
@@ -1062,7 +1120,7 @@
           </div>
         </div>
         <div class="modal-body">
-          <p class="intern-body" id="internBody">從現在開始，工讀生每 60 秒會幫你收走桌上的金幣。</p>
+          <p class="intern-body" id="internBody">公司先配了一位工讀生幫忙分擔業務：擱置超過 60 秒的一般公文，他會自動用「穩健方式」處理（獎勵 5 折，冷卻 45 秒）。重要（故事線）公文還是得由你親自批示。</p>
         </div>
         <div class="modal-footer">
           <button class="btn btn-primary" id="internClose" type="button">知道了</button>
@@ -1089,7 +1147,7 @@
           </div>
           <p class="certificate-note" id="certificateNote">已為你蓋好章。下載後，記得把勇氣也一起存起來。</p>
           <a class="btn btn-primary" id="downloadCertificate" href="#" download>下載離職證明 (JPG)</a>
-          <button class="btn btn-rehire" id="rehireButton" type="button">財富自由失敗，去新公司報到（職稱加成 x1.0）</button>
+          <button class="btn btn-rehire" id="rehireButton" type="button">財富自由失敗，去新公司報到</button>
         </div>
       </div>
     </div>

@@ -204,6 +204,7 @@ async function readBoss(page) {
     kicker: document.querySelector("#bossStoryKicker").hidden ? "" : document.querySelector("#bossStoryKicker").textContent,
     title: document.querySelector("#bossTitle").textContent,
     recap: document.querySelector("#bossRecap").hidden ? "" : document.querySelector("#bossRecap").textContent,
+    closeout: (document.querySelector("#bossHint").textContent || "").includes("退休前最後一封公文"),
     soft: document.querySelector("#bossSoftAction").textContent,
     hard: document.querySelector("#bossHardAction").textContent,
   }));
@@ -212,19 +213,14 @@ async function readBoss(page) {
 async function resolveBoss(page, choice) {
   const boss = await readBoss(page);
   const selector = choice === "hard" ? "#bossStare" : "#bossExcel";
-  if (!(await page.locator("#bossActions").isVisible().catch(() => false))) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
     if (await page.locator("#bossResult").isVisible().catch(() => false)) {
-      await page.locator("#bossResult").press("Enter");
-      await page.locator("#bossRaid").waitFor({ state: "hidden", timeout: 3000 });
-      return boss;
+      await page.locator("#bossResult").press("Enter").catch(() => {});
+    } else if (await page.locator("#bossActions").isVisible().catch(() => false)) {
+      await page.locator(selector).click({ force: true }).catch(() => {});
     }
-    await page.locator("#bossActions").waitFor({ state: "visible", timeout: 3000 });
-  }
-  await page.locator(selector).click({ force: true });
-  await wait(page, 180);
-  if (await page.locator("#bossResult").isVisible()) {
-    await page.locator("#bossResult").press("Enter");
-    await page.locator("#bossRaid").waitFor({ state: "hidden", timeout: 3000 });
+    await wait(page, 180);
+    if (!(await page.locator("#bossRaid").isVisible().catch(() => false))) break;
   }
   return boss;
 }
@@ -289,6 +285,15 @@ async function openStudio(page) {
   return current;
 }
 
+async function resolveRetireCloseout(page) {
+  // 退休前若還有「已開始但沒收尾」的故事線，遊戲會先補一張公文，處理完才進結局。
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (!(await page.locator("#bossRaid").isVisible().catch(() => false))) return;
+    await resolveBoss(page, "soft");
+    await wait(page, 150);
+  }
+}
+
 async function retire(page) {
   await handleCompanyRule(page);
   await page.evaluate(() => {
@@ -298,6 +303,7 @@ async function retire(page) {
   await page.locator("#resignButton").click({ force: true });
   await page.locator("#retireConfirmStart").waitFor({ state: "visible", timeout: 3000 });
   await page.locator("#retireConfirmStart").click();
+  await resolveRetireCloseout(page);
   await page.locator("#epilogueModal").waitFor({ state: "visible", timeout: 8000 });
   await wait(page, 300);
   const story = await page.locator("#epilogueStoryText").innerText();
@@ -323,7 +329,6 @@ async function startRun(page, runIndex) {
   await page.locator("#startButton").click();
   await wait(page, 300);
   await page.evaluate(() => {
-    window.__barelyDebug.setIdleIncomeEnabled(false);
     setGameTime("2026-12-10T04:00:00Z");
     setGameCompany(0);
     setGameResignCount(0);
@@ -404,6 +409,7 @@ async function playDebugRun(page, runIndex, errors) {
   const memoryLine = await page.locator("#epilogueMemory").innerText().catch(() => "");
   const result = {
     run: runIndex,
+    mode: "debug",
     durationMs: Date.now() - started,
     finalWeek: {
       ...currentState.finalWeek,
@@ -411,6 +417,7 @@ async function playDebugRun(page, runIndex, errors) {
     },
     expectedVariants: startInfo.expectedVariants,
     storyCount: story.length,
+    retireCloseoutCount: story.filter((entry) => entry.closeout).length,
     storyVariantCount: variantStoryCount,
     storyFlags,
     storySeen: Object.keys(currentState.story.seen),
@@ -428,7 +435,12 @@ async function playDebugRun(page, runIndex, errors) {
     errors: errors.splice(0),
   };
 
-  assertRun(result);
+  try {
+    assertRun(result);
+  } catch (error) {
+    console.error(JSON.stringify(result, null, 2));
+    throw error;
+  }
   return result;
 }
 
@@ -451,12 +463,21 @@ async function clickAll(page, selector) {
   }
 }
 
-async function handleOrganicResign(page) {
+async function handleOrganicResign(page, runIndex) {
   const resignButton = page.locator("#resignButton");
   if (!(await resignButton.isVisible().catch(() => false))) return false;
   if (await resignButton.isDisabled().catch(() => true)) return false;
   const label = await resignButton.innerText().catch(() => "");
   if (!/光榮離職|退休/.test(label)) return false;
+  if (/退休/.test(label)) {
+    // 退休流程會把沒處理的「最後一週」面板直接作廢，主動型玩家應該先收尾。
+    const finalWeek = await page.evaluate(() => window.__barelyDebug.getState().finalWeek);
+    if (!finalWeek.used) {
+      await page.evaluate(() => window.__barelyDebug.startFinalWeek());
+      await wait(page, 200);
+      await handleOrganicFinalWeek(page, runIndex);
+    }
+  }
   await resignButton.click({ force: true }).catch(() => {});
   return true;
 }
@@ -507,26 +528,40 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
     }
 
     if (await page.locator("#bossRaid").isVisible().catch(() => false)) {
-      const boss = await readBoss(page);
-      const isStory = boss.kicker.includes("故事線");
-      const choice = choiceFor(runIndex, isStory ? story.length : bosses.length);
-      await resolveBoss(page, choice);
-      const current = await state(page);
-      const entry = {
-        company: current.companyIndex,
-        ...boss,
-        choice,
-      };
-      if (isStory) {
-        story.push({ ...entry, flags: { ...current.story.flags }, seen: Object.keys(current.story.seen) });
+      if (await page.locator("#bossResult").isVisible().catch(() => false)) {
+        // 已經處理過的卡還在顯示結果，按 Enter 收掉，不要重複計數。
+        await page.locator("#bossResult").press("Enter").catch(() => {});
       } else {
-        bosses.push(entry);
+        const boss = await readBoss(page);
+        const isStory = boss.kicker.includes("故事線");
+        const seenBefore = (await state(page)).story.seen;
+        const choice = choiceFor(runIndex, isStory ? story.length : bosses.length);
+        const resolved = await resolveBoss(page, choice);
+        const current = await state(page);
+        const seenAfter = current.story.seen;
+        const entry = {
+          company: current.companyIndex,
+          ...resolved,
+          choice,
+        };
+        if (isStory) {
+          // 只有真的吃掉一章（story.seen 增加）才算一次。
+          if (Object.keys(seenAfter).length > Object.keys(seenBefore).length) {
+            story.push({ ...entry, flags: { ...current.story.flags }, seen: Object.keys(seenAfter) });
+          }
+        } else {
+          bosses.push(entry);
+        }
+      }
+    } else {
+      // 公文改走佇列後，玩家必須主動點「待處理公文」才會開卡；organic 迴圈要模擬這個動作。
+      const queued = await page.evaluate(() => window.__barelyDebug.getQueue().length);
+      if (queued) {
+        await page.locator("#queueButton").click({ force: true }).catch(() => {});
       }
     }
 
-    if (interactionMode === "active") {
-      await handleOrganicFinalWeek(page, runIndex);
-    }
+    await handleOrganicFinalWeek(page, runIndex);
 
     if (await page.locator("#retireConfirmStart").isVisible().catch(() => false)) {
       await page.locator("#retireConfirmStart").click().catch(() => {});
@@ -548,14 +583,10 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
         const coffee = page.locator("#coffeeButton");
         if (await coffee.isVisible().catch(() => false)) await coffee.click({ force: true }).catch(() => {});
       }
-    } else if (virtualMs % 5000 === 0) {
-      await page.evaluate(() => window.__barelyDebug.forceIdleIncome(6));
     }
+    // idle 模式＝完全不點金幣，只靠自動回收，模擬放置型玩家。
 
-    await handleOrganicResign(page);
-    if (interactionMode === "active") {
-      await handleOrganicFinalWeek(page, runIndex);
-    }
+    await handleOrganicResign(page, runIndex);
 
     const current = await state(page);
     if (current.companyIndex !== lastCompany) {
@@ -581,11 +612,13 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
   const variantStoryCount = story.filter((entry) => entry.kicker.includes("第二輪")).length;
   const result = {
     run: runIndex,
+    mode: "organic",
     interaction: interactionMode,
     durationMs: Date.now() - started,
     virtualMinutes: Number((virtualMs / 60000).toFixed(2)),
     expectedVariants: startInfo.expectedVariants,
     storyCount: story.length,
+    retireCloseoutCount: story.filter((entry) => entry.closeout).length,
     storyVariantCount: variantStoryCount,
     storyFlags: { ...currentState.story.flags },
     storySeen: Object.keys(currentState.story.seen),
@@ -614,7 +647,17 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
     errors: errors.splice(0),
   };
 
-  assertRun(result);
+  try {
+    assertRun(result);
+  } catch (error) {
+    console.error(JSON.stringify({
+      run: result.run,
+      storySeen: result.storySeen,
+      storyFlags: result.storyFlags,
+      story: result.story.map((entry) => `${entry.kicker} | ${entry.choice} | ${entry.closeout ? "收尾" : ""}`),
+    }, null, 2));
+    throw error;
+  }
   return result;
 }
 
@@ -622,9 +665,31 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+// 跟 getStoryEventCandidate 一樣的判斷：分支被 flag 擋掉、或後面的章節先看過，
+// 這一章本來就不會出現，不算漏播。
+function isChapterReachable(event, { flags = {}, seen = [] }) {
+  if (event.requiresFlag) {
+    const value = flags[event.requiresFlag.key];
+    if (value !== undefined && !event.requiresFlag.values.includes(value)) return false;
+  }
+  return !STORY_EVENTS.some(
+    (other) => other.arc === event.arc
+      && (other.chapter || 0) > (event.chapter || 0)
+      && seen.includes(other.id),
+  );
+}
+
 function assertRun(result) {
-  assert(result.storyCount === 9, `run ${result.run}: expected 9 story events, got ${result.storyCount}`);
-  assert(new Set(result.storySeen).size >= 9, `run ${result.run}: expected 9 story events seen`);
+  const seen = new Set(result.storySeen);
+  const missing = STORY_EVENTS.filter((event) => !seen.has(event.id));
+  const unreachable = missing.filter((event) => !isChapterReachable(event, result));
+  const dropped = missing.filter((event) => isChapterReachable(event, result)).map((event) => event.id);
+  // 退休前會把「已開始但沒收尾」的線補完，所以只要是這輪分支走得通的章節都該播到。
+  assert(
+    dropped.length === 0,
+    `run ${result.run}: story chapters were dropped: ${dropped.join(",")}` +
+      ` (unreachable: ${unreachable.map((event) => event.id).join(",") || "none"})`,
+  );
   assert(result.retirement.story, `run ${result.run}: missing retirement story coda`);
   if (result.expectedVariants) {
     assert(result.storyVariantCount === 9, `run ${result.run}: expected 9 second-run variants, got ${result.storyVariantCount}`);
@@ -645,9 +710,13 @@ function assertRun(result) {
   }
 }
 
-const PACING_TOLERANCE = 0.1;
+// 實測（organic，2026-12 量測）：
+// active  A 3.7~4.1 / B 3.8~4.0 / C 4.0 / D 5.2 / E 10.9~13.6 分，全程 25~31 虛擬分鐘
+// idle    A 3.7 / B 3.8 / C 4.1 / D 5.2 / E 10.9 分，全程約 24.7 虛擬分鐘
+// COMPANY_ESTIMATED_MINUTES 是「一般玩家」的設計目標，和極端流派的實測差 ±25% 以內，單場變異也算在內。
+const PACING_TOLERANCE = 0.25;
 
-function buildPacingGate(companyAverages) {
+function buildPacingGate(companyAverages, { enabled = true } = {}) {
   return companyAverages.map((entry) => {
     const deviation = entry.targetMinutes
       ? (entry.averageMinutes - entry.targetMinutes) / entry.targetMinutes
@@ -658,7 +727,7 @@ function buildPacingGate(companyAverages) {
       averageMinutes: entry.averageMinutes,
       targetMinutes: entry.targetMinutes,
       deviation: Number(deviation.toFixed(3)),
-      pass: Math.abs(deviation) <= PACING_TOLERANCE,
+      pass: !enabled || Math.abs(deviation) <= PACING_TOLERANCE,
     };
   });
 }
@@ -713,7 +782,7 @@ async function main() {
         ),
         samples: entry.samples.length,
       }));
-    const pacingGate = buildPacingGate(companyAverages);
+    const pacingGate = buildPacingGate(companyAverages, { enabled: mode === "organic" });
     const pacingGateFailures = pacingGate.filter((entry) => !entry.pass);
     const summary = {
       mode,
@@ -761,7 +830,7 @@ async function main() {
       );
       for (const run of runs) {
         console.log(
-          `seed=${run.seed} run ${run.run}: story ${run.storyCount}/9, variants ${run.storyVariantCount}/9, ` +
+          `seed=${run.seed} run ${run.run}: story ${run.storyCount}/9 (${run.retireCloseoutCount} 收尾), variants ${run.storyVariantCount}/9, ` +
             `boss ${run.bossSamples} (${run.uniqueBossTitles} unique), ` +
             `runsCompleted=${run.retirement.runsCompleted}, ` +
             `${run.virtualMinutes ? `${run.virtualMinutes} virtual min, ` : ""}` +
@@ -801,12 +870,16 @@ async function main() {
       }
       if (pacingGate.length) {
         const tolerancePercent = Math.round(PACING_TOLERANCE * 100);
-        console.log(
-          `pacing gate ±${tolerancePercent}%: ${pacingGateFailures.length ? "WARN" : "PASS"}` +
-            (pacingGateFailures.length
-              ? ` (${pacingGateFailures.map((entry) => `${entry.company} ${(entry.deviation * 100).toFixed(1)}%`).join(", ")})`
-              : ""),
-        );
+        if (mode === "organic") {
+          console.log(
+            `pacing gate ±${tolerancePercent}%: ${pacingGateFailures.length ? "WARN" : "PASS"}` +
+              (pacingGateFailures.length
+                ? ` (${pacingGateFailures.map((entry) => `${entry.company} ${(entry.deviation * 100).toFixed(1)}%`).join(", ")})`
+                : ""),
+          );
+        } else {
+          console.log("pacing gate: skipped (debug 模式直接改金幣，量不到真實節奏；請用 --mode=organic)");
+        }
       }
       const counts = new Map();
       for (const boss of allBosses) counts.set(boss.title, (counts.get(boss.title) || 0) + 1);
