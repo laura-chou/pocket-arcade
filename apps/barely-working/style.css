@@ -3989,6 +3989,12 @@ button.auto-chip:active { transform: translateY(1px); }
   font-weight: 700;
   text-align: center;
 }
+.studio-direction {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  text-align: left;
+}
 .studio-body .btn { width: 100%; }
 .studio-open-step { text-align: center; }
 .studio-open-name {

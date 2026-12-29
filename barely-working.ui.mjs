@@ -811,6 +811,21 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
       assert.equal(await page.locator("#studioStartupFund").innerText(), "$4,500");
       assert.equal(await page.locator("#studioOpenStep").isVisible(), false);
       assert.match(await page.locator("#studioNameStep").innerText(), /前四份工作累積的精神賠償金/);
+      // 經營方向在第一頁：預設延續多數（前三家都選穩健 → 佛系老闆），可改另一邊
+      assert.equal(await page.locator("#studioDirectionLabel").innerText(), "工作室經營方向");
+      assert.match(await page.locator("#studioDirectionDesc").innerText(), /佛系老闆，還是慣老闆/);
+      assert.equal(
+        await page.locator('#studioDirectionChoices .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")),
+        true,
+        "經營方向預設延續多數立場",
+      );
+      assert.match(await page.locator("#studioDirectionHint").innerText(), /已預設延續多數/);
+      await page.locator('#studioDirectionChoices .company-rule-choice[data-stance="hustle"]').click();
+      await page.waitForTimeout(120);
+      assert.equal(
+        await page.locator('#studioDirectionChoices .company-rule-choice[data-stance="hustle"]').getAttribute("aria-pressed"),
+        "true",
+      );
 
       await page.locator("#startStudioButton").click({ force: true });
       await page.waitForTimeout(200);
@@ -830,6 +845,19 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
       assert.equal(state.companyIndex, 4);
       assert.equal(state.coins, 4500);
       assert.equal(state.startingCapital, 4500);
+      assert.equal(state.companyStances[4], "hustle", "第一頁選的經營方向進工作室時鎖定");
+      // 進工作室後不再另外跳經營方向 alert（舊行為約 1.2 秒後跳）
+      await page.waitForTimeout(1800);
+      assert.equal(await page.locator("#companyRuleModal").isVisible(), false, "進工作室不再跳經營方向 alert");
+      // 報表公司規則仍可唯讀查看已選經營方向
+      await page.locator("#reportButton").click();
+      await page.waitForTimeout(200);
+      await page.locator("#reportRuleButton").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /目前立場[\s\S]*慣老闆/);
+      await page.locator("#companyRuleConfirm").click();
+      await page.waitForTimeout(120);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -3427,11 +3455,26 @@ test("barely-working two tutorial documents arrive in order in company A only", 
       await page.locator("#startButton").click();
       await page.waitForTimeout(300);
       await page.evaluate(() => window.__barelyDebug.closeCompanyRule());
+      // 新人須知最優先：教學走完前，一般公文生成被擋下
+      await page.evaluate(() => window.__barelyDebug.scheduleBossGeneration(100));
+      await page.waitForTimeout(600);
+      assert.equal(
+        await page.evaluate(() => window.__barelyDebug.getQueue().length),
+        0,
+        "教學公文送達前不生成一般公文",
+      );
+      // 就算佇列已有一般公文（舊存檔情境），教學也插到最前面
+      await page.evaluate(() => window.__barelyDebug.enqueueBoss());
       // 進 A 公司約 5 秒送教學公文
       await page.waitForFunction(
         () => window.__barelyDebug.getQueue().some((entry) => entry.id === "tutorial_pressure"),
         null,
         { timeout: 9000 },
+      );
+      assert.equal(
+        await page.evaluate(() => window.__barelyDebug.getQueue()[0].id),
+        "tutorial_pressure",
+        "第一封新人須知排在佇列最前面",
       );
       await page.evaluate(() => window.__barelyDebug.openQueue());
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
@@ -3454,10 +3497,17 @@ test("barely-working two tutorial documents arrive in order in company A only", 
         null,
         { timeout: 20000 },
       );
+      assert.equal(
+        await page.evaluate(() => window.__barelyDebug.getQueue()[0].id),
+        "tutorial_journey",
+        "第二封新人須知也優先於一般公文",
+      );
       await page.evaluate(() => window.__barelyDebug.openQueue());
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-      assert.match(await page.locator("#bossTitle").innerText(), /換五次/);
-      assert.match(await page.locator("#bossDesc").innerText(), /換五家公司.*成立工作室.*存滿退休.*圖鑑跨輪保留/);
+      assert.equal(await page.locator("#bossTitle").innerText(), "新人須知：工作要換五次");
+      assert.equal(await page.locator("#bossDesc").innerText(), "一路換五家公司，最後成立工作室、存滿退休。");
+      assert.equal(await page.locator("#bossSoftAction").innerText(), "記下了");
+      assert.equal(await page.locator("#bossHardAction").innerText(), "五家而已，照衝");
       await page.locator("#bossExcel").click({ force: true });
       await page.waitForTimeout(200);
       await page.locator("#bossResult").press("Enter");

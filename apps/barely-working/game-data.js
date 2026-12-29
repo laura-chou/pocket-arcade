@@ -827,7 +827,7 @@ export const OFFICE_LEVELS = [
 ];
 
 // 教學公文：只有 A 公司，兩封依序送達、各自只送一次。
-// 第一封教金幣/公文/離職目標與壓力分段，第二封講五家公司到退休與圖鑑跨輪保留。
+// 第一封教金幣/公文/離職目標與壓力分段，第二封講換五家公司到成立工作室、存滿退休。
 export const TUTORIAL_BOSS_SCENARIOS = [
   {
     id: "tutorial_pressure",
@@ -838,9 +838,9 @@ export const TUTORIAL_BOSS_SCENARIOS = [
   },
   {
     id: "tutorial_journey",
-    title: "新人須知：這份工作要換五次",
-    desc: "一路換五家公司，最後成立工作室、存滿退休；圖鑑跨輪保留，慢慢集就好。",
-    soft: { role: "穩健派", action: "記下了，圖鑑慢慢集", reward: 45 },
+    title: "新人須知：工作要換五次",
+    desc: "一路換五家公司，最後成立工作室、存滿退休。",
+    soft: { role: "穩健派", action: "記下了", reward: 45 },
     hard: { role: "硬漢派", action: "五家而已，照衝", reward: 80, chance: 0.7, failReward: 0 },
   },
 ];

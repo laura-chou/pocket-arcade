@@ -1300,6 +1300,7 @@ import { createRenderer } from "./renderer.js";
   let companyRuleOpen = false;
   let companyRuleIndex = activeCompanyIndex;
   let pendingStanceChoice = null;
+  let pendingStudioDirection = null;
   let autoCollectCount = 0;
   let coinAccrualMs = 0;
   let hiddenAt = 0;
@@ -1590,6 +1591,10 @@ import { createRenderer } from "./renderer.js";
     studioAiCopy: $("studioAiCopy"),
     studioStartupFund: $("studioStartupFund"),
     studioNameInput: $("studioNameInput"),
+    studioDirectionLabel: $("studioDirectionLabel"),
+    studioDirectionDesc: $("studioDirectionDesc"),
+    studioDirectionChoices: $("studioDirectionChoices"),
+    studioDirectionHint: $("studioDirectionHint"),
     startStudioButton: $("startStudioButton"),
     studioBackButton: $("studioBackButton"),
     internModal: $("internModal"),
@@ -3612,7 +3617,7 @@ import { createRenderer } from "./renderer.js";
   }
 
 
-  function renderCompanyStanceChoices(index, stance, { readOnly = false, selectOnly = false, selectedId = state.companyStances[index] } = {}) {
+  function renderCompanyStanceChoices(index, stance, { readOnly = false, selectOnly = false, selectedId = state.companyStances[index], container = dom.companyRuleEffects, onSelect = null } = {}) {
     const options = readOnly
       ? stance.options.filter((option) => option.id === selectedId)
       : stance.options;
@@ -3631,13 +3636,13 @@ import { createRenderer } from "./renderer.js";
       if (readOnly) {
         button.disabled = true;
       } else if (selectOnly) {
-        bind(button, "click", () => selectCompanyStanceChoice(index, option.id), "stance");
+        bind(button, "click", () => (onSelect ? onSelect(option.id) : selectCompanyStanceChoice(index, option.id)), "stance");
       } else {
         bind(button, "click", () => chooseCompanyStance(index, option.id), "stance");
       }
       return button;
     });
-    dom.companyRuleEffects.replaceChildren(...buttons);
+    container.replaceChildren(...buttons);
   }
 
   function selectCompanyStanceChoice(index, stanceId) {
@@ -3659,10 +3664,20 @@ import { createRenderer } from "./renderer.js";
   }
 
   function chooseCompanyStance(index, stanceId) {
-    if (state.companyStances[index]) return;
+    const option = applyCompanyStance(index, stanceId);
+    if (!option) return;
+    closeCompanyRuleModal();
+    renderAll();
+    showToast(`你的立場：${option.title}`, 2200, 1);
+    queueSave();
+  }
+
+  // 寫入立場並排 E 公司事件佇列；不關 modal、不跳 toast，給成立工作室第一頁共用。
+  function applyCompanyStance(index, stanceId) {
+    if (state.companyStances[index]) return null;
     const stance = COMPANY_STANCE_OPTIONS[index];
     const option = stance?.options.find((item) => item.id === stanceId);
-    if (!option) return;
+    if (!option) return null;
     state.companyStances[index] = stanceId;
     state.companyRuleSeen[index] = true;
     if (index === COMPANIES.length - 1) {
@@ -3676,10 +3691,7 @@ import { createRenderer } from "./renderer.js";
       state.finalStanceSeenIds = [];
       state.finalStancePityCount = 0;
     }
-    closeCompanyRuleModal();
-    renderAll();
-    showToast(`你的立場：${option.title}`, 2200, 1);
-    queueSave();
+    return option;
   }
 
   function openCompanyRuleModal(index = activeCompanyIndex, force = false) {
@@ -3803,6 +3815,41 @@ import { createRenderer } from "./renderer.js";
     modalReturnFocus = null;
   }
 
+  // 經營方向併入成立工作室第一頁：預設延續多數立場、可改另一邊，
+  // 按「去上班」進工作室時鎖定寫入，進工作室後不再另外跳經營方向 alert。
+  function renderStudioDirection() {
+    const index = COMPANIES.length - 1;
+    const stance = COMPANY_STANCE_OPTIONS[index];
+    const chosenId = state.companyStances[index] || null;
+    pendingStudioDirection = chosenId || getFounderDefaultStance(state.companyStances);
+    dom.studioDirectionLabel.textContent = stance.label;
+    dom.studioDirectionDesc.textContent = stance.desc;
+    dom.studioDirectionHint.textContent = chosenId
+      ? "經營方向已鎖定，之後可在公司規則查看。"
+      : "已預設延續多數；你可以改成另一邊。";
+    renderCompanyStanceChoices(index, stance, {
+      readOnly: Boolean(chosenId),
+      selectOnly: !chosenId,
+      selectedId: pendingStudioDirection,
+      container: dom.studioDirectionChoices,
+      onSelect: selectStudioDirection,
+    });
+  }
+
+  function selectStudioDirection(stanceId) {
+    const index = COMPANIES.length - 1;
+    if (state.companyStances[index]) return;
+    pendingStudioDirection = stanceId;
+    renderCompanyStanceChoices(index, COMPANY_STANCE_OPTIONS[index], {
+      selectOnly: true,
+      selectedId: stanceId,
+      container: dom.studioDirectionChoices,
+      onSelect: selectStudioDirection,
+    });
+    dom.studioDirectionChoices.querySelector(`[data-stance="${stanceId}"]`)?.focus();
+    Sound.click();
+  }
+
   function openStudioModal() {
     if (!pendingResign) return;
     studioOpen = true;
@@ -3811,6 +3858,7 @@ import { createRenderer } from "./renderer.js";
     dom.resignModal.hidden = true;
     dom.studioNameInput.value = state.studioName || "無名工作室";
     dom.studioStartupFund.textContent = `$${formatNumber(Math.min(state.lifetime.compensation + state.coins, STARTING_CAPITAL_CAP))}`;
+    renderStudioDirection();
     renderStudioStep();
     dom.studioModal.hidden = false;
     dom.studioNameInput.focus();
@@ -3838,6 +3886,9 @@ import { createRenderer } from "./renderer.js";
     if (!studioOpen || !pendingResign) return;
     const name = sanitizeStudioName(dom.studioNameInput.value);
     state.studioName = name || "無名工作室";
+    // 第一頁選的經營方向在此鎖定；已選過（舊存檔）則不覆寫。
+    applyCompanyStance(COMPANIES.length - 1, pendingStudioDirection || getFounderDefaultStance(state.companyStances));
+    pendingStudioDirection = null;
     studioOpen = false;
     dom.studioModal.hidden = true;
     finishRehire(COMPANIES.length - 1);
@@ -3924,7 +3975,11 @@ import { createRenderer } from "./renderer.js";
       showToast(`報到：${company.short} · ${company.name}｜${getActiveRank().title}`, 4200);
     }
     showEmployeeBubble("這次應該……會不一樣吧？", 4200);
-    maybeOpenCompanyRuleModal(activeCompanyIndex, startsStudio ? 1200 : 600);
+    // 經營方向已在成立工作室第一頁選完，不再跳 alert；
+    // 萬一未選（舊存檔等）仍跳出來選，不讓人卡住。
+    if (!startsStudio || !state.companyStances[activeCompanyIndex]) {
+      maybeOpenCompanyRuleModal(activeCompanyIndex, startsStudio ? 1200 : 600);
+    }
     if (startsStudio) showOfficeHint();
     startLiveLoops();
     scheduleTutorialBoss();
@@ -3971,13 +4026,24 @@ import { createRenderer } from "./renderer.js";
     return state.bossQueue;
   }
 
-  // 教學公文：只有 A 公司，兩封依序送達、各自只送一次（存檔標記）；
-  // 佇列已有公文（包含上一封教學）時延後重試，等清空才送下一封。
+  // 教學公文最優先：只有 A 公司，兩封依序送達、各自只送一次（存檔標記）。
+  // 兩封都處理完之前，一般公文不生成（見 enqueueBossEvent）；
+  // 若佇列已有一般公文（舊存檔等），教學公文插到最前面先處理。
+  // 公司規則/立場 alert 仍先行：alert 開著時教學延後，等關閉才送。
   function nextTutorialScenario() {
     return TUTORIAL_BOSS_SCENARIOS.find((scenario) => !state.tutorialBossSeen[scenario.id]) || null;
   }
 
-  function scheduleTutorialBoss() {
+  function hasQueuedTutorialBoss() {
+    return state.bossQueue.some((entry) => TUTORIAL_BOSS_SCENARIOS.some((tutorial) => tutorial.id === entry.id));
+  }
+
+  // 教學還沒走完（未送達或已在佇列未處理）時，一般公文生成要讓路。
+  function hasPendingTutorialBoss() {
+    return activeCompanyIndex === 0 && Boolean(nextTutorialScenario() || hasQueuedTutorialBoss());
+  }
+
+  function scheduleTutorialBoss(delay = 5000) {
     const companyIndex = activeCompanyIndex;
     if (companyIndex !== 0 || !nextTutorialScenario()) return;
     safeTimeout("timer", () => {
@@ -3985,12 +4051,12 @@ import { createRenderer } from "./renderer.js";
       const scenario = nextTutorialScenario();
       if (!scenario) return;
       if (!isLivePlaying() || companyRuleOpen || studioOpen || isAutomationPaused()
-        || state.bossQueue.length > 0 || isForcedResting()) {
+        || hasQueuedTutorialBoss() || state.bossQueue.length >= EVENT_QUEUE_MAX || isForcedResting()) {
         scheduleTutorialBossRetry(companyIndex);
         return;
       }
       state.tutorialBossSeen[scenario.id] = true;
-      state.bossQueue.push({
+      state.bossQueue.unshift({
         id: scenario.id,
         companyIndex,
         queuedAt: Date.now(),
@@ -4003,13 +4069,13 @@ import { createRenderer } from "./renderer.js";
       announce(`新待處理公文：${scenario.title}。目前 ${state.bossQueue.length} 件。`);
       queueSave();
       scheduleTutorialBoss();
-    }, 5000);
+    }, delay);
   }
 
   function scheduleTutorialBossRetry(companyIndex) {
     safeTimeout("timer", () => {
-      if (activeCompanyIndex === companyIndex) scheduleTutorialBoss();
-    }, 2000);
+      if (activeCompanyIndex === companyIndex) scheduleTutorialBoss(0);
+    }, 1000);
   }
 
   function scheduleBossGeneration(delay = getCompanyRuleBossDelay()) {
@@ -4038,6 +4104,8 @@ import { createRenderer } from "./renderer.js";
 
   function enqueueBossEvent({ force = false } = {}) {
     if (!force && (!isLivePlaying() || isForcedResting() || isAutomationPaused())) return { status: "paused", queue: state.bossQueue.length };
+    // 新人須知最優先：教學公文走完前不生成一般公文（不抽籤、不消耗招牌事件）。
+    if (!force && hasPendingTutorialBoss()) return { status: "tutorial-priority", queue: state.bossQueue.length };
     pruneBossQueue();
     const scenario = drawNextBossScenario();
     if (!scenario) {
@@ -4620,8 +4688,16 @@ import { createRenderer } from "./renderer.js";
     if (wasResolved && !retireStoryPending) {
       pruneBossQueue();
       if (state.bossQueue.length) {
-        // 處理完自動跳下一件（索引已指向移除後遞補上來的那件）。
-        if (presentQueuedBoss(bossQueueIndex, { focusChoice: true })) return;
+        // 新人須知最優先：第二封還沒送達時不自動跳一般公文，
+        // 先關閉讓教學送達並排到最前面；已在佇列就直接跳它。
+        const tutorialIndex = state.bossQueue.findIndex((entry) =>
+          TUTORIAL_BOSS_SCENARIOS.some((tutorial) => tutorial.id === entry.id));
+        if (tutorialIndex >= 0) {
+          if (presentQueuedBoss(tutorialIndex, { focusChoice: true })) return;
+        } else if (!hasPendingTutorialBoss()) {
+          // 處理完自動跳下一件（索引已指向移除後遞補上來的那件）。
+          if (presentQueuedBoss(bossQueueIndex, { focusChoice: true })) return;
+        }
       }
     }
     bossOpen = false;

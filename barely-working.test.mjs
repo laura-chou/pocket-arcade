@@ -376,7 +376,7 @@ test("壓力參數與自動咖啡門檻", () => {
   assert.equal(getAssistantReward(0), 0);
 });
 
-test("教學公文兩封：第一封金幣/公文/壓力，第二封五家公司與圖鑑", () => {
+test("教學公文兩封：第一封金幣/公文/壓力，第二封換五家公司到退休", () => {
   assert.equal(TUTORIAL_BOSS_SCENARIOS.length, 2);
   const [first, second] = TUTORIAL_BOSS_SCENARIOS;
   assert.match(first.title, /壓力/);
@@ -385,7 +385,11 @@ test("教學公文兩封：第一封金幣/公文/壓力，第二封五家公司
   assert.match(first.desc, /100% 只剩一半/);
   assert.match(first.desc, /喝咖啡或處理公文可降壓力/);
   assert.doesNotMatch(first.desc, /五家公司/);
-  assert.match(second.desc, /換五家公司.*成立工作室.*存滿退休.*圖鑑跨輪保留/);
+  assert.equal(second.title, "新人須知：工作要換五次");
+  assert.equal(second.desc, "一路換五家公司，最後成立工作室、存滿退休。");
+  assert.deepEqual(second.soft, { role: "穩健派", action: "記下了", reward: 45 });
+  assert.deepEqual(second.hard, { role: "硬漢派", action: "五家而已，照衝", reward: 80, chance: 0.7, failReward: 0 });
+  assert.doesNotMatch(second.desc + second.soft.action, /圖鑑/);
   assert.notEqual(first.id, second.id);
 });
 
@@ -934,6 +938,24 @@ test("助手說明文案與開關存在，時段 chip 已移除", async () => {
   assert.doesNotMatch(index, /todayChip|目前時段/);
   assert.doesNotMatch(game, /todayChip|todayText/);
   assert.doesNotMatch(index, /幫忙回收金幣/);
+});
+
+test("經營方向在成立工作室第一頁，進工作室不再跳 alert", async () => {
+  const [game, index] = await Promise.all([
+    readFile(new URL("./apps/barely-working/game.js", import.meta.url), "utf8"),
+    readFile(new URL("./apps/barely-working/index.html", import.meta.url), "utf8"),
+  ]);
+  // 第一頁（studioNameStep）內含經營方向選擇區
+  const nameStep = index.slice(index.indexOf('id="studioNameStep"'), index.indexOf('id="studioOpenStep"'));
+  assert.match(nameStep, /id="studioDirectionChoices"/);
+  assert.match(nameStep, /已預設延續多數；你可以改成另一邊。/);
+  assert.match(game, /pendingStudioDirection = chosenId \|\| getFounderDefaultStance\(state\.companyStances\)/);
+  assert.match(game, /applyCompanyStance\(COMPANIES\.length - 1, pendingStudioDirection/);
+  // 已選方向進工作室不跳 alert；未選（舊存檔）仍跳出來選
+  assert.match(game, /if \(!startsStudio \|\| !state\.companyStances\[activeCompanyIndex\]\) \{\s*maybeOpenCompanyRuleModal/);
+  // 教學公文最優先：一般公文生成讓路、教學插到佇列最前面
+  assert.match(game, /hasPendingTutorialBoss\(\)\) return \{ status: "tutorial-priority"/);
+  assert.match(game, /state\.bossQueue\.unshift\(\{\s*id: scenario\.id,/);
 });
 
 test("emoji SVG assets 都是有效檔案", async () => {
