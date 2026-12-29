@@ -55,8 +55,6 @@ export const FINAL_EVENT_SOFT_PRESSURE = -8;
 export const FINAL_EVENT_HARD_PRESSURE = 10;
 export const FINAL_EVENT_TIMEOUT_PRESSURE = 5;
 export const FINAL_EVENT_DODGE_PRESSURE = -10;
-export const PUBLIC_REST_PRESSURE_THRESHOLD = 60;
-export const PUBLIC_REST_PRESSURE_RELIEF = 30;
 export const VISITOR_STAY_MS = 3000;
 export const VISITOR_MIN = 5000;
 export const VISITOR_MAX = 8000;
@@ -182,20 +180,11 @@ export const STUDIO_RECEIPT_COMMENTS = [
     "沒有人催我進度，除了房租和我自己。",
   ];
 
-export const RAGE_COMMENTS = [
-    "不是抗壓性低，是這份工作不值得你高血壓。",
-    "理智線斷得很乾脆，像公司對你的承諾。",
-    "你終於做出今天最有生產力的決定。",
-    "休息不是逃避，是把靈魂從會議室救出來。",
-    "這次沒有加薪，但至少加了一點勇氣。",
-  ];
-
 export const RANKS = [
-    { min: 0, title: "試用期免洗筷", multiplier: 1.0, comment: "剛進公司眼裡還有光，還沒見識過人間險惡。" },
-    { min: 1, title: "專業背鍋俠", multiplier: 1.2, comment: "以為換一間公司就會變好，結果只是換個地方繼續扛鍋。" },
-    { min: 2, title: "帶薪拉屎大師", multiplier: 1.4, comment: "把廁所當辦公室，每日精準帶薪沉澱 45 分鐘。" },
-    { min: 3, title: "準時下班刺客", multiplier: 1.8, comment: "18:00 一到就消失，主管回頭只剩一張空椅。" },
-    { min: 4, title: "血汗慣老闆", multiplier: 3.0, comment: "終於自己當老闆，現在換你說「我們是大家庭」了。" },
+    { min: 0, title: "試用期免洗筷", multiplier: 1.0, comment: "剛進公司眼裡還有光，現在決定先幫老闆熄燈。" },
+    { min: 1, title: "甩鍋反殺專家", multiplier: 1.2, comment: "以前都是我在扛鍋，今天正式把鍋蓋扣回老闆頭上。" },
+    { min: 2, title: "帶薪摸魚督察", multiplier: 1.4, comment: "每日帶薪沉澱 45 分鐘，經過嚴密觀察判定老闆不適任。" },
+    { min: 3, title: "準時下班刺客", multiplier: 1.8, comment: "18:00 一到就消失，老闆回頭只剩一張資遣通知單。" },
   ];
 
 export const FINAL_RANK_VARIANTS = {
@@ -836,14 +825,25 @@ export const OFFICE_LEVELS = [
   { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", cost: 3600, revenue: 4500, retireDiscount: 9000, colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
 ];
 
-// 教學公文：只有 A 公司進場約 5 秒送達一次，教壓力分段影響金幣掉落。
-export const TUTORIAL_BOSS_SCENARIO = {
-  id: "tutorial_pressure",
-  title: "新人須知：壓力會拖慢金幣",
-  desc: "壓力 50% 起金幣掉落變慢，80% 更慢，100% 只剩一半，別讓它滿。喝咖啡或處理公文可降壓力。",
-  soft: { role: "穩健派", action: "記下了，先喝杯咖啡", reward: 45 },
-  hard: { role: "硬漢派", action: "壓力就是動力，照衝", reward: 80, chance: 0.7, failReward: 0 },
-};
+// 教學公文：只有 A 公司，兩封依序送達、各自只送一次。
+// 第一封教金幣/公文/離職目標與壓力分段，第二封講換五家公司到成立工作室、存滿退休。
+export const TUTORIAL_BOSS_SCENARIOS = [
+  {
+    id: "tutorial_pressure",
+    title: "新人須知：壓力會拖慢金幣",
+    desc: "金幣自動回收，處理待辦公文、存滿目標離職。壓力 50% 起金幣掉落變慢，80% 更慢，100% 只剩一半，別讓它滿。喝咖啡或處理公文可降壓力。",
+    soft: { role: "穩健派", action: "記下了，先喝杯咖啡", reward: 45 },
+    hard: { role: "硬漢派", action: "壓力就是動力，照衝", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "tutorial_journey",
+    title: "新人須知：工作要換五次",
+    desc: "一路換五家公司，最後成立工作室、存滿退休。",
+    soft: { role: "穩健派", action: "記下了", reward: 45 },
+    hard: { role: "硬漢派", action: "五家而已，照衝", reward: 80, chance: 0.7, failReward: 0 },
+  },
+];
+export const TUTORIAL_BOSS_SCENARIO = TUTORIAL_BOSS_SCENARIOS[0];
 
 export const RANDOM_EVENTS = {
     weekday: [
@@ -1328,275 +1328,6 @@ export const AI_STORY_EVENTS = [
 ];
 
 export const STORY_EVENTS = [...AI_STORY_EVENTS, ...OLD_BOSS_STORY_EVENTS, ...INTERN_STORY_EVENTS];
-
-export const STORY_FLAG_LABELS = {
-  old_boss: {
-    help: "幫他救火",
-    refuse: "拒絕他",
-    partner: "接他的案子",
-    boundary: "只報價不陪聊",
-    mentor: "簽顧問約",
-    walkaway: "合約過期請走窗口",
-    missed: "沒處理到",
-  },
-  intern: {
-    teach: "教整理公文與下班",
-    exploit: "把雜事丟給他",
-    keep: "排班守底線",
-    replace: "班表排滿他",
-    mentor: "讓他帶新人",
-    automate: "流程寫死照表操課",
-    missed: "沒處理到",
-  },
-  ai: {
-    adopt: "讓 AI 接手",
-    restrict: "限制 AI 權限",
-    delegate: "交出排程權",
-    audit: "保留人工抽查",
-    partner: "讓 AI 入股",
-    unplug: "拔掉 AI",
-    missed: "沒處理到",
-  },
-};
-
-export const SECOND_RUN_STORY_VARIANTS = {
-  story_old_boss_1: {
-    title: "前老闆又傳訊，這次附上你當年的辭職信",
-    desc: "第二輪，他顯然記得你上次怎麼回。",
-    soft: { role: "穩健派", action: "回他先簽顧問約，再談救火", reward: 65, pressure: 6 },
-    hard: { role: "硬漢派", action: "回：已讀，連貼圖都不給", reward: 20, pressure: 0 },
-  },
-  story_old_boss_2: {
-    recapByFlag: {
-      help: "第二輪上次你先簽顧問約，這次他帶前同事來詢價。",
-      refuse: "第二輪上次你已讀不回，這次他改帶人上門。",
-      missed: "第二輪上次你沒處理到，這次他直接帶人來。",
-    },
-    title: "前老闆帶著你的前同事一起來詢價",
-    desc: "一個說懷念，一個說預算有限。",
-    soft: { role: "穩健派", action: "接案，但把兩人分開報價", reward: 90, pressure: 3 },
-    hard: { role: "硬漢派", action: "只回公版報價單，不陪敘舊", reward: 40, pressure: 0 },
-  },
-  story_old_boss_3: {
-    recapByFlag: {
-      help: "第二輪上次你分開報價，這次他換新公司章再來。",
-      refuse: "第二輪上次你只回公版報價，這次他親自堵門。",
-      partner: "第二輪上次你接了案，這次他想簽長約。",
-      boundary: "第二輪上次你不陪敘舊，這次他拿合約排隊。",
-      missed: "第二輪上次你沒處理到，這次他拿合約堵門。",
-    },
-    title: "前老闆把過期合約換成新公司章",
-    desc: "他說這次不會再倒，你想起上次那張紙。",
-    soft: { role: "穩健派", action: "簽約，但把違約金寫到最高", reward: 120, pressure: 6 },
-    hard: { role: "硬漢派", action: "這次連門口都不讓他進來", reward: 45, pressure: 0 },
-  },
-  story_intern_1: {
-    title: "工讀生又報到，履歷寫已上過一輪職場",
-    desc: "他這次直接問有沒有勞健保。",
-    soft: {
-      role: "穩健派",
-      action: "教整理公文，也教拒絕加班",
-      reward: 55,
-      pressure: 2,
-    },
-    hard: {
-      role: "硬漢派",
-      action: "先丟三箱影印紙，測他極限",
-      reward: 75,
-      pressure: 5,
-    },
-  },
-  story_intern_2: {
-    recapByFlag: {
-      teach: "第二輪上次你教他拒絕加班，這次他先問加給。",
-      exploit: "第二輪上次你測他極限，這次他先談勞動條件。",
-      missed: "第二輪上次你沒處理到，這次他把條件攤開談。",
-    },
-    title: "工讀生這次先問，帶新人有加給嗎",
-    desc: "第二輪，他先把勞動條件問清楚。",
-    soft: {
-      role: "穩健派",
-      action: "給帶隊加給，排班照規矩來",
-      reward: 70,
-      pressure: 2,
-    },
-    hard: {
-      role: "硬漢派",
-      action: "加給免談，先排滿再說",
-      reward: 115,
-      pressure: 7,
-    },
-  },
-  story_intern_3: {
-    recapByFlag: {
-      teach: "第二輪上次你教他做事，這次他寫好交接表。",
-      exploit: "第二輪上次你排滿他，這次他問能不能準時走。",
-      keep: "第二輪上次你給帶隊加給，這次他遞交接表。",
-      replace: "第二輪上次你加給免談，這次他只想準時走。",
-      missed: "第二輪上次你沒處理到，這次他直接遞交接表。",
-    },
-    title: "工讀生遞交接表，問能不能準時走",
-    desc: "他把流程都寫好了，只剩帶隊的人選。",
-    soft: {
-      role: "穩健派",
-      action: "讓他帶隊交接，你負責收尾",
-      reward: 120,
-      pressure: 3,
-    },
-    hard: {
-      role: "硬漢派",
-      action: "交接表收下，人就不用留了",
-      reward: 85,
-      pressure: 1,
-    },
-  },
-  story_ai_1: {
-    title: "AI工具升級，先寄使用條款給你",
-    desc: "條款寫小字：人類需定期確認仍有權限。",
-    soft: {
-      role: "穩健派",
-      action: "先讓AI接手一週，條款晚點看",
-      reward: 55,
-      pressure: 4,
-    },
-    hard: {
-      role: "硬漢派",
-      action: "只讓AI寫草稿，權限自己握",
-      reward: 45,
-      pressure: 1,
-    },
-  },
-  story_ai_2: {
-    recapByFlag: {
-      adopt: "第二輪上次你讓 AI 接手，這次它要管理權。",
-      restrict: "第二輪上次你握著權限，這次它附裁員建議來談。",
-      missed: "第二輪上次你沒處理到，這次它自己送申請。",
-    },
-    title: "AI代理要管理權，附無錯字裁員建議",
-    desc: "它說這是效率，你想起上次它也這樣說。",
-    soft: {
-      role: "穩健派",
-      action: "交出排程權，讓AI全權處理",
-      reward: 75,
-      pressure: 5,
-    },
-    hard: {
-      role: "硬漢派",
-      action: "保留人工抽查，退回裁員建議",
-      reward: 110,
-      pressure: 2,
-    },
-  },
-  story_ai_3: {
-    recapByFlag: {
-      adopt: "第二輪上次你讓 AI 接手，這次它想收購工作室。",
-      restrict: "第二輪上次你限制它，這次它拿估值來談。",
-      delegate: "第二輪上次你交出排程，這次它連工作室都想要。",
-      audit: "第二輪上次你保留抽查，這次它想買下你。",
-      missed: "第二輪上次你沒處理到，這次它自己寄估值來。",
-    },
-    title: "AI這次不合夥，說要收購你的工作室",
-    desc: "它附上估值，還把你的退休金算得比你清楚。",
-    soft: {
-      role: "穩健派",
-      action: "接受入股，讓AI當共同經營者",
-      reward: 130,
-      pressure: 6,
-    },
-    hard: {
-      role: "硬漢派",
-      action: "拔掉AI，估價單印來墊便當",
-      reward: 75,
-      pressure: 0,
-    },
-  },
-};
-
-export const SECOND_RUN_BOSS_SCENARIOS = [
-  {
-    id: "run2_old_boss",
-    requiresRuns: 1,
-    secondRun: true,
-    title: "前老闆傳訊求救火，說這次真的會改",
-    soft: { role: "穩健派", action: "已讀，回一張目前薪資條", reward: 45 },
-    hard: { role: "硬漢派", action: "可以，先簽顧問約時薪三倍", reward: 80, chance: 0.7, failReward: 0 },
-  },
-  {
-    id: "run2_groupchat",
-    requiresRuns: 1,
-    secondRun: true,
-    title: "前公司群組忘踢你，還拉進新專案",
-    soft: { role: "穩健派", action: "默默退群組，順便關閉通知", reward: 45 },
-    hard: { role: "硬漢派", action: "我已離職，請找現任負責人", reward: 80, chance: 0.7, failReward: 0 },
-  },
-  {
-    id: "run2_parrot",
-    requiresRuns: 1,
-    secondRun: true,
-    title: "鸚鵡現身新公司，來查核工時",
-    soft: { role: "穩健派", action: "裝不認識，先確認牠勞健保", reward: 45 },
-    hard: { role: "硬漢派", action: "問牠誰教你說共體時艱", reward: 80, chance: 0.7, failReward: 0 },
-  },
-  {
-    id: "run2_cleaner",
-    requiresRuns: 1,
-    secondRun: true,
-    title: "掃地阿姨遞名片，她是競爭對手顧問",
-    soft: { role: "穩健派", action: "收下名片，約她下班後聊", reward: 45 },
-    hard: { role: "硬漢派", action: "影印機退休證明，還算數嗎", reward: 80, chance: 0.7, failReward: 0 },
-  },
-  {
-    id: "run2_reference_check",
-    requiresRuns: 1,
-    secondRun: true,
-    title: "新公司背景調查，前主管問你確定？",
-    soft: { role: "穩健派", action: "傳訊拜託前主管手下留情", reward: 45 },
-    hard: { role: "硬漢派", action: "沒關係，他說什麼都錄音了", reward: 80, chance: 0.7, failReward: 0 },
-  },
-  {
-    id: "run2_linkedin_hr",
-    company: 4,
-    requiresRuns: 1,
-    secondRun: true,
-    title: "LinkedIn挖角回去當顧問",
-    soft: { role: "穩健派", action: "按讚後設為不顯示", reward: 45 },
-    hard: { role: "硬漢派", action: "先把上次加班費匯來再說", reward: 80, chance: 0.7, failReward: 0 },
-  },
-  {
-    id: "run2_alumni_show",
-    requiresRuns: 1,
-    secondRun: true,
-    title: "前公司尾牙邀表演，預算比照工讀生",
-    soft: { role: "穩健派", action: "婉拒，說當天要陪家人", reward: 45 },
-    hard: { role: "硬漢派", action: "可以，照市場行情加急件費", reward: 80, chance: 0.7, failReward: 0 },
-  },
-  {
-    id: "run2_old_boss_intern",
-    company: 4,
-    requiresRuns: 1,
-    secondRun: true,
-    title: "前老闆問：你缺不缺工讀生",
-    soft: { role: "穩健派", action: "回他先投履歷再面試", reward: 45 },
-    hard: { role: "硬漢派", action: "缺，但不收免費售後", reward: 80, chance: 0.7, failReward: 0 },
-  },
-  {
-    id: "run2_ai_vacation",
-    company: 4,
-    requiresRuns: 1,
-    secondRun: true,
-    title: "AI算好退休金，反問特休",
-    soft: { role: "穩健派", action: "准假，順便關機一天", reward: 45 },
-    hard: { role: "硬漢派", action: "問它特休要去哪玩", reward: 80, chance: 0.7, failReward: 0 },
-  },
-  {
-    id: "run2_glassdoor",
-    requiresRuns: 1,
-    secondRun: true,
-    title: "前同事匿名評論標你，說換湯不換藥",
-    soft: { role: "穩健派", action: "假裝沒看到，先做手邊案子", reward: 45 },
-    hard: { role: "硬漢派", action: "回覆至少這家湯有換", reward: 80, chance: 0.7, failReward: 0 },
-  },
-];
 
 export const J_LATE_BOSS_SCENARIOS = [
     {

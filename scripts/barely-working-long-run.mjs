@@ -11,9 +11,10 @@ import {
   J_FINALE_BOSS_SCENARIOS,
   J_LATE_BOSS_SCENARIOS,
   RANDOM_EVENTS,
-  SECOND_RUN_BOSS_SCENARIOS,
+  RETIRE_THRESHOLD,
   STORY_EVENTS,
 } from "../apps/barely-working/game-data.js";
+import { RESIGN_THRESHOLDS } from "../apps/barely-working/game-state.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, "");
 const chromiumPath = process.env.CHROMIUM_PATH || "/usr/bin/chromium";
@@ -65,7 +66,6 @@ const STORY_PLAN = [
   { company: 3, coins: 500, events: 2 },
   { company: 4, coins: 60000, events: 4 },
 ];
-const RESIGN_THRESHOLDS = [1100, 1750, 3800, 7000];
 const RUN_PROFILES = ["soft", "hard", "alternate"];
 
 const BOSS_TITLES = new Set();
@@ -77,7 +77,6 @@ function addBossTitles(entries) {
 addBossTitles(J_BOSS_SCENARIOS);
 addBossTitles(J_LATE_BOSS_SCENARIOS);
 addBossTitles(J_FINALE_BOSS_SCENARIOS);
-addBossTitles(SECOND_RUN_BOSS_SCENARIOS);
 addBossTitles(FINAL_BUSINESS_EVENTS);
 addBossTitles(STORY_EVENTS);
 for (const entries of Object.values(RANDOM_EVENTS)) addBossTitles(entries);
@@ -336,13 +335,12 @@ async function startRun(page, runIndex) {
   });
   await wait(page, 150);
   const currentMeta = await meta(page);
-  const expectedVariants = runIndex > 1 && currentMeta.runsCompleted >= 1;
-  return { meta: currentMeta, expectedVariants };
+  return { meta: currentMeta };
 }
 
 async function playDebugRun(page, runIndex, errors) {
   const started = Date.now();
-  const startInfo = await startRun(page, runIndex);
+  await startRun(page, runIndex);
   const story = [];
   const storyFlags = {};
   const bossDraws = [];
@@ -364,7 +362,7 @@ async function playDebugRun(page, runIndex, errors) {
       Object.assign(storyFlags, entry.flags);
     }
 
-    const sampleCoins = plan.company === 4 ? 80000 : Math.round(RESIGN_THRESHOLDS[plan.company] * 0.6);
+    const sampleCoins = plan.company === 4 ? RETIRE_THRESHOLD : Math.round(RESIGN_THRESHOLDS[plan.company] * 0.6);
     for (let sampleIndex = 0; sampleIndex < bossSamples; sampleIndex += 1) {
       const sample = await triggerRandomBoss(page, {
         runIndex,
@@ -400,11 +398,10 @@ async function playDebugRun(page, runIndex, errors) {
     Object.assign(storyFlags, entry.flags);
   }
   for (let sampleIndex = 0; sampleIndex < bossSamples; sampleIndex += 1) {
-    bossDraws.push({ company: 4, ...(await triggerRandomBoss(page, { runIndex, company: 4, sampleIndex, coins: 80000 })) });
+    bossDraws.push({ company: 4, ...(await triggerRandomBoss(page, { runIndex, company: 4, sampleIndex, coins: RETIRE_THRESHOLD })) });
   }
 
   const retirement = await retire(page);
-  const variantStoryCount = story.filter((entry) => entry.kicker.includes("第二輪")).length;
   const currentState = retirement.state;
   const memoryLine = await page.locator("#epilogueMemory").innerText().catch(() => "");
   const result = {
@@ -415,10 +412,8 @@ async function playDebugRun(page, runIndex, errors) {
       ...currentState.finalWeek,
       memoryLine,
     },
-    expectedVariants: startInfo.expectedVariants,
     storyCount: story.length,
     retireCloseoutCount: story.filter((entry) => entry.closeout).length,
-    storyVariantCount: variantStoryCount,
     storyFlags,
     storySeen: Object.keys(currentState.story.seen),
     story,
@@ -449,7 +444,7 @@ async function startOrganicRun(page) {
   await wait(page, 250);
   await page.clock.runFor(500);
   const currentMeta = await meta(page);
-  return { meta: currentMeta, expectedVariants: currentMeta.runsCompleted >= 1 };
+  return { meta: currentMeta };
 }
 
 async function clickAll(page, selector) {
@@ -468,7 +463,7 @@ async function handleOrganicResign(page, runIndex) {
   if (!(await resignButton.isVisible().catch(() => false))) return false;
   if (await resignButton.isDisabled().catch(() => true)) return false;
   const label = await resignButton.innerText().catch(() => "");
-  if (!/光榮離職|退休/.test(label)) return false;
+  if (!/辭退老闆|退休/.test(label)) return false;
   if (/退休/.test(label)) {
     // 退休流程會把沒處理的「最後一週」面板直接作廢，主動型玩家應該先收尾。
     const finalWeek = await page.evaluate(() => window.__barelyDebug.getState().finalWeek);
@@ -506,7 +501,7 @@ async function handleOrganicFinalWeek(page, runIndex) {
 
 async function playOrganicRun(page, runIndex, errors, interactionMode) {
   const started = Date.now();
-  const startInfo = await startOrganicRun(page);
+  await startOrganicRun(page);
   const story = [];
   const bosses = [];
   const timeline = [];
@@ -609,17 +604,14 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
   const currentMeta = await meta(page);
   const currentState = await state(page);
   const pacing = await page.evaluate(() => window.__barelyDebug.getPacingReport());
-  const variantStoryCount = story.filter((entry) => entry.kicker.includes("第二輪")).length;
   const result = {
     run: runIndex,
     mode: "organic",
     interaction: interactionMode,
     durationMs: Date.now() - started,
     virtualMinutes: Number((virtualMs / 60000).toFixed(2)),
-    expectedVariants: startInfo.expectedVariants,
     storyCount: story.length,
     retireCloseoutCount: story.filter((entry) => entry.closeout).length,
-    storyVariantCount: variantStoryCount,
     storyFlags: { ...currentState.story.flags },
     storySeen: Object.keys(currentState.story.seen),
     story,
@@ -691,11 +683,10 @@ function assertRun(result) {
       ` (unreachable: ${unreachable.map((event) => event.id).join(",") || "none"})`,
   );
   assert(result.retirement.story, `run ${result.run}: missing retirement story coda`);
-  if (result.expectedVariants) {
-    assert(result.storyVariantCount === 9, `run ${result.run}: expected 9 second-run variants, got ${result.storyVariantCount}`);
-  } else {
-    assert(result.storyVariantCount === 0, `run ${result.run}: unexpected second-run variants`);
-  }
+  assert(
+    !result.story.some((entry) => entry.kicker.includes("第二輪")) && !result.retirement.story.includes("第二輪"),
+    `run ${result.run}: second-run content must never appear`,
+  );
   assert(result.errors.length === 0, `run ${result.run}: browser errors: ${result.errors.join("; ")}`);
   if (result.virtualMinutes != null) {
     assert(
@@ -830,7 +821,7 @@ async function main() {
       );
       for (const run of runs) {
         console.log(
-          `seed=${run.seed} run ${run.run}: story ${run.storyCount}/9 (${run.retireCloseoutCount} 收尾), variants ${run.storyVariantCount}/9, ` +
+          `seed=${run.seed} run ${run.run}: story ${run.storyCount}/9 (${run.retireCloseoutCount} 收尾), ` +
             `boss ${run.bossSamples} (${run.uniqueBossTitles} unique), ` +
             `runsCompleted=${run.retirement.runsCompleted}, ` +
             `${run.virtualMinutes ? `${run.virtualMinutes} virtual min, ` : ""}` +

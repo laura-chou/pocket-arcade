@@ -18,7 +18,6 @@ import {
   getOldBossEpilogue,
   getInternEpilogue,
   getAiEpilogue,
-  SECOND_RUN_STORY_EPILOGUES,
   getBaseIncome,
   getEventCoefficient,
   getEventReward,
@@ -40,6 +39,10 @@ import {
   shouldReturnHome,
   EVENT_QUEUE_MAX,
   COIN_AUTO_COLLECT_COUNT,
+  getDerivedCompanyIndex,
+  mergeFlagMaps,
+  mergeCountMaps,
+  shouldPauseAutomation,
 } from "./apps/barely-working/game-state.js";
 import {
   INTERN_UNLOCK_COMPANY_INDEX,
@@ -59,13 +62,10 @@ import {
   FINAL_BUSINESS_EVENTS,
   BOSS_FAIL_COST_PERCENT,
   BOSS_FAIL_COST_CAP,
-  SECOND_RUN_BOSS_SCENARIOS,
   OLD_BOSS_STORY_EVENTS,
   INTERN_STORY_EVENTS,
   AI_STORY_EVENTS,
   STORY_EVENTS,
-  STORY_FLAG_LABELS,
-  SECOND_RUN_STORY_VARIANTS,
   BOSS_WEEKDAY_NOTES,
   CHILL_BOSS_WEEKDAY_NOTES,
   COMPANY_UNLOCK_RESIGNS,
@@ -76,7 +76,7 @@ import {
   RETIRE_THRESHOLD,
   RANKS,
   RANDOM_EVENTS,
-  TUTORIAL_BOSS_SCENARIO,
+  TUTORIAL_BOSS_SCENARIOS,
   J_BOSS_SCENARIOS,
   J_LATE_BOSS_SCENARIOS,
   J_FINALE_BOSS_SCENARIOS,
@@ -98,8 +98,6 @@ import {
   FINAL_EVENT_HARD_PRESSURE,
   FINAL_EVENT_TIMEOUT_PRESSURE,
   FINAL_EVENT_DODGE_PRESSURE,
-  PUBLIC_REST_PRESSURE_THRESHOLD,
-  PUBLIC_REST_PRESSURE_RELIEF,
   VISITOR_STAY_MS,
   VISITOR_MIN,
   VISITOR_MAX,
@@ -115,11 +113,10 @@ test("事件 desc 不得使用「公文送達後」樣板文字，且文案不�
     ...J_BOSS_SCENARIOS,
     ...J_LATE_BOSS_SCENARIOS,
     ...J_FINALE_BOSS_SCENARIOS,
-    ...SECOND_RUN_BOSS_SCENARIOS,
     ...RANDOM_EVENTS.weekday,
     ...RANDOM_EVENTS.weekend,
   ];
-  const story = [...STORY_EVENTS, ...Object.values(SECOND_RUN_STORY_VARIANTS)];
+  const story = [...STORY_EVENTS];
   for (const event of [...general, ...story]) {
     assert.ok(!event.desc?.includes("公文送達後"), `${event.id || event.title} desc 仍是樣板文字`);
   }
@@ -145,13 +142,14 @@ test("離職門檻依次數遞增", () => {
   assert.equal([0, 1, 2, 3].reduce((sum, count) => sum + getResignThreshold(count), 0), 8900);
 });
 
-test("職稱依離職次數提升並在最後一階封頂", () => {
+test("職稱依離職次數提升，辭退滿 4 次改創辦人職稱", () => {
   assert.equal(getRank(0).title, "試用期免洗筷");
   assert.equal(getRank(1).multiplier, 1.2);
-  assert.equal(getRank(999), RANKS[RANKS.length - 1]);
+  assert.equal(getRank(3), RANKS[RANKS.length - 1]);
+  assert.equal(getRank(999).title, "隨緣系創辦人");
 });
 
-test("提離職進度會限制在 0 到 1", () => {
+test("辭退老闆進度會限制在 0 到 1", () => {
   assert.equal(getProgressRatio(0, 300), 0);
   assert.equal(getProgressRatio(150, 300), 0.5);
   assert.equal(getProgressRatio(900, 300), 1);
@@ -249,46 +247,32 @@ test("E 預設方向依 B-D 多數決定", () => {
   assert.equal(getFounderDefaultStance({ 1: "boundary", 2: "stable", 3: "leave" }), "hustle");
 });
 
-test("第二輪隱藏事件資料完整", () => {
-  assert.equal(SECOND_RUN_BOSS_SCENARIOS.length, 10);
-  assert.equal(new Set(SECOND_RUN_BOSS_SCENARIOS.map((event) => event.id)).size, 10);
-  for (const event of SECOND_RUN_BOSS_SCENARIOS) {
-    assert.equal(event.requiresRuns, 1);
-    assert.equal(event.secondRun, true);
-    assert.ok(event.title && event.soft && event.hard);
+test("不會再出現第二輪：runsCompleted 只作統計，結局收藏保留", async () => {
+  const [game, gameData, gameState, index] = await Promise.all([
+    readFile(new URL("./apps/barely-working/game.js", import.meta.url), "utf8"),
+    readFile(new URL("./apps/barely-working/game-data.js", import.meta.url), "utf8"),
+    readFile(new URL("./apps/barely-working/game-state.js", import.meta.url), "utf8"),
+    readFile(new URL("./apps/barely-working/index.html", import.meta.url), "utf8"),
+  ]);
+  for (const source of [game, gameData, gameState, index]) {
+    assert.doesNotMatch(source, /secondRun|SECOND_RUN|second-run|第二輪|上一輪|lastRunStory|requiresRuns/);
   }
-});
-
-test("第二輪故事變體有獨立獎勵", () => {
-  const baseById = Object.fromEntries(STORY_EVENTS.map((event) => [event.id, event]));
-  assert.equal(Object.keys(SECOND_RUN_STORY_VARIANTS).length, 9);
-  for (const [id, variant] of Object.entries(SECOND_RUN_STORY_VARIANTS)) {
-    const base = baseById[id];
-    assert.ok(base, `missing base story ${id}`);
-    for (const choice of ["soft", "hard"]) {
-      assert.ok(Number.isFinite(variant[choice].reward), `${id}.${choice} missing reward`);
-      assert.ok(Number.isFinite(variant[choice].pressure), `${id}.${choice} missing pressure`);
-      assert.notEqual(variant[choice].reward, base[choice].reward, `${id}.${choice} reward should differ`);
-    }
-  }
-  for (const variant of Object.values(SECOND_RUN_STORY_VARIANTS)) {
-    assert.equal(variant.soft.effects, undefined);
-    assert.equal(variant.hard.effects, undefined);
-  }
-  assert.ok(STORY_FLAG_LABELS.old_boss.refuse);
-  assert.ok(STORY_FLAG_LABELS.intern.mentor);
-  assert.ok(STORY_FLAG_LABELS.ai.partner);
+  // runsCompleted 只載入與累加，不參與任何條件判斷；結局收藏照常保留。
+  assert.match(game, /runsCompleted: clampInt/);
+  assert.match(game, /meta\.runsCompleted \+= 1/);
+  assert.doesNotMatch(game, /runsCompleted\s*(>=|<=|===|!==|>|<)/);
+  assert.match(game, /meta\.endingsSeen\[data\.endingTitle\] = true/);
+  assert.doesNotMatch(getOldBossEpilogue("mentor"), /第二輪/);
+  assert.doesNotMatch(getInternEpilogue("mentor"), /第二輪/);
+  assert.doesNotMatch(getAiEpilogue("partner"), /第二輪/);
 });
 
 test("退休結局保留工作室描述與收尾", () => {
-  const calm = getRetirementEnding({ stanceId: "calm", rageQuitCount: 0 });
+  const calm = getRetirementEnding({ stanceId: "calm" });
   assert.equal(calm.lead, "你把工作室留成一間晚上七點會關燈的公司。");
   assert.equal(calm.codaKicker, "最後一位訪客：掃地阿姨");
   assert.equal(calm.title, undefined);
   assert.equal(calm.quote, undefined);
-  const calmRage = getRetirementEnding({ stanceId: "calm", rageQuitCount: 1 });
-  assert.match(calmRage.lead, /還是會爆炸/);
-  assert.equal(calmRage.codaKicker, "最後一位訪客：前員工");
   const hustle = getRetirementEnding({ stanceId: "hustle" });
   assert.match(hustle.lead, /營業額漂亮/);
   assert.equal(hustle.codaKicker, "最後一位訪客：鸚鵡");
@@ -316,15 +300,13 @@ test("E 立場有自己的 KPI 與 Motto", () => {
   assert.equal(hustle.motto, "工作就是生活");
 });
 
-test("E 的壓力與公休數值", () => {
+test("E 的壓力數值", () => {
   assert.equal(FINAL_COFFEE_PRESSURE_RELIEF, 26);
   assert.equal(PRESSURE_GAIN_PER_SECOND[4], 0.75);
   assert.equal(FINAL_EVENT_DODGE_PRESSURE, -10);
   assert.equal(FINAL_EVENT_SOFT_PRESSURE, -8);
   assert.equal(FINAL_EVENT_HARD_PRESSURE, 10);
   assert.equal(FINAL_EVENT_TIMEOUT_PRESSURE, 5);
-  assert.equal(PUBLIC_REST_PRESSURE_THRESHOLD, 60);
-  assert.equal(PUBLIC_REST_PRESSURE_RELIEF, 30);
 });
 
 test("E 的客戶改稿事件是收入與壓力取捨", () => {
@@ -343,8 +325,10 @@ test("新遊戲的今日與累計狀態是乾淨的", () => {
   const lifetime = createFreshLifetime();
   assert.equal(today.earned, 0);
   assert.equal(today.idleEarned, 0);
+  assert.equal("autoCoffeeSpend" in today, false);
   assert.equal(today.unpaidLeave, false);
-  assert.equal(today.publicRest, false);
+  assert.equal("publicRest" in today, false);
+  assert.equal("rageQuits" in lifetime, false);
   assert.equal(lifetime.earned, 0);
   assert.equal(lifetime.spent, 0);
   assert.equal(lifetime.idleEarned, 0);
@@ -393,11 +377,21 @@ test("壓力參數與自動咖啡門檻", () => {
   assert.equal(getAssistantReward(0), 0);
 });
 
-test("教學公文文案含壓力分段說明", () => {
-  assert.match(TUTORIAL_BOSS_SCENARIO.title, /壓力/);
-  assert.match(TUTORIAL_BOSS_SCENARIO.desc, /50%.*80%.*100%/);
-  assert.match(TUTORIAL_BOSS_SCENARIO.desc, /100% 只剩一半/);
-  assert.match(TUTORIAL_BOSS_SCENARIO.desc, /喝咖啡或處理公文可降壓力/);
+test("教學公文兩封：第一封金幣/公文/壓力，第二封換五家公司到退休", () => {
+  assert.equal(TUTORIAL_BOSS_SCENARIOS.length, 2);
+  const [first, second] = TUTORIAL_BOSS_SCENARIOS;
+  assert.match(first.title, /壓力/);
+  assert.match(first.desc, /金幣自動回收.*處理待辦公文.*存滿目標離職/);
+  assert.match(first.desc, /50%.*80%.*100%/);
+  assert.match(first.desc, /100% 只剩一半/);
+  assert.match(first.desc, /喝咖啡或處理公文可降壓力/);
+  assert.doesNotMatch(first.desc, /五家公司/);
+  assert.equal(second.title, "新人須知：工作要換五次");
+  assert.equal(second.desc, "一路換五家公司，最後成立工作室、存滿退休。");
+  assert.deepEqual(second.soft, { role: "穩健派", action: "記下了", reward: 45 });
+  assert.deepEqual(second.hard, { role: "硬漢派", action: "五家而已，照衝", reward: 80, chance: 0.7, failReward: 0 });
+  assert.doesNotMatch(second.desc + second.soft.action, /圖鑑/);
+  assert.notEqual(first.id, second.id);
 });
 
 test("事件佇列上限 3 件，滿時回傳溢出 id 且不重複入列", () => {
@@ -429,7 +423,7 @@ test("離開超過 10 分鐘回首頁，且不再補離線收益", () => {
 
 test("公司、職稱與雷包資料彼此對應", () => {
   assert.equal(COMPANIES.length, 5);
-  assert.equal(RANKS.length, 5);
+  assert.equal(RANKS.length, 4);
   assert.equal(COMPANY_UNLOCK_RESIGNS, 4);
   assert.deepEqual(COMPANIES.map((company) => company.name), [
     "勉強科技",
@@ -439,9 +433,9 @@ test("公司、職稱與雷包資料彼此對應", () => {
     "自己的工作室",
   ]);
   assert.equal(COMPANIES[COMPANIES.length - 1].name, "自己的工作室");
-  assert.equal(getRank(1).title, "專業背鍋俠");
+  assert.equal(getRank(1).title, "甩鍋反殺專家");
   assert.equal(getRank(3).title, "準時下班刺客");
-  assert.equal(getRank(4).title, "血汗慣老闆");
+  assert.equal(getRank(4).title, "隨緣系創辦人");
   assert.deepEqual(COMPANIES.map((_, index) => COLLEAGUES.filter((visitor) => visitor.company === index).length), [4, 4, 4, 4, 4]);
   assert.ok(COLLEAGUES.every((visitor) => visitor.company >= 0 && visitor.company < COMPANIES.length));
   assert.equal(COLLEAGUES.filter((visitor) => visitor.company !== COMPANIES.length - 1).length, 16);
@@ -683,7 +677,7 @@ test("各公司咖啡成本維持在 8 枚金幣以內", () => {
 });
 
 test("最終職稱依佛系或慣老闆切換", () => {
-  assert.equal(getRank(4).title, "血汗慣老闆");
+  assert.equal(getRank(4).title, "隨緣系創辦人");
   assert.deepEqual(getRank(4, "calm"), {
     min: 4,
     title: "隨緣系創辦人",
@@ -697,6 +691,7 @@ test("最終職稱依佛系或慣老闆切換", () => {
     comment: "終於自己當老闆，現在換你說「我們是大家庭」了。",
   });
   assert.equal(getRank(3, "calm").title, "準時下班刺客");
+  assert.equal(getRank(3, "hustle").title, "準時下班刺客");
 });
 
 test("工作室佈置為 3 級，只留退休減免與風格", () => {
@@ -803,16 +798,13 @@ test("工讀生故事線接在 D 與 E 公司，並留下可讀的退休尾聲",
 });
 
 test("工讀生第 2、3 章焦點是傳承、勞動底線與帶隊成本", () => {
-  const chapters = [INTERN_STORY_EVENTS[1], INTERN_STORY_EVENTS[2],
-    SECOND_RUN_STORY_VARIANTS.story_intern_2, SECOND_RUN_STORY_VARIANTS.story_intern_3];
+  const chapters = [INTERN_STORY_EVENTS[1], INTERN_STORY_EVENTS[2]];
   for (const event of chapters) {
     const copy = [event.title, event.desc, event.soft.action, event.hard.action].join("");
     assert.doesNotMatch(copy, /AI/, copy);
   }
   assert.match(INTERN_STORY_EVENTS[1].title, /排班/);
   assert.match(INTERN_STORY_EVENTS[2].soft.action, /帶新人/);
-  assert.match(SECOND_RUN_STORY_VARIANTS.story_intern_2.title, /帶新人有加給/);
-  assert.match(SECOND_RUN_STORY_VARIANTS.story_intern_3.soft.action, /帶隊交接/);
   // storyValue 不變（flag 相容）
   assert.equal(INTERN_STORY_EVENTS[1].soft.storyValue, "keep");
   assert.equal(INTERN_STORY_EVENTS[1].hard.storyValue, "replace");
@@ -867,22 +859,6 @@ test("AI 故事線穿過 B、D、E 公司", () => {
   assert.equal(getAiEpilogue(""), "");
 });
 
-test("第二輪故事變體覆蓋三條故事線", () => {
-  assert.equal(Object.keys(SECOND_RUN_STORY_VARIANTS).length, 9);
-  for (const event of [...AI_STORY_EVENTS, ...OLD_BOSS_STORY_EVENTS, ...INTERN_STORY_EVENTS]) {
-    const variant = SECOND_RUN_STORY_VARIANTS[event.id];
-    assert.ok(variant, event.id);
-    assert.ok(variant.title);
-    assert.ok(variant.desc);
-    assert.ok(variant.soft.action);
-    assert.ok(variant.hard.action);
-  }
-  assert.equal(Object.keys(SECOND_RUN_STORY_EPILOGUES.old_boss).length, 7);
-  assert.match(getOldBossEpilogue("mentor", true), /第二輪/);
-  assert.match(getInternEpilogue("mentor", true), /第二輪/);
-  assert.match(getAiEpilogue("partner", true), /第二輪/);
-});
-
 test("收據與統計不再顯示收入倍率、今日累計、底薪或天空事件", async () => {
   const [exportCards, game, index] = await Promise.all([
     readFile(new URL("./apps/barely-working/export-cards.js", import.meta.url), "utf8"),
@@ -891,7 +867,8 @@ test("收據與統計不再顯示收入倍率、今日累計、底薪或天空�
   ]);
   assert.doesNotMatch(exportCards, /收入倍率|日常干擾|底薪|skyEarned|idleEarned/);
   assert.doesNotMatch(index, /skyLayer|天空干擾|bossCountdown/);
-  assert.match(index, /金幣自動回收 · 處理待辦公文 · 存滿目標離職/);
+  assert.doesNotMatch(index, /startProgress|startCollectionButton|start-howto|start-journey|collectAllButton/);
+  assert.doesNotMatch(game, /autoCoffeeSpend|自動咖啡花費/);
   assert.match(index, /id="queueButton"/);
   assert.match(index, /id="autoCoffeeToggle"/);
   assert.doesNotMatch(index, /id="offlineModal"/);
@@ -965,6 +942,24 @@ test("助手說明文案與開關存在，時段 chip 已移除", async () => {
   assert.doesNotMatch(index, /幫忙回收金幣/);
 });
 
+test("經營方向在成立工作室第一頁，進工作室不再跳 alert", async () => {
+  const [game, index] = await Promise.all([
+    readFile(new URL("./apps/barely-working/game.js", import.meta.url), "utf8"),
+    readFile(new URL("./apps/barely-working/index.html", import.meta.url), "utf8"),
+  ]);
+  // 第一頁（studioNameStep）內含經營方向選擇區
+  const nameStep = index.slice(index.indexOf('id="studioNameStep"'), index.indexOf('id="studioOpenStep"'));
+  assert.match(nameStep, /id="studioDirectionChoices"/);
+  assert.match(nameStep, /已預設延續多數；你可以改成另一邊。/);
+  assert.match(game, /pendingStudioDirection = chosenId \|\| getFounderDefaultStance\(state\.companyStances\)/);
+  assert.match(game, /applyCompanyStance\(COMPANIES\.length - 1, pendingStudioDirection/);
+  // 已選方向進工作室不跳 alert；未選（舊存檔）仍跳出來選
+  assert.match(game, /if \(!startsStudio \|\| !state\.companyStances\[activeCompanyIndex\]\) \{\s*maybeOpenCompanyRuleModal/);
+  // 教學公文最優先：一般公文生成讓路、教學插到佇列最前面
+  assert.match(game, /hasPendingTutorialBoss\(\)\) return \{ status: "tutorial-priority"/);
+  assert.match(game, /state\.bossQueue\.unshift\(\{\s*id: scenario\.id,/);
+});
+
 test("emoji SVG assets 都是有效檔案", async () => {
   const dir = new URL("./apps/barely-working/assets/emoji/", import.meta.url);
   const files = (await readdir(dir)).filter((name) => name.endsWith(".svg"));
@@ -973,4 +968,52 @@ test("emoji SVG assets 都是有效檔案", async () => {
     const content = await readFile(new URL(file, dir), "utf8");
     assert.match(content, /<svg[\s>]/, `${file} 應該是有效的 SVG`);
   }
+});
+
+test("公司推導只看辭退老闆次數", () => {
+  assert.equal(getDerivedCompanyIndex(0), 0);
+  assert.equal(getDerivedCompanyIndex(1), 1);
+  assert.equal(getDerivedCompanyIndex(2), 2);
+  assert.equal(getDerivedCompanyIndex(3), 3);
+  assert.equal(getDerivedCompanyIndex(4), 4);
+  assert.equal(getDerivedCompanyIndex(9), 4);
+});
+
+test("辭退老闆文案與證明副標三區間", async () => {
+  const game = await readFile(new URL("./apps/barely-working/game.js", import.meta.url), "utf8");
+  const renderer = await readFile(new URL("./apps/barely-working/renderer.js", import.meta.url), "utf8");
+  const cards = await readFile(new URL("./apps/barely-working/export-cards.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("./apps/barely-working/index.html", import.meta.url), "utf8");
+  for (const source of [game, renderer, cards, html]) {
+    assert.doesNotMatch(source, /情緒性裸辭|光榮離職|光榮退休|rageButton|rageConfirm/);
+  }
+  assert.match(renderer, /辭退老闆/);
+  assert.match(cards, /無痛資遣，公司配不上我。/);
+  assert.match(cards, /業務緊縮・單方面裁撤老闆職務。/);
+  assert.match(cards, /情節重大・即刻解雇不適任老闆。/);
+  assert.match(cards, /已遭社畜正式辭退/);
+  assert.match(cards, /給老闆的考績評語/);
+  assert.match(cards, /祝貴司下一位社畜，至少準時下班。/);
+  assert.match(cards, /本證明僅供心靈資遣使用，實際勞健保請洽 HR。/);
+  assert.deepEqual(RANKS.map((rank) => rank.title), ["試用期免洗筷", "甩鍋反殺專家", "帶薪摸魚督察", "準時下班刺客"]);
+  assert.deepEqual(RANKS.map((rank) => rank.multiplier), [1.0, 1.2, 1.4, 1.8]);
+});
+
+test("圖鑑合併：旗標聯集、次數取大", () => {
+  assert.deepEqual(
+    mergeFlagMaps({ a: true, b: false }, { b: true, c: true }),
+    { a: true, b: true, c: true },
+  );
+  assert.deepEqual(mergeFlagMaps(null, { a: true }), { a: true });
+  assert.deepEqual(mergeCountMaps({ a: 2, b: 5 }, { a: 7, c: 1 }), { a: 7, b: 5, c: 1 });
+  assert.deepEqual(mergeCountMaps(undefined, null), {});
+});
+
+test("閱讀型 modal 與公文卡暫停自動化", () => {
+  assert.equal(shouldPauseAutomation({}), false);
+  assert.equal(shouldPauseAutomation({ reportOpen: true }), true);
+  assert.equal(shouldPauseAutomation({ collectionOpen: true }), true);
+  assert.equal(shouldPauseAutomation({ officeOpen: true }), true);
+  assert.equal(shouldPauseAutomation({ internOpen: true }), true);
+  assert.equal(shouldPauseAutomation({ bossOpen: true }), true);
 });
