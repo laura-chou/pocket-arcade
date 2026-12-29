@@ -18,7 +18,6 @@ import {
   getOldBossEpilogue,
   getInternEpilogue,
   getAiEpilogue,
-  SECOND_RUN_STORY_EPILOGUES,
   getBaseIncome,
   getEventCoefficient,
   getEventReward,
@@ -59,13 +58,10 @@ import {
   FINAL_BUSINESS_EVENTS,
   BOSS_FAIL_COST_PERCENT,
   BOSS_FAIL_COST_CAP,
-  SECOND_RUN_BOSS_SCENARIOS,
   OLD_BOSS_STORY_EVENTS,
   INTERN_STORY_EVENTS,
   AI_STORY_EVENTS,
   STORY_EVENTS,
-  STORY_FLAG_LABELS,
-  SECOND_RUN_STORY_VARIANTS,
   BOSS_WEEKDAY_NOTES,
   CHILL_BOSS_WEEKDAY_NOTES,
   COMPANY_UNLOCK_RESIGNS,
@@ -115,11 +111,10 @@ test("事件 desc 不得使用「公文送達後」樣板文字，且文案不�
     ...J_BOSS_SCENARIOS,
     ...J_LATE_BOSS_SCENARIOS,
     ...J_FINALE_BOSS_SCENARIOS,
-    ...SECOND_RUN_BOSS_SCENARIOS,
     ...RANDOM_EVENTS.weekday,
     ...RANDOM_EVENTS.weekend,
   ];
-  const story = [...STORY_EVENTS, ...Object.values(SECOND_RUN_STORY_VARIANTS)];
+  const story = [...STORY_EVENTS];
   for (const event of [...general, ...story]) {
     assert.ok(!event.desc?.includes("公文送達後"), `${event.id || event.title} desc 仍是樣板文字`);
   }
@@ -249,35 +244,24 @@ test("E 預設方向依 B-D 多數決定", () => {
   assert.equal(getFounderDefaultStance({ 1: "boundary", 2: "stable", 3: "leave" }), "hustle");
 });
 
-test("第二輪隱藏事件資料完整", () => {
-  assert.equal(SECOND_RUN_BOSS_SCENARIOS.length, 10);
-  assert.equal(new Set(SECOND_RUN_BOSS_SCENARIOS.map((event) => event.id)).size, 10);
-  for (const event of SECOND_RUN_BOSS_SCENARIOS) {
-    assert.equal(event.requiresRuns, 1);
-    assert.equal(event.secondRun, true);
-    assert.ok(event.title && event.soft && event.hard);
+test("不會再出現第二輪：runsCompleted 只作統計，結局收藏保留", async () => {
+  const [game, gameData, gameState, index] = await Promise.all([
+    readFile(new URL("./apps/barely-working/game.js", import.meta.url), "utf8"),
+    readFile(new URL("./apps/barely-working/game-data.js", import.meta.url), "utf8"),
+    readFile(new URL("./apps/barely-working/game-state.js", import.meta.url), "utf8"),
+    readFile(new URL("./apps/barely-working/index.html", import.meta.url), "utf8"),
+  ]);
+  for (const source of [game, gameData, gameState, index]) {
+    assert.doesNotMatch(source, /secondRun|SECOND_RUN|second-run|第二輪|上一輪|lastRunStory|requiresRuns/);
   }
-});
-
-test("第二輪故事變體有獨立獎勵", () => {
-  const baseById = Object.fromEntries(STORY_EVENTS.map((event) => [event.id, event]));
-  assert.equal(Object.keys(SECOND_RUN_STORY_VARIANTS).length, 9);
-  for (const [id, variant] of Object.entries(SECOND_RUN_STORY_VARIANTS)) {
-    const base = baseById[id];
-    assert.ok(base, `missing base story ${id}`);
-    for (const choice of ["soft", "hard"]) {
-      assert.ok(Number.isFinite(variant[choice].reward), `${id}.${choice} missing reward`);
-      assert.ok(Number.isFinite(variant[choice].pressure), `${id}.${choice} missing pressure`);
-      assert.notEqual(variant[choice].reward, base[choice].reward, `${id}.${choice} reward should differ`);
-    }
-  }
-  for (const variant of Object.values(SECOND_RUN_STORY_VARIANTS)) {
-    assert.equal(variant.soft.effects, undefined);
-    assert.equal(variant.hard.effects, undefined);
-  }
-  assert.ok(STORY_FLAG_LABELS.old_boss.refuse);
-  assert.ok(STORY_FLAG_LABELS.intern.mentor);
-  assert.ok(STORY_FLAG_LABELS.ai.partner);
+  // runsCompleted 只載入與累加，不參與任何條件判斷；結局收藏照常保留。
+  assert.match(game, /runsCompleted: clampInt/);
+  assert.match(game, /meta\.runsCompleted \+= 1/);
+  assert.doesNotMatch(game, /runsCompleted\s*(>=|<=|===|!==|>|<)/);
+  assert.match(game, /meta\.endingsSeen\[data\.endingTitle\] = true/);
+  assert.doesNotMatch(getOldBossEpilogue("mentor"), /第二輪/);
+  assert.doesNotMatch(getInternEpilogue("mentor"), /第二輪/);
+  assert.doesNotMatch(getAiEpilogue("partner"), /第二輪/);
 });
 
 test("退休結局保留工作室描述與收尾", () => {
@@ -803,16 +787,13 @@ test("工讀生故事線接在 D 與 E 公司，並留下可讀的退休尾聲",
 });
 
 test("工讀生第 2、3 章焦點是傳承、勞動底線與帶隊成本", () => {
-  const chapters = [INTERN_STORY_EVENTS[1], INTERN_STORY_EVENTS[2],
-    SECOND_RUN_STORY_VARIANTS.story_intern_2, SECOND_RUN_STORY_VARIANTS.story_intern_3];
+  const chapters = [INTERN_STORY_EVENTS[1], INTERN_STORY_EVENTS[2]];
   for (const event of chapters) {
     const copy = [event.title, event.desc, event.soft.action, event.hard.action].join("");
     assert.doesNotMatch(copy, /AI/, copy);
   }
   assert.match(INTERN_STORY_EVENTS[1].title, /排班/);
   assert.match(INTERN_STORY_EVENTS[2].soft.action, /帶新人/);
-  assert.match(SECOND_RUN_STORY_VARIANTS.story_intern_2.title, /帶新人有加給/);
-  assert.match(SECOND_RUN_STORY_VARIANTS.story_intern_3.soft.action, /帶隊交接/);
   // storyValue 不變（flag 相容）
   assert.equal(INTERN_STORY_EVENTS[1].soft.storyValue, "keep");
   assert.equal(INTERN_STORY_EVENTS[1].hard.storyValue, "replace");
@@ -865,22 +846,6 @@ test("AI 故事線穿過 B、D、E 公司", () => {
   assert.match(getAiEpilogue("partner"), /合夥人/);
   assert.match(getAiEpilogue("unplug"), /拔掉/);
   assert.equal(getAiEpilogue(""), "");
-});
-
-test("第二輪故事變體覆蓋三條故事線", () => {
-  assert.equal(Object.keys(SECOND_RUN_STORY_VARIANTS).length, 9);
-  for (const event of [...AI_STORY_EVENTS, ...OLD_BOSS_STORY_EVENTS, ...INTERN_STORY_EVENTS]) {
-    const variant = SECOND_RUN_STORY_VARIANTS[event.id];
-    assert.ok(variant, event.id);
-    assert.ok(variant.title);
-    assert.ok(variant.desc);
-    assert.ok(variant.soft.action);
-    assert.ok(variant.hard.action);
-  }
-  assert.equal(Object.keys(SECOND_RUN_STORY_EPILOGUES.old_boss).length, 7);
-  assert.match(getOldBossEpilogue("mentor", true), /第二輪/);
-  assert.match(getInternEpilogue("mentor", true), /第二輪/);
-  assert.match(getAiEpilogue("partner", true), /第二輪/);
 });
 
 test("收據與統計不再顯示收入倍率、今日累計、底薪或天空事件", async () => {

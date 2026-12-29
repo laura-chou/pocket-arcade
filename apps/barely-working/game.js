@@ -58,10 +58,7 @@ import {
   J_BOSS_SCENARIOS,
   J_LATE_BOSS_SCENARIOS,
   J_FINALE_BOSS_SCENARIOS,
-  SECOND_RUN_BOSS_SCENARIOS,
-  SECOND_RUN_STORY_VARIANTS,
   STORY_EVENTS,
-  STORY_FLAG_LABELS,
   WEEKDAY_NOTES,
   BOSS_WEEKDAY_NOTES,
   CHILL_BOSS_WEEKDAY_NOTES,
@@ -197,8 +194,6 @@ import { createRenderer } from "./renderer.js";
     return {
       runsCompleted: clampInt(source.runsCompleted ?? 0, 0, 9999),
       endingsSeen: sanitizeFlagMap(source.endingsSeen),
-      secondRunBossSeen: sanitizeFlagMap(source.secondRunBossSeen),
-      lastRunStory: sanitizeStoryState({ flags: source.lastRunStory }).flags,
     };
   }
 
@@ -212,14 +207,6 @@ import { createRenderer } from "./renderer.js";
     }
   }
 
-  function getSecondRunEvents() {
-    if (meta.runsCompleted < 1) return [];
-    const seen = { ...(state.secondRunBossSeen || {}), ...(meta.secondRunBossSeen || {}) };
-    return SECOND_RUN_BOSS_SCENARIOS.filter(
-      (event) => (event.requiresRuns || 0) <= meta.runsCompleted && !seen[event.id]
-        && (event.company == null || event.company === activeCompanyIndex),
-    );
-  }
   function getDialogueQuotes() {
     return isFinalCompany() ? BOSS_QUOTES : QUOTES;
   }
@@ -542,21 +529,6 @@ import { createRenderer } from "./renderer.js";
     return COMPANY_RULES[index] || null;
   }
 
-  function applyStoryVariant(event) {
-    const variant = meta.runsCompleted >= 1 ? SECOND_RUN_STORY_VARIANTS[event.id] : null;
-    if (!variant) return event;
-    return {
-      ...event,
-      ...variant,
-      id: event.id,
-      soft: { ...event.soft, ...variant.soft },
-      hard: { ...event.hard, ...variant.hard },
-      recapByFlag: { ...event.recapByFlag, ...variant.recapByFlag },
-      secondRun: true,
-      variantOf: event.id,
-    };
-  }
-
   let storyDeferredId = "";
   let retireStoryPending = false;
   let retireStoryQueue = [];
@@ -638,7 +610,7 @@ import { createRenderer } from "./renderer.js";
       }
       return true;
     });
-    return event ? applyStoryVariant(event) : null;
+    return event || null;
   }
 
   function getStoryRecap(scenario) {
@@ -646,19 +618,7 @@ import { createRenderer } from "./renderer.js";
     const value = state.story.flags[scenario.flag];
     if (value) return scenario.recapByFlag?.[value] || scenario.recap || "";
     if ((scenario.chapter || 1) > 1) return "前情提要：上次你不處理，問題自己找到出口了。";
-    const previous = meta.lastRunStory?.[scenario.flag];
-    if (!previous) return "";
-    const previousRecap = scenario.recapByFlag?.[previous];
-    const previousLabel = STORY_FLAG_LABELS[scenario.flag]?.[previous];
-    return `上一輪：${previousRecap || previousLabel || previous}`;
-  }
-
-  function hasPreviousRunStory(scenario) {
-    return Boolean(
-      scenario?.flag &&
-        !state.story.flags[scenario.flag] &&
-        meta.lastRunStory?.[scenario.flag],
-    );
+    return "";
   }
 
   function applyStoryChoice(scenario, choice) {
@@ -754,13 +714,12 @@ import { createRenderer } from "./renderer.js";
 
     const stance = getCompanyStance(activeCompanyIndex);
     const stanceEvents = stance ? COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id] || [] : [];
-    const secondRunEvents = getSecondRunEvents();
     const generalEvents = [...RANDOM_EVENTS.weekday, ...RANDOM_EVENTS.weekend].filter((scenario) => meetsRequiresPrev(scenario) && !isBossQueued(scenario.id));
-    if (stanceEvents.length || secondRunEvents.length) {
+    if (stanceEvents.length) {
       const progress = getProgressRatio(state.coins, getResignThreshold(state.resignCount));
-      const eligibleEvents = [...stanceEvents, ...secondRunEvents]
+      const eligibleEvents = [...stanceEvents]
         .filter((scenario) => (!scenario.minProgress || progress >= scenario.minProgress) && meetsRequiresPrev(scenario) && !isBossQueued(scenario.id));
-      // 一般事件（含 weekend 池）以低權重混入，不再被 stance/second-run 完全遮蔽。
+      // 一般事件（含 weekend 池）以低權重混入，不再被 stance 完全遮蔽。
       const weights = Object.fromEntries(generalEvents.map((scenario) => [scenario.id, 0.35]));
       // signatureSeen also gates the first event after a stance is chosen.
       return {
@@ -1125,7 +1084,6 @@ import { createRenderer } from "./renderer.js";
       finalWeek: sanitizeFinalWeek(source.finalWeek),
       recentBossIds: sanitizeRecentBossIds(source.recentBossIds),
       bossChoiceLog: sanitizeBossChoiceLog(source.bossChoiceLog),
-      secondRunBossSeen: sanitizeFlagMap(source.secondRunBossSeen),
       finalStanceQueue: sanitizeStanceEventIds(source.finalStanceQueue),
       finalStanceForcedIds: sanitizeStanceEventIds(source.finalStanceForcedIds),
       finalStanceSeenIds: sanitizeStanceEventIds(source.finalStanceSeenIds),
@@ -3323,10 +3281,9 @@ import { createRenderer } from "./renderer.js";
   }
 
   function getRetirementData() {
-    const secondRunStory = meta.runsCompleted >= 1;
-    const oldBossCoda = getOldBossEpilogue(state.story.flags.old_boss, secondRunStory);
-    const internCoda = getInternEpilogue(state.story.flags.intern, secondRunStory);
-    const aiCoda = getAiEpilogue(state.story.flags.ai, secondRunStory);
+    const oldBossCoda = getOldBossEpilogue(state.story.flags.old_boss);
+    const internCoda = getInternEpilogue(state.story.flags.intern);
+    const aiCoda = getAiEpilogue(state.story.flags.ai);
     const storyCoda = [oldBossCoda, internCoda, aiCoda].filter(Boolean).join(" ");
     const storyCodaKicker = [
       oldBossCoda ? "前老闆線" : "",
@@ -3387,7 +3344,6 @@ import { createRenderer } from "./renderer.js";
     state.retirementRecorded = true;
     meta.runsCompleted += 1;
     meta.endingsSeen[data.endingTitle] = true;
-    meta.lastRunStory = { ...state.story.flags };
     saveMeta();
     persist();
   }
@@ -4044,7 +4000,7 @@ import { createRenderer } from "./renderer.js";
 
   function findBossScenarioById(id) {
     const story = STORY_EVENTS.find((event) => event.id === id);
-    if (story) return applyStoryVariant(story);
+    if (story) return story;
     const stance = getCompanyStance(activeCompanyIndex);
     const currentStanceEvents = stance ? COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id] || [] : [];
     const allStanceEvents = Object.values(COMPANY_STANCE_EVENTS)
@@ -4054,7 +4010,6 @@ import { createRenderer } from "./renderer.js";
       ...currentStanceEvents,
       ...RANDOM_EVENTS.weekday,
       ...RANDOM_EVENTS.weekend,
-      ...SECOND_RUN_BOSS_SCENARIOS,
       ...allStanceEvents,
       ...J_BOSS_SCENARIOS,
       ...J_LATE_BOSS_SCENARIOS,
@@ -4133,11 +4088,6 @@ import { createRenderer } from "./renderer.js";
     if (intro) state.signatureSeen[activeCompanyIndex] = true;
     lastBossScenarioId = scenario.id;
     if (!scenario.arc) storyDeferredId = "";
-    if (scenario.secondRun) {
-      state.secondRunBossSeen[scenario.id] = true;
-      meta.secondRunBossSeen = { ...(meta.secondRunBossSeen || {}), [scenario.id]: true };
-      saveMeta();
-    }
     return scenario;
   }
 
@@ -4348,7 +4298,7 @@ import { createRenderer } from "./renderer.js";
     // 故事進度只在結果頁次列顯示；決策頁明示爛攤子效果，選項數字已含倍率。
     dom.bossStoryKicker.hidden = true;
     dom.bossStoryKicker.textContent = story
-      ? `${scenario.secondRun ? "第二輪 · " : ""}故事線 · ${scenario.arcLabel} ${scenario.chapter}/${scenario.chapterTotal}`
+      ? `故事線 · ${scenario.arcLabel} ${scenario.chapter}/${scenario.chapterTotal}`
       : "";
     dom.bossTitle.textContent = scenario.title;
     const desc = scenario.desc || "";
@@ -5505,10 +5455,6 @@ import { createRenderer } from "./renderer.js";
         id: event.id,
         title: event.title,
         minProgress: event.minProgress || 0,
-      })),
-      getSecondRunBossPool: () => SECOND_RUN_BOSS_SCENARIOS.map((event) => ({
-        id: event.id,
-        title: event.title,
       })),
       getPacingReport: () => buildPacingReport(),
       getStoryMechanics: () => ({

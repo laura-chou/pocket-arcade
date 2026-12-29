@@ -2273,7 +2273,7 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
   }
 });
 
-test("barely-working second run shows story variants", { skip: !hasChromium }, async () => {
+test("barely-working replay never shows second-run content", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -2281,9 +2281,11 @@ test("barely-working second run shows story variants", { skip: !hasChromium }, a
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await context.addInitScript(() => {
+      // 舊存檔帶著已移除的欄位也不該再觸發任何第二輪內容。
       localStorage.setItem("barely-working.meta.v1", JSON.stringify({
         runsCompleted: 1,
-        endingsSeen: {},
+        endingsSeen: { "舊結局": true },
+        secondRunBossSeen: { run2_parrot: true },
         lastRunStory: { old_boss: "refuse" },
       }));
     });
@@ -2305,13 +2307,12 @@ test("barely-working second run shows story variants", { skip: !hasChromium }, a
       await page.waitForTimeout(150);
       await page.evaluate(() => { window.__barelyDebug.enqueueBoss(); window.__barelyDebug.openQueue(); });
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-      assert.match(await page.locator("#bossStoryKicker").innerText(), /第二輪 · 故事線 · 前老闆 1\/3/);
-      assert.match(await page.locator("#bossTitle").innerText(), /辭職信/);
-      assert.match(await page.locator("#bossDesc").innerText(), /上一輪：拒絕他/);
-      assert.match(await page.locator("#bossSoftAction").innerText(), /顧問約/);
+      assert.equal(await page.locator("#bossStoryKicker").innerText(), "故事線 · 前老闆 1/3");
+      assert.match(await page.locator("#bossTitle").innerText(), /前老闆傳訊，你以前那塊現在沒人會/);
+      assert.doesNotMatch(await page.locator("#bossDesc").innerText(), /第二輪|上一輪/);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getSecondRunBossPool), undefined);
       await page.locator("#bossExcel").click();
       await page.waitForTimeout(200);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.old_boss), "help");
       await continueBoss(page);
 
       await page.evaluate(() => {
@@ -2326,136 +2327,14 @@ test("barely-working second run shows story variants", { skip: !hasChromium }, a
       await page.locator("#retireConfirmStart").click();
       await finishRetire(page);
       await page.waitForTimeout(3700);
-      assert.match(await page.locator("#epilogueStoryText").innerText(), /第二輪/);
+      assert.doesNotMatch(await page.locator("#epilogueStoryText").innerText(), /第二輪/);
       const meta = await page.evaluate(() => window.__barelyDebug.getMeta());
+      // 重玩保留：runsCompleted 純統計 +1，結局收藏保留舊的並新增這次的。
       assert.equal(meta.runsCompleted, 2);
-      // 前老闆線只玩了第 1 章就退休，收尾公文會把第 2、3 章補完，所以結局記到第 3 章的選擇。
-      assert.equal(meta.lastRunStory.old_boss, "mentor");
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
-test("barely-working second run reveals hidden events", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-
-  try {
-    const context = await browser.newContext({ viewport: { width: 899, height: 900 } });
-    await context.addInitScript(() => {
-      localStorage.setItem("barely-working.meta.v1", JSON.stringify({
-        runsCompleted: 1,
-        endingsSeen: {},
-      }));
-    });
-    const page = await context.newPage();
-    const errors = [];
-    page.on("pageerror", (error) => errors.push(String(error)));
-    page.on("console", (message) => {
-      if (message.type() === "error" && !message.text().includes("favicon")) errors.push(message.text());
-    });
-    await page.goto(`${baseUrl}/apps/barely-working/?debug=1`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(500);
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(200);
-      await page.evaluate(() => {
-        setGameCompany(0);
-        setGameResignCount(0);
-        setGameCoins(0);
-      });
-      const secondRunPool = await page.evaluate(() => window.__barelyDebug.getSecondRunBossPool());
-      assert.equal(secondRunPool.length, 8);
-      const titles = [];
-      // 抽卡是隨機取樣，固定抽 14 張偶爾會不足 4 種；抽到夠了或抽完池子就停。
-      const secondRunTitles = () => [...new Set(titles.filter((title) =>
-        secondRunPool.some((event) => event.title === title),
-      ))];
-      for (let draw = 0; draw < 40; draw += 1) {
-        const opened = await page.evaluate(() => window.__barelyDebug.startBoss());
-        if (!opened) break;
-        await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-        titles.push(await page.locator("#bossTitle").innerText());
-        await page.locator("#bossSoftAction").click({ force: true });
-        await page.waitForTimeout(200);
-        await continueBoss(page);
-        if (secondRunTitles().length >= 4) break;
-      }
-      assert.ok(secondRunTitles().length >= 4, `第二輪限定事件太少：${secondRunTitles().join(" | ")}`);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getMeta().runsCompleted), 1);
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
-test("barely-working second run story variants keep fixed mechanics", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  try {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await context.addInitScript(() => {
-      localStorage.setItem("barely-working.meta.v1", JSON.stringify({
-        runsCompleted: 1,
-        endingsSeen: {},
-      }));
-    });
-    const page = await context.newPage();
-    const errors = [];
-    page.on("pageerror", (error) => errors.push(String(error)));
-    page.on("console", (message) => {
-      if (message.type() === "error" && !message.text().includes("favicon")) errors.push(message.text());
-    });
-    await page.goto(`${baseUrl}/apps/barely-working/?debug=1`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(500);
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(200);
-      await page.evaluate(() => {
-        setGameCompany(3);
-        setGameResignCount(3);
-        setGameCoins(500);
-      });
-      await page.waitForTimeout(300);
-      if (await page.locator("#companyRuleModal").isVisible()) {
-        await page.locator("#companyRuleEffects .company-rule-choice").first().click({ force: true });
-        await page.waitForTimeout(100);
-      }
-      let chapterKicker = "";
-      let mechanicsBefore = null;
-      for (let attempt = 0; attempt < 5 && !/第二輪 · 故事線/.test(chapterKicker); attempt += 1) {
-        await page.evaluate(() => { window.__barelyDebug.closeCompanyRule(); window.__barelyDebug.enqueueBoss(); window.__barelyDebug.openQueue(); });
-        const opened = await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 2500 }).then(() => true, () => false);
-        if (!opened) break;
-        chapterKicker = await page.locator("#bossStoryKicker").innerText();
-        if (!/第二輪 · 故事線/.test(chapterKicker)) {
-          await page.locator("#bossSoftAction").click({ force: true });
-          await page.waitForTimeout(200);
-          await continueBoss(page);
-        }
-      }
-      assert.match(chapterKicker, /第二輪 · 故事線/);
-      assert.ok((await page.locator("#bossTitle").innerText()).length > 0);
-      mechanicsBefore = await page.evaluate(() => window.__barelyDebug.getStoryMechanics());
-      await page.locator("#bossExcel").click();
-      await page.waitForTimeout(250);
-      const mechanicsAfter = await page.evaluate(() => window.__barelyDebug.getStoryMechanics());
-      const flags = await page.evaluate(() => window.__barelyDebug.getState().story.flags);
-      assert.ok(Object.values(flags).some((value) => typeof value === "string" && value.length > 0), JSON.stringify(flags));
-      assert.deepEqual(mechanicsAfter, mechanicsBefore, "第二輪故事不影響固定收入公式");
+      assert.equal(meta.endingsSeen["舊結局"], true);
+      assert.ok(Object.keys(meta.endingsSeen).length >= 2);
+      assert.equal(meta.secondRunBossSeen, undefined);
+      assert.equal(meta.lastRunStory, undefined);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

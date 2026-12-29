@@ -336,9 +336,8 @@ export const OLD_BOSS_EPILOGUES = {
   missed: "前老闆的訊息你沒處理到，故事就這樣停在那裡。",
 };
 
-export function getOldBossEpilogue(value = "", secondRun = false) {
-  const source = secondRun ? SECOND_RUN_STORY_EPILOGUES.old_boss : OLD_BOSS_EPILOGUES;
-  return source[value] || "";
+export function getOldBossEpilogue(value = "") {
+  return OLD_BOSS_EPILOGUES[value] || "";
 }
 
 export const INTERN_EPILOGUES = {
@@ -351,9 +350,8 @@ export const INTERN_EPILOGUES = {
   missed: "工讀生的訊息你沒處理到，淹沒在群組裡。",
 };
 
-export function getInternEpilogue(value = "", secondRun = false) {
-  const source = secondRun ? SECOND_RUN_STORY_EPILOGUES.intern : INTERN_EPILOGUES;
-  return source[value] || "";
+export function getInternEpilogue(value = "") {
+  return INTERN_EPILOGUES[value] || "";
 }
 
 export const AI_EPILOGUES = {
@@ -366,41 +364,9 @@ export const AI_EPILOGUES = {
   missed: "AI 的權限申請你沒處理到，停在待簽核，它自己學會了裝忙。",
 };
 
-export function getAiEpilogue(value = "", secondRun = false) {
-  const source = secondRun ? SECOND_RUN_STORY_EPILOGUES.ai : AI_EPILOGUES;
-  return source[value] || "";
+export function getAiEpilogue(value = "") {
+  return AI_EPILOGUES[value] || "";
 }
-
-export const SECOND_RUN_STORY_EPILOGUES = {
-  old_boss: {
-    help: "第二輪你還是接了他的電話，只是這次先收訂金。",
-    refuse: "第二輪你連電話都沒接，前老闆終於學會傳訊息給別人。",
-    partner: "第二輪你和他變成合作夥伴，這次合約裡有你當年沒有的違約金。",
-    boundary: "第二輪你把界線畫在門口，他只在門外抽完一根菸。",
-    mentor: "第二輪他改口叫你顧問，你只回：這次先簽約。",
-    walkaway: "第二輪你走得比上次快，連前老闆的已讀都沒看到。",
-    missed: "第二輪你沒處理到，他終於把「共體時艱」留給自己。",
-  },
-  intern: {
-    teach: "第二輪工讀生記得你教的第一件事，還反過來提醒你打卡。",
-    exploit: "第二輪他學會先問勞健保再影印，你開始擔心他學太快。",
-    keep: "第二輪你留下他，他這次自己要求加薪。",
-    replace: "第二輪班表排滿的工讀生，這次先申請加班費。",
-    mentor: "第二輪工讀生帶隊交接，你發現自己變成被管理的人。",
-    automate: "第二輪你收下交接表，工讀生準時下班，頭也不回。",
-    missed: "第二輪你沒處理到，工讀生的訊息淹沒在群組裡。",
-  },
-  ai: {
-    adopt: "第二輪 AI 留下來了，這次它先問你有沒有勞健保。",
-    restrict: "第二輪 AI 只寫草稿，但草稿開始比你早送出。",
-    delegate: "第二輪 AI 接管排程，你開始懷念自己按鈕的日子。",
-    audit: "第二輪你保留抽查，AI 學會把錯誤藏在第二頁。",
-    partner: "第二輪 AI 成了合夥人，退休那天它幫你關燈，也幫你報稅。",
-    unplug: "第二輪你把 AI 拔掉，公文回到手上，這次你請了工讀生。",
-    missed: "第二輪你沒處理到，AI 的申請停在待簽核，它直接自己蓋章。",
-  },
-};
-
 
 export function getProgressRatio(current, target) {
   const safeTarget = toNumber(target);

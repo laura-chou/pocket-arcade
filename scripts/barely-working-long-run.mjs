@@ -336,13 +336,12 @@ async function startRun(page, runIndex) {
   });
   await wait(page, 150);
   const currentMeta = await meta(page);
-  const expectedVariants = runIndex > 1 && currentMeta.runsCompleted >= 1;
-  return { meta: currentMeta, expectedVariants };
+  return { meta: currentMeta };
 }
 
 async function playDebugRun(page, runIndex, errors) {
   const started = Date.now();
-  const startInfo = await startRun(page, runIndex);
+  await startRun(page, runIndex);
   const story = [];
   const storyFlags = {};
   const bossDraws = [];
@@ -404,7 +403,6 @@ async function playDebugRun(page, runIndex, errors) {
   }
 
   const retirement = await retire(page);
-  const variantStoryCount = story.filter((entry) => entry.kicker.includes("第二輪")).length;
   const currentState = retirement.state;
   const memoryLine = await page.locator("#epilogueMemory").innerText().catch(() => "");
   const result = {
@@ -415,10 +413,8 @@ async function playDebugRun(page, runIndex, errors) {
       ...currentState.finalWeek,
       memoryLine,
     },
-    expectedVariants: startInfo.expectedVariants,
     storyCount: story.length,
     retireCloseoutCount: story.filter((entry) => entry.closeout).length,
-    storyVariantCount: variantStoryCount,
     storyFlags,
     storySeen: Object.keys(currentState.story.seen),
     story,
@@ -449,7 +445,7 @@ async function startOrganicRun(page) {
   await wait(page, 250);
   await page.clock.runFor(500);
   const currentMeta = await meta(page);
-  return { meta: currentMeta, expectedVariants: currentMeta.runsCompleted >= 1 };
+  return { meta: currentMeta };
 }
 
 async function clickAll(page, selector) {
@@ -506,7 +502,7 @@ async function handleOrganicFinalWeek(page, runIndex) {
 
 async function playOrganicRun(page, runIndex, errors, interactionMode) {
   const started = Date.now();
-  const startInfo = await startOrganicRun(page);
+  await startOrganicRun(page);
   const story = [];
   const bosses = [];
   const timeline = [];
@@ -609,17 +605,14 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
   const currentMeta = await meta(page);
   const currentState = await state(page);
   const pacing = await page.evaluate(() => window.__barelyDebug.getPacingReport());
-  const variantStoryCount = story.filter((entry) => entry.kicker.includes("第二輪")).length;
   const result = {
     run: runIndex,
     mode: "organic",
     interaction: interactionMode,
     durationMs: Date.now() - started,
     virtualMinutes: Number((virtualMs / 60000).toFixed(2)),
-    expectedVariants: startInfo.expectedVariants,
     storyCount: story.length,
     retireCloseoutCount: story.filter((entry) => entry.closeout).length,
-    storyVariantCount: variantStoryCount,
     storyFlags: { ...currentState.story.flags },
     storySeen: Object.keys(currentState.story.seen),
     story,
@@ -691,11 +684,10 @@ function assertRun(result) {
       ` (unreachable: ${unreachable.map((event) => event.id).join(",") || "none"})`,
   );
   assert(result.retirement.story, `run ${result.run}: missing retirement story coda`);
-  if (result.expectedVariants) {
-    assert(result.storyVariantCount === 9, `run ${result.run}: expected 9 second-run variants, got ${result.storyVariantCount}`);
-  } else {
-    assert(result.storyVariantCount === 0, `run ${result.run}: unexpected second-run variants`);
-  }
+  assert(
+    !result.story.some((entry) => entry.kicker.includes("第二輪")) && !result.retirement.story.includes("第二輪"),
+    `run ${result.run}: second-run content must never appear`,
+  );
   assert(result.errors.length === 0, `run ${result.run}: browser errors: ${result.errors.join("; ")}`);
   if (result.virtualMinutes != null) {
     assert(
@@ -830,7 +822,7 @@ async function main() {
       );
       for (const run of runs) {
         console.log(
-          `seed=${run.seed} run ${run.run}: story ${run.storyCount}/9 (${run.retireCloseoutCount} 收尾), variants ${run.storyVariantCount}/9, ` +
+          `seed=${run.seed} run ${run.run}: story ${run.storyCount}/9 (${run.retireCloseoutCount} 收尾), ` +
             `boss ${run.bossSamples} (${run.uniqueBossTitles} unique), ` +
             `runsCompleted=${run.retirement.runsCompleted}, ` +
             `${run.virtualMinutes ? `${run.virtualMinutes} virtual min, ` : ""}` +
