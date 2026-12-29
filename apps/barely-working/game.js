@@ -3216,7 +3216,7 @@ import { createRenderer } from "./renderer.js";
     if (dom.rageConfirmEffects) {
       const stays = activeCompanyIndex >= COMPANY_UNLOCK_RESIGNS - 1;
       dom.rageConfirmEffects.innerHTML = stays
-        ? `<p>存款歸零（轉入累計賠償），留在 ${getCompany(activeCompanyIndex).short} 公司重新開始</p><p>壓力歸零，職稱不變</p>`
+        ? `<p>存款歸零（轉入累計賠償），留在 ${getCompany(activeCompanyIndex).short}重新開始</p><p>壓力歸零，職稱不變</p>`
         : `<p>存款歸零（轉入累計賠償），前往下一家公司</p><p>壓力歸零，職稱不變</p>`;
     }
     dom.rageConfirmModal.hidden = false;
@@ -3653,7 +3653,7 @@ import { createRenderer } from "./renderer.js";
       : startsStudio
         ? "成立工作室"
         : staysSameCompany
-          ? `存款見底，回 ${getCompany(nextCompanyIndex).short} 公司重新報到`
+          ? `存款見底，回 ${getCompany(nextCompanyIndex).short}重新報到`
           : pendingResign.type === "rage"
             ? "存款見底，去新公司報到"
             : "財富自由失敗，去新公司報到";
