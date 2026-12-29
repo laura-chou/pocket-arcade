@@ -157,12 +157,10 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
         kpiScrollWidth: document.querySelector("#whiteboardRank").scrollWidth,
         kpiClientWidth: document.querySelector("#whiteboardRank").clientWidth,
         overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        unpaidLeave: document.querySelector("#unpaidLeaveEffects").textContent,
       }));
       assert.equal(daylight.kpi, "KPI：明年一定調薪");
       assert.ok(daylight.kpiScrollWidth <= daylight.kpiClientWidth + 1);
       assert.equal(daylight.overflowX, 0);
-      assert.match(daylight.unpaidLeave, /壓力 -30/);
 
       await page.evaluate(() => setGameProgress(0.9));
       await page.waitForTimeout(300);
@@ -171,12 +169,12 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
       await page.evaluate(() => { setGameTime("2026-12-10T11:00:00Z"); setGameCoins(550); });
       await page.waitForTimeout(300);
       assert.match(await page.locator("#resignButton").innerText(), /\d+% · 還差 [\d,]+/);
-      assert.match(await page.locator("#resignButton").getAttribute("aria-label"), /提離職進度 \d+%，存款 \$[\d,]+ \/ \$[\d,]+/);
+      assert.match(await page.locator("#resignButton").getAttribute("aria-label"), /辭退老闆進度 \d+%，存款 \$[\d,]+ \/ \$[\d,]+/);
       assert.equal(await page.locator("#resignButton .resign-progress").count(), 0);
 
       await page.evaluate(() => setGameCoins(1100));
       await page.waitForTimeout(300);
-      assert.match(await page.locator("#resignButton").innerText(), /光榮離職/);
+      assert.match(await page.locator("#resignButton").innerText(), /辭退老闆/);
 
       assert.deepEqual(errors, []);
     } finally {
@@ -696,7 +694,7 @@ test("barely-working workday clock switches time windows", { skip: !hasChromium 
   }
 });
 
-test("barely-working rage quit advances to the next company", { skip: !hasChromium }, async () => {
+test("barely-working no rage quit, dismissing the boss advances to the next company", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -707,19 +705,24 @@ test("barely-working rage quit advances to the next company", { skip: !hasChromi
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(200);
-      await page.evaluate(() => { setGameCompany(0); setPressure(80); });
+      await page.evaluate(() => { setGameCompany(0); window.__barelyDebug.setAutoCoffee(false); setPressure(80); setGameCoins(800); });
       await page.waitForTimeout(150);
-      await page.locator("#rageButton").click({ force: true });
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator("#rageConfirmModal").isVisible(), true);
-      assert.match(await page.locator("#rageConfirmEffects").innerText(), /存款歸零（轉入累計賠償），前往下一家公司/);
-      await page.locator("#rageConfirmConfirm").click();
+      assert.equal(await page.locator("#rageButton").count(), 0, "情緒性裸辭按鈕已移除");
+      assert.equal(await page.locator("#rageConfirmModal").count(), 0, "裸辭確認彈窗已移除");
+      assert.match(await page.locator("#resignButton").innerText(), /辭退老闆/);
+      await page.locator("#resignButton").click();
       await page.locator("#rehireButton").waitFor({ state: "visible", timeout: 7000 });
+      assert.equal(await page.locator("#certificateTitle").innerText(), "離職證明");
+      assert.match(await page.locator("#downloadCertificate").innerText(), /下載離職證明/);
+      assert.match(await page.locator("#rehireButton").innerText(), /老闆辭退完畢，去新公司報到/);
+      const pending = (await page.evaluate(() => window.__barelyDebug.getState())).pendingResign;
+      assert.ok(pending.pressure >= 71, `辭退當下壓力應存入證明資料：${pending.pressure}`);
+      assert.equal("rageQuitCount" in pending, false);
       await page.locator("#rehireButton").click();
       await page.waitForTimeout(600);
       const after = await page.evaluate(() => ({
         company: window.__barelyDebug.getState().companyIndex,
-        rageQuits: window.__barelyDebug.getState().rageQuitCount,
+        resignCount: window.__barelyDebug.getState().resignCount,
         today: window.__barelyDebug.getState().today.earned,
         pressure: window.__barelyDebug.getState().pressure,
         clock: document.querySelector("#clockTime").textContent,
@@ -727,12 +730,11 @@ test("barely-working rage quit advances to the next company", { skip: !hasChromi
       assert.equal(after.company, 1);
       const pacing = await page.evaluate(() => window.__barelyDebug.getPacingReport());
       assert.equal(pacing.companies[0].companyIndex, 0);
-      assert.equal(pacing.companies[0].reason, "rage");
+      assert.equal(pacing.companies[0].reason, "glory");
       assert.equal(pacing.companies[1].companyIndex, 1);
       assert.equal(pacing.companies[1].reason, "in-progress");
-      assert.equal(after.rageQuits, 1);
+      assert.equal(after.resignCount, 1);
       assert.equal(after.today, 0);
-      // 壓力每秒回彈，等了 600ms 才讀值，驗「已歸零」而不是嚴格等於 0。
       assert.ok(after.pressure < 5, `新公司壓力應該幾乎歸零：${after.pressure}`);
       assert.equal(after.clock, "08:00");
       assert.deepEqual(errors, []);
@@ -745,7 +747,7 @@ test("barely-working rage quit advances to the next company", { skip: !hasChromi
   }
 });
 
-test("barely-working public rest reduces pressure only", { skip: !hasChromium }, async () => {
+test("barely-working E has no manual rest button but forced rest remains", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -756,34 +758,16 @@ test("barely-working public rest reduces pressure only", { skip: !hasChromium },
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(200);
-      await page.evaluate(() => { setGameCompany(4); setPressure(60); });
-      await page.waitForTimeout(150);
-      const incomeBefore = await page.evaluate(() => { setPressure(60); return window.__barelyDebug.incomeMultiplier("boss"); });
-      assert.equal(await page.locator("#rageButton").innerText(), "公休");
-      await page.locator("#rageButton").click({ force: true });
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator("#unpaidLeaveModal").isVisible(), true);
-      assert.match(await page.locator("#unpaidLeaveEarned").innerText(), /目前壓力 60%，公休後壓力 -30，今天只能公休一次/);
-      assert.match(await page.locator("#unpaidLeaveEffects").innerText(), /壓力 -30/);
-      assert.doesNotMatch(await page.locator("#unpaidLeaveEffects").innerText(), /收入/);
-
-      await page.locator("#unpaidLeaveConfirm").click();
-      await page.waitForTimeout(350);
-      const next = await page.evaluate(() => ({
-        publicRest: window.__barelyDebug.getState().today.publicRest,
-        pressure: window.__barelyDebug.getState().pressure,
-        employee: getComputedStyle(document.querySelector("#employee")).visibility,
-        modalHidden: document.querySelector("#unpaidLeaveModal").hidden,
-        rageHidden: document.querySelector("#rageButton").hidden,
-        incomeAfter: window.__barelyDebug.incomeMultiplier("boss"),
-      }));
-      assert.equal(next.publicRest, true);
-      assert.ok(Math.abs(next.pressure - 30) < 2, `公休降壓 30：${next.pressure}`);
-      assert.equal(next.employee, "visible");
-      assert.equal(next.modalHidden, true);
-      assert.equal(next.rageHidden, true);
-      const incomeAfter = await page.evaluate(() => { setPressure(60); return window.__barelyDebug.incomeMultiplier("boss"); });
-      assert.ok(Math.abs(incomeAfter / incomeBefore - 1) < 0.001, `公休不影響收入：${incomeBefore} -> ${incomeAfter}`);
+      await page.evaluate(() => { setGameCompany(4); window.__barelyDebug.closeCompanyRule(); setPressure(80); });
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#unpaidLeaveModal").count(), 0, "手動公休彈窗已移除");
+      assert.equal(await page.evaluate(() => document.querySelector("#nextDayButton").hidden), true, "壓力 80 不出現公休按鈕");
+      assert.doesNotMatch(await page.locator("#resignButton").innerText(), /光榮/);
+      assert.match(await page.locator("#resignButton").innerText(), /退休/);
+      const remaining = await page.evaluate(() => window.__barelyDebug.forceRest());
+      assert.ok(remaining > 0, "強制公休仍可觸發");
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator("#forcedRestBanner").isVisible(), true, "強制公休橫幅仍顯示");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -993,10 +977,7 @@ test("barely-working has no real-time close and report stays available", { skip:
 
       await page.evaluate(() => { setGameCompany(1); window.__barelyDebug.closeCompanyRule(); setPressure(80); });
       await page.waitForTimeout(200);
-      await page.evaluate(() => document.querySelector("#rageButton").click());
-      await page.waitForTimeout(200);
-      assert.equal(await page.locator("#rageConfirmModal").isVisible(), true);
-      await page.locator("#rageConfirmCancel").click();
+      assert.equal(await page.locator("#rageButton").count(), 0, "壓力 80 不出現裸辭按鈕");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -1093,7 +1074,7 @@ test("barely-working forced rest only in final company removes and blocks visito
       await page.evaluate(() => { setGameCompany(0); setGameCoins(0); setPressure(100); });
       await page.waitForTimeout(600);
       assert.equal(await page.locator("#forcedRestBanner").isVisible(), false, "A 公司壓力 100% 不強制公休");
-      assert.equal(await page.locator("#rageConfirmModal").isVisible(), false, "A 公司壓力 100% 不跳裸辭確認");
+      assert.equal(await page.locator("#rageConfirmModal").count(), 0, "裸辭確認彈窗已移除");
       assert.equal(await page.evaluate(() => window.__barelyDebug.forceRest()), 0, "A 公司不進入強制公休");
       await page.evaluate(() => { setGameCompany(4); window.__barelyDebug.closeCompanyRule(); setGameCoins(0); setPressure(0); });
       const remaining = await page.evaluate(() => window.__barelyDebug.forceRest());
@@ -2886,16 +2867,15 @@ test("barely-working 900px desktop breakpoint", { skip: !hasChromium }, async ()
           label: card.querySelector(".stat-label").innerText,
           rows,
           leaveLabel: leave?.querySelector(".stat-label").innerText ?? null,
-          leaveRows: leave ? [...leave.querySelectorAll(".stat-row")].map((row) => row.innerText.replace(/\s+/g, " ").trim()) : [],
+          leaveValue: leave ? leave.querySelector(".stat-value").innerText.replace(/\s+/g, " ").trim() : null,
         };
       });
       assert.equal(docsCard.label, "公文");
       assert.equal(docsCard.rows[0].text, "已處理 100");
       assert.match(docsCard.rows[1].text, /^爛攤子 \d+$/);
       assert.ok(docsCard.rows.every((row) => row.scrollWidth <= row.clientWidth + 1));
-      assert.equal(docsCard.leaveLabel, "離職");
-      assert.match(docsCard.leaveRows[0], /^光榮 \d+次$/);
-      assert.match(docsCard.leaveRows[1], /^裸辭 \d+次$/);
+      assert.equal(docsCard.leaveLabel, "辭退老闆");
+      assert.match(docsCard.leaveValue, /^\d+次$/);
 
       await page.locator("#deskReportButton").click({ force: true });
       await page.waitForTimeout(150);
@@ -3590,7 +3570,7 @@ test("barely-working start screen minimal, collection quote, no collect-all, col
   }
 });
 
-test("barely-working D rage-quit stays at D, reading modal pauses automation, no auto-coffee spend in report", { skip: !hasChromium }, async () => {
+test("barely-working reading modal pauses automation, no auto-coffee spend in report", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -3600,18 +3580,9 @@ test("barely-working D rage-quit stays at D, reading modal pauses automation, no
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(200);
-      // D 公司裸辭封頂
       await page.evaluate(() => { setGameCompany(3); setGameResignCount(3); setPressure(80); });
       await page.waitForTimeout(150);
-      await page.locator("#rageButton").click({ force: true });
-      await page.waitForTimeout(150);
-      assert.match(await page.locator("#rageConfirmEffects").innerText(), /留在 D 公司重新開始/);
-      await page.locator("#rageConfirmConfirm").click();
-      await page.locator("#rehireButton").waitFor({ state: "visible", timeout: 7000 });
-      assert.match(await page.locator("#rehireButton").innerText(), /回 D 公司重新報到/);
-      await page.locator("#rehireButton").click();
-      await page.waitForTimeout(600);
-      assert.equal((await page.evaluate(() => window.__barelyDebug.getState())).companyIndex, 3);
+      assert.equal(await page.locator("#rageButton").count(), 0, "D 公司也沒有裸辭按鈕");
 
       // 閱讀 modal 暫停助手與新公文生成
       await page.evaluate(() => {

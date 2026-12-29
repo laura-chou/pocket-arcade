@@ -392,20 +392,18 @@ export function createCardExporter({
     const W = canvas.width;
     const H = canvas.height;
     const ctx = canvas.getContext("2d");
-    const isRage = data.type === "rage";
     const isRetire = data.type === "retire";
     const company = data.companyBefore || getCompany(getActiveCompanyIndex());
     const title = isRetire ? "退休證明" : "離職證明";
+    const pressure = Math.max(0, Math.min(100, Math.round(Number(data.pressure) || 0)));
     const subtitle = isRetire
       ? "功成身退 · 本輪工作室營運結束。"
-      : isRage
-        ? "情緒性裸辭 · 非自願，但非常甘願。"
-        : "光榮離職 · 自願性離職。";
-    const stampText = isRetire
-      ? "功成身退・核准"
-      : isRage
-        ? "精神崩潰・強制休養"
-        : "老子不幹了・核准";
+      : pressure <= 30
+        ? "無痛資遣，公司配不上我。"
+        : pressure <= 70
+          ? "業務緊縮・單方面裁撤老闆職務。"
+          : "情節重大・即刻解雇不適任老闆。";
+    const stampText = isRetire ? "功成身退・核准" : "辭退老闆・核准";
 
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#fffdf5";
@@ -435,9 +433,8 @@ export function createCardExporter({
     ctx.textAlign = "left";
     ctx.fillStyle = "#1e293b";
     setCanvasFont(ctx, 34, 700);
-    ctx.fillText(`茲證明 ${company.name} ${isRetire ? "老闆" : "員工"}`, 150, 460);
+    ctx.fillText(isRetire ? `茲證明 ${company.name} 老闆` : `茲證明 ${company.name} 老闆，已遭社畜正式辭退`, 150, 460);
 
-    const totalResigns = data.resignCount + data.rageQuitCount;
     const lines = isRetire
       ? [
           ["職稱", data.rank.title],
@@ -448,7 +445,7 @@ export function createCardExporter({
         ]
       : [
           ["職稱", data.rank.title],
-          ["累計離職次數", `${totalResigns} 次`, `光榮離職 ${data.resignCount} 次 · 情緒性裸辭 ${data.rageQuitCount} 次`],
+          ["累計辭退老闆次數", `${data.resignCount} 次`],
           ["本次捲走精神賠償金", `NT$ ${formatNumber(data.amount)}`],
         ];
 
@@ -493,7 +490,7 @@ export function createCardExporter({
     ctx.textAlign = "left";
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 22, 800);
-    ctx.fillText(isRetire ? "退休感言" : isRage ? "裸辭感言" : "專屬厭世評語", 172, 936);
+    ctx.fillText(isRetire ? "退休感言" : "給老闆的考績評語", 172, 936);
     ctx.fillStyle = "#1e293b";
     setCanvasFont(ctx, 30, 700);
     wrapText(ctx, data.comment, 172, 988, W - 344, 48, 3);
@@ -523,8 +520,8 @@ export function createCardExporter({
     ctx.fillStyle = "#64748b";
     setCanvasFont(ctx, 20, 700);
     ctx.textAlign = "center";
-    ctx.fillText(isRetire ? "負責人簽章" : "員工簽章", signEmployeeX, 1340);
-    ctx.fillText("公司章", signCompanyX, 1340);
+    ctx.fillText(isRetire ? "負責人簽章" : "裁員執行長", signEmployeeX, 1340);
+    ctx.fillText(isRetire ? "公司章" : "被資遣方", signCompanyX, 1340);
 
     ctx.save();
     ctx.translate(signEmployeeX, 1264);
@@ -555,9 +552,7 @@ export function createCardExporter({
     ctx.fillText(
       isRetire
         ? "恭喜登出，祝您下輩子不用再打卡。"
-        : isRage
-          ? "先休息，世界不會因此停止運轉。"
-          : "祝你下一份工作，至少準時下班。",
+        : "祝貴司下一位社畜，至少準時下班。",
       W / 2,
       1900,
     );
@@ -566,7 +561,7 @@ export function createCardExporter({
     ctx.fillText(
       isRetire
         ? "本證明僅供心靈退休使用，實際歇業登記請洽會計師。"
-        : "本證明僅供心靈離職使用，實際勞健保請洽 HR。",
+        : "本證明僅供心靈資遣使用，實際勞健保請洽 HR。",
       W / 2,
       1945,
     );

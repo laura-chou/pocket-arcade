@@ -98,8 +98,6 @@ import {
   FINAL_EVENT_HARD_PRESSURE,
   FINAL_EVENT_TIMEOUT_PRESSURE,
   FINAL_EVENT_DODGE_PRESSURE,
-  PUBLIC_REST_PRESSURE_THRESHOLD,
-  PUBLIC_REST_PRESSURE_RELIEF,
   VISITOR_STAY_MS,
   VISITOR_MIN,
   VISITOR_MAX,
@@ -150,7 +148,7 @@ test("職稱依離職次數提升並在最後一階封頂", () => {
   assert.equal(getRank(999), RANKS[RANKS.length - 1]);
 });
 
-test("提離職進度會限制在 0 到 1", () => {
+test("辭退老闆進度會限制在 0 到 1", () => {
   assert.equal(getProgressRatio(0, 300), 0);
   assert.equal(getProgressRatio(150, 300), 0.5);
   assert.equal(getProgressRatio(900, 300), 1);
@@ -269,14 +267,11 @@ test("不會再出現第二輪：runsCompleted 只作統計，結局收藏保留
 });
 
 test("退休結局保留工作室描述與收尾", () => {
-  const calm = getRetirementEnding({ stanceId: "calm", rageQuitCount: 0 });
+  const calm = getRetirementEnding({ stanceId: "calm" });
   assert.equal(calm.lead, "你把工作室留成一間晚上七點會關燈的公司。");
   assert.equal(calm.codaKicker, "最後一位訪客：掃地阿姨");
   assert.equal(calm.title, undefined);
   assert.equal(calm.quote, undefined);
-  const calmRage = getRetirementEnding({ stanceId: "calm", rageQuitCount: 1 });
-  assert.match(calmRage.lead, /還是會爆炸/);
-  assert.equal(calmRage.codaKicker, "最後一位訪客：前員工");
   const hustle = getRetirementEnding({ stanceId: "hustle" });
   assert.match(hustle.lead, /營業額漂亮/);
   assert.equal(hustle.codaKicker, "最後一位訪客：鸚鵡");
@@ -304,15 +299,13 @@ test("E 立場有自己的 KPI 與 Motto", () => {
   assert.equal(hustle.motto, "工作就是生活");
 });
 
-test("E 的壓力與公休數值", () => {
+test("E 的壓力數值", () => {
   assert.equal(FINAL_COFFEE_PRESSURE_RELIEF, 26);
   assert.equal(PRESSURE_GAIN_PER_SECOND[4], 0.75);
   assert.equal(FINAL_EVENT_DODGE_PRESSURE, -10);
   assert.equal(FINAL_EVENT_SOFT_PRESSURE, -8);
   assert.equal(FINAL_EVENT_HARD_PRESSURE, 10);
   assert.equal(FINAL_EVENT_TIMEOUT_PRESSURE, 5);
-  assert.equal(PUBLIC_REST_PRESSURE_THRESHOLD, 60);
-  assert.equal(PUBLIC_REST_PRESSURE_RELIEF, 30);
 });
 
 test("E 的客戶改稿事件是收入與壓力取捨", () => {
@@ -333,7 +326,8 @@ test("新遊戲的今日與累計狀態是乾淨的", () => {
   assert.equal(today.idleEarned, 0);
   assert.equal("autoCoffeeSpend" in today, false);
   assert.equal(today.unpaidLeave, false);
-  assert.equal(today.publicRest, false);
+  assert.equal("publicRest" in today, false);
+  assert.equal("rageQuits" in lifetime, false);
   assert.equal(lifetime.earned, 0);
   assert.equal(lifetime.spent, 0);
   assert.equal(lifetime.idleEarned, 0);
@@ -434,9 +428,9 @@ test("公司、職稱與雷包資料彼此對應", () => {
     "自己的工作室",
   ]);
   assert.equal(COMPANIES[COMPANIES.length - 1].name, "自己的工作室");
-  assert.equal(getRank(1).title, "專業背鍋俠");
+  assert.equal(getRank(1).title, "甩鍋反殺專家");
   assert.equal(getRank(3).title, "準時下班刺客");
-  assert.equal(getRank(4).title, "血汗慣老闆");
+  assert.equal(getRank(4).title, "職場整頓大帝");
   assert.deepEqual(COMPANIES.map((_, index) => COLLEAGUES.filter((visitor) => visitor.company === index).length), [4, 4, 4, 4, 4]);
   assert.ok(COLLEAGUES.every((visitor) => visitor.company >= 0 && visitor.company < COMPANIES.length));
   assert.equal(COLLEAGUES.filter((visitor) => visitor.company !== COMPANIES.length - 1).length, 16);
@@ -678,7 +672,7 @@ test("各公司咖啡成本維持在 8 枚金幣以內", () => {
 });
 
 test("最終職稱依佛系或慣老闆切換", () => {
-  assert.equal(getRank(4).title, "血汗慣老闆");
+  assert.equal(getRank(4).title, "職場整頓大帝");
   assert.deepEqual(getRank(4, "calm"), {
     min: 4,
     title: "隨緣系創辦人",
@@ -952,21 +946,33 @@ test("emoji SVG assets 都是有效檔案", async () => {
   }
 });
 
-test("D 公司裸辭封頂停在 D，不繞回 A", () => {
-  // 正常推進 A→B→C→D
-  assert.equal(getDerivedCompanyIndex(0, 0), 0);
-  assert.equal(getDerivedCompanyIndex(1, 0), 1);
-  assert.equal(getDerivedCompanyIndex(2, 0), 2);
-  assert.equal(getDerivedCompanyIndex(3, 0), 3);
-  // D 裸辭（resign 3 + rage 1）停在 D，多次裸辭也停在 D
-  assert.equal(getDerivedCompanyIndex(3, 1), 3);
-  assert.equal(getDerivedCompanyIndex(3, 5), 3);
-  // 全靠裸辭推進也封頂 D，之後光榮離職集滿 4 次進工作室
-  assert.equal(getDerivedCompanyIndex(0, 3), 3);
-  assert.equal(getDerivedCompanyIndex(0, 4), 3);
-  assert.equal(getDerivedCompanyIndex(3, 3), 3);
-  assert.equal(getDerivedCompanyIndex(4, 0), 4);
-  assert.equal(getDerivedCompanyIndex(4, 3), 4);
+test("公司推導只看辭退老闆次數", () => {
+  assert.equal(getDerivedCompanyIndex(0), 0);
+  assert.equal(getDerivedCompanyIndex(1), 1);
+  assert.equal(getDerivedCompanyIndex(2), 2);
+  assert.equal(getDerivedCompanyIndex(3), 3);
+  assert.equal(getDerivedCompanyIndex(4), 4);
+  assert.equal(getDerivedCompanyIndex(9), 4);
+});
+
+test("辭退老闆文案與證明副標三區間", async () => {
+  const game = await readFile(new URL("./apps/barely-working/game.js", import.meta.url), "utf8");
+  const renderer = await readFile(new URL("./apps/barely-working/renderer.js", import.meta.url), "utf8");
+  const cards = await readFile(new URL("./apps/barely-working/export-cards.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("./apps/barely-working/index.html", import.meta.url), "utf8");
+  for (const source of [game, renderer, cards, html]) {
+    assert.doesNotMatch(source, /情緒性裸辭|光榮離職|光榮退休|rageButton|rageConfirm/);
+  }
+  assert.match(renderer, /辭退老闆/);
+  assert.match(cards, /無痛資遣，公司配不上我。/);
+  assert.match(cards, /業務緊縮・單方面裁撤老闆職務。/);
+  assert.match(cards, /情節重大・即刻解雇不適任老闆。/);
+  assert.match(cards, /已遭社畜正式辭退/);
+  assert.match(cards, /給老闆的考績評語/);
+  assert.match(cards, /祝貴司下一位社畜，至少準時下班。/);
+  assert.match(cards, /本證明僅供心靈資遣使用，實際勞健保請洽 HR。/);
+  assert.deepEqual(RANKS.map((rank) => rank.title), ["試用期免洗筷", "甩鍋反殺專家", "帶薪摸魚督察", "準時下班刺客", "職場整頓大帝"]);
+  assert.deepEqual(RANKS.map((rank) => rank.multiplier), [1.0, 1.2, 1.4, 1.8, 3.0]);
 });
 
 test("圖鑑合併：旗標聯集、次數取大", () => {

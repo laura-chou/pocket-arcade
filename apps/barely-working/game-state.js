@@ -26,13 +26,12 @@ export function getResignThreshold(count) {
   return Math.round(last * Math.pow(1.65, safeCount - (RESIGN_THRESHOLDS.length - 1)));
 }
 
-// 目前公司推導：光榮離職集滿 unlockResigns 次進工作室（最後一家）；
-// 其餘以光榮+裸辭次數推進，但封頂在工作室前一家（D），裸辭不會繞回 A。
-export function getDerivedCompanyIndex(resignCount, rageQuitCount, unlockResigns = 4, companyCount = 5) {
+// 目前公司推導：辭退老闆集滿 unlockResigns 次進工作室（最後一家）；
+// 其餘以辭退次數推進，封頂在工作室前一家（D）。
+export function getDerivedCompanyIndex(resignCount, unlockResigns = 4, companyCount = 5) {
   const resigns = Math.max(0, Math.floor(toNumber(resignCount)));
-  const rages = Math.max(0, Math.floor(toNumber(rageQuitCount)));
   if (resigns >= unlockResigns) return companyCount - 1;
-  return Math.min(resigns + rages, unlockResigns - 1, companyCount - 2);
+  return Math.min(resigns, unlockResigns - 1, companyCount - 2);
 }
 
 // 圖鑑跨輪合併：旗標取聯集、次數取大，舊存檔與 META 都不遺失。
@@ -224,7 +223,6 @@ export function createFreshToday() {
     bossPlayedDead: 0,
     customers: [],
     unpaidLeave: false,
-    publicRest: false,
   };
 }
 
@@ -245,7 +243,6 @@ export function createFreshLifetime() {
     bossCaught: 0,
     bossPlayedDead: 0,
     resigns: 0,
-    rageQuits: 0,
     compensation: 0,
   };
 }
@@ -344,11 +341,6 @@ export const RETIREMENT_ENDINGS = {
     codaKicker: "最後一位訪客：掃地阿姨",
     coda: "她把影印機的退休證明放在桌上，說：「這台比你早退休，但你們都值得。」",
   },
-  calm_rage: {
-    lead: "你還是會爆炸，但這次沒有把整間公司一起炸掉。",
-    codaKicker: "最後一位訪客：前員工",
-    coda: "他遞給你一張手寫卡片：「謝謝你讓我準時下班，也謝謝你後來學會不情緒性離職。」",
-  },
   hustle: {
     lead: "營業額漂亮，辦公室燈火通明。你終於變成別人履歷上的那一行。",
     codaKicker: "最後一位訪客：鸚鵡",
@@ -361,7 +353,7 @@ export function getRetirementEnding(data = {}) {
   if (data.finalBusinessOutcome === "independent") return RETIREMENT_ENDINGS.independent;
   if (data.finalBusinessOutcome === "partner") return RETIREMENT_ENDINGS.partner;
   if (data.stanceId === "hustle") return RETIREMENT_ENDINGS.hustle;
-  return (data.rageQuitCount || 0) > 0 ? RETIREMENT_ENDINGS.calm_rage : RETIREMENT_ENDINGS.calm_clean;
+  return RETIREMENT_ENDINGS.calm_clean;
 }
 
 export const OLD_BOSS_EPILOGUES = {

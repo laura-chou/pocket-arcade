@@ -1,5 +1,4 @@
 import { clamp } from "./game-state.js";
-import { PUBLIC_REST_PRESSURE_THRESHOLD } from "./game-data.js";
 
 export function createRenderer({
   dom,
@@ -228,9 +227,6 @@ export function createRenderer({
     const ready = diff <= 0;
     const away = isUnpaidLeaveToday();
     const nextDay = away && atFinalCompany;
-    // 達標後仍保留裸辭/公休入口，讓玩家自己選結局路徑，不被 UI 遮蔽。
-    const restAvailable = atFinalCompany && getBossPressure() >= PUBLIC_REST_PRESSURE_THRESHOLD && !state.today.publicRest && !away;
-    const ragePriority = !atFinalCompany && getBossPressure() >= 80 && !away;
     dom.resignButton.hidden = false;
     dom.resignButton.disabled = !ready || away;
     dom.resignButton.classList.toggle("ready", ready && !away);
@@ -242,35 +238,29 @@ export function createRenderer({
     const icon = '<span class="resign-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9Z"/></svg></span>';
     if (atFinalCompany) {
       dom.resignButton.innerHTML = ready
-        ? `<span class="resign-main">${icon}光榮退休</span>`
-        : `<span class="resign-main">${icon}光榮退休</span>${progressLabel}`;
+        ? `<span class="resign-main">${icon}退休</span>`
+        : `<span class="resign-main">${icon}退休</span>${progressLabel}`;
       dom.resignButton.title = ready
         ? `已存到 $${formatNumber(threshold)}，可以退休`
         : `退休進度 ${percent}%，需要 $${formatNumber(threshold)}`;
     } else {
       dom.resignButton.innerHTML = ready
-        ? `<span class="resign-main">${icon}光榮離職</span>`
-        : `<span class="resign-main">${icon} 提離職</span>${progressLabel}`;
+        ? `<span class="resign-main">${icon}辭退老闆</span>`
+        : `<span class="resign-main">${icon}辭退老闆</span>${progressLabel}`;
       dom.resignButton.title = ready
-        ? `已存到 $${formatNumber(threshold)}，可以光榮離職`
-        : `提離職進度 ${percent}%，第 ${state.resignCount + 1} 次離職需要 $${formatNumber(threshold)}`;
+        ? `已存到 $${formatNumber(threshold)}，可以辭退老闆`
+        : `辭退老闆進度 ${percent}%，第 ${state.resignCount + 1} 次辭退需要 $${formatNumber(threshold)}`;
     }
     dom.resignButton.setAttribute(
       "aria-label",
       ready
-        ? `${atFinalCompany ? "光榮退休" : "光榮離職"}，已存到 $${formatNumber(threshold)}`
-        : `${atFinalCompany ? "光榮退休" : "提離職"}進度 ${percent}%，存款 $${formatNumber(state.coins)} / $${formatNumber(threshold)}`,
+        ? `${atFinalCompany ? "退休" : "辭退老闆"}，已存到 $${formatNumber(threshold)}`
+        : `${atFinalCompany ? "退休" : "辭退老闆"}進度 ${percent}%，存款 $${formatNumber(state.coins)} / $${formatNumber(threshold)}`,
     );
-    dom.rageButton.hidden = !restAvailable && !ragePriority && !nextDay;
+    dom.nextDayButton.hidden = !nextDay;
     if (nextDay) {
-      dom.rageButton.innerHTML = "隔天再來";
-      dom.rageButton.title = "重新開始工作日";
-    } else if (atFinalCompany) {
-      dom.rageButton.innerHTML = "公休";
-      dom.rageButton.title = `壓力 ≥${PUBLIC_REST_PRESSURE_THRESHOLD}，可公休一次，壓力 -30`;
-    } else {
-      dom.rageButton.innerHTML = `<span class="resign-fire" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3c1.5 4.5-2.5 5.5-2.5 9A2.5 2.5 0 0 0 12 14.5c1.7 0 3-1.3 3-3 0-1.2-.5-2.2-1.2-3.1 3.1 1.1 5.2 4 5.2 7.1A7 7 0 0 1 5 15.5c0-4.8 3.2-7.8 7-12.5Z"/></svg></span>情緒性裸辭`;
-      dom.rageButton.title = "職場壓力 ≥80，情緒性裸辭";
+      dom.nextDayButton.innerHTML = "隔天再來";
+      dom.nextDayButton.title = "重新開始工作日";
     }
   }
 

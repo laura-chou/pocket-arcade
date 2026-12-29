@@ -463,7 +463,7 @@ async function handleOrganicResign(page, runIndex) {
   if (!(await resignButton.isVisible().catch(() => false))) return false;
   if (await resignButton.isDisabled().catch(() => true)) return false;
   const label = await resignButton.innerText().catch(() => "");
-  if (!/光榮離職|退休/.test(label)) return false;
+  if (!/辭退老闆|退休/.test(label)) return false;
   if (/退休/.test(label)) {
     // 退休流程會把沒處理的「最後一週」面板直接作廢，主動型玩家應該先收尾。
     const finalWeek = await page.evaluate(() => window.__barelyDebug.getState().finalWeek);

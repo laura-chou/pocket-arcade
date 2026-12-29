@@ -55,8 +55,6 @@ export const FINAL_EVENT_SOFT_PRESSURE = -8;
 export const FINAL_EVENT_HARD_PRESSURE = 10;
 export const FINAL_EVENT_TIMEOUT_PRESSURE = 5;
 export const FINAL_EVENT_DODGE_PRESSURE = -10;
-export const PUBLIC_REST_PRESSURE_THRESHOLD = 60;
-export const PUBLIC_REST_PRESSURE_RELIEF = 30;
 export const VISITOR_STAY_MS = 3000;
 export const VISITOR_MIN = 5000;
 export const VISITOR_MAX = 8000;
@@ -182,20 +180,12 @@ export const STUDIO_RECEIPT_COMMENTS = [
     "沒有人催我進度，除了房租和我自己。",
   ];
 
-export const RAGE_COMMENTS = [
-    "不是抗壓性低，是這份工作不值得你高血壓。",
-    "理智線斷得很乾脆，像公司對你的承諾。",
-    "你終於做出今天最有生產力的決定。",
-    "休息不是逃避，是把靈魂從會議室救出來。",
-    "這次沒有加薪，但至少加了一點勇氣。",
-  ];
-
 export const RANKS = [
-    { min: 0, title: "試用期免洗筷", multiplier: 1.0, comment: "剛進公司眼裡還有光，還沒見識過人間險惡。" },
-    { min: 1, title: "專業背鍋俠", multiplier: 1.2, comment: "以為換一間公司就會變好，結果只是換個地方繼續扛鍋。" },
-    { min: 2, title: "帶薪拉屎大師", multiplier: 1.4, comment: "把廁所當辦公室，每日精準帶薪沉澱 45 分鐘。" },
-    { min: 3, title: "準時下班刺客", multiplier: 1.8, comment: "18:00 一到就消失，主管回頭只剩一張空椅。" },
-    { min: 4, title: "血汗慣老闆", multiplier: 3.0, comment: "終於自己當老闆，現在換你說「我們是大家庭」了。" },
+    { min: 0, title: "試用期免洗筷", multiplier: 1.0, comment: "剛進公司眼裡還有光，現在決定先幫老闆熄燈。" },
+    { min: 1, title: "甩鍋反殺專家", multiplier: 1.2, comment: "以前都是我在扛鍋，今天正式把鍋蓋扣回老闆頭上。" },
+    { min: 2, title: "帶薪摸魚督察", multiplier: 1.4, comment: "每日帶薪沉澱 45 分鐘，經過嚴密觀察判定老闆不適任。" },
+    { min: 3, title: "準時下班刺客", multiplier: 1.8, comment: "18:00 一到就消失，老闆回頭只剩一張資遣通知單。" },
+    { min: 4, title: "職場整頓大帝", multiplier: 3.0, comment: "開除過這麼多老闆，現在換我來說「公司不養閒人」了。" },
   ];
 
 export const FINAL_RANK_VARIANTS = {

@@ -1347,15 +1347,7 @@ button.auto-chip:active { transform: translateY(1px); }
   font-variant-numeric: tabular-nums;
 }
 
-.resign-fire {
-  display: inline-flex;
-  align-items: center;
-  margin-right: 2px;
-  transform: translateY(1px);
-  filter: drop-shadow(0 0 5px rgba(251, 146, 60, 0.6));
-}
 
-.resign-fire svg,
 .resign-icon svg {
   display: block;
   width: 14px;
@@ -1369,7 +1361,7 @@ button.auto-chip:active { transform: translateY(1px); }
   transform: translateY(1px);
 }
 
-.rage-button {
+.next-day-button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1387,11 +1379,10 @@ button.auto-chip:active { transform: translateY(1px); }
   font-weight: 900;
   cursor: pointer;
   box-shadow: none;
-  animation: rageShake 0.42s ease-in-out infinite;
 }
 
-.rage-button:hover { background: #c82333; border-color: #c82333; }
-.rage-button:active { background: #b02a37; border-color: #b02a37; transform: translateY(1px); }
+.next-day-button:hover { background: #c82333; border-color: #c82333; }
+.next-day-button:active { background: #b02a37; border-color: #b02a37; transform: translateY(1px); }
 
 /* ---------- stage ---------- */
 .stage {
@@ -4421,10 +4412,6 @@ button.auto-chip:active { transform: translateY(1px); }
   50% { box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.3), 0 4px 14px rgba(37, 99, 235, 0.4); }
 }
 
-@keyframes rageShake {
-  0%, 100% { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18), 0 4px 10px rgba(185, 28, 28, 0.3); }
-  50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.32), 0 4px 14px rgba(185, 28, 28, 0.42); }
-}
 
 @keyframes breathe {
   0%, 100% { transform: translateY(0) scaleY(1); }
@@ -7279,7 +7266,7 @@ a:focus-visible {
 
   /* resign-bar 30px → 26px（~4px） */
   .resign-button,
-  .rage-button { min-height: 26px; padding-top: 1px; padding-bottom: 1px; line-height: 1.05; }
+  .next-day-button { min-height: 26px; padding-top: 1px; padding-bottom: 1px; line-height: 1.05; }
   .resign-button { gap: 0; }
 
   /* footer 按鈕 56px → 48px＋controls 內距縮小（~12px） */
