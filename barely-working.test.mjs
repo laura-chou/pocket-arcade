@@ -39,6 +39,10 @@ import {
   shouldReturnHome,
   EVENT_QUEUE_MAX,
   COIN_AUTO_COLLECT_COUNT,
+  getDerivedCompanyIndex,
+  mergeFlagMaps,
+  mergeCountMaps,
+  shouldPauseAutomation,
 } from "./apps/barely-working/game-state.js";
 import {
   INTERN_UNLOCK_COMPANY_INDEX,
@@ -327,6 +331,7 @@ test("新遊戲的今日與累計狀態是乾淨的", () => {
   const lifetime = createFreshLifetime();
   assert.equal(today.earned, 0);
   assert.equal(today.idleEarned, 0);
+  assert.equal(today.autoCoffeeSpend, 0);
   assert.equal(today.unpaidLeave, false);
   assert.equal(today.publicRest, false);
   assert.equal(lifetime.earned, 0);
@@ -938,4 +943,40 @@ test("emoji SVG assets 都是有效檔案", async () => {
     const content = await readFile(new URL(file, dir), "utf8");
     assert.match(content, /<svg[\s>]/, `${file} 應該是有效的 SVG`);
   }
+});
+
+test("D 公司裸辭封頂停在 D，不繞回 A", () => {
+  // 正常推進 A→B→C→D
+  assert.equal(getDerivedCompanyIndex(0, 0), 0);
+  assert.equal(getDerivedCompanyIndex(1, 0), 1);
+  assert.equal(getDerivedCompanyIndex(2, 0), 2);
+  assert.equal(getDerivedCompanyIndex(3, 0), 3);
+  // D 裸辭（resign 3 + rage 1）停在 D，多次裸辭也停在 D
+  assert.equal(getDerivedCompanyIndex(3, 1), 3);
+  assert.equal(getDerivedCompanyIndex(3, 5), 3);
+  // 全靠裸辭推進也封頂 D，之後光榮離職集滿 4 次進工作室
+  assert.equal(getDerivedCompanyIndex(0, 3), 3);
+  assert.equal(getDerivedCompanyIndex(0, 4), 3);
+  assert.equal(getDerivedCompanyIndex(3, 3), 3);
+  assert.equal(getDerivedCompanyIndex(4, 0), 4);
+  assert.equal(getDerivedCompanyIndex(4, 3), 4);
+});
+
+test("圖鑑合併：旗標聯集、次數取大", () => {
+  assert.deepEqual(
+    mergeFlagMaps({ a: true, b: false }, { b: true, c: true }),
+    { a: true, b: true, c: true },
+  );
+  assert.deepEqual(mergeFlagMaps(null, { a: true }), { a: true });
+  assert.deepEqual(mergeCountMaps({ a: 2, b: 5 }, { a: 7, c: 1 }), { a: 7, b: 5, c: 1 });
+  assert.deepEqual(mergeCountMaps(undefined, null), {});
+});
+
+test("閱讀型 modal 與公文卡暫停自動化", () => {
+  assert.equal(shouldPauseAutomation({}), false);
+  assert.equal(shouldPauseAutomation({ reportOpen: true }), true);
+  assert.equal(shouldPauseAutomation({ collectionOpen: true }), true);
+  assert.equal(shouldPauseAutomation({ officeOpen: true }), true);
+  assert.equal(shouldPauseAutomation({ internOpen: true }), true);
+  assert.equal(shouldPauseAutomation({ bossOpen: true }), true);
 });

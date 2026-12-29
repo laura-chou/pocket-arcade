@@ -26,6 +26,44 @@ export function getResignThreshold(count) {
   return Math.round(last * Math.pow(1.65, safeCount - (RESIGN_THRESHOLDS.length - 1)));
 }
 
+// 目前公司推導：光榮離職集滿 unlockResigns 次進工作室（最後一家）；
+// 其餘以光榮+裸辭次數推進，但封頂在工作室前一家（D），裸辭不會繞回 A。
+export function getDerivedCompanyIndex(resignCount, rageQuitCount, unlockResigns = 4, companyCount = 5) {
+  const resigns = Math.max(0, Math.floor(toNumber(resignCount)));
+  const rages = Math.max(0, Math.floor(toNumber(rageQuitCount)));
+  if (resigns >= unlockResigns) return companyCount - 1;
+  return Math.min(resigns + rages, unlockResigns - 1, companyCount - 2);
+}
+
+// 圖鑑跨輪合併：旗標取聯集、次數取大，舊存檔與 META 都不遺失。
+export function mergeFlagMaps(a, b) {
+  const output = {};
+  for (const source of [a, b]) {
+    if (!source || typeof source !== "object") continue;
+    for (const [key, value] of Object.entries(source)) {
+      if (value) output[key] = true;
+    }
+  }
+  return output;
+}
+
+export function mergeCountMaps(a, b) {
+  const output = {};
+  for (const source of [a, b]) {
+    if (!source || typeof source !== "object") continue;
+    for (const [key, value] of Object.entries(source)) {
+      output[key] = Math.max(output[key] || 0, clampInt(value, 0, 99999));
+    }
+  }
+  return output;
+}
+
+// 閱讀型 modal（報表/圖鑑/辦公室/工讀生）與公文卡開啟時，
+// 暫停助手自動處理與新公文生成；金幣累積不受影響（不走 isLivePlaying）。
+export function shouldPauseAutomation({ reportOpen, collectionOpen, officeOpen, internOpen, bossOpen } = {}) {
+  return Boolean(reportOpen || collectionOpen || officeOpen || internOpen || bossOpen);
+}
+
 export const EVENT_QUEUE_MAX = 3;
 export const COIN_AUTO_COLLECT_COUNT = 15;
 export const COIN_ACCRUAL_CAP_MS = 60 * 1000;
@@ -179,6 +217,7 @@ export function createFreshToday() {
     served: 0,
     pats: 0,
     coffees: 0,
+    autoCoffeeSpend: 0,
     dodged: 0,
     bossDodged: 0,
     bossStared: 0,

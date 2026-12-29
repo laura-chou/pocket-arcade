@@ -3459,3 +3459,150 @@ test("barely-working tutorial document arrives once in company A only", { skip: 
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test("barely-working start progress, collection entry, quote, collect-all, collection persists across restart", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      // 開始畫面進度與說明
+      assert.equal(await page.locator("#startProgress").innerText(), `第 1/5 家 · 目標 ${money(RESIGN_THRESHOLDS[0])}`);
+      assert.match(await page.locator(".start-journey").innerText(), /五家公司.*工作室.*退休.*圖鑑跨輪保留/);
+      // 從開始畫面開圖鑑、關閉回到開始畫面
+      await page.locator("#startCollectionButton").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#collectionModal").isVisible(), true);
+      await page.locator("#collectionClose").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#collectionModal").isVisible(), false);
+      assert.equal(await page.locator("#startScreen").isVisible(), true);
+
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      // 解鎖一位雷包後，圖鑑詳情含引言；未解鎖不洩漏
+      await page.evaluate(() => {
+        window.__barelyDebug.closeCompanyRule();
+        const state = window.__barelyDebug.getState();
+        const firstId = state.customerPool[0];
+        localStorage.setItem("barely-working.meta.v1", JSON.stringify({
+          ...window.__barelyDebug.getMeta(),
+          collection: {
+            unlocked: { [firstId]: true },
+            visits: { [firstId]: 3 },
+            companyVisits: { 0: 1 },
+            rankSeen: { 0: true },
+          },
+        }));
+      });
+      await page.reload({ waitUntil: "networkidle" });
+      await page.waitForTimeout(500);
+      await page.locator("#startCollectionButton").click();
+      await page.waitForTimeout(200);
+      const details = await page.evaluate(() =>
+        [...document.querySelectorAll("#collectionGrid .collection-card")].map((card) => card.dataset.detail || ""));
+      assert.ok(details.some((detail) => detail.includes("「") && detail.includes("造訪 3 次")), "已解鎖卡片含引言與造訪次數");
+      assert.ok(details.some((detail) => detail === "尚未解鎖"), "未解鎖卡片不洩漏");
+      await page.locator("#collectionClose").click();
+      await page.waitForTimeout(150);
+
+      // 圖鑑跨 restart 保留：刪 SAVE（restartGame 行為）重載，META 圖鑑仍在
+      await page.evaluate(() => localStorage.removeItem("barely-working.save.v2"));
+      await page.reload({ waitUntil: "networkidle" });
+      await page.waitForTimeout(500);
+      const meta = await page.evaluate(() => window.__barelyDebug.getMeta());
+      assert.equal(Object.keys(meta.collection.unlocked).length, 1);
+      assert.equal(Object.values(meta.collection.visits)[0], 3);
+
+      // 全部領取按鈕
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        window.__barelyDebug.closeCompanyRule();
+        window.__barelyDebug.setAutoCoffee(false);
+        window.__barelyDebug.dropCoins(3);
+      });
+      await page.waitForTimeout(150);
+      assert.match(await page.locator("#collectAllButton").getAttribute("title"), /快捷鍵 C/);
+      const coinsBefore = (await page.evaluate(() => window.__barelyDebug.getState())).coins;
+      await page.locator("#collectAllButton").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#coinLayer .coin").count(), 0);
+      assert.ok((await page.evaluate(() => window.__barelyDebug.getState())).coins > coinsBefore);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working D rage-quit stays at D, reading modal pauses automation, auto-coffee spend in report", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      // D 公司裸辭封頂
+      await page.evaluate(() => { setGameCompany(3); setGameResignCount(3); setPressure(80); });
+      await page.waitForTimeout(150);
+      await page.locator("#rageButton").click({ force: true });
+      await page.waitForTimeout(150);
+      assert.match(await page.locator("#rageConfirmEffects").innerText(), /留在 D 公司重新開始/);
+      await page.locator("#rageConfirmConfirm").click();
+      await page.locator("#rehireButton").waitFor({ state: "visible", timeout: 7000 });
+      assert.match(await page.locator("#rehireButton").innerText(), /回 D 公司重新報到/);
+      await page.locator("#rehireButton").click();
+      await page.waitForTimeout(600);
+      assert.equal((await page.evaluate(() => window.__barelyDebug.getState())).companyIndex, 3);
+
+      // 閱讀 modal 暫停助手與新公文生成
+      await page.evaluate(() => {
+        window.__barelyDebug.closeCompanyRule();
+        window.__barelyDebug.setAutoCoffee(false);
+        window.__barelyDebug.setPressure(0);
+        window.__barelyDebug.setAssistantAuto(true);
+        window.__barelyDebug.setAssistantCooldownUntil(0);
+        window.__barelyDebug.setBossQueue([
+          { id: "emp_wd_slacking", companyIndex: 3, queuedAt: Date.now() - 120000, variantIndex: -1 },
+        ]);
+      });
+      await page.locator("#reportButton").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.assistantAutoProcess()), null, "報表開啟時助手暫停");
+      assert.equal((await page.evaluate(() => window.__barelyDebug.getQueue())).length, 1);
+      await page.locator("#reportClose").click();
+      await page.waitForTimeout(150);
+      const processed = await page.evaluate(() => window.__barelyDebug.assistantAutoProcess());
+      assert.equal(processed.id, "emp_wd_slacking", "關閉報表後助手恢復");
+
+      // 自動咖啡花費進報表，手動不算
+      const coffeeCost = COMPANY_DRINKS[3].cost;
+      await page.evaluate(() => {
+        window.__barelyDebug.setCoins(5000);
+        window.__barelyDebug.setAutoCoffee(true, 50);
+        setPressure(80);
+      });
+      await page.waitForTimeout(1600);
+      const spend = (await page.evaluate(() => window.__barelyDebug.getState())).today.autoCoffeeSpend;
+      assert.ok(spend >= coffeeCost && spend % coffeeCost === 0, `自動咖啡花費 ${spend}`);
+      await page.locator("#reportButton").click();
+      await page.waitForTimeout(200);
+      assert.match(await page.locator("#reportDayNote").innerText(), new RegExp(`自動咖啡花費\\s+今日 \\$${spend.toLocaleString("en-US")}`));
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

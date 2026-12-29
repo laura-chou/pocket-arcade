@@ -108,6 +108,10 @@ import {
   getOldBossEpilogue,
   getInternEpilogue,
   getAiEpilogue,
+  getDerivedCompanyIndex,
+  mergeFlagMaps,
+  mergeCountMaps,
+  shouldPauseAutomation,
 } from "./game-state.js";
 import { createSound } from "./audio.js";
 import { createCardExporter } from "./export-cards.js";
@@ -194,6 +198,8 @@ import { createRenderer } from "./renderer.js";
     return {
       runsCompleted: clampInt(source.runsCompleted ?? 0, 0, 9999),
       endingsSeen: sanitizeFlagMap(source.endingsSeen),
+      // 圖鑑跨輪保留（2A）；先留原始值，state 載入後再 sanitize 並與舊存檔合併。
+      collection: source.collection && typeof source.collection === "object" ? source.collection : {},
     };
   }
 
@@ -369,8 +375,12 @@ import { createRenderer } from "./renderer.js";
     return String(raw ?? "").trim().replace(/[<>&"'`]/g, "").slice(0, 6);
   }
 
-  function getCompany(index = state.resignCount + state.rageQuitCount) {
-    const safeIndex = Math.abs(Math.floor(toNumber(index))) % getCompanyPoolSize();
+  function getDerivedIndex() {
+    return getDerivedCompanyIndex(state.resignCount, state.rageQuitCount, COMPANY_UNLOCK_RESIGNS, COMPANIES.length);
+  }
+
+  function getCompany(index = getDerivedIndex()) {
+    const safeIndex = clamp(Math.abs(Math.floor(toNumber(index))), 0, COMPANIES.length - 1);
     const company = COMPANIES[safeIndex];
     if (safeIndex === COMPANIES.length - 1 && state.studioName) {
       return { ...company, name: state.studioName };
@@ -1127,6 +1137,7 @@ import { createRenderer } from "./renderer.js";
         served: clampInt(todaySource.served, 0, 999999),
         pats: clampInt(todaySource.pats, 0, 999999),
         coffees: clampInt(todaySource.coffees, 0, 999999),
+        autoCoffeeSpend: clampInt(todaySource.autoCoffeeSpend, 0, 99999999),
         dodged: clampInt(todaySource.dodged, 0, 999999),
         bossDodged: clampInt(todaySource.bossDodged, 0, 999999),
         bossStared: clampInt(todaySource.bossStared, 0, 999999),
@@ -1216,9 +1227,22 @@ import { createRenderer } from "./renderer.js";
   let activeCompanyIndex =
     state.companyIndex >= 0
       ? Math.min(state.companyIndex, getCompanyPoolSize() - 1)
-      : (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
+      : getDerivedIndex();
   const saveCompanyCorrected = state.companyIndex >= 0 && state.companyIndex !== activeCompanyIndex;
   state.companyIndex = activeCompanyIndex;
+  // 圖鑑搬進 META（2A）：舊存檔（SAVE）與 META 取聯集/取大後共用參照，
+  // 之後所有 state 寫入點都直接寫進 meta.collection，restartGame 刪 SAVE 不歸零。
+  meta.collection = {
+    unlocked: mergeFlagMaps(state.unlocked, sanitizeUnlocked(meta.collection.unlocked)),
+    visits: mergeCountMaps(state.visits, sanitizeVisits(meta.collection.visits)),
+    companyVisits: mergeCountMaps(state.companyVisits, sanitizeCompanyVisits(meta.collection.companyVisits)),
+    rankSeen: mergeFlagMaps(state.rankSeen, sanitizeRankSeen(meta.collection.rankSeen)),
+  };
+  state.unlocked = meta.collection.unlocked;
+  state.visits = meta.collection.visits;
+  state.companyVisits = meta.collection.companyVisits;
+  state.rankSeen = meta.collection.rankSeen;
+  saveMeta();
   state.companyVisits[activeCompanyIndex] = Math.max(1, state.companyVisits[activeCompanyIndex] || 0);
   for (const customer of COLLEAGUES) {
     if (state.unlocked[customer.id]) {
@@ -1429,6 +1453,7 @@ import { createRenderer } from "./renderer.js";
     coinLayer: $("coinLayer"),
     hearts: $("hearts"),
     coffeeButton: $("coffeeButton"),
+    collectAllButton: $("collectAllButton"),
     coffeeIcon: $("coffeeIcon"),
     coffeeLabel: $("coffeeLabel"),
     coffeeCost: $("coffeeCost"),
@@ -1523,6 +1548,8 @@ import { createRenderer } from "./renderer.js";
     startCompany: $("startCompany"),
     startRank: $("startRank"),
     startButton: $("startButton"),
+    startProgress: $("startProgress"),
+    startCollectionButton: $("startCollectionButton"),
     unpaidLeaveModal: $("unpaidLeaveModal"),
     unpaidLeaveEarned: $("unpaidLeaveEarned"),
     unpaidLeaveCancel: $("unpaidLeaveCancel"),
@@ -1530,6 +1557,7 @@ import { createRenderer } from "./renderer.js";
     rageConfirmModal: $("rageConfirmModal"),
     rageConfirmCancel: $("rageConfirmCancel"),
     rageConfirmConfirm: $("rageConfirmConfirm"),
+    rageConfirmEffects: $("rageConfirmEffects"),
     retireConfirmModal: $("retireConfirmModal"),
     retireConfirmCoins: $("retireConfirmCoins"),
     retireConfirmTarget: $("retireConfirmTarget"),
@@ -1649,6 +1677,11 @@ import { createRenderer } from "./renderer.js";
       && !studioOpen
       && !companyRuleOpen
       && dom.resignScene.hidden;
+  }
+
+  // 閱讀型 modal / 公文卡開啟時暫停助手與新公文生成，金幣照常累積（4A）。
+  function isAutomationPaused() {
+    return shouldPauseAutomation({ reportOpen, collectionOpen, officeOpen, internOpen, bossOpen });
   }
 
   function getForcedRestRemainingMs(now = Date.now()) {
@@ -1839,6 +1872,7 @@ import { createRenderer } from "./renderer.js";
     state.bossPressure = Math.round(bossPressure * 10) / 10;
     state.lastCoffeeAt = lastCoffeeAt;
     state.lastSeenAt = Date.now();
+    saveMeta();
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     } catch {
@@ -2157,6 +2191,7 @@ import { createRenderer } from "./renderer.js";
 
     lastCoffeeAt = Date.now();
     state.today.coffees += 1;
+    if (auto) state.today.autoCoffeeSpend = (state.today.autoCoffeeSpend || 0) + cost;
     state.lifetime.coffees += 1;
     addBossPressure(-getCoffeePressureRelief());
     renderCoffeeBadge();
@@ -2606,7 +2641,7 @@ import { createRenderer } from "./renderer.js";
   function maybeAssistantAutoProcess(now = Date.now()) {
     const config = assistantConfig();
     if (!config || !state.assistantAutoEnabled) return null;
-    if (!isLivePlaying() || isForcedResting(now)) return null;
+    if (!isLivePlaying() || isForcedResting(now) || isAutomationPaused()) return null;
     if (now < assistantCooldownUntil) return null;
     pruneBossQueue();
     const entry = pickAssistantQueueEntry(state.bossQueue, now, config.waitMs, isAssistantEligibleEntry);
@@ -2822,6 +2857,10 @@ import { createRenderer } from "./renderer.js";
           </div>`
         : "";
       dom.reportDayNote.innerHTML = `
+        <div class="report-note-row report-note-auto-coffee">
+          <span class="report-note-label">自動咖啡花費</span>
+          <span class="report-note-value">今日 $${formatNumber(state.today.autoCoffeeSpend || 0)}</span>
+        </div>
         <div class="report-note-row report-note-income">
           <span class="report-note-label">收入來源</span>
           <span class="report-note-value">$${getCompanyBaseIncome().toFixed(2)} (公司) × ${getStanceTier().toFixed(2)} (立場) × ${pressureMultiplier.toFixed(2)} (壓力 ${Math.round(bossPressure)}%) = $${placementIncome.toFixed(2)}/s</span>
@@ -2834,7 +2873,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function openCollection() {
-    if (resignBusy || companyRuleOpen || collectionOpen || reportOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen || !dom.resignScene.hidden) return;
+    if (resignBusy || companyRuleOpen || collectionOpen || reportOpen || resignOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || bossOpen || !dom.resignScene.hidden) return;
     modalReturnFocus = document.activeElement;
     collectionOpen = true;
     renderCollection();
@@ -2970,7 +3009,11 @@ import { createRenderer } from "./renderer.js";
           return `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜還沒遇見的職場${group.noun}。繼續上班，總會遇到。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
         }
         const visits = state.visits[customer.id] || 0;
-        return `<article class="customer-card collection-card" tabindex="0" role="button" aria-haspopup="dialog" data-detail="${escapeAttr(`${customer.name}｜${customer.title}｜${customer.desc}｜${group.visitLabel} ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup(customer.emoji, "customer-card-emoji")}<span class="customer-card-name">${customer.name}</span></div></article>`;
+        const quotes = Array.isArray(customer.quotes) ? customer.quotes.filter(Boolean) : [];
+        const quote = quotes.length
+          ? quotes[[...customer.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % quotes.length]
+          : "";
+        return `<article class="customer-card collection-card" tabindex="0" role="button" aria-haspopup="dialog" data-detail="${escapeAttr(`${customer.name}｜${customer.title}｜${customer.desc}${quote ? `｜「${quote}」` : ""}｜${group.visitLabel} ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup(customer.emoji, "customer-card-emoji")}<span class="customer-card-name">${customer.name}</span></div></article>`;
       }).join("");
     }).join("");
 
@@ -3061,6 +3104,10 @@ import { createRenderer } from "./renderer.js";
     dom.startButton.textContent = hasSave ? "繼續上班" : "開始上班";
     dom.startCompany.textContent = `${company.short} · ${company.name}`;
     dom.startRank.textContent = rank.title;
+    if (dom.startProgress) {
+      const target = isFinalCompany() ? getRetireTarget() : getResignThreshold(state.resignCount);
+      dom.startProgress.textContent = `第 ${activeCompanyIndex + 1}/${COMPANIES.length} 家 · 目標 $${formatNumber(target)}`;
+    }
   }
 
   function setGameInert(inert) {
@@ -3166,6 +3213,12 @@ import { createRenderer } from "./renderer.js";
     if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || studioOpen || unpaidLeaveOpen || rageConfirmOpen || retireConfirmOpen || startScreenOpen || bossOpen) return;
     modalReturnFocus = document.activeElement;
     rageConfirmOpen = true;
+    if (dom.rageConfirmEffects) {
+      const stays = activeCompanyIndex >= COMPANY_UNLOCK_RESIGNS - 1;
+      dom.rageConfirmEffects.innerHTML = stays
+        ? `<p>存款歸零（轉入累計賠償），留在 ${getCompany(activeCompanyIndex).short} 公司重新開始</p><p>壓力歸零，職稱不變</p>`
+        : `<p>存款歸零（轉入累計賠償），前往下一家公司</p><p>壓力歸零，職稱不變</p>`;
+    }
     dom.rageConfirmModal.hidden = false;
     Sound.click();
     dom.rageConfirmCancel.focus();
@@ -3594,13 +3647,16 @@ import { createRenderer } from "./renderer.js";
       : "已為你蓋好章。下載後，記得把勇氣也一起存起來。";
     const nextCompanyIndex = isRetire ? -1 : getNextCompanyIndex(pendingResign.type);
     const startsStudio = nextCompanyIndex === COMPANIES.length - 1;
+    const staysSameCompany = !isRetire && !startsStudio && nextCompanyIndex === activeCompanyIndex;
     dom.rehireButton.textContent = isRetire
       ? "重新開始"
       : startsStudio
         ? "成立工作室"
-        : pendingResign.type === "rage"
-          ? "存款見底，去新公司報到"
-          : "財富自由失敗，去新公司報到";
+        : staysSameCompany
+          ? `存款見底，回 ${getCompany(nextCompanyIndex).short} 公司重新報到`
+          : pendingResign.type === "rage"
+            ? "存款見底，去新公司報到"
+            : "財富自由失敗，去新公司報到";
     dom.downloadCertificate.textContent = isRetire ? "下載退休證明 (JPG)" : "下載離職證明 (JPG)";
     dom.resignModal.dataset.resignType = pendingResign.type;
     dom.resignModal.hidden = false;
@@ -3628,6 +3684,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function restartGame() {
+    saveMeta();
     resetting = true;
     if (saveTimer) {
       clearSafeTimer(saveTimer);
@@ -3644,7 +3701,7 @@ import { createRenderer } from "./renderer.js";
   function getNextCompanyIndex(resignType) {
     return resignType === "glory" && state.resignCount === COMPANY_UNLOCK_RESIGNS
       ? COMPANIES.length - 1
-      : (state.resignCount + state.rageQuitCount) % getCompanyPoolSize();
+      : getDerivedIndex();
   }
 
   function renderStudioStep() {
@@ -3980,7 +4037,7 @@ import { createRenderer } from "./renderer.js";
     const company = getCompany(activeCompanyIndex);
     Sound.tone({ freq: 523, to: 784, type: "triangle", dur: 0.22, vol: 0.08 });
     if (!startsStudio) {
-      showToast(`新公司報到：${company.short} · ${company.name}｜${getActiveRank().title}`, 4200);
+      showToast(`報到：${company.short} · ${company.name}｜${getActiveRank().title}`, 4200);
     }
     showEmployeeBubble("這次應該……會不一樣吧？", 4200);
     maybeOpenCompanyRuleModal(activeCompanyIndex, startsStudio ? 1200 : 600);
@@ -4037,7 +4094,7 @@ import { createRenderer } from "./renderer.js";
     if (companyIndex !== 0 || state.tutorialBossSeen[companyIndex]) return;
     safeTimeout("timer", () => {
       if (activeCompanyIndex !== companyIndex || state.tutorialBossSeen[companyIndex]) return;
-      if (!isLivePlaying() || companyRuleOpen || studioOpen) {
+      if (!isLivePlaying() || companyRuleOpen || studioOpen || isAutomationPaused()) {
         scheduleTutorialBossRetry(companyIndex);
         return;
       }
@@ -4071,7 +4128,7 @@ import { createRenderer } from "./renderer.js";
     if (bossTimer) clearSafeTimer(bossTimer);
     bossTimer = safeTimeout("timer", () => {
       bossTimer = null;
-      if (isLivePlaying() && !isForcedResting()) enqueueBossEvent();
+      if (isLivePlaying() && !isForcedResting() && !isAutomationPaused()) enqueueBossEvent();
       scheduleBossGeneration(getCompanyRuleBossDelay());
     }, Math.max(250, delay));
   }
@@ -4092,7 +4149,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function enqueueBossEvent({ force = false } = {}) {
-    if (!force && (!isLivePlaying() || isForcedResting())) return { status: "paused", queue: state.bossQueue.length };
+    if (!force && (!isLivePlaying() || isForcedResting() || isAutomationPaused())) return { status: "paused", queue: state.bossQueue.length };
     pruneBossQueue();
     const scenario = drawNextBossScenario();
     if (!scenario) {
@@ -4992,6 +5049,7 @@ import { createRenderer } from "./renderer.js";
     setupAudioUnlock();
 
     bind(dom.coffeeButton, "click", () => drinkCoffee(), "coffeeButton");
+    bind(dom.collectAllButton, "click", () => collectAllCoins("button"), "collectAllButton");
     bind(dom.queueButton, "click", openQueuedBoss, "queueButton");
     bind(dom.bossClose, "click", closeBoss, "bossClose");
     bind(dom.bossPrev, "click", () => browseBoss(-1), "bossPrev");
@@ -5037,6 +5095,7 @@ import { createRenderer } from "./renderer.js";
     bind(dom.reportClose, "click", closeReport, "reportClose");
     bind(dom.reportModal.querySelector(".modal-backdrop"), "click", closeReport, "reportModal");
     bind(dom.startButton, "click", enterGameFromStart, "startButton");
+    bind(dom.startCollectionButton, "click", openCollection, "startCollectionButton");
     bind(dom.startMuteButton, "click", toggleMute, "startMuteButton");
     bind(dom.unpaidLeaveCancel, "click", closePublicRestModal, "unpaidLeaveCancel");
     bind(dom.unpaidLeaveConfirm, "click", confirmPublicRest, "unpaidLeaveConfirm");
