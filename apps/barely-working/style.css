@@ -7305,3 +7305,32 @@ a:focus-visible {
   .today-bar .auto-coffee-threshold select { padding: 0 2px; font-size: 9px; }
   .today-bar .auto-chip { padding: 3px 6px; font-size: 9px; }
 }
+
+/* 短螢幕溫和收合（第 6 項）：高度 ≤600px 時把 HUD/footer 省下的空間還給舞台，
+   合計約 52px。桌機（≥900px 寬）與一般高度不受影響，招牌本體保留。 */
+@media (max-width: 899px) and (max-height: 600px) {
+  /* 招牌：隱藏副標（~17px）＋邊距/內距縮小（~8px） */
+  .sign { margin: 3px 1px 3px; padding: 4px 10px 3px; }
+  .sign p { display: none; }
+
+  /* 壓力條軌道 13px → 8px（~5px） */
+  .pressure-track { height: 8px; padding: 1px; }
+
+  /* today-bar 34px → 28px（~6px） */
+  .today-bar .queue-chip,
+  .today-bar .auto-coffee-settings,
+  .today-bar .auto-chip { min-height: 28px; }
+  .today-bar .auto-coffee-settings { padding-top: 2px; padding-bottom: 2px; }
+  .today-bar .auto-coffee-toggle,
+  .today-bar .auto-coffee-threshold select { min-height: 22px; }
+
+  /* resign-bar 30px → 26px（~4px） */
+  .resign-button,
+  .rage-button { min-height: 26px; padding-top: 1px; padding-bottom: 1px; line-height: 1.05; }
+  .resign-button { gap: 0; }
+
+  /* footer 按鈕 56px → 48px＋controls 內距縮小（~12px） */
+  .controls { padding-top: 6px; padding-bottom: 9px; }
+  .action { min-height: 48px; padding-top: 4px; padding-bottom: 3px; }
+  .action-label { margin-top: 2px; }
+}

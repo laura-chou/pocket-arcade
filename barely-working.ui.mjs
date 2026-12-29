@@ -195,7 +195,7 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
   const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 
   try {
-    for (const viewport of [{ width: 800, height: 600 }, { width: 320, height: 640 }, { width: 320, height: 480 }]) {
+    for (const viewport of [{ width: 800, height: 600 }, { width: 320, height: 640 }, { width: 320, height: 568 }, { width: 320, height: 480 }]) {
       const { context, page, errors } = await openPage(browser, baseUrl, viewport);
       try {
         await page.locator("#startButton").click();
@@ -218,6 +218,27 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
         assert.ok(Math.abs(layout.height - (layout.viewport - layout.pad * 2)) < 1);
         assert.equal(layout.scrollHeight, layout.viewport);
         assert.equal(layout.overflowX, 0);
+
+        // 第 6 項溫和收合：≤600px 高隱藏招牌副標並把空間還給舞台；
+        // 一般高度（640px）副標照常顯示。
+        const collapse = await page.evaluate(() => ({
+          subtitleDisplay: getComputedStyle(document.querySelector("#signSubtitle")).display,
+          signVisible: document.querySelector("#sign").getBoundingClientRect().height > 0,
+          stageHeight: document.querySelector(".stage").getBoundingClientRect().height,
+          pressureTrackHeight: document.querySelector(".pressure-track").getBoundingClientRect().height,
+          actionHeight: document.querySelector("#collectAllButton").getBoundingClientRect().height,
+        }));
+        if (viewport.height <= 600 && viewport.width <= 899) {
+          assert.equal(collapse.subtitleDisplay, "none");
+          assert.equal(collapse.signVisible, true);
+          assert.ok(collapse.pressureTrackHeight <= 9, `pressure track ${collapse.pressureTrackHeight}`);
+          assert.ok(collapse.actionHeight <= 50, `footer action ${collapse.actionHeight}`);
+          if (viewport.height === 568) {
+            assert.ok(collapse.stageHeight >= 270, `stage ${collapse.stageHeight} should gain ~52px from collapse`);
+          }
+        } else {
+          assert.notEqual(collapse.subtitleDisplay, "none");
+        }
 
         if (viewport.width <= 370) {
           await page.evaluate(() => setGameCompany(1));
