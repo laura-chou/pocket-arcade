@@ -11,9 +11,10 @@ import {
   J_FINALE_BOSS_SCENARIOS,
   J_LATE_BOSS_SCENARIOS,
   RANDOM_EVENTS,
-  SECOND_RUN_BOSS_SCENARIOS,
+  RETIRE_THRESHOLD,
   STORY_EVENTS,
 } from "../apps/barely-working/game-data.js";
+import { RESIGN_THRESHOLDS } from "../apps/barely-working/game-state.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, "");
 const chromiumPath = process.env.CHROMIUM_PATH || "/usr/bin/chromium";
@@ -65,7 +66,6 @@ const STORY_PLAN = [
   { company: 3, coins: 500, events: 2 },
   { company: 4, coins: 60000, events: 4 },
 ];
-const RESIGN_THRESHOLDS = [1100, 1750, 3800, 7000];
 const RUN_PROFILES = ["soft", "hard", "alternate"];
 
 const BOSS_TITLES = new Set();
@@ -77,7 +77,6 @@ function addBossTitles(entries) {
 addBossTitles(J_BOSS_SCENARIOS);
 addBossTitles(J_LATE_BOSS_SCENARIOS);
 addBossTitles(J_FINALE_BOSS_SCENARIOS);
-addBossTitles(SECOND_RUN_BOSS_SCENARIOS);
 addBossTitles(FINAL_BUSINESS_EVENTS);
 addBossTitles(STORY_EVENTS);
 for (const entries of Object.values(RANDOM_EVENTS)) addBossTitles(entries);
@@ -363,7 +362,7 @@ async function playDebugRun(page, runIndex, errors) {
       Object.assign(storyFlags, entry.flags);
     }
 
-    const sampleCoins = plan.company === 4 ? 80000 : Math.round(RESIGN_THRESHOLDS[plan.company] * 0.6);
+    const sampleCoins = plan.company === 4 ? RETIRE_THRESHOLD : Math.round(RESIGN_THRESHOLDS[plan.company] * 0.6);
     for (let sampleIndex = 0; sampleIndex < bossSamples; sampleIndex += 1) {
       const sample = await triggerRandomBoss(page, {
         runIndex,
@@ -399,7 +398,7 @@ async function playDebugRun(page, runIndex, errors) {
     Object.assign(storyFlags, entry.flags);
   }
   for (let sampleIndex = 0; sampleIndex < bossSamples; sampleIndex += 1) {
-    bossDraws.push({ company: 4, ...(await triggerRandomBoss(page, { runIndex, company: 4, sampleIndex, coins: 80000 })) });
+    bossDraws.push({ company: 4, ...(await triggerRandomBoss(page, { runIndex, company: 4, sampleIndex, coins: RETIRE_THRESHOLD })) });
   }
 
   const retirement = await retire(page);

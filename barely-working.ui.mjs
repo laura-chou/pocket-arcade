@@ -6,7 +6,13 @@ import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { AWAY_HOME_MS } from "./apps/barely-working/game-state.js";
+import { AWAY_HOME_MS, RESIGN_THRESHOLDS, formatNumber } from "./apps/barely-working/game-state.js";
+import { COMPANY_BASE_INCOME, COMPANY_DRINKS, OFFICE_LEVELS, RETIRE_THRESHOLD } from "./apps/barely-working/game-data.js";
+
+// 期待值一律由遊戲常數推算，避免平衡調整後測試與遊戲脫鉤。
+const money = (value) => `$${formatNumber(value)}`;
+const retireTargetAt = (level) =>
+  Math.max(0, RETIRE_THRESHOLD - (OFFICE_LEVELS[level - 1]?.retireDiscount || 0));
 
 const root = fileURLToPath(new URL(".", import.meta.url)).replace(/[\\/]$/, "");
 const chromiumPath = process.env.CHROMIUM_PATH || "/usr/bin/chromium";
@@ -772,7 +778,7 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  const thresholds = [700, 1150, 2500, 4550];
+  const thresholds = RESIGN_THRESHOLDS;
 
   try {
     const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
@@ -1798,12 +1804,13 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
     try {
       const studioCopy = await page.evaluate(() => document.querySelector("#studioOpenStep").textContent.replace(/\s+/g, " "));
       assert.match(studioCopy, /AI 代理接手/);
-      assert.match(studioCopy, /AI 代理已上線：擱置超過 30 秒的一般公文/);
+      assert.match(studioCopy, /AI 代理接手工讀生的工作，比工讀生更快：擱置超過 30 秒的一般公文/);
       assert.match(studioCopy, /點右上角沙發圖示/);
 
       await page.locator("#startButton").click();
       await page.waitForTimeout(300);
-      await page.evaluate(() => { setGameCompany(4); setGameOffice(1, 8000); setGameCoins(30000); window.__barelyDebug.closeCompanyRule(); });
+      const officeEarned = OFFICE_LEVELS[1].revenue + 200;
+      await page.evaluate((earned) => { setGameCompany(4); setGameOffice(1, earned); setGameCoins(30000); window.__barelyDebug.closeCompanyRule(); }, officeEarned);
       await page.waitForTimeout(250);
       assert.equal(await page.locator("#autoChip").isVisible(), true);
       assert.match(await page.locator("#autoChipFull").innerText(), /^AI 待命$/);
@@ -1814,13 +1821,13 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
       assert.equal(await page.locator("#officeCurrent").innerText(), "Lv1 極簡出租屋");
       assert.equal(await page.locator("#officeRetireDiscount").innerText(), "無");
       assert.match(await page.locator("#officeNextThemeDetail").innerText(), /鼠尾草綠牆/);
-      assert.equal(await page.locator("#coffeeCost").innerText(), "-$300");
-      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$97,500");
+      assert.equal(await page.locator("#coffeeCost").innerText(), `-${money(COMPANY_DRINKS[4].cost)}`);
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), money(retireTargetAt(1)));
       assert.equal(await page.locator("#officeNextName").innerText(), "Lv2");
-      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$84,500");
-      assert.equal(await page.locator("#officeRetireSaving").innerText(), "（省下 $13,000）");
+      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), money(retireTargetAt(2)));
+      assert.equal(await page.locator("#officeRetireSaving").innerText(), `（省下 ${money(retireTargetAt(1) - retireTargetAt(2))}）`);
       assert.match(await page.locator("#officeCondition").innerText(), /已達成 ✓/);
-      assert.equal(await page.locator("#officeUpgrade").innerText(), "升級（花費 $6,500）");
+      assert.equal(await page.locator("#officeUpgrade").innerText(), `升級（花費 ${money(OFFICE_LEVELS[1].cost)}）`);
       assert.equal(await page.locator("#officeUpgrade").isDisabled(), false);
       assert.equal(await page.locator("#officeMax").isVisible(), false);
       assert.equal(await page.locator("#officeNextBlockTitle").innerText(), "升級預覽");
@@ -1828,12 +1835,12 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
       await page.locator("#officeUpgrade").click();
       await page.waitForTimeout(250);
       assert.equal(await page.locator("#officeCurrent").innerText(), "Lv2 北歐植栽風");
-      assert.equal(await page.locator("#officeRetireDiscount").innerText(), "-$13,000");
+      assert.equal(await page.locator("#officeRetireDiscount").innerText(), `-${money(OFFICE_LEVELS[1].retireDiscount)}`);
       assert.match(await page.locator("#officeNextThemeDetail").innerText(), /奶茶牆/);
-      assert.equal(await page.locator("#coffeeCost").innerText(), "-$300");
-      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$84,500");
-      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), "$71,500");
-      assert.match(await page.locator("#officeCondition").innerText(), /累計營業額 \$13,000（目前 \$8,000，還差 \$5,000）/);
+      assert.equal(await page.locator("#coffeeCost").innerText(), `-${money(COMPANY_DRINKS[4].cost)}`);
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), money(retireTargetAt(2)));
+      assert.equal(await page.locator("#officeNextRetireTarget").innerText(), money(retireTargetAt(3)));
+      assert.equal(await page.locator("#officeCondition").innerText(), `解鎖條件：累計營業額 ${money(OFFICE_LEVELS[2].revenue)}（目前 ${money(officeEarned)}，還差 ${money(OFFICE_LEVELS[2].revenue - officeEarned)}）`);
       assert.match(await page.evaluate(() => document.querySelector("#phone").className), /office-level-2/);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().officeLevel), 2);
       assert.equal(await page.locator("#officeUpgrade").isDisabled(), true);
@@ -1843,15 +1850,15 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
       assert.match(await page.locator("#officeCondition").innerText(), /已達成 ✓/);
       await page.locator("#officeUpgrade").click();
       await page.waitForTimeout(250);
-      assert.equal(await page.locator("#officeRetireDiscount").innerText(), "-$26,000");
-      assert.equal(await page.locator("#coffeeCost").innerText(), "-$300");
-      assert.equal(await page.locator("#officeRetireTarget").innerText(), "$71,500");
+      assert.equal(await page.locator("#officeRetireDiscount").innerText(), `-${money(OFFICE_LEVELS[2].retireDiscount)}`);
+      assert.equal(await page.locator("#coffeeCost").innerText(), `-${money(COMPANY_DRINKS[4].cost)}`);
+      assert.equal(await page.locator("#officeRetireTarget").innerText(), money(retireTargetAt(3)));
       assert.equal(await page.locator("#officeMax").isVisible(), true);
       assert.match(await page.locator("#officeMax").innerText(), /已達最高等級 Lv3/);
-      assert.match(await page.locator("#officeMax").innerText(), /目前退休門檻 \$71,500/);
+      assert.match(await page.locator("#officeMax").innerText(), new RegExp(`目前退休門檻 \\$${formatNumber(retireTargetAt(3))}`));
       assert.equal(await page.locator("#officeNextBlockTitle").innerText(), "退休效益");
       assert.equal(await page.locator("#officeFooter").isVisible(), false);
-      assert.match(await page.locator("#toast").innerText(), /辦公室升級：Lv3 英倫書齋風，退休門檻 \$84,500 ➔ \$71,500/);
+      assert.equal(await page.locator("#toast").innerText(), `辦公室升級：Lv3 ${OFFICE_LEVELS[2].name}，退休門檻 ${money(retireTargetAt(2))} ➔ ${money(retireTargetAt(3))}。`);
       await page.locator("#officeClose").click();
       await page.waitForTimeout(150);
 
@@ -2426,14 +2433,14 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
       assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /目前立場|立場累積/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s*\$69\.00 \(公司\) × 1\.10 \(立場\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
+      assert.match(await page.locator("#reportDayNote").innerText(), new RegExp(`收入來源\\s*\\$${COMPANY_BASE_INCOME[4].toFixed(2)} \\(公司\\) × 1\\.10 \\(立場\\) × [\\d.]+ \\(壓力 \\d+%\\) = \\$[\\d.]+/s`));
       await page.locator("#reportClose").click();
       await page.waitForTimeout(100);
       await page.locator("#resignButton").click({ force: true });
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#retireConfirmModal").isVisible(), true);
       assert.equal(await page.locator("#retireConfirmCoins").innerText(), "$420,000");
-      assert.equal(await page.locator("#retireConfirmTarget").innerText(), "$71,500");
+      assert.equal(await page.locator("#retireConfirmTarget").innerText(), money(retireTargetAt(3)));
       assert.equal(await page.locator("#retireConfirmStartup").innerText(), "$6,400");
       assert.match(await page.locator("#retireConfirmSummary").innerText(), /目前總資產（含創業金）：\$420,000/);
       assert.doesNotMatch(await page.locator("#retireConfirmSummary").innerText(), /退休總額/);
