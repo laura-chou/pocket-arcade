@@ -185,7 +185,6 @@ export const RANKS = [
     { min: 1, title: "甩鍋反殺專家", multiplier: 1.2, comment: "以前都是我在扛鍋，今天正式把鍋蓋扣回老闆頭上。" },
     { min: 2, title: "帶薪摸魚督察", multiplier: 1.4, comment: "每日帶薪沉澱 45 分鐘，經過嚴密觀察判定老闆不適任。" },
     { min: 3, title: "準時下班刺客", multiplier: 1.8, comment: "18:00 一到就消失，老闆回頭只剩一張資遣通知單。" },
-    { min: 4, title: "職場整頓大帝", multiplier: 3.0, comment: "開除過這麼多老闆，現在換我來說「公司不養閒人」了。" },
   ];
 
 export const FINAL_RANK_VARIANTS = {

@@ -142,10 +142,11 @@ test("離職門檻依次數遞增", () => {
   assert.equal([0, 1, 2, 3].reduce((sum, count) => sum + getResignThreshold(count), 0), 8900);
 });
 
-test("職稱依離職次數提升並在最後一階封頂", () => {
+test("職稱依離職次數提升，辭退滿 4 次改創辦人職稱", () => {
   assert.equal(getRank(0).title, "試用期免洗筷");
   assert.equal(getRank(1).multiplier, 1.2);
-  assert.equal(getRank(999), RANKS[RANKS.length - 1]);
+  assert.equal(getRank(3), RANKS[RANKS.length - 1]);
+  assert.equal(getRank(999).title, "隨緣系創辦人");
 });
 
 test("辭退老闆進度會限制在 0 到 1", () => {
@@ -422,7 +423,7 @@ test("離開超過 10 分鐘回首頁，且不再補離線收益", () => {
 
 test("公司、職稱與雷包資料彼此對應", () => {
   assert.equal(COMPANIES.length, 5);
-  assert.equal(RANKS.length, 5);
+  assert.equal(RANKS.length, 4);
   assert.equal(COMPANY_UNLOCK_RESIGNS, 4);
   assert.deepEqual(COMPANIES.map((company) => company.name), [
     "勉強科技",
@@ -434,7 +435,7 @@ test("公司、職稱與雷包資料彼此對應", () => {
   assert.equal(COMPANIES[COMPANIES.length - 1].name, "自己的工作室");
   assert.equal(getRank(1).title, "甩鍋反殺專家");
   assert.equal(getRank(3).title, "準時下班刺客");
-  assert.equal(getRank(4).title, "職場整頓大帝");
+  assert.equal(getRank(4).title, "隨緣系創辦人");
   assert.deepEqual(COMPANIES.map((_, index) => COLLEAGUES.filter((visitor) => visitor.company === index).length), [4, 4, 4, 4, 4]);
   assert.ok(COLLEAGUES.every((visitor) => visitor.company >= 0 && visitor.company < COMPANIES.length));
   assert.equal(COLLEAGUES.filter((visitor) => visitor.company !== COMPANIES.length - 1).length, 16);
@@ -676,7 +677,7 @@ test("各公司咖啡成本維持在 8 枚金幣以內", () => {
 });
 
 test("最終職稱依佛系或慣老闆切換", () => {
-  assert.equal(getRank(4).title, "職場整頓大帝");
+  assert.equal(getRank(4).title, "隨緣系創辦人");
   assert.deepEqual(getRank(4, "calm"), {
     min: 4,
     title: "隨緣系創辦人",
@@ -690,6 +691,7 @@ test("最終職稱依佛系或慣老闆切換", () => {
     comment: "終於自己當老闆，現在換你說「我們是大家庭」了。",
   });
   assert.equal(getRank(3, "calm").title, "準時下班刺客");
+  assert.equal(getRank(3, "hustle").title, "準時下班刺客");
 });
 
 test("工作室佈置為 3 級，只留退休減免與風格", () => {
@@ -993,8 +995,8 @@ test("辭退老闆文案與證明副標三區間", async () => {
   assert.match(cards, /給老闆的考績評語/);
   assert.match(cards, /祝貴司下一位社畜，至少準時下班。/);
   assert.match(cards, /本證明僅供心靈資遣使用，實際勞健保請洽 HR。/);
-  assert.deepEqual(RANKS.map((rank) => rank.title), ["試用期免洗筷", "甩鍋反殺專家", "帶薪摸魚督察", "準時下班刺客", "職場整頓大帝"]);
-  assert.deepEqual(RANKS.map((rank) => rank.multiplier), [1.0, 1.2, 1.4, 1.8, 3.0]);
+  assert.deepEqual(RANKS.map((rank) => rank.title), ["試用期免洗筷", "甩鍋反殺專家", "帶薪摸魚督察", "準時下班刺客"]);
+  assert.deepEqual(RANKS.map((rank) => rank.multiplier), [1.0, 1.2, 1.4, 1.8]);
 });
 
 test("圖鑑合併：旗標聯集、次數取大", () => {

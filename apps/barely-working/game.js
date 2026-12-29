@@ -45,6 +45,7 @@ import {
   QUOTES,
   BOSS_QUOTES,
   RANKS,
+  FINAL_RANK_VARIANTS,
   COMPANIES,
   COMPANY_RULES,
   COMPANY_STANCE_OPTIONS,
@@ -800,8 +801,9 @@ import { createRenderer } from "./renderer.js";
     state.companyVisits[index] = (state.companyVisits[index] || 0) + 1;
   }
 
+  // 圖鑑職稱共五格：RANKS 四階＋創辦人一格（index = RANKS.length）。
   function markRankSeen(index) {
-    const safeIndex = Math.min(Math.max(0, Math.floor(toNumber(index))), RANKS.length - 1);
+    const safeIndex = Math.min(Math.max(0, Math.floor(toNumber(index))), RANKS.length);
     state.rankSeen[safeIndex] = true;
   }
 
@@ -883,7 +885,7 @@ import { createRenderer } from "./renderer.js";
     if (!raw || typeof raw !== "object") return output;
     for (const [key, value] of Object.entries(raw)) {
       const index = Number(key);
-      if (Number.isInteger(index) && index >= 0 && index < RANKS.length && value) output[index] = true;
+      if (Number.isInteger(index) && index >= 0 && index <= RANKS.length && value) output[index] = true;
     }
     return output;
   }
@@ -1253,7 +1255,7 @@ import { createRenderer } from "./renderer.js";
       state.companyVisits[customer.company] = Math.max(1, state.companyVisits[customer.company] || 0);
     }
   }
-  for (let index = 0; index <= Math.min(state.resignCount, RANKS.length - 1); index += 1) {
+  for (let index = 0; index <= Math.min(state.resignCount, RANKS.length); index += 1) {
     state.rankSeen[index] = true;
   }
   for (const id of Object.keys(state.unlocked)) {
@@ -1782,7 +1784,8 @@ import { createRenderer } from "./renderer.js";
 
   function getActiveRank(count = state.resignCount) {
     const stance = isFinalCompany() ? getCompanyStance(COMPANIES.length - 1) : null;
-    return getRank(count, stance?.id || "");
+    const finalStance = stance?.id || (isFinalCompany() ? getFounderDefaultStance(state.companyStances) : "");
+    return getRank(count, finalStance);
   }
 
   function getOfficeLevelInfo(level = state.officeLevel) {
@@ -2953,9 +2956,11 @@ import { createRenderer } from "./renderer.js";
     const countUnlocked = (visitors) => visitors.filter((customer) => state.unlocked[customer.id]).length;
     const unlockedCustomers = countUnlocked(collectionVisitors);
     const seenCompanies = COMPANIES.filter((_, index) => (state.companyVisits[index] || 0) > 0).length;
-    const seenRanks = RANKS.filter((_, index) => state.rankSeen[index]).length;
+    const rankTotal = RANKS.length + 1;
+    const seenRanks = Array.from({ length: rankTotal }, (_, index) => index)
+      .filter((index) => state.rankSeen[index]).length;
     const seenEndings = RETIREMENT_TITLE_ORDER.filter((title) => meta.endingsSeen[title]).length;
-    const currentRankIndex = Math.min(state.resignCount, RANKS.length - 1);
+    const currentRankIndex = Math.min(state.resignCount, RANKS.length);
     const customerNoun = finalCompany ? "員工／雷包" : "雷包";
 
     dom.collectionCustomerTabLabel.textContent = customerNoun;
@@ -2965,23 +2970,23 @@ import { createRenderer } from "./renderer.js";
           `員工 ${countUnlocked(studioEmployees)} / ${studioEmployees.length}`,
           `前公司雷包 ${countUnlocked(formerColleagues)} / ${formerColleagues.length}`,
           `公司 ${seenCompanies} / ${COMPANIES.length}`,
-          `職稱 ${seenRanks} / ${RANKS.length}`,
+          `職稱 ${seenRanks} / ${rankTotal}`,
           `退休 ${seenEndings} / ${RETIREMENT_TITLE_ORDER.length}`,
         ]
       : [
           `${customerNoun} ${unlockedCustomers} / ${collectionVisitors.length}`,
           `公司 ${seenCompanies} / ${COMPANIES.length}`,
-          `職稱 ${seenRanks} / ${RANKS.length}`,
+          `職稱 ${seenRanks} / ${rankTotal}`,
           `退休 ${seenEndings} / ${RETIREMENT_TITLE_ORDER.length}`,
         ];
     dom.collectionProgress.innerHTML = progressItems.map((item) => `<span>${item}</span>`).join("");
     dom.collectionCustomerTabCount.textContent = `${unlockedCustomers}/${collectionVisitors.length}`;
     dom.collectionCompanyTabCount.textContent = `${seenCompanies}/${COMPANIES.length}`;
-    dom.collectionRankTabCount.textContent = `${seenRanks}/${RANKS.length}`;
+    dom.collectionRankTabCount.textContent = `${seenRanks}/${rankTotal}`;
     dom.collectionEndingTabCount.textContent = `${seenEndings}/${RETIREMENT_TITLE_ORDER.length}`;
     dom.collectionCustomerCount.textContent = `${unlockedCustomers} / ${collectionVisitors.length}`;
     dom.collectionCompanyCount.textContent = `${seenCompanies} / ${COMPANIES.length}`;
-    dom.collectionRankCount.textContent = `${seenRanks} / ${RANKS.length}`;
+    dom.collectionRankCount.textContent = `${seenRanks} / ${rankTotal}`;
     dom.collectionEndingCount.textContent = `${seenEndings} / ${RETIREMENT_TITLE_ORDER.length}`;
 
     dom.collectionCustomerGrid.innerHTML = groups.map((group) => {
@@ -3017,14 +3022,14 @@ import { createRenderer } from "./renderer.js";
       return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${motto} · ${kpi}${stanceText}${ruleText}${rule ? `｜${rule.desc}` : ""}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div></article>`;
     }).join("");
 
-    const finalStanceId = getCompanyStance(COMPANIES.length - 1)?.id || "";
-    dom.collectionRankGrid.innerHTML = RANKS.map((rank, index) => {
+    const finalStanceId = getCompanyStance(COMPANIES.length - 1)?.id
+      || getFounderDefaultStance(state.companyStances);
+    const collectionRanks = [...RANKS, FINAL_RANK_VARIANTS[finalStanceId]];
+    dom.collectionRankGrid.innerHTML = collectionRanks.map((rank, index) => {
       if (!state.rankSeen[index]) {
         return `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜還沒解鎖的職稱。再離職幾次，就會看見。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
       }
-      const displayRank = index === RANKS.length - 1 && finalStanceId
-        ? getRank(index, finalStanceId)
-        : rank;
+      const displayRank = rank;
       return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${displayRank.title}｜${displayRank.comment}｜${index === currentRankIndex ? "目前職稱" : "已解鎖"}`)}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${displayRank.title}</span></div></article>`;
     }).join("");
 
