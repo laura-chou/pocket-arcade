@@ -836,14 +836,25 @@ export const OFFICE_LEVELS = [
   { level: 3, name: "英倫書齋風", theme: "奶茶牆 × 暖光燈箱板 × 黃金葛", cost: 3600, revenue: 4500, retireDiscount: 9000, colors: { wall: "#F3EFEA", boardBg: "#FFFFFF", boardBorder: "#C5A059", accent: "#2D5A36" } },
 ];
 
-// 教學公文：只有 A 公司進場約 5 秒送達一次，教壓力分段影響金幣掉落。
-export const TUTORIAL_BOSS_SCENARIO = {
-  id: "tutorial_pressure",
-  title: "新人須知：壓力會拖慢金幣",
-  desc: "壓力 50% 起金幣掉落變慢，80% 更慢，100% 只剩一半，別讓它滿。喝咖啡或處理公文可降壓力。",
-  soft: { role: "穩健派", action: "記下了，先喝杯咖啡", reward: 45 },
-  hard: { role: "硬漢派", action: "壓力就是動力，照衝", reward: 80, chance: 0.7, failReward: 0 },
-};
+// 教學公文：只有 A 公司，兩封依序送達、各自只送一次。
+// 第一封教金幣/公文/離職目標與壓力分段，第二封講五家公司到退休與圖鑑跨輪保留。
+export const TUTORIAL_BOSS_SCENARIOS = [
+  {
+    id: "tutorial_pressure",
+    title: "新人須知：壓力會拖慢金幣",
+    desc: "金幣自動回收，處理待辦公文、存滿目標離職。壓力 50% 起金幣掉落變慢，80% 更慢，100% 只剩一半，別讓它滿。喝咖啡或處理公文可降壓力。",
+    soft: { role: "穩健派", action: "記下了，先喝杯咖啡", reward: 45 },
+    hard: { role: "硬漢派", action: "壓力就是動力，照衝", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "tutorial_journey",
+    title: "新人須知：這份工作要換五次",
+    desc: "一路換五家公司，最後成立工作室、存滿退休；圖鑑跨輪保留，慢慢集就好。",
+    soft: { role: "穩健派", action: "記下了，圖鑑慢慢集", reward: 45 },
+    hard: { role: "硬漢派", action: "五家而已，照衝", reward: 80, chance: 0.7, failReward: 0 },
+  },
+];
+export const TUTORIAL_BOSS_SCENARIO = TUTORIAL_BOSS_SCENARIOS[0];
 
 export const RANDOM_EVENTS = {
     weekday: [

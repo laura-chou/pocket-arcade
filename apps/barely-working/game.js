@@ -54,7 +54,7 @@ import {
   COMPANY_DRINKS,
   COMPANY_STANCE_EVENTS,
   RANDOM_EVENTS,
-  TUTORIAL_BOSS_SCENARIO,
+  TUTORIAL_BOSS_SCENARIOS,
   J_BOSS_SCENARIOS,
   J_LATE_BOSS_SCENARIOS,
   J_FINALE_BOSS_SCENARIOS,
@@ -901,6 +901,17 @@ import { createRenderer } from "./renderer.js";
     return output;
   }
 
+  // 教學公文已送標記以公文 id 為 key；舊存檔的 {0:true} 是第一封已送。
+  function sanitizeTutorialBossSeen(raw) {
+    const output = {};
+    if (!raw || typeof raw !== "object") return output;
+    for (const scenario of TUTORIAL_BOSS_SCENARIOS) {
+      if (raw[scenario.id]) output[scenario.id] = true;
+    }
+    if (raw[0] || raw["0"]) output[TUTORIAL_BOSS_SCENARIOS[0].id] = true;
+    return output;
+  }
+
   function sanitizeCompanyRuleSeen(raw) {
     const output = {};
     if (!raw || typeof raw !== "object") return output;
@@ -1083,7 +1094,7 @@ import { createRenderer } from "./renderer.js";
       rankSeen: sanitizeRankSeen(source.rankSeen),
       signatureSeen: sanitizeSignatureSeen(source.signatureSeen),
       wackySeen: sanitizeSignatureSeen(source.wackySeen),
-      tutorialBossSeen: sanitizeSignatureSeen(source.tutorialBossSeen),
+      tutorialBossSeen: sanitizeTutorialBossSeen(source.tutorialBossSeen),
       companyBossCounts: sanitizeCompanyVisits(source.companyBossCounts),
       companyRuleSeen: sanitizeCompanyRuleSeen(source.companyRuleSeen),
       companyStances: sanitizeCompanyStances(source.companyStances),
@@ -1137,7 +1148,6 @@ import { createRenderer } from "./renderer.js";
         served: clampInt(todaySource.served, 0, 999999),
         pats: clampInt(todaySource.pats, 0, 999999),
         coffees: clampInt(todaySource.coffees, 0, 999999),
-        autoCoffeeSpend: clampInt(todaySource.autoCoffeeSpend, 0, 99999999),
         dodged: clampInt(todaySource.dodged, 0, 999999),
         bossDodged: clampInt(todaySource.bossDodged, 0, 999999),
         bossStared: clampInt(todaySource.bossStared, 0, 999999),
@@ -1453,7 +1463,6 @@ import { createRenderer } from "./renderer.js";
     coinLayer: $("coinLayer"),
     hearts: $("hearts"),
     coffeeButton: $("coffeeButton"),
-    collectAllButton: $("collectAllButton"),
     coffeeIcon: $("coffeeIcon"),
     coffeeLabel: $("coffeeLabel"),
     coffeeCost: $("coffeeCost"),
@@ -1548,8 +1557,6 @@ import { createRenderer } from "./renderer.js";
     startCompany: $("startCompany"),
     startRank: $("startRank"),
     startButton: $("startButton"),
-    startProgress: $("startProgress"),
-    startCollectionButton: $("startCollectionButton"),
     unpaidLeaveModal: $("unpaidLeaveModal"),
     unpaidLeaveEarned: $("unpaidLeaveEarned"),
     unpaidLeaveCancel: $("unpaidLeaveCancel"),
@@ -2191,7 +2198,6 @@ import { createRenderer } from "./renderer.js";
 
     lastCoffeeAt = Date.now();
     state.today.coffees += 1;
-    if (auto) state.today.autoCoffeeSpend = (state.today.autoCoffeeSpend || 0) + cost;
     state.lifetime.coffees += 1;
     addBossPressure(-getCoffeePressureRelief());
     renderCoffeeBadge();
@@ -2628,7 +2634,7 @@ import { createRenderer } from "./renderer.js";
     const base = findBossScenarioById(entry.id);
     if (!base) return null;
     const scenario = applyBossVariant(base, entry.variantIndex);
-    if (scenario.arc || scenario.finale || scenario.milestone || scenario.id === TUTORIAL_BOSS_SCENARIO.id) return null;
+    if (scenario.arc || scenario.finale || scenario.milestone || TUTORIAL_BOSS_SCENARIOS.some((tutorial) => tutorial.id === scenario.id)) return null;
     return scenario;
   }
 
@@ -2857,10 +2863,6 @@ import { createRenderer } from "./renderer.js";
           </div>`
         : "";
       dom.reportDayNote.innerHTML = `
-        <div class="report-note-row report-note-auto-coffee">
-          <span class="report-note-label">自動咖啡花費</span>
-          <span class="report-note-value">今日 $${formatNumber(state.today.autoCoffeeSpend || 0)}</span>
-        </div>
         <div class="report-note-row report-note-income">
           <span class="report-note-label">收入來源</span>
           <span class="report-note-value">$${getCompanyBaseIncome().toFixed(2)} (公司) × ${getStanceTier().toFixed(2)} (立場) × ${pressureMultiplier.toFixed(2)} (壓力 ${Math.round(bossPressure)}%) = $${placementIncome.toFixed(2)}/s</span>
@@ -3104,10 +3106,6 @@ import { createRenderer } from "./renderer.js";
     dom.startButton.textContent = hasSave ? "繼續上班" : "開始上班";
     dom.startCompany.textContent = `${company.short} · ${company.name}`;
     dom.startRank.textContent = rank.title;
-    if (dom.startProgress) {
-      const target = isFinalCompany() ? getRetireTarget() : getResignThreshold(state.resignCount);
-      dom.startProgress.textContent = `第 ${activeCompanyIndex + 1}/${COMPANIES.length} 家 · 目標 $${formatNumber(target)}`;
-    }
   }
 
   function setGameInert(inert) {
@@ -3175,9 +3173,7 @@ import { createRenderer } from "./renderer.js";
       showToast("存檔公司進度不一致，已回到目前可進入的公司。", 3600, 2, { key: "save-corrected" });
     }
     startLiveLoops({ primeCoins: firstSession });
-    if (state.lifetime.bossDodged + state.lifetime.bossStared + state.lifetime.bossCaught === 0) {
-      scheduleTutorialBoss();
-    }
+    scheduleTutorialBoss();
     maybeOpenCompanyRuleModal(activeCompanyIndex, 600);
     queueSave();
   }
@@ -4063,7 +4059,7 @@ import { createRenderer } from "./renderer.js";
     const allStanceEvents = Object.values(COMPANY_STANCE_EVENTS)
       .flatMap((stances) => Object.values(stances).flat());
     return [
-      TUTORIAL_BOSS_SCENARIO,
+      ...TUTORIAL_BOSS_SCENARIOS,
       ...currentStanceEvents,
       ...RANDOM_EVENTS.weekday,
       ...RANDOM_EVENTS.weekend,
@@ -4087,24 +4083,27 @@ import { createRenderer } from "./renderer.js";
     return state.bossQueue;
   }
 
-  // 教學公文：只有 A 公司，進場約 5 秒送達一次（存檔標記），佇列已有公文不重複送；
-  // 公司規則彈窗開著時延後重試，不影響後續 30–45 秒節奏。
+  // 教學公文：只有 A 公司，兩封依序送達、各自只送一次（存檔標記）；
+  // 佇列已有公文（包含上一封教學）時延後重試，等清空才送下一封。
+  function nextTutorialScenario() {
+    return TUTORIAL_BOSS_SCENARIOS.find((scenario) => !state.tutorialBossSeen[scenario.id]) || null;
+  }
+
   function scheduleTutorialBoss() {
     const companyIndex = activeCompanyIndex;
-    if (companyIndex !== 0 || state.tutorialBossSeen[companyIndex]) return;
+    if (companyIndex !== 0 || !nextTutorialScenario()) return;
     safeTimeout("timer", () => {
-      if (activeCompanyIndex !== companyIndex || state.tutorialBossSeen[companyIndex]) return;
-      if (!isLivePlaying() || companyRuleOpen || studioOpen || isAutomationPaused()) {
+      if (activeCompanyIndex !== companyIndex) return;
+      const scenario = nextTutorialScenario();
+      if (!scenario) return;
+      if (!isLivePlaying() || companyRuleOpen || studioOpen || isAutomationPaused()
+        || state.bossQueue.length > 0 || isForcedResting()) {
         scheduleTutorialBossRetry(companyIndex);
         return;
       }
-      if (state.bossQueue.length > 0 || isForcedResting()) {
-        scheduleTutorialBossRetry(companyIndex);
-        return;
-      }
-      state.tutorialBossSeen[companyIndex] = true;
+      state.tutorialBossSeen[scenario.id] = true;
       state.bossQueue.push({
-        id: TUTORIAL_BOSS_SCENARIO.id,
+        id: scenario.id,
         companyIndex,
         queuedAt: Date.now(),
         variantIndex: -1,
@@ -4113,8 +4112,9 @@ import { createRenderer } from "./renderer.js";
       syncBossQueueIndex();
       Sound.bossAlert({ finale: false });
       showToast(`新公文送達：待處理 ${state.bossQueue.length}/${EVENT_QUEUE_MAX}（點「待處理公文」處理）`, 3200, 2, { key: "boss-queue" });
-      announce(`新待處理公文：${TUTORIAL_BOSS_SCENARIO.title}。目前 ${state.bossQueue.length} 件。`);
+      announce(`新待處理公文：${scenario.title}。目前 ${state.bossQueue.length} 件。`);
       queueSave();
+      scheduleTutorialBoss();
     }, 5000);
   }
 
@@ -4951,11 +4951,6 @@ import { createRenderer } from "./renderer.js";
       closeBoss();
       return;
     }
-    if ((event.key === "c" || event.key === "C") && !startScreenOpen
-      && !reportOpen && !collectionOpen && !companyRuleOpen && !officeOpen && !resignOpen) {
-      collectAllCoins("keyboard");
-      return;
-    }
     if (isFinalWeekPanelOpen() && event.key === "Escape") {
       event.preventDefault();
       dom.finalWeekBody.hidden = true;
@@ -5049,7 +5044,6 @@ import { createRenderer } from "./renderer.js";
     setupAudioUnlock();
 
     bind(dom.coffeeButton, "click", () => drinkCoffee(), "coffeeButton");
-    bind(dom.collectAllButton, "click", () => collectAllCoins("button"), "collectAllButton");
     bind(dom.queueButton, "click", openQueuedBoss, "queueButton");
     bind(dom.bossClose, "click", closeBoss, "bossClose");
     bind(dom.bossPrev, "click", () => browseBoss(-1), "bossPrev");
@@ -5095,7 +5089,6 @@ import { createRenderer } from "./renderer.js";
     bind(dom.reportClose, "click", closeReport, "reportClose");
     bind(dom.reportModal.querySelector(".modal-backdrop"), "click", closeReport, "reportModal");
     bind(dom.startButton, "click", enterGameFromStart, "startButton");
-    bind(dom.startCollectionButton, "click", openCollection, "startCollectionButton");
     bind(dom.startMuteButton, "click", toggleMute, "startMuteButton");
     bind(dom.unpaidLeaveCancel, "click", closePublicRestModal, "unpaidLeaveCancel");
     bind(dom.unpaidLeaveConfirm, "click", confirmPublicRest, "unpaidLeaveConfirm");

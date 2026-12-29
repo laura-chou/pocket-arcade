@@ -76,7 +76,7 @@ import {
   RETIRE_THRESHOLD,
   RANKS,
   RANDOM_EVENTS,
-  TUTORIAL_BOSS_SCENARIO,
+  TUTORIAL_BOSS_SCENARIOS,
   J_BOSS_SCENARIOS,
   J_LATE_BOSS_SCENARIOS,
   J_FINALE_BOSS_SCENARIOS,
@@ -331,7 +331,7 @@ test("新遊戲的今日與累計狀態是乾淨的", () => {
   const lifetime = createFreshLifetime();
   assert.equal(today.earned, 0);
   assert.equal(today.idleEarned, 0);
-  assert.equal(today.autoCoffeeSpend, 0);
+  assert.equal("autoCoffeeSpend" in today, false);
   assert.equal(today.unpaidLeave, false);
   assert.equal(today.publicRest, false);
   assert.equal(lifetime.earned, 0);
@@ -382,11 +382,17 @@ test("壓力參數與自動咖啡門檻", () => {
   assert.equal(getAssistantReward(0), 0);
 });
 
-test("教學公文文案含壓力分段說明", () => {
-  assert.match(TUTORIAL_BOSS_SCENARIO.title, /壓力/);
-  assert.match(TUTORIAL_BOSS_SCENARIO.desc, /50%.*80%.*100%/);
-  assert.match(TUTORIAL_BOSS_SCENARIO.desc, /100% 只剩一半/);
-  assert.match(TUTORIAL_BOSS_SCENARIO.desc, /喝咖啡或處理公文可降壓力/);
+test("教學公文兩封：第一封金幣/公文/壓力，第二封五家公司與圖鑑", () => {
+  assert.equal(TUTORIAL_BOSS_SCENARIOS.length, 2);
+  const [first, second] = TUTORIAL_BOSS_SCENARIOS;
+  assert.match(first.title, /壓力/);
+  assert.match(first.desc, /金幣自動回收.*處理待辦公文.*存滿目標離職/);
+  assert.match(first.desc, /50%.*80%.*100%/);
+  assert.match(first.desc, /100% 只剩一半/);
+  assert.match(first.desc, /喝咖啡或處理公文可降壓力/);
+  assert.doesNotMatch(first.desc, /五家公司/);
+  assert.match(second.desc, /換五家公司.*成立工作室.*存滿退休.*圖鑑跨輪保留/);
+  assert.notEqual(first.id, second.id);
 });
 
 test("事件佇列上限 3 件，滿時回傳溢出 id 且不重複入列", () => {
@@ -861,7 +867,8 @@ test("收據與統計不再顯示收入倍率、今日累計、底薪或天空�
   ]);
   assert.doesNotMatch(exportCards, /收入倍率|日常干擾|底薪|skyEarned|idleEarned/);
   assert.doesNotMatch(index, /skyLayer|天空干擾|bossCountdown/);
-  assert.match(index, /金幣自動回收 · 處理待辦公文 · 存滿目標離職/);
+  assert.doesNotMatch(index, /startProgress|startCollectionButton|start-howto|start-journey|collectAllButton/);
+  assert.doesNotMatch(game, /autoCoffeeSpend|自動咖啡花費/);
   assert.match(index, /id="queueButton"/);
   assert.match(index, /id="autoCoffeeToggle"/);
   assert.doesNotMatch(index, /id="offlineModal"/);

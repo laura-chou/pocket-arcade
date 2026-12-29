@@ -226,7 +226,7 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
           signVisible: document.querySelector("#sign").getBoundingClientRect().height > 0,
           stageHeight: document.querySelector(".stage").getBoundingClientRect().height,
           pressureTrackHeight: document.querySelector(".pressure-track").getBoundingClientRect().height,
-          actionHeight: document.querySelector("#collectAllButton").getBoundingClientRect().height,
+          actionHeight: document.querySelector("#coffeeButton").getBoundingClientRect().height,
         }));
         if (viewport.height <= 600 && viewport.width <= 899) {
           assert.equal(collapse.subtitleDisplay, "none");
@@ -2848,7 +2848,7 @@ test("barely-working 900px desktop breakpoint", { skip: !hasChromium }, async ()
       assert.ok(layout.stageWidth > layout.sidebarWidth);
       assert.ok(layout.signWidth > 800);
       assert.ok(layout.hudWidth > 800);
-      assert.equal(layout.controlsColumns, 2);
+      assert.equal(layout.controlsColumns, 1);
       assert.equal(layout.overflowX, 0);
 
       const stageLayers = await page.evaluate(() => {
@@ -3344,9 +3344,10 @@ test("barely-working automation settings entry sits above the retire button", { 
       await page.evaluate(() => { setGameCompany(4); window.__barelyDebug.closeCompanyRule(); });
       await page.waitForTimeout(200);
 
-      // 底部是咖啡、全部領取與明細；自動化設定直接呈現在退休按鈕上方，無設定彈窗
+      // 底部只剩咖啡與明細；自動化設定直接呈現在退休按鈕上方，無設定彈窗
       assert.equal(await page.locator(".controls .auto-coffee-settings").count(), 0);
-      assert.equal(await page.locator(".controls > button").count(), 3);
+      assert.equal(await page.locator(".controls > button").count(), 2);
+      assert.equal(await page.locator("#collectAllButton").count(), 0);
       assert.equal(await page.locator("#settingsModal").count(), 0);
       assert.equal(await page.locator("#settingsButton").count(), 0);
       assert.equal(await page.locator("#aftermathChip").count(), 0);
@@ -3435,7 +3436,7 @@ test("barely-working LINE in-app browser escapes to the system browser", { skip:
   }
 });
 
-test("barely-working tutorial document arrives once in company A only", { skip: !hasChromium }, async () => {
+test("barely-working two tutorial documents arrive in order in company A only", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -3455,15 +3456,36 @@ test("barely-working tutorial document arrives once in company A only", { skip: 
       await page.evaluate(() => window.__barelyDebug.openQueue());
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
       assert.match(await page.locator("#bossTitle").innerText(), /壓力會拖慢金幣/);
+      assert.match(await page.locator("#bossDesc").innerText(), /金幣自動回收.*處理待辦公文.*存滿目標離職/);
       assert.match(await page.locator("#bossDesc").innerText(), /50%.*80%.*100%.*別讓它滿/);
+      assert.doesNotMatch(await page.locator("#bossDesc").innerText(), /五家公司/);
       await page.locator("#bossExcel").click({ force: true });
       await page.waitForTimeout(200);
       await page.locator("#bossResult").press("Enter");
       await page.waitForTimeout(200);
       assert.equal(
-        await page.evaluate(() => window.__barelyDebug.getState().tutorialBossSeen[0]),
+        await page.evaluate(() => window.__barelyDebug.getState().tutorialBossSeen.tutorial_pressure),
         true,
-        "教學公文只送一次（存檔標記）",
+        "第一封教學公文只送一次（存檔標記）",
+      );
+      // 第一封處理完後，第二封才送達
+      await page.waitForFunction(
+        () => window.__barelyDebug.getQueue().some((entry) => entry.id === "tutorial_journey"),
+        null,
+        { timeout: 20000 },
+      );
+      await page.evaluate(() => window.__barelyDebug.openQueue());
+      await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
+      assert.match(await page.locator("#bossTitle").innerText(), /換五次/);
+      assert.match(await page.locator("#bossDesc").innerText(), /換五家公司.*成立工作室.*存滿退休.*圖鑑跨輪保留/);
+      await page.locator("#bossExcel").click({ force: true });
+      await page.waitForTimeout(200);
+      await page.locator("#bossResult").press("Enter");
+      await page.waitForTimeout(200);
+      assert.equal(
+        await page.evaluate(() => window.__barelyDebug.getState().tutorialBossSeen.tutorial_journey),
+        true,
+        "第二封教學公文只送一次（存檔標記）",
       );
       // B 公司不送教學公文
       await page.evaluate(() => {
@@ -3473,7 +3495,7 @@ test("barely-working tutorial document arrives once in company A only", { skip: 
       });
       await page.waitForTimeout(6000);
       assert.equal(
-        await page.evaluate(() => window.__barelyDebug.getQueue().some((entry) => entry.id === "tutorial_pressure")),
+        await page.evaluate(() => window.__barelyDebug.getQueue().some((entry) => entry.id.startsWith("tutorial_"))),
         false,
         "B 公司進場不送教學公文",
       );
@@ -3487,7 +3509,7 @@ test("barely-working tutorial document arrives once in company A only", { skip: 
   }
 });
 
-test("barely-working start progress, collection entry, quote, collect-all, collection persists across restart", { skip: !hasChromium }, async () => {
+test("barely-working start screen minimal, collection quote, no collect-all, collection persists across restart", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -3495,16 +3517,11 @@ test("barely-working start progress, collection entry, quote, collect-all, colle
   try {
     const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
     try {
-      // 開始畫面進度與說明
-      assert.equal(await page.locator("#startProgress").innerText(), `第 1/5 家 · 目標 ${money(RESIGN_THRESHOLDS[0])}`);
-      assert.match(await page.locator(".start-journey").innerText(), /五家公司.*工作室.*退休.*圖鑑跨輪保留/);
-      // 從開始畫面開圖鑑、關閉回到開始畫面
-      await page.locator("#startCollectionButton").click();
-      await page.waitForTimeout(200);
-      assert.equal(await page.locator("#collectionModal").isVisible(), true);
-      await page.locator("#collectionClose").click();
-      await page.waitForTimeout(200);
-      assert.equal(await page.locator("#collectionModal").isVisible(), false);
+      // 開始畫面只剩公司/職稱/上班按鈕：無進度、無圖鑑入口、無說明文
+      assert.equal(await page.locator("#startProgress").count(), 0);
+      assert.equal(await page.locator("#startCollectionButton").count(), 0);
+      assert.equal(await page.locator(".start-howto").count(), 0);
+      assert.equal(await page.locator(".start-journey").count(), 0);
       assert.equal(await page.locator("#startScreen").isVisible(), true);
 
       await page.locator("#startButton").click();
@@ -3529,7 +3546,10 @@ test("barely-working start progress, collection entry, quote, collect-all, colle
       }, firstId);
       await page.reload({ waitUntil: "networkidle" });
       await page.waitForTimeout(500);
-      await page.locator("#startCollectionButton").click();
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => window.__barelyDebug.closeCompanyRule());
+      await page.locator("#collectionButton").click();
       await page.waitForTimeout(200);
       const details = await page.evaluate(() =>
         [...document.querySelectorAll("#collectionCustomerGrid .collection-card")].map((card) => card.dataset.detail || ""));
@@ -3546,7 +3566,7 @@ test("barely-working start progress, collection entry, quote, collect-all, colle
       assert.equal(Object.keys(meta.collection.unlocked).length, 1);
       assert.equal(Object.values(meta.collection.visits)[0], 3);
 
-      // 全部領取按鈕
+      // 全部領取已移除：無按鈕、快捷鍵 C 不領金幣，footer 只剩咖啡與明細
       await page.locator("#startButton").click();
       await page.waitForTimeout(200);
       await page.evaluate(() => {
@@ -3555,13 +3575,11 @@ test("barely-working start progress, collection entry, quote, collect-all, colle
         window.__barelyDebug.dropCoins(3);
       });
       await page.waitForTimeout(150);
-      assert.match(await page.locator("#collectAllButton").getAttribute("title"), /快捷鍵 C/);
-      const coinsBefore = (await page.evaluate(() => window.__barelyDebug.getState())).coins;
-      await page.locator("#collectAllButton").click();
+      assert.equal(await page.locator("#collectAllButton").count(), 0);
+      assert.equal(await page.locator(".controls > button").count(), 2);
+      await page.keyboard.press("c");
       await page.waitForTimeout(200);
-      // 已領金幣會在 DOM 留 300ms 播動畫，只算未領的
-      assert.equal(await page.locator('#coinLayer .coin:not([data-collected="1"])').count(), 0);
-      assert.ok((await page.evaluate(() => window.__barelyDebug.getState())).coins > coinsBefore);
+      assert.ok(await page.locator('#coinLayer .coin:not([data-collected="1"])').count() > 0, "快捷鍵 C 不再領金幣");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -3572,7 +3590,7 @@ test("barely-working start progress, collection entry, quote, collect-all, colle
   }
 });
 
-test("barely-working D rage-quit stays at D, reading modal pauses automation, auto-coffee spend in report", { skip: !hasChromium }, async () => {
+test("barely-working D rage-quit stays at D, reading modal pauses automation, no auto-coffee spend in report", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -3621,19 +3639,19 @@ test("barely-working D rage-quit stays at D, reading modal pauses automation, au
       const processed = await page.evaluate(() => window.__barelyDebug.assistantAutoProcess());
       assert.equal(processed.id, "emp_wd_slacking", "關閉報表後助手恢復");
 
-      // 自動咖啡花費進報表，手動不算
-      const coffeeCost = COMPANY_DRINKS[3].cost;
+      // 自動咖啡照常買，但不再追蹤/顯示花費
       await page.evaluate(() => {
         window.__barelyDebug.setCoins(5000);
         window.__barelyDebug.setAutoCoffee(true, 50);
         setPressure(80);
       });
       await page.waitForTimeout(1600);
-      const spend = (await page.evaluate(() => window.__barelyDebug.getState())).today.autoCoffeeSpend;
-      assert.ok(spend >= coffeeCost && spend % coffeeCost === 0, `自動咖啡花費 ${spend}`);
+      const todayAfterAutoCoffee = (await page.evaluate(() => window.__barelyDebug.getState())).today;
+      assert.ok(todayAfterAutoCoffee.coffees > 0, "自動咖啡仍會購買");
+      assert.equal("autoCoffeeSpend" in todayAfterAutoCoffee, false);
       await page.locator("#reportButton").click();
       await page.waitForTimeout(200);
-      assert.match(await page.locator("#reportDayNote").innerText(), new RegExp(`自動咖啡花費\\s+今日 \\$${spend.toLocaleString("en-US")}`));
+      assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /自動咖啡花費/);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

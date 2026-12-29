@@ -217,7 +217,6 @@ export function createFreshToday() {
     served: 0,
     pats: 0,
     coffees: 0,
-    autoCoffeeSpend: 0,
     dodged: 0,
     bossDodged: 0,
     bossStared: 0,
