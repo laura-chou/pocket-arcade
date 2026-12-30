@@ -64,24 +64,6 @@ function localCalendarLabel() {
   return ["Lazy Sun.", "Blue Mon.", "Taco Tue.", "Hump Day", "Fri. Eve", "TGIF", "Chill Sat."][new Date().getDay()] || "Lazy Sun.";
 }
 
-async function openStoryChapter(page, label, chapter, attempts = 5) {
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    await page.evaluate(() => {
-      window.__barelyDebug.closeCompanyRule();
-      window.__barelyDebug.enqueueBoss();
-      window.__barelyDebug.openQueue();
-    });
-    const opened = await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 2500 }).then(() => true, () => false);
-    if (!opened) continue;
-    const kicker = await page.locator("#bossStoryKicker").innerText();
-    if (kicker.includes(`${label} ${chapter}/3`)) return true;
-    await page.locator("#bossSoftAction").click({ force: true });
-    await page.waitForTimeout(200);
-    await continueBoss(page);
-  }
-  return false;
-}
-
 async function continueBoss(page) {
   assert.equal(await page.locator("#bossContinue").count(), 0);
   assert.equal(await page.locator("#bossResult").isVisible(), true);
@@ -332,8 +314,8 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
         assert.equal(modal.overflowY, "auto");
         assert.equal(modal.docsLabel, "公文");
         assert.match(modal.docsRows[0], /^已處理 \d+$/);
-        assert.match(modal.docsRows[1], /^爛攤子 \d+$/);
-        assert.equal(modal.leaveLabel, "離職");
+        assert.equal(modal.docsRows.length, 1);
+        assert.equal(modal.leaveLabel, "辭退老闆");
         const generate = await page.locator("#makeReceiptButton").boundingBox();
         assert.ok(generate.y >= 0);
         assert.ok(generate.y + generate.height <= modal.viewport);
@@ -491,12 +473,17 @@ test("barely-working uses a single pressure HUD and keeps the boss card usable",
       assert.equal(await page.locator("#bossContinue").count(), 0);
       const resultText = await page.locator("#bossResultText").innerText();
       assert.doesNotMatch(resultText, /賭對了|賭輸了|理智/);
-      assert.match(await page.locator("#bossResultRows").innerText(), /資金：\+\$/);
-      assert.match(await page.locator("#bossResultRows").innerText(), /壓力：-10/);
+      const resultRows = await page.locator("#bossResultRows").innerText();
+      assert.match(resultRows, /資金：\+\$/);
+      const relief = Number(/壓力：(-?\d+)/.exec(resultRows)[1]);
+      assert.ok(relief < 0, `穩健選項應該降壓，實際 ${relief}`);
       await continueBoss(page);
       assert.equal(await page.locator("#bossRaid").isVisible(), false);
       const pressureAfterDodge = Number((await page.locator("#pressureText").innerText()).replace("%", ""));
-      assert.ok(pressureBeforeDodge - pressureAfterDodge >= 19, `dodge should relieve pressure: ${pressureBeforeDodge} -> ${pressureAfterDodge}`);
+      assert.ok(
+        Math.abs(pressureAfterDodge - (pressureBeforeDodge + relief)) <= 2,
+        `HUD 應該跟著結算走：${pressureBeforeDodge} ${relief} -> ${pressureAfterDodge}`,
+      );
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -831,12 +818,10 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#studioOpenStep").isVisible(), true);
       assert.doesNotMatch(await page.locator("#studioOpenStep").innerText(), /創業基金|4,500/);
-      assert.match(await page.locator("#studioOpenStep").innerText(), /AI 代理接手/);
-      assert.match(await page.locator("#studioAiCopy").innerText(), /比工讀生更快：擱置超過 30 秒的一般公文（工讀生是 60 秒）/);
       assert.match(await page.locator("#studioOpenStep").innerText(), /辦公室裝潢/);
       assert.match(await page.locator("#studioOpenStep").innerText(), /壓力 100% 會強制公休/);
-      assert.equal(await page.locator("#studioOpenStep .studio-tip-icon-ai svg").count(), 2);
       assert.equal(await page.locator("#studioOpenStep .studio-tip-icon-office svg").count(), 1);
+      assert.equal(await page.locator("#studioOpenStep .studio-tip-icon-pressure svg").count(), 1);
       assert.doesNotMatch(await page.locator("#studioOpenStep").innerText(), /🤖|🛋|☁/);
 
       await page.locator("#startStudioButton").click({ force: true });
@@ -998,7 +983,7 @@ test("barely-working has no real-time close and report stays available", { skip:
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /本週累計收入|本週雷包來訪|本週員工來訪/);
       assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /放置狀態/);
       assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /待處理公文/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s*\$[\d.]+ \(公司\) × [\d.]+ \(立場\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s*\$[\d.]+ \(公司\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
       assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /放置產出/);
       assert.match(await page.locator("#reportDayNote").innerText(), /事件計算\s*\$[\d.]+\/s \(基礎收入\) × [\d.]+ \(事件係數\) = \$[\d.]+\/s \(事件基準\)/);
       await page.locator("#reportClose").click();
@@ -1195,66 +1180,6 @@ test("barely-working rehire clears stale coins", { skip: !hasChromium }, async (
   }
 });
 
-test("barely-working intern unlock and assistant chip", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-
-  try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(200);
-      await page.evaluate(() => setGameCompany(0));
-      await page.waitForTimeout(100);
-      assert.equal(await page.locator("#autoChip").isVisible(), false);
-
-      for (const company of [1, 2]) {
-        await page.evaluate((index) => setGameCompany(index), company);
-        await page.waitForTimeout(100);
-        assert.equal(await page.locator("#autoChip").isVisible(), false);
-      }
-
-      await page.evaluate(() => { setGameCompany(3); window.__barelyDebug.closeCompanyRule(); });
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator("#autoChip").isVisible(), true);
-      assert.match(await page.locator("#autoChipFull").innerText(), /^工讀生 待命$/);
-      assert.match(await page.locator("#autoChip").getAttribute("title"), /工讀生會自動以穩健方式處理擱置超過 60 秒的一般公文/);
-      assert.equal(await page.locator("#settingsModal").count(), 0, "設定彈窗已移除");
-      assert.equal(await page.locator("#autoChip").getAttribute("aria-pressed"), "true");
-      await page.locator("#autoChip").click();
-      await page.waitForTimeout(120);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().assistantAutoEnabled), false);
-      assert.match(await page.locator("#autoChipFull").innerText(), /^工讀生 關閉$/);
-      await page.locator("#autoChip").click();
-      await page.waitForTimeout(120);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().assistantAutoEnabled), true);
-
-      await page.evaluate(() => window.__barelyDebug.openCompanyRule(3));
-      await page.waitForTimeout(120);
-      assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleTitle").innerText(), "D 公司 · 家族實業");
-      assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleInternBody").innerText(), "自動以「穩健方式」處理擱置超過 60 秒的一般公文。");
-      await page.locator("#companyRuleEffects .company-rule-choice").first().click();
-      await page.waitForTimeout(120);
-
-      await page.evaluate(() => setGameCompany(4));
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator("#autoChip").isVisible(), true);
-      assert.match(await page.locator("#autoChipFull").innerText(), /^AI 待命$/);
-      assert.match(await page.locator("#autoChip").getAttribute("title"), /AI會自動以穩健方式處理擱置超過 30 秒的一般公文/);
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
 test("barely-working company stance choice changes the active rule", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -1283,8 +1208,8 @@ test("barely-working company stance choice changes the active rule", { skip: !ha
       await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
       assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /目前立場|立場累積/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s*\$2\.70 \(公司\) × 0\.90 \(立場\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /事件計算\s*\$2\.43\/s \(基礎收入\) × [\d.]+ \(事件係數\) = \$[\d.]+\/s \(事件基準\)/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s*\$2\.70 \(公司\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /事件計算\s*\$2\.70\/s \(基礎收入\) × [\d.]+ \(事件係數\) = \$[\d.]+\/s \(事件基準\)/);
       await page.locator("#reportRuleButton").click();
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
@@ -1378,392 +1303,6 @@ test("barely-working pressure meter caps and slows coin income by segment", { sk
   }
 });
 
-test("barely-working aftermath only stays when not handled well", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(300);
-      await page.evaluate(() => { setGameCompany(4); setGameProgress(0.3); });
-      // A 公司規則 modal 會在進場約 600ms 後跳出擋住公文，先關掉（無立場可直接關）
-      await page.waitForTimeout(700);
-      await page.evaluate(() => window.__barelyDebug.closeCompanyRule());
-      await page.waitForTimeout(200);
-      const openOne = async (id, companyIndex = 4) => {
-        await page.evaluate(([entryId, company]) => {
-          window.__barelyDebug.setBossQueue([{ id: entryId, companyIndex: company, queuedAt: Date.now(), variantIndex: -1 }]);
-          window.__barelyDebug.openQueue();
-        }, [id, companyIndex]);
-        await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-      };
-      const aftermath = () => page.evaluate(() => window.__barelyDebug.getState().bossAftermath);
-      const closeResult = async () => { await page.locator("#bossResult").click({ force: true }); await page.waitForTimeout(200); };
-
-      // 一般事件無躲；故事線躲：只走 missed flag，不留爛攤子，標籤只 +$0
-      await openOne("emp_wd_slacking");
-      assert.equal(await page.locator("#bossDodge").isVisible(), false, "一般事件無躲");
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(200);
-      // 佇列會清掉非目前公司的公文，開 D 公司故事章前先切過去
-      await page.evaluate(() => setGameCompany(3));
-      await openOne("story_intern_1", 3);
-      assert.doesNotMatch(await page.locator("#bossDodgeReward").innerText(), /留下爛攤子/);
-      assert.match(await page.locator("#bossDodgeReward").innerText(), /之後還會再來/);
-      await page.locator("#bossDodge").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal(await aftermath(), null, "故事線躲不留爛攤子");
-      assert.match(await page.locator("#bossResultText").innerText(), /先擱置/);
-      assert.doesNotMatch(await page.locator("#bossResultRows").innerText(), /這件留下爛攤子/);
-      await closeResult();
-      await page.evaluate(() => setGameCompany(4));
-
-      // 種一顆舊爛攤子給下面穩健清掉
-      await page.evaluate(() => window.__barelyDebug.setAftermathLog([{
-        id: "seed:caught:1", source: "摸魚時，主管突然出現在背後", choice: "caught",
-        label: "摸魚時，主管突然出現在背後", rewardMultiplier: 0.85, pressureMultiplier: 1.3, status: "open",
-      }]));
-
-      // 穩：清舊不留；決策頁明示爛攤子效果
-      await openOne("emp_wd_potluck");
-      assert.match(await page.locator("#bossAftermathHint").innerText(), /上一件的爛攤子：本件獎勵打折、壓力加重，處理好就清掉/);
-      await page.locator("#bossSoftAction").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal(await aftermath(), null, "穩健清掉舊爛攤子");
-      assert.match(await page.locator("#bossResultRows").innerText(), /上一件爛攤子已處理/);
-      assert.doesNotMatch(await page.locator("#bossResultRows").innerText(), /這件留下爛攤子/);
-      await closeResult();
-
-      // 硬失敗：留爛攤子，顯示來源標題
-      await page.evaluate(() => { Math.random = () => 0.99; });
-      await openOne("emp_wd_slacking");
-      await page.locator("#bossStare").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal((await aftermath()).label, "摸魚時，主管突然出現在背後");
-      assert.match(await page.locator("#bossResultRows").innerText(), /這件留下爛攤子：摸魚時，主管突然出現在背後/);
-      await closeResult();
-
-      // 硬成功：清舊不留
-      await page.evaluate(() => { Math.random = () => 0; });
-      await openOne("emp_wd_potluck");
-      await page.locator("#bossStare").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal(await aftermath(), null, "硬成功清掉舊爛攤子");
-      assert.match(await page.locator("#bossResultRows").innerText(), /上一件爛攤子已處理/);
-      await closeResult();
-
-      // 故事卡成功：不留
-      await page.evaluate(() => setGameCompany(0));
-      await openOne("story_old_boss_1", 0);
-      await page.locator("#bossSoftAction").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal(await aftermath(), null, "故事卡成功不留爛攤子");
-      await closeResult();
-
-      // 溢出：留一顆
-      await page.evaluate(() => setGameCompany(4));
-      const overflow = await page.evaluate(() => {
-        window.__barelyDebug.setBossQueue([
-          { id: "emp_wd_slacking", companyIndex: 4, queuedAt: Date.now(), variantIndex: -1 },
-          { id: "emp_wd_potluck", companyIndex: 4, queuedAt: Date.now(), variantIndex: -1 },
-          { id: "emp_wd_credit_steal", companyIndex: 4, queuedAt: Date.now(), variantIndex: -1 },
-        ]);
-        let result = null;
-        for (let i = 0; i < 20 && result?.status !== "overflow"; i += 1) result = window.__barelyDebug.enqueueBoss();
-        return result;
-      });
-      assert.equal(overflow.status, "overflow");
-      assert.ok((await aftermath()).label, "溢出留爛攤子且帶來源標題");
-
-      // 決賽無躲
-      await openOne("g_finale_01");
-      assert.equal(await page.locator("#bossDodge").isVisible(), false, "決賽無躲");
-      await page.locator("#bossSoftAction").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal(await aftermath(), null, "決賽處理不留爛攤子");
-      await closeResult();
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
-test("barely-working old boss story carries choices into retirement", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(300);
-      await page.evaluate(() => {
-        setGameTime("2026-12-10T04:00:00Z");
-        setGameCompany(0);
-        setGameCoins(500);
-      });
-      await page.waitForTimeout(150);
-      await page.evaluate(() => { window.__barelyDebug.enqueueBoss(); window.__barelyDebug.openQueue(); });
-      await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-      assert.equal(await page.locator("#bossRaid").isVisible(), true);
-      assert.equal(await page.locator("#bossStoryKicker").isVisible(), false, "決策頁不顯示故事進度");
-      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · 前老闆 1\/3/);
-      assert.match(await page.locator("#bossTime").innerText(), /^待處理 1\/\d$/);
-      await page.setViewportSize({ width: 320, height: 640 });
-      await page.waitForTimeout(100);
-      assert.equal(
-        await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
-        0,
-      );
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.locator("#bossExcel").click();
-      await page.waitForTimeout(200);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.old_boss), "help");
-      await continueBoss(page);
-
-      await page.evaluate(() => {
-        setGameCompany(2);
-        setGameCoins(500);
-      });
-      await page.waitForTimeout(150);
-      await page.evaluate(() => { window.__barelyDebug.enqueueBoss(); window.__barelyDebug.openQueue(); });
-      await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · 前老闆 2\/3/);
-      assert.match(await page.locator("#bossDesc").innerText(), /（上次你幫他救火/);
-      assert.doesNotMatch(await page.locator("#bossDesc").innerText(), /上次：上次/);
-      await page.locator("#bossStare").click();
-      await page.waitForTimeout(200);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.old_boss), "boundary");
-      await continueBoss(page);
-
-      await page.evaluate(() => {
-        setGameCompany(4);
-        setGameResignCount(4);
-        setGameCoins(30000);
-      });
-      await page.waitForTimeout(150);
-      // 最終公司的故事線不只一條，先把其他故事線處理掉，直到前老闆第三章出現
-      let sawOldBossFinale = false;
-      for (let attempt = 0; attempt < 4 && !sawOldBossFinale; attempt += 1) {
-        await page.evaluate(() => { window.__barelyDebug.enqueueBoss(); window.__barelyDebug.openQueue(); });
-        const opened = await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 2500 }).then(() => true, () => false);
-        if (!opened) break;
-        const kicker = await page.locator("#bossStoryKicker").innerText();
-        if (/前老闆 3\/3/.test(kicker)) {
-          sawOldBossFinale = true;
-          assert.match(await page.locator("#bossDesc").innerText(), /（上次你把他擋在窗口外/);
-          assert.doesNotMatch(await page.locator("#bossDesc").innerText(), /上次：上次/);
-          await page.locator("#bossExcel").click({ force: true });
-          await page.waitForTimeout(200);
-          assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.old_boss), "mentor");
-        } else {
-          await page.locator("#bossSoftAction").click({ force: true });
-          await page.waitForTimeout(200);
-        }
-        await continueBoss(page);
-      }
-      assert.equal(sawOldBossFinale, true, "前老闆第三章應該會出現");
-
-      await page.evaluate(() => {
-        setGameOffice(3, 200000);
-        setGameCoins(110000);
-      });
-      await page.waitForTimeout(150);
-      await page.locator("#resignButton").click({ force: true });
-      await page.waitForTimeout(200);
-      assert.equal(await page.locator("#retireConfirmModal").isVisible(), true);
-      await page.locator("#retireConfirmStart").click();
-      await finishRetire(page);
-      await page.waitForTimeout(3700);
-      assert.equal(await page.locator("#epilogueModal").isVisible(), true);
-      assert.equal(await page.locator("#epilogueStory").isVisible(), true);
-      assert.match(await page.locator("#epilogueStoryText").innerText(), /付費客戶/);
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
-test("barely-working intern story keeps fixed income and retirement", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(300);
-      await page.evaluate(() => { setGameCompany(3); setGameCoins(500); });
-      await page.waitForTimeout(150);
-
-      assert.equal(await openStoryChapter(page, "工讀生", 1), true, "工讀生第一章應該會出現");
-      const internBase = await page.evaluate(() => window.__barelyDebug.getStoryMechanics().eventRewardMultiplier);
-      await page.locator("#bossExcel").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.intern), "teach");
-      const internAfter = await page.evaluate(() => window.__barelyDebug.getStoryMechanics().eventRewardMultiplier);
-      assert.equal(internAfter, internBase, "故事選擇不影響事件獎勵（固定公式）");
-      await continueBoss(page);
-
-      await page.evaluate(() => { setGameCompany(4); setGameProgress(0.3); });
-      await page.waitForTimeout(200);
-      assert.equal(await openStoryChapter(page, "工讀生", 2), true, "工讀生第二章應該會出現");
-      const aiBefore = await page.evaluate(() => window.__barelyDebug.getStoryMechanics().eventRewardMultiplier);
-      await page.locator("#bossExcel").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.intern), "keep");
-      const aiKept = await page.evaluate(() => window.__barelyDebug.getStoryMechanics().eventRewardMultiplier);
-      assert.equal(aiKept, aiBefore, "留下工讀生不影響事件獎勵");
-      await continueBoss(page);
-
-      await page.evaluate(() => setGameProgress(0.5));
-      await page.waitForTimeout(200);
-      assert.equal(await openStoryChapter(page, "工讀生", 3), true, "工讀生第三章應該會出現");
-      const aiKeep = await page.evaluate(() => window.__barelyDebug.getStoryMechanics().eventRewardMultiplier);
-      await page.locator("#bossExcel").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.intern), "mentor");
-      const aiMentor = await page.evaluate(() => window.__barelyDebug.getStoryMechanics().eventRewardMultiplier);
-      assert.equal(aiMentor, aiKeep, "讓工讀生帶 AI 不影響事件獎勵");
-      await continueBoss(page);
-
-      await page.evaluate(() => { setGameOffice(3, 200000); setGameCoins(110000); });
-      await page.waitForTimeout(150);
-      await page.locator("#resignButton").click({ force: true });
-      await page.waitForTimeout(200);
-      await page.locator("#retireConfirmStart").click();
-      await finishRetire(page);
-      await page.waitForTimeout(3700);
-      assert.equal(await page.locator("#epilogueModal").isVisible(), true);
-      assert.match(await page.locator("#epilogueStoryKicker").innerText(), /工讀生線/);
-      assert.match(await page.locator("#epilogueStoryText").innerText(), /帶新人的前輩/);
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
-test("barely-working delayed cost shows on choice, result, and report", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(300);
-      await page.evaluate(() => {
-        setGameCompany(4);
-        window.__barelyDebug.setBossQueue([{ id: "story_intern_2", companyIndex: 4, queuedAt: Date.now(), variantIndex: -1 }]);
-        window.__barelyDebug.openQueue();
-      });
-      await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-      assert.match(await page.locator("#bossTitle").innerText(), /排班表/);
-      assert.match(await page.locator("#bossHardReward").innerText(), /延遲代價：壓力上升 ×1\.5 10 分鐘/);
-      const gainBefore = await page.evaluate(() => window.__barelyDebug.pressureGainPerSecond());
-      await page.locator("#bossStare").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.match(await page.locator("#bossResultRows").innerText(), /延遲代價：壓力上升 ×1\.5（10 分鐘）/);
-      const delayed = await page.evaluate(() => window.__barelyDebug.getState().delayedCost);
-      assert.equal(delayed.kind, "pressure_gain");
-      assert.equal(delayed.label, "壓力上升 ×1.5");
-      assert.ok(delayed.until > Date.now() + 590000 && delayed.until <= Date.now() + 600000);
-      const gainAfter = await page.evaluate(() => window.__barelyDebug.pressureGainPerSecond());
-      assert.ok(Math.abs(gainAfter - gainBefore * 1.5) < 1e-9, "壓力上升 ×1.5 生效");
-      await continueBoss(page);
-      await page.locator("#reportButton").click();
-      await page.waitForTimeout(150);
-      const note = await page.locator("#reportDayNote").innerText();
-      assert.match(note, /收入來源\s*\$[\d.]+ \(公司\) × [\d.]+ \(立場\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
-      assert.doesNotMatch(note, /放置產出/);
-      assert.match(note, /延遲代價\s*壓力上升 ×1\.5（剩 (?:10 分 0 秒|[89] 分 \d+ 秒)）/);
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
-test("barely-working AI story keeps fixed income and retirement", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(300);
-      await page.evaluate(() => { setGameCompany(1); setGameCoins(500); });
-      await page.waitForTimeout(150);
-      assert.equal(await openStoryChapter(page, "AI", 1), true, "AI 第一章應該會出現");
-      await page.locator("#bossExcel").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.ai), "adopt");
-      await continueBoss(page);
-
-      await page.evaluate(() => { setGameCompany(3); setGameCoins(500); });
-      await page.waitForTimeout(200);
-      assert.equal(await openStoryChapter(page, "AI", 2), true, "AI 第二章應該會出現");
-      await page.locator("#bossExcel").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.ai), "delegate");
-      await continueBoss(page);
-
-      await page.evaluate(() => { setGameCompany(4); setGameProgress(0.3); });
-      await page.waitForTimeout(250);
-      const beforePartner = await page.evaluate(() => window.__barelyDebug.getStoryMechanics());
-      assert.equal(await openStoryChapter(page, "AI", 3), true, "AI 第三章應該會出現");
-      await page.locator("#bossExcel").click({ force: true });
-      await page.waitForTimeout(250);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().story.flags.ai), "partner");
-      const afterPartner = await page.evaluate(() => window.__barelyDebug.getStoryMechanics());
-      assert.equal(afterPartner.eventRewardMultiplier, beforePartner.eventRewardMultiplier, "讓 AI 入股不影響事件獎勵");
-      assert.equal(afterPartner.coinRatePerSecond, beforePartner.coinRatePerSecond, "故事選擇不影響金幣速率");
-      assert.match(await page.locator("#autoChip").getAttribute("title"), /AI會自動以穩健方式處理擱置超過 30 秒的一般公文/);
-      await continueBoss(page);
-
-      await page.evaluate(() => { setGameOffice(3, 200000); setGameCoins(110000); });
-      await page.waitForTimeout(150);
-      await page.locator("#resignButton").click({ force: true });
-      await page.waitForTimeout(200);
-      await page.locator("#retireConfirmStart").click();
-      await finishRetire(page);
-      await page.waitForTimeout(3700);
-      assert.equal(await page.locator("#epilogueModal").isVisible(), true);
-      assert.match(await page.locator("#epilogueStoryKicker").innerText(), /AI 線/);
-      assert.match(await page.locator("#epilogueStoryText").innerText(), /合夥人/);
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
 test("barely-working retirement closes out the last unfinished final-company chapter", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -1839,8 +1378,6 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
     const { context, page, errors } = await openPage(browser, baseUrl, { width: 899, height: 900 });
     try {
       const studioCopy = await page.evaluate(() => document.querySelector("#studioOpenStep").textContent.replace(/\s+/g, " "));
-      assert.match(studioCopy, /AI 代理接手/);
-      assert.match(studioCopy, /AI 代理接手工讀生的工作，比工讀生更快：擱置超過 30 秒的一般公文/);
       assert.match(studioCopy, /點右上角沙發圖示/);
 
       await page.locator("#startButton").click();
@@ -1848,8 +1385,6 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
       const officeEarned = OFFICE_LEVELS[1].revenue + 200;
       await page.evaluate((earned) => { setGameCompany(4); setGameOffice(1, earned); setGameCoins(30000); window.__barelyDebug.closeCompanyRule(); }, officeEarned);
       await page.waitForTimeout(250);
-      assert.equal(await page.locator("#autoChip").isVisible(), true);
-      assert.match(await page.locator("#autoChipFull").innerText(), /^AI 待命$/);
 
       await page.locator("#officeButton").click();
       await page.waitForTimeout(200);
@@ -1909,11 +1444,10 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
       assert.match(reportStats, /員工來訪/);
       assert.match(reportStats, /公文/);
       assert.match(reportStats, /已處理/);
-      assert.match(reportStats, /爛攤子/);
       assert.doesNotMatch(reportStats, /離職/);
       assert.equal(await page.evaluate(() => { const el = document.querySelector("#reportStats .stat-card-docs"); const grid = el?.closest(".stats-grid"); return Boolean(el && grid && el.classList.contains("stat-card-wide") && el.getBoundingClientRect().width >= grid.getBoundingClientRect().width - 1); }), true, "公文卡片跨滿整列");
       assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /放置狀態/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s*\$[\d.]+ \(公司\) × [\d.]+ \(立場\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
+      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s*\$[\d.]+ \(公司\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
       assert.match(await page.locator("#reportDayNote").innerText(), /事件計算/);
       assert.match(await page.locator("#reportItems").innerText(), /杯/);
       await page.locator("#reportClose").click();
@@ -1972,7 +1506,6 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
         assert.match(await page.locator("#companyRuleDesc").innerText(), /金幣|事件|跟著衝|老闆|舞台|重來|共體時艱/);
         assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 2);
         assert.equal(await page.locator("#companyRuleConfirm").isVisible(), false);
-        assert.equal(await page.locator("#companyRuleIntern").isVisible(), company === 3);
 
         await page.locator(`#companyRuleEffects .company-rule-choice[data-stance="${stance}"]`).click();
         await page.waitForTimeout(200);
@@ -2036,7 +1569,7 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
   }
 });
 
-test("barely-working stance choices swap income and pressure rules", { skip: !hasChromium }, async () => {
+test("barely-working stance choices leave income and event rates flat", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -2056,15 +1589,15 @@ test("barely-working stance choices swap income and pressure rules", { skip: !ha
           await page.locator("#reportButton").click();
           await page.waitForTimeout(150);
           const note = await page.locator("#reportDayNote").innerText();
-          const income = /× ([\d.]+) \(立場\)/.exec(note);
-          const pressure = /× ([\d.]+) \(事件係數\)/.exec(note);
-          assert.ok(income && pressure, note);
-          snapshots.push({ stance, income: income[1], pressure: pressure[1], note });
+          const income = /收入來源\s*\$([\d.]+) \(公司\)/.exec(note);
+          const coefficient = /× ([\d.]+) \(事件係數\)/.exec(note);
+          assert.ok(income && coefficient, note);
+          snapshots.push({ stance, income: income[1], coefficient: coefficient[1], note });
           await page.locator("#reportClose").click();
           await page.waitForTimeout(120);
         }
-        assert.notEqual(snapshots[0].income, snapshots[1].income, `${company} 公司：兩種立場的收入規則要不同`);
-        assert.notEqual(snapshots[0].pressure, snapshots[1].pressure, `${company} 公司：兩種立場的事件規則要不同`);
+        assert.equal(snapshots[0].income, snapshots[1].income, `${company} 公司：立場不再改變收入`);
+        assert.equal(snapshots[0].coefficient, snapshots[1].coefficient, `${company} 公司：立場不再改變事件係數`);
         assert.doesNotMatch(snapshots[0].note, /目前立場|立場累積/);
       }
       assert.deepEqual(errors, []);
@@ -2105,8 +1638,6 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       assert.equal(await page.locator("#companyRuleTitle").innerText(), "D 公司 · 家族實業");
       assert.equal(await page.locator("#companyRuleCompany").innerText(), "公司報到");
       assert.match(await page.locator("#companyRuleLabel").innerText(), /明年一定調薪/);
-      assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleInternBody").innerText(), "自動以「穩健方式」處理擱置超過 60 秒的一般公文。");
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "老闆不會虧待你");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
 
@@ -2121,7 +1652,6 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#reportModal").isVisible(), false);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleIntern").isVisible(), true);
       assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
       assert.equal(await page.locator("#companyRuleEffects .company-rule-stance-info").count(), 1);
       assert.match(await page.locator("#companyRuleModal").innerText(), /目前立場/);
@@ -2135,6 +1665,70 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       await page.locator("#startButton").click();
       await page.waitForTimeout(900);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working unread mail and messages count on separate chips", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(
+      browser,
+      baseUrl,
+      { width: 390, height: 844 },
+      { isMobile: true, hasTouch: true },
+    );
+    try {
+      await page.locator("#startButton").tap();
+      await page.waitForTimeout(300);
+      await page.evaluate(() => window.__barelyDebug.closeCompanyRule());
+      // A 公司的新人須知是郵件：送達後只加郵件計數，訊息仍是 0
+      await page.waitForTimeout(5600);
+      const mailOnly = await page.evaluate(() => ({
+        mail: document.querySelector("#mailQueueCount").textContent,
+        chat: document.querySelector("#messageQueueCount").textContent,
+        chatDisabled: document.querySelector("#messageQueueButton").disabled,
+      }));
+      assert.ok(Number(mailOnly.mail.split("/")[0]) >= 1, "新人須知算未讀郵件");
+      assert.equal(mailOnly.chat, "0/3");
+      assert.equal(mailOnly.chatDisabled, true);
+
+      // 進度不到第 1 章門檻時只抽得到 Suck 訊息
+      await page.evaluate(() => {
+        window.__barelyDebug.setProgress(0);
+        window.__barelyDebug.enqueueBoss();
+      });
+      await page.waitForTimeout(250);
+      assert.equal(await page.evaluate(() => document.querySelector("#messageQueueCount").textContent), "1/3");
+      assert.equal(await page.evaluate(() => document.querySelector("#messageQueueButton").disabled), false);
+
+      await page.locator("#messageQueueButton").tap();
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => document.querySelector("#messengerChannel").textContent.trim()), "💬 Suck");
+      assert.equal(await page.evaluate(() => document.querySelector("#bossTime").textContent), "待處理 1/1");
+      await page.locator("#bossClose").tap();
+      await page.waitForTimeout(300);
+
+      // 郵件 chip 開的是公文卡，主旨不能空白（訊息卡會把標題藏起來）
+      await page.locator("#mailQueueButton").tap();
+      await page.waitForTimeout(300);
+      const mailCard = await page.evaluate(() => ({
+        title: document.querySelector("#bossTitle").textContent,
+        titleHidden: document.querySelector("#bossTitle").hidden,
+        time: document.querySelector("#bossTime").textContent,
+      }));
+      assert.ok(mailCard.title.length > 0, "郵件卡有主旨");
+      assert.equal(mailCard.titleHidden, false);
+      assert.match(mailCard.time, /^待處理 \d+\/\d+$/);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -2161,7 +1755,7 @@ test("barely-working touch disables detail tooltip", { skip: !hasChromium }, asy
     await page.waitForTimeout(300);
     await page.evaluate(() => setGameTime("2026-12-10T04:00:00Z"));
     assert.equal(await page.locator("#rankChip").count(), 0);
-    await page.locator("#queueButton").tap();
+    await page.locator("#mailQueueButton").tap({ force: true });
     await page.waitForTimeout(150);
     assert.equal(await page.locator("#detailTooltip").isVisible(), false);
     assert.deepEqual(errors, []);
@@ -2190,11 +1784,15 @@ test("barely-working stance events recur after the intro", { skip: !hasChromium 
       await page.evaluate(() => window.__barelyDebug.openCompanyRule(2));
       await page.locator("#companyRuleEffects .company-rule-choice").first().click();
 
+      const readCard = () => page.evaluate(() => [
+        document.querySelector("#bossTitle")?.textContent || "",
+        document.querySelector("#bossSoftAction")?.textContent || "",
+        document.querySelector("#bossDesc")?.textContent || "",
+      ].join("｜"));
       const titles = [];
       await page.evaluate(() => window.__barelyDebug.startBoss());
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-      titles.push(await page.locator("#bossTitle").innerText());
-      assert.match(titles[0], /明天.*轉型/);
+      titles.push(await readCard());
       await page.locator("#bossSoftAction").click({ force: true });
       await page.waitForTimeout(200);
       await continueBoss(page);
@@ -2202,7 +1800,7 @@ test("barely-working stance events recur after the intro", { skip: !hasChromium 
       for (let draw = 0; draw < 6; draw += 1) {
         await page.evaluate(() => window.__barelyDebug.startBoss());
         await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-        titles.push(await page.locator("#bossTitle").innerText());
+        titles.push(await readCard());
         await page.locator("#bossSoftAction").click({ force: true });
         await page.waitForTimeout(200);
         await continueBoss(page);
@@ -2350,8 +1948,9 @@ test("barely-working replay never shows second-run content", { skip: !hasChromiu
       await page.waitForTimeout(150);
       await page.evaluate(() => { window.__barelyDebug.enqueueBoss(); window.__barelyDebug.openQueue(); });
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-      assert.equal(await page.locator("#bossStoryKicker").innerText(), "故事線 · 前老闆 1/3");
-      assert.match(await page.locator("#bossTitle").innerText(), /前老闆傳訊，你以前那塊現在沒人會/);
+      const firstTitle = await page.locator("#bossTitle").innerText();
+      assert.ok(firstTitle.length > 0, firstTitle);
+      assert.doesNotMatch(firstTitle, /第二輪|上一輪/);
       assert.doesNotMatch(await page.locator("#bossDesc").innerText(), /第二輪|上一輪/);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getSecondRunBossPool), undefined);
       await page.locator("#bossExcel").click();
@@ -2469,7 +2068,7 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
       assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /目前立場|立場累積/);
-      assert.match(await page.locator("#reportDayNote").innerText(), new RegExp(`收入來源\\s*\\$${COMPANY_BASE_INCOME[4].toFixed(2)} \\(公司\\) × 1\\.10 \\(立場\\) × [\\d.]+ \\(壓力 \\d+%\\) = \\$[\\d.]+/s`));
+      assert.match(await page.locator("#reportDayNote").innerText(), new RegExp(`收入來源\\s*\\$${COMPANY_BASE_INCOME[4].toFixed(2)} \\(公司\\) × [\\d.]+ \\(壓力 \\d+%\\) = \\$[\\d.]+/s`));
       await page.locator("#reportClose").click();
       await page.waitForTimeout(100);
       await page.locator("#resignButton").click({ force: true });
@@ -2732,26 +2331,18 @@ test("barely-working desktop operations layout", { skip: !hasChromium }, async (
       assert.match(await page.locator("#desktopReportStats").innerText(), /累計營收/);
       assert.equal(await page.locator("#walletLabel").innerText(), "營運資金");
       assert.doesNotMatch(await page.locator("#desktopReportDayNote").innerText(), /放置狀態/);
-      assert.match(await page.locator("#desktopReportDayNote").innerText(), /收入來源\s*\$[\d.]+ \(公司\) × [\d.]+ \(立場\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
+      assert.match(await page.locator("#desktopReportDayNote").innerText(), /收入來源\s*\$[\d.]+ \(公司\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
       assert.match(await page.locator("#desktopReportDayNote").innerText(), /事件計算\s*\$[\d.]+\/s \(基礎收入\) × [\d.]+ \(事件係數\) = \$[\d.]+\/s \(事件基準\)/);
       assert.equal(await page.locator("#desktopMakeReceiptButton").isVisible(), true);
       assert.equal(await page.locator("#desktopReceiptImage").isVisible(), false);
       assert.equal(await page.locator("#reportButton").isVisible(), false);
 
+      // 桌機的明細固定在右欄，桌上的紙只當裝飾，不再開彈窗
+      assert.equal(await page.locator("#deskReportButton").getAttribute("tabindex"), "-1");
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#deskReportButton")).pointerEvents), "none");
       await page.locator("#deskReportButton").click({ force: true });
       await page.waitForTimeout(150);
-      assert.equal(await page.locator("#reportModal").isVisible(), true);
-      const reportLayout = await page.evaluate(() => {
-        const card = document.querySelector("#reportModal .modal-card").getBoundingClientRect();
-        const layout = getComputedStyle(document.querySelector("#reportModal .report-layout"));
-        const summary = document.querySelector("#reportModal .report-summary").getBoundingClientRect();
-        const receipt = document.querySelector("#reportModal .receipt-section").getBoundingClientRect();
-        return { cardWidth: card.width, display: layout.display, summaryLeft: summary.left, summaryRight: summary.right, receiptLeft: receipt.left };
-      });
-      assert.ok(reportLayout.cardWidth >= 1000);
-      assert.equal(reportLayout.display, "grid");
-      assert.ok(reportLayout.summaryRight <= reportLayout.receiptLeft + 1);
-      await page.locator("#reportClose").click();
+      assert.equal(await page.locator("#reportModal").isVisible(), false);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -2762,6 +2353,11 @@ test("barely-working desktop operations layout", { skip: !hasChromium }, async (
       await mobile.page.locator("#startButton").click();
       await mobile.page.waitForTimeout(200);
       assert.equal(await mobile.page.locator("#desktopSidebar").isVisible(), false);
+      // 手機仍然可以從桌上的紙開明細
+      await mobile.page.locator("#deskReportButton").click({ force: true });
+      await mobile.page.waitForTimeout(150);
+      assert.equal(await mobile.page.locator("#reportModal").isVisible(), true);
+      await mobile.page.locator("#reportClose").click();
       assert.deepEqual(mobile.errors, []);
     } finally {
       await mobile.context.close();
@@ -2900,24 +2496,15 @@ test("barely-working 900px desktop breakpoint", { skip: !hasChromium }, async ()
       });
       assert.equal(docsCard.label, "公文");
       assert.equal(docsCard.rows[0].text, "已處理 100");
-      assert.match(docsCard.rows[1].text, /^爛攤子 \d+$/);
+      assert.equal(docsCard.rows.length, 1);
       assert.ok(docsCard.rows.every((row) => row.scrollWidth <= row.clientWidth + 1));
       assert.equal(docsCard.leaveLabel, "辭退老闆");
       assert.match(docsCard.leaveValue, /^\d+次$/);
 
+      // 桌機點桌上的紙不開明細，資料只在右欄那一份
       await page.locator("#deskReportButton").click({ force: true });
       await page.waitForTimeout(150);
-      const modalDocs = await page.evaluate(() => {
-        const card = document.querySelector("#reportStats .stat-card-docs");
-        return {
-          label: card.querySelector(".stat-label").innerText,
-          rows: [...card.querySelectorAll(".stat-row")].map((row) => row.innerText.replace(/\s+/g, " ").trim()),
-        };
-      });
-      assert.equal(modalDocs.label, "公文");
-      assert.equal(modalDocs.rows[0], "已處理 100");
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#reportModal").isVisible(), false);
 
       await page.locator("#desktopMakeReceiptButton").click();
       await page.waitForTimeout(600);
@@ -3024,53 +2611,6 @@ test("barely-working desk coins auto collect at the cap", { skip: !hasChromium }
   }
 });
 
-test("barely-working dodge defers without an aftermath thread", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(250);
-      await page.evaluate(() => {
-        setGameCompany(0);
-        setGameCoins(500);
-        window.__barelyDebug.startBoss();
-      });
-      await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-      assert.match(await page.locator("#bossStoryKicker").innerText(), /故事線 · 前老闆 1\/3/);
-      assert.equal(await page.locator("#bossDodge").isVisible(), true);
-      assert.match(await page.locator("#bossDodgeReward").innerText(), /\+\$0/);
-      await page.locator("#bossDodge").click();
-      await page.waitForTimeout(250);
-      assert.match(await page.locator("#bossResultText").innerText(), /先擱置/);
-      assert.doesNotMatch(await page.locator("#bossResultRows").innerText(), /這件留下爛攤子/);
-      assert.equal(await page.locator("#bossStoryKicker").isVisible(), true, "結果頁顯示故事進度");
-      const state = await page.evaluate(() => window.__barelyDebug.getState());
-      assert.equal(state.lifetime.bossPlayedDead, 1);
-      assert.equal(state.bossAftermath, null, "躲不留爛攤子");
-      assert.equal(state.aftermathLog.length, 0);
-      await continueBoss(page);
-
-      await page.evaluate(() => {
-        setGameCompany(4);
-        setGameResignCount(4);
-        setGameCoins(30000);
-      });
-      await page.waitForTimeout(500);
-      assert.equal(await page.locator("#aftermathChip").count(), 0, "爛攤子 chip 已移除");
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
 test("barely-working coin audit keeps collection and spending conserved", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -3117,228 +2657,6 @@ test("barely-working coin audit keeps collection and spending conserved", { skip
   }
 });
 
-test("barely-working final week resolves one thread and records the run memory", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(250);
-      await page.evaluate(() => {
-        setGameTime("2026-12-10T04:00:00Z");
-        setGameOffice(3, 200000);
-        setGameCompany(4);
-        setGameResignCount(4);
-        setGameCoins(110000);
-        window.__barelyDebug.setAftermathLog([
-          { id: "thread-old-boss", source: "前老闆", choice: "excel", label: "那塊沒人會", rewardMultiplier: 0.9, pressureMultiplier: 1.2, status: "open" },
-          { id: "thread-ai", source: "AI", choice: "stare", label: "它想要更多權限", rewardMultiplier: 1.15, pressureMultiplier: 1.1, status: "open" },
-        ]);
-      });
-      await page.waitForTimeout(250);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.startFinalWeek()), true);
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator("#finalWeek").isVisible(), true);
-      assert.match(await page.locator("#finalWeekTitle").innerText(), /最後一週：把爛攤子收好/);
-      await page.locator("#finalWeekOpen").click();
-      await page.waitForTimeout(100);
-      assert.equal(await page.locator(".final-week-choice").count(), 1);
-      await page.locator(".final-week-choice").first().click();
-      await page.waitForTimeout(150);
-      const resolved = await page.evaluate(() => window.__barelyDebug.getState());
-      assert.equal(resolved.finalWeek.triggered, true);
-      assert.equal(resolved.finalWeek.resolvedId, "thread-old-boss");
-      assert.equal(resolved.finalWeek.resolvedLabel, "前老闆");
-      assert.equal(resolved.aftermathLog.find((entry) => entry.id === "thread-old-boss").status, "resolved");
-      assert.equal(resolved.aftermathLog.find((entry) => entry.id === "thread-ai").status, "open", "非生效中的舊紀錄不列入最後一週");
-      assert.equal(await page.locator("#finalWeek").isVisible(), false);
-
-      await page.locator("#resignButton").click({ force: true });
-      await page.waitForTimeout(200);
-      await page.locator("#retireConfirmStart").click();
-      await finishRetire(page);
-      await page.waitForTimeout(3700);
-      assert.equal(await page.locator("#epilogueModal").isVisible(), true);
-      assert.match(await page.locator("#epilogueMemory").innerText(), /處理 1 件爛攤子/);
-      assert.doesNotMatch(await page.locator("#epilogueMemory").innerText(), /留下 1 件爛攤子/);
-      assert.match(await page.locator("#epilogueMemory").innerText(), /最後處理了「前老闆」/);
-      assert.equal(await page.locator("#epilogueFinalWeek").isVisible(), true);
-      assert.match(await page.locator("#epilogueFinalWeekText").innerText(), /前老闆/);
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
-test("barely-working final week auto-leaves open threads", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(250);
-      await page.evaluate(() => {
-        setGameTime("2026-12-10T04:00:00Z");
-        setGameCompany(4);
-        setGameResignCount(4);
-        setGameCoins(145000);
-        window.__barelyDebug.setAftermathLog([
-          { id: "auto-thread-1", source: "前老闆", choice: "excel", label: "那塊沒人會", rewardMultiplier: 0.9, pressureMultiplier: 1.2, status: "open" },
-          { id: "auto-thread-2", source: "AI", choice: "stare", label: "它想要更多權限", rewardMultiplier: 1.15, pressureMultiplier: 1.1, status: "open" },
-        ]);
-        window.__barelyDebug.startFinalWeek();
-      });
-      await page.waitForTimeout(300);
-      assert.equal(await page.locator("#finalWeek").isVisible(), true);
-      await page.waitForTimeout(20500);
-      assert.equal(await page.locator("#finalWeek").isVisible(), false);
-      const state = await page.evaluate(() => window.__barelyDebug.getState());
-      assert.equal(state.finalWeek.resolvedId, "");
-      assert.deepEqual(state.finalWeek.ignoredIds, ["auto-thread-1"]);
-      assert.equal(state.aftermathLog.find((entry) => entry.id === "auto-thread-1").status, "left");
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
-test("barely-working assistant auto-processes queued documents and queue browsing", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(200);
-      await page.evaluate(() => {
-        setGameCompany(3);
-        window.__barelyDebug.closeCompanyRule();
-        window.__barelyDebug.setAutoCoffee(false);
-        window.__barelyDebug.setPressure(0);
-        window.__barelyDebug.setAssistantAuto(false);
-        const old = Date.now() - 120000;
-        window.__barelyDebug.setBossQueue([
-          { id: "story_intern_1", companyIndex: 3, queuedAt: old, variantIndex: -1 },
-          { id: "emp_wd_slacking", companyIndex: 3, queuedAt: old + 1000, variantIndex: -1 },
-          { id: "emp_wd_potluck", companyIndex: 3, queuedAt: old + 2000, variantIndex: -1 },
-        ]);
-      });
-      await page.waitForTimeout(150);
-      // 開關關閉不處理
-      assert.equal(await page.evaluate(() => window.__barelyDebug.assistantAutoProcess()), null);
-      assert.equal((await page.evaluate(() => window.__barelyDebug.getQueue())).length, 3);
-      assert.match(await page.locator("#autoChipFull").innerText(), /^工讀生 關閉$/);
-
-      // 點擊 chip 打開開關立即處理最舊的一般公文，故事線跳過
-      await page.locator("#autoChip").click();
-      await page.waitForTimeout(200);
-      assert.deepEqual(
-        (await page.evaluate(() => window.__barelyDebug.getQueue())).map((entry) => entry.id),
-        ["story_intern_1", "emp_wd_potluck"],
-      );
-      assert.match(await page.locator("#autoChipFull").innerText(), /^工讀生 · \d+s$/);
-
-      // 冷卻中不處理，冷卻結束後處理下一件，故事線仍留著
-      assert.equal(await page.evaluate(() => window.__barelyDebug.assistantAutoProcess()), null);
-      const processed = await page.evaluate(() => {
-        window.__barelyDebug.setAssistantCooldownUntil(0);
-        return window.__barelyDebug.assistantAutoProcess();
-      });
-      assert.equal(processed.id, "emp_wd_potluck");
-      assert.ok(processed.reward > 0, "助手獎勵折後仍入帳");
-      assert.match(await page.locator("#toast").innerText(), /助手處理，獎勵 5 折/);
-      assert.deepEqual(
-        (await page.evaluate(() => window.__barelyDebug.getQueue())).map((entry) => entry.id),
-        ["story_intern_1"],
-      );
-
-      // 公文切換：上一件/下一件、方向鍵、處理完自動跳下一件
-      await page.evaluate(() => {
-        window.__barelyDebug.setAssistantAuto(false);
-        const now = Date.now();
-        window.__barelyDebug.setBossQueue([
-          { id: "emp_wd_slacking", companyIndex: 3, queuedAt: now, variantIndex: -1 },
-          { id: "emp_wd_potluck", companyIndex: 3, queuedAt: now + 1, variantIndex: -1 },
-          { id: "urgent_meeting", companyIndex: 3, queuedAt: now + 2, variantIndex: -1 },
-        ]);
-        window.__barelyDebug.openQueue();
-      });
-      await page.waitForTimeout(200);
-      assert.equal(await page.locator("#bossTime").innerText(), "待處理 1/3");
-      const firstTitle = await page.locator("#bossTitle").innerText();
-      await page.locator("#bossNext").click();
-      await page.waitForTimeout(120);
-      assert.equal(await page.locator("#bossTime").innerText(), "待處理 2/3");
-      assert.notEqual(await page.locator("#bossTitle").innerText(), firstTitle);
-      await page.keyboard.press("ArrowRight");
-      await page.waitForTimeout(120);
-      assert.equal(await page.locator("#bossTime").innerText(), "待處理 3/3");
-      assert.equal(await page.locator("#bossNext").isDisabled(), true);
-      await page.keyboard.press("ArrowLeft");
-      await page.waitForTimeout(120);
-      assert.equal(await page.locator("#bossTime").innerText(), "待處理 2/3");
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getBossQueueIndex()), 1);
-      await page.locator("#bossExcel").click({ force: true });
-      await page.waitForTimeout(200);
-      assert.equal(await page.locator("#bossResult").isVisible(), true);
-      await page.locator("#bossResult").press("Enter");
-      await page.waitForTimeout(200);
-      assert.equal(await page.locator("#bossRaid").isVisible(), true, "處理完自動跳下一件");
-      assert.equal(await page.locator("#bossTime").innerText(), "待處理 2/2");
-      await page.locator("#bossClose").click();
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator("#bossRaid").isVisible(), false);
-      assert.equal((await page.evaluate(() => window.__barelyDebug.getQueue())).length, 2);
-
-      // E 公司：有爛攤子時 AI 仍處理一般公文
-      const aiFirst = await page.evaluate(() => {
-        window.__barelyDebug.setCompanyStances({ 3: "loyal", 4: "calm" });
-        setGameCompany(4);
-        window.__barelyDebug.closeCompanyRule();
-        window.__barelyDebug.setPressure(0);
-        window.__barelyDebug.setAssistantAuto(true);
-        window.__barelyDebug.setAssistantCooldownUntil(0);
-        window.__barelyDebug.setBossQueue([
-          { id: "emp_wd_slacking", companyIndex: 4, queuedAt: Date.now() - 60000, variantIndex: -1 },
-        ]);
-        return window.__barelyDebug.assistantAutoProcess();
-      });
-      assert.equal(aiFirst.name, "AI");
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().bossAftermath), null, "AI 穩健處理清掉舊爛攤子、不留新的");
-      const aiSecond = await page.evaluate(() => {
-        window.__barelyDebug.setAssistantCooldownUntil(0);
-        window.__barelyDebug.setBossQueue([
-          { id: "emp_wd_potluck", companyIndex: 4, queuedAt: Date.now() - 60000, variantIndex: -1 },
-        ]);
-        return window.__barelyDebug.assistantAutoProcess();
-      });
-      assert.equal(aiSecond.id, "emp_wd_potluck", "有爛攤子仍處理一般公文");
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
 test("barely-working automation settings entry sits above the retire button", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -3358,13 +2676,10 @@ test("barely-working automation settings entry sits above the retire button", { 
       assert.equal(await page.locator("#collectAllButton").count(), 0);
       assert.equal(await page.locator("#settingsModal").count(), 0);
       assert.equal(await page.locator("#settingsButton").count(), 0);
-      assert.equal(await page.locator("#aftermathChip").count(), 0);
       const automationBox = await page.locator(".today-bar").boundingBox();
       const retireBox = await page.locator("#resignButton").boundingBox();
       assert.ok(automationBox && retireBox && automationBox.y + automationBox.height <= retireBox.y + 1, "自動化設定在退休按鈕上方");
       assert.equal(await page.locator("#autoCoffeeToggle").isVisible(), true);
-      assert.equal(await page.locator("#autoChip").isVisible(), true);
-      assert.match(await page.locator("#autoChipFull").innerText(), /^AI 待命$/);
 
       // 音效在右上角 home 左邊
       const order = await page.evaluate(() => [...document.querySelectorAll(".top-actions button")].map((button) => button.id));
@@ -3386,14 +2701,6 @@ test("barely-working automation settings entry sits above the retire button", { 
       await page.waitForTimeout(120);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().autoCoffeeThreshold), 80);
 
-      // AI chip 點擊開關
-      await page.locator("#autoChip").click();
-      await page.waitForTimeout(120);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().assistantAutoEnabled), false);
-      assert.match(await page.locator("#autoChipFull").innerText(), /^AI 關閉$/);
-      await page.locator("#autoChip").click();
-      await page.waitForTimeout(120);
-      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().assistantAutoEnabled), true);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -3620,65 +2927,3 @@ test("barely-working start screen minimal, collection quote, no collect-all, col
   }
 });
 
-test("barely-working reading modal pauses automation, no auto-coffee spend in report", { skip: !hasChromium }, async () => {
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
-  try {
-    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
-    try {
-      await page.locator("#startButton").click();
-      await page.waitForTimeout(200);
-      await page.evaluate(() => { setGameCompany(3); setGameResignCount(3); setPressure(80); });
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator("#rageButton").count(), 0, "D 公司也沒有裸辭按鈕");
-
-      // 閱讀 modal 暫停助手與新公文生成
-      await page.evaluate(() => {
-        // D 公司立場未選時規則 modal 關不掉，先選立場再關
-        const stanceChoice = document.querySelector("#companyRuleEffects .company-rule-choice");
-        if (stanceChoice) stanceChoice.click();
-        window.__barelyDebug.closeCompanyRule();
-        window.__barelyDebug.setAutoCoffee(false);
-        window.__barelyDebug.setPressure(0);
-      });
-      // 先開報表再武裝助手與佇列，避免 live loop 在點擊前搶先處理
-      await page.locator("#reportButton").click();
-      await page.waitForTimeout(200);
-      await page.evaluate(() => {
-        window.__barelyDebug.setAssistantAuto(true);
-        window.__barelyDebug.setAssistantCooldownUntil(0);
-        window.__barelyDebug.setBossQueue([
-          { id: "emp_wd_slacking", companyIndex: 3, queuedAt: Date.now() - 120000, variantIndex: -1 },
-        ]);
-      });
-      assert.equal(await page.evaluate(() => window.__barelyDebug.assistantAutoProcess()), null, "報表開啟時助手暫停");
-      assert.equal((await page.evaluate(() => window.__barelyDebug.getQueue())).length, 1);
-      await page.locator("#reportClose").click();
-      await page.waitForTimeout(150);
-      const processed = await page.evaluate(() => window.__barelyDebug.assistantAutoProcess());
-      assert.equal(processed.id, "emp_wd_slacking", "關閉報表後助手恢復");
-
-      // 自動咖啡照常買，但不再追蹤/顯示花費
-      await page.evaluate(() => {
-        window.__barelyDebug.setCoins(5000);
-        window.__barelyDebug.setAutoCoffee(true, 50);
-        setPressure(80);
-      });
-      await page.waitForTimeout(1600);
-      const todayAfterAutoCoffee = (await page.evaluate(() => window.__barelyDebug.getState())).today;
-      assert.ok(todayAfterAutoCoffee.coffees > 0, "自動咖啡仍會購買");
-      assert.equal("autoCoffeeSpend" in todayAfterAutoCoffee, false);
-      await page.locator("#reportButton").click();
-      await page.waitForTimeout(200);
-      assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /自動咖啡花費/);
-      assert.deepEqual(errors, []);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  }
-});

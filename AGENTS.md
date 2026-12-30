@@ -1,0 +1,35 @@
+# pocket-arcade
+
+Static arcade page (`index.html`) plus apps under `apps/`. Each app is plain ES modules served by any static server; no build step.
+
+## barely-working
+
+Career sim in `apps/barely-working/`. Branch `feat/barely-working-messenger-rework` reworks it into a Messenger-style message feed.
+
+- `story-data.js` — content: `STORY_CHAPTERS` (3 chapters per company, ch2/ch3 branch on the ch1 vote), `SUCK_THREADS` (66 messages; E company adds 6 customer/inspector threads with a `sender` override and empty `castId`), `GENERIC_MESSAGES`.
+- Colleague names live once, in `game-data.js` `COLLEAGUES` (name/title/emoji/tone/desc/quotes); `story-data.js` derives `COLLEAGUE_PROFILES` from it, so the Messenger header and the 圖鑑 card cannot drift apart.
+- `messenger-logic.js` — pure picking: `pickInboxChapter`, `pickSuckMessage`, `pickGenericMessage`, `pickNextMessage`, `applyReply`. `seen` holds `inbox:<chapterId>`, `suck:<threadId>:<index>`, `random:<id>`.
+- `game.js` — single 5.7k-line runtime. Messenger rendering lives in `drawMessengerScenario` / `renderMessengerScenario`; `renderBossScenario` intercepts `scenario._messenger`.
+- The 待回 queue is one array (`state.bossQueue`) with a `kind` per entry: `mail` (公司信箱信件 + 教學/故事公文卡) and `chat` (Suck 對話 + 通用頻道). `game-state.js` `queueKindOf` infers `kind` for old saves; `countQueueKind` / `firstQueueIndexOfKind` / `stepQueueIndexOfKind` / `queueKindPosition` drive the two chips (`#mailQueueButton`, `#messageQueueButton`). Each kind caps at `EVENT_QUEUE_MAX` (3) on its own, and prev/next browsing stays inside one kind.
+- Tests: `barely-working.story.test.mjs`, `barely-working.messenger.test.mjs` (unit), `barely-working.ui.mjs` (playwright, needs root `npm install`), `scripts/barely-working-long-run.mjs` (simulation).
+- `#bossStoryKicker` is only painted on the result page, so UI tests that need the chapter read `textContent`, not `innerText`.
+- The legacy `OLD_BOSS_STORY_EVENTS` / `INTERN_STORY_EVENTS` / `AI_STORY_EVENTS` data is no longer reachable from the boss pool; their UI tests were retired with the systems.
+
+### Rules
+- Commit messages in English.
+- Chapter ids carry their branch (`a_2_fix`, `a_2_refuse`); `pickInboxChapter` skips branches that do not match the vote.
+- Replies are flat `{ t, m, p }` — no multipliers.
+- Pressure ≥80% shakes `.window-scene` only; the employee, bubble and face text stay still (shaking `.stage` dragged the 社畜 text sideways).
+- The desk paper (`#deskReportButton`) opens the report modal below 900px only; on desktop the sidebar is the report, so the paper is decorative (`pointer-events: none`, `tabindex="-1"`, `aria-hidden`).
+- Company class names are not index-based: A=`company-0`, B=`company-2`, C=`company-4`, D=`company-5`, E=`company-6`. The laptop lid shows `.staff-mode` for A–D and `.boss-mode` for E.
+- Only `.github/workflows/deploy-pages.yml` remains; `ci.yml` was removed at the owner's request (its last main run was red on a stale `離職` assertion).
+
+### Pending removal map (six retired systems)
+| System | Where | Notes |
+| --- | --- | --- |
+| Per-company stance modal + stance tier | `game.js` `getStanceTier`, `selectedStance`, `stanceCounts`, `companyRule*` nodes in `index.html` | replaced by the ch1 inbox vote; 26 UI-test refs |
+| ~~Read-but-no-reply~~ | removed in d677608 | done |
+| ~~Final week~~ | removed in aca38a1 (panel, timer, epilogue block, debug hooks) | done |
+| ~~AI / intern assistant~~ | removed in 063e9f8 (chip, modal, studio AI card, 5x settlement, helpers in `game-state.js`) | done; the 工讀生 story arc (`story_intern_*`) still ships with the old event pool |
+| ~~Aftermath (爛攤子)~~ | removed in 8cce40e (ledger, multipliers, board, report row, debug hook) | done; the same commit restored boot after `renderInternChip` / `openInternModal` leftovers from 063e9f8 |
+| ~~Complex income formula + delayed cost~~ | removed (stance tier/event factor dropped from income, `DELAYED_COST_*` helpers deleted, report row shows company × pressure only) | done; stance stays a narrative choice |

@@ -95,7 +95,7 @@
             <span class="wallet-value"><span id="coinCount">0</span><small>元</small></span>
           </div>
         </div>
-        <div class="pressure-bar" id="pressureBar" role="progressbar" aria-label="職場壓力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="職場壓力會自動累積，封頂 100%。喝咖啡或處理待處理公文可降低。">
+        <div class="pressure-bar" id="pressureBar" role="progressbar" aria-label="職場壓力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="職場壓力會自動累積，封頂 100%。喝咖啡或回覆訊息可降低。">
           <div class="pressure-head">
             <span class="pressure-heading"><span>職場壓力</span></span>
             <span id="pressureText">0%</span>
@@ -109,10 +109,15 @@
       </div>
 
       <div class="today-bar">
-        <button class="queue-chip" id="queueButton" type="button" aria-label="待處理公文 0 件，點開逐件處理" title="待處理公文，放回佇列稍後處理；佇列滿 3 件時新公文會以錯過結算；處理期間金幣照常生成">
+        <button class="queue-chip queue-chip-mail" id="mailQueueButton" type="button" aria-label="未讀郵件 0 封，點開逐封處理" title="未讀郵件：公司信箱的主線來信，最多同時 3 封，滿了新的會被洗掉；處理期間金幣照常生成">
           <span class="queue-chip-stack" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span class="queue-chip-label">待處理公文</span>
-          <strong class="queue-chip-count" id="queueCount">0/3</strong>
+          <span class="queue-chip-label"><span class="queue-chip-prefix">未讀</span>郵件</span>
+          <strong class="queue-chip-count" id="mailQueueCount">0/3</strong>
+        </button>
+        <button class="queue-chip queue-chip-chat" id="messageQueueButton" type="button" aria-label="未讀訊息 0 則，點開逐則處理" title="未讀訊息：Suck 對話與通用頻道，最多同時 3 則，滿了新的會被洗掉；處理期間金幣照常生成">
+          <span class="queue-chip-icon" aria-hidden="true">💬</span>
+          <span class="queue-chip-label"><span class="queue-chip-prefix">未讀</span>訊息</span>
+          <strong class="queue-chip-count" id="messageQueueCount">0/3</strong>
         </button>
         <div class="auto-coffee-settings" role="group" aria-label="自動咖啡設定">
           <span class="auto-coffee-label">自動咖啡</span>
@@ -127,10 +132,6 @@
             </select>
           </label>
         </div>
-        <button class="auto-chip" id="autoChip" type="button" aria-pressed="true" title="工讀生會自動以穩健方式處理擱置超過 60 秒的一般公文" hidden>
-          <span class="auto-chip-full" id="autoChipFull">工讀生 待命</span>
-          <span class="auto-chip-short" id="autoChipShort">工讀生 待命</span>
-        </button>
       </div>
 
 
@@ -339,11 +340,6 @@
                 <linearGradient id="shirtGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0" stop-color="#e2e8f0"/>
                   <stop offset="1" stop-color="#cbd5e1"/>
-                </linearGradient>
-                <linearGradient id="screenGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#0f172a"/>
-                  <stop offset=".55" stop-color="#1e3a8a"/>
-                  <stop offset="1" stop-color="#0891b2"/>
                 </linearGradient>
                 <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
                   <feGaussianBlur stdDeviation="4" result="blur"/>
@@ -555,27 +551,28 @@
         <div class="employee-laptop-layer" id="employeeLaptopLayer" aria-hidden="true">
           <svg class="employee-laptop-overlay" viewBox="0 0 360 340" focusable="false">
             <defs>
-              <linearGradient id="laptopScreenGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#0f172a"/>
-                <stop offset=".55" stop-color="#1e3a8a"/>
-                <stop offset="1" stop-color="#0891b2"/>
+              <linearGradient id="laptopBackGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#334155"/>
+                <stop offset="1" stop-color="#1e293b"/>
               </linearGradient>
             </defs>
-              <g class="laptop">
-                <rect x="98" y="300" width="164" height="16" rx="6" fill="#475569"/>
-                <rect x="108" y="292" width="144" height="10" rx="4" fill="#94a3b8"/>
-                <rect x="120" y="232" width="120" height="70" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
-                <rect x="126" y="238" width="108" height="58" rx="3" fill="url(#laptopScreenGrad)"/>
-                <g fill="#67e8f9" opacity=".9">
-                  <rect x="134" y="248" width="30" height="3" rx="1.5"/>
-                  <rect x="134" y="256" width="48" height="3" rx="1.5"/>
-                  <rect x="134" y="264" width="22" height="3" rx="1.5"/>
-                  <rect x="140" y="272" width="40" height="3" rx="1.5"/>
-                  <rect x="134" y="280" width="34" height="3" rx="1.5"/>
-                </g>
-                <rect x="170" y="248" width="20" height="20" rx="3" fill="#fbbf24" opacity=".85"/>
-                <path d="M176 258 l4 4 l8 -8" stroke="#1e293b" stroke-width="2" fill="none"/>
+            <g class="laptop">
+              <rect x="98" y="300" width="164" height="16" rx="6" fill="#475569"/>
+              <rect x="130" y="295" width="100" height="6" rx="2" fill="#0f172a"/>
+              <rect x="120" y="232" width="120" height="68" rx="6" fill="url(#laptopBackGrad)" stroke="#0f172a" stroke-width="2"/>
+              <line x1="125" y1="234" x2="235" y2="234" stroke="#64748b" stroke-width="1" stroke-linecap="round" opacity=".6"/>
+              <g class="staff-mode" stroke="#94a3b8" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7">
+                <circle cx="180" cy="266" r="8.5"/>
+                <circle cx="177" cy="264" r="0.8" fill="#94a3b8"/>
+                <circle cx="183" cy="264" r="0.8" fill="#94a3b8"/>
+                <line x1="176.5" y1="269.5" x2="183.5" y2="269.5"/>
               </g>
+              <g class="boss-mode" stroke="#cbd5e1" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".8">
+                <circle cx="180" cy="266" r="8.5" stroke-width="1.6"/>
+                <path d="M182 263.5 C182 262 178 262 178 264 C178 266 182 266 182 268 C182 270 178 270 178 268.5" stroke-width="1.5"/>
+                <line x1="180" y1="260.8" x2="180" y2="271.2" stroke-width="1.5"/>
+              </g>
+            </g>
           </svg>
         </div>
       </div>
@@ -584,11 +581,6 @@
       <div class="coin-layer" id="coinLayer"></div>
       <div class="hearts" id="hearts" aria-hidden="true"></div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
-      <div class="aftermath-board" id="aftermathBoard" hidden>
-        <p class="aftermath-board-title">爛攤子清單</p>
-        <ul id="aftermathList"></ul>
-        <p class="aftermath-board-note">最後一週可以處理一件。</p>
-      </div>
     </main>
 
     <aside class="desktop-sidebar" id="desktopSidebar" aria-label="生存明細">
@@ -631,24 +623,9 @@
       </button>
     </footer>
 
-    <div class="final-week" id="finalWeek" hidden>
-      <div class="final-week-head">
-        <div>
-          <span class="final-week-kicker">最後一週</span>
-          <strong id="finalWeekTitle">只能處理一件事</strong>
-        </div>
-        <button class="final-week-open" id="finalWeekOpen" type="button">處理</button>
-      </div>
-      <div class="final-week-body" id="finalWeekBody" hidden>
-        <p id="finalWeekHint">選一個收尾，其他會留在退休後。</p>
-        <div class="final-week-choices" id="finalWeekChoices"></div>
-        <button class="final-week-skip" id="finalWeekSkip" type="button">都不處理</button>
-      </div>
-    </div>
-
     <div class="boss-raid" id="bossRaid" hidden>
       <div class="boss-backdrop"></div>
-      <section class="boss-card" id="bossCard" role="alertdialog" aria-modal="true" aria-labelledby="bossTitle" aria-describedby="bossDesc bossAftermathHint bossHint">
+      <section class="boss-card" id="bossCard" role="alertdialog" aria-modal="true" aria-labelledby="bossTitle" aria-describedby="bossDesc bossHint">
         <div class="boss-card-inner">
           <div class="boss-title-row">
             <span class="boss-title-spacer" aria-hidden="true"></span>
@@ -657,6 +634,7 @@
           </div>
           <div class="boss-card-head">
             <p class="boss-story-kicker" id="bossStoryKicker" hidden></p>
+            <p class="messenger-channel" id="messengerChannel" hidden>💬 Suck</p>
             <div class="boss-nav" id="bossNav">
               <button class="boss-nav-button" id="bossPrev" type="button" aria-label="上一件公文">‹ 上一件</button>
               <p class="boss-time" id="bossTime" role="status">待處理 1/1</p>
@@ -666,6 +644,16 @@
           </div>
           <div class="boss-content">
             <div class="boss-main">
+              <div class="messenger-sender" id="messengerSender" hidden>
+                <span class="messenger-avatar" id="messengerAvatar" aria-hidden="true">💣</span>
+                <span class="messenger-sender-text">
+                  <strong id="messengerName">PM Kevin</strong>
+                  <small id="messengerTitle">4:59 壓線魔人</small>
+                </span>
+              </div>
+              <div class="messenger-thread" id="messengerThread" hidden>
+                <p class="messenger-bubble" id="messengerBubble"></p>
+              </div>
               <div class="boss-doc-subject">
                 <span class="boss-doc-label" aria-hidden="true">【主旨】</span>
                 <h2 id="bossTitle">距離下班剩 3 分鐘，主管走過來！</h2>
@@ -675,7 +663,6 @@
                 <p id="bossDesc" hidden></p>
               </div>
             </div>
-            <p class="boss-aftermath-hint" id="bossAftermathHint" hidden></p>
             <p class="boss-doc-plan" aria-hidden="true"><span class="boss-doc-label">【擬辦】</span></p>
             <div class="boss-actions" id="bossActions">
               <button class="boss-choice boss-excel" id="bossExcel" type="button">
@@ -984,23 +971,6 @@
             <p class="studio-open-lead">你的工作室開始營運了。</p>
             <div class="studio-tips">
               <div class="studio-tip">
-                <span class="studio-tip-icon studio-tip-icon-ai" aria-hidden="true">
-                  <svg class="studio-tip-svg studio-tip-coin" viewBox="0 0 24 24" focusable="false">
-                    <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/>
-                    <path d="M12 7.5v9M14.2 9.6c-.5-.6-1.2-1-2.2-1-1.2 0-2 .6-2 1.5s.8 1.3 2 1.5 2 .6 2 1.5-.8 1.5-2 1.5c-1 0-1.7-.4-2.2-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                  </svg>
-                  <svg class="studio-tip-svg studio-tip-event" viewBox="0 0 24 24" focusable="false">
-                    <rect x="4" y="4" width="16" height="16" rx="4" fill="currentColor" opacity=".16"/>
-                    <path d="M12 7.5v5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-                    <circle cx="12" cy="16.8" r="1.2" fill="currentColor"/>
-                  </svg>
-                </span>
-                <div>
-                  <strong>AI 代理接手</strong>
-                  <p id="studioAiCopy">AI 代理接手工讀生的工作，比工讀生更快：擱置超過 30 秒的一般公文（工讀生是 60 秒），系統會自動以「穩健方式」批示（獎勵 5 折，冷卻 30 秒）。故事線公文仍需由你親自決定。</p>
-                </div>
-              </div>
-              <div class="studio-tip">
                 <span class="studio-tip-icon studio-tip-icon-office" aria-hidden="true">
                   <svg class="studio-tip-svg studio-tip-sofa" viewBox="0 0 24 24" focusable="false">
                     <path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/>
@@ -1051,32 +1021,10 @@
           <p class="company-rule-label" id="companyRuleLabel"></p>
           <p class="company-rule-desc" id="companyRuleDesc"></p>
           <div class="company-rule-effects" id="companyRuleEffects" role="group" aria-label="立場選項"></div>
-          <div class="company-rule-intern" id="companyRuleIntern" hidden>
-            <p class="company-rule-intern-title">這家公司有工讀生</p>
-            <p class="company-rule-intern-body" id="companyRuleInternBody">自動以「穩健方式」處理擱置超過 60 秒的一般公文（獎勵 5 折，冷卻 45 秒）。</p>
-          </div>
           <p class="company-rule-report-hint">選一個立場；選後鎖定，之後可在生存明細查看。</p>
         </div>
         <div class="modal-footer">
           <button class="btn btn-primary" id="companyRuleConfirm" type="button" hidden>知道了</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="modal" id="internModal" hidden>
-      <div class="modal-backdrop"></div>
-      <div class="modal-card intern-card" role="dialog" aria-modal="true" aria-labelledby="internTitle" aria-describedby="internBody">
-        <div class="modal-head">
-          <div>
-            <p class="modal-kicker">NEW HIRE</p>
-            <h2 id="internTitle">公司有工讀生</h2>
-          </div>
-        </div>
-        <div class="modal-body">
-          <p class="intern-body" id="internBody">公司先配了一位工讀生幫忙分擔業務：擱置超過 60 秒的一般公文，他會自動用「穩健方式」處理（獎勵 5 折，冷卻 45 秒）。重要（故事線）公文還是得由你親自批示。</p>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-primary" id="internClose" type="button">知道了</button>
         </div>
       </div>
     </div>
@@ -1116,10 +1064,6 @@
         <div class="modal-body epilogue-body">
           <p class="epilogue-quote" id="epilogueQuote"></p>
           <p class="epilogue-memory" id="epilogueMemory" hidden></p>
-          <div class="epilogue-final-week" id="epilogueFinalWeek" hidden>
-            <p class="epilogue-final-week-kicker" id="epilogueFinalWeekKicker"></p>
-            <p class="epilogue-final-week-text" id="epilogueFinalWeekText"></p>
-          </div>
           <div class="epilogue-coda" id="epilogueCoda" hidden>
             <p class="epilogue-coda-kicker" id="epilogueCodaKicker"></p>
             <p class="epilogue-coda-text" id="epilogueCodaText"></p>

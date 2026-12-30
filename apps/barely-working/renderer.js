@@ -41,7 +41,6 @@ export function createRenderer({
   checkRetirementMilestone,
   renderReport,
   renderOffice,
-  renderInternChip,
   showToast,
 }) {
   let renderedWindowKey = "";
@@ -216,7 +215,11 @@ export function createRenderer({
     const reportLabel = boss ? "營運明細" : "生存明細";
     dom.reportButtonLabel.textContent = reportLabel;
     dom.reportButton.setAttribute("aria-label", reportLabel);
-    dom.deskReportButton.setAttribute("aria-label", `查看${reportLabel}`);
+    // 桌機的明細固定在右欄，桌上的紙只當裝飾，不再當按鈕。
+    const deskPaperDecorative = window.matchMedia("(min-width: 900px)").matches;
+    dom.deskReportButton.tabIndex = deskPaperDecorative ? -1 : 0;
+    dom.deskReportButton.toggleAttribute("aria-hidden", deskPaperDecorative);
+    if (!deskPaperDecorative) dom.deskReportButton.setAttribute("aria-label", `查看${reportLabel}`);
     setReceiptCopy();
   }
 
@@ -339,7 +342,6 @@ export function createRenderer({
     renderDeskProgress();
     renderSleepControls();
     renderOffice();
-    renderInternChip();
     scheduleDesktopSidebar();
   }
 

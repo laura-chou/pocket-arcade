@@ -22,19 +22,13 @@ import {
   getEventCoefficient,
   getEventReward,
   getPressureIncomeMultiplier,
-  getAssistantReward,
-  DELAYED_COST_DURATION_MS,
-  DELAYED_COST_KINDS,
-  createDelayedCost,
-  sanitizeDelayedCost,
-  getDelayedCostMultiplier,
-  formatDelayedCostRemaining,
   shouldAutoCollectCoins,
   enqueueEventQueue,
-  getAssistantConfig,
-  pickAssistantQueueEntry,
-  assistantDueAt,
-  resolveQueueIndex,
+  queueKindOf,
+  countQueueKind,
+  firstQueueIndexOfKind,
+  stepQueueIndexOfKind,
+  queueKindPosition,
   AWAY_HOME_MS,
   shouldReturnHome,
   EVENT_QUEUE_MAX,
@@ -98,9 +92,6 @@ import {
   FINAL_EVENT_HARD_PRESSURE,
   FINAL_EVENT_TIMEOUT_PRESSURE,
   FINAL_EVENT_DODGE_PRESSURE,
-  VISITOR_STAY_MS,
-  VISITOR_MIN,
-  VISITOR_MAX,
   RECEIPT_COMMENTS,
   STUDIO_RECEIPT_COMMENTS,
 } from "./apps/barely-working/game-data.js";
@@ -339,12 +330,12 @@ test("固定公式：基礎收入與第一間公司節奏", () => {
   assert.deepEqual(COMPANY_BASE_INCOME, [1.7, 2.7, 4.4, 7.6, 24]);
   assert.deepEqual(EVENT_COEFFICIENTS, [0.744, 0.717, 0.644, 0.665, 0.784]);
   assert.equal(COMPANY_BASE_INCOME.length, COMPANIES.length);
-  // 基礎收入 = 公司基底 × 立場檔位（B 公司穩健：2.7 × 1.10 = 2.97）。
-  assert.ok(Math.abs(getBaseIncome(COMPANY_BASE_INCOME[1], 1.1) - 2.97) < 1e-9);
-  assert.ok(Math.abs(getBaseIncome(COMPANY_BASE_INCOME[1], 0.9) - 2.43) < 1e-9);
+  // 基礎收入 = 公司基底，不再乘立場檔位。
+  assert.equal(getBaseIncome(COMPANY_BASE_INCOME[1]), COMPANY_BASE_INCOME[1]);
+  assert.equal(getBaseIncome(COMPANY_BASE_INCOME[1], 1.1), COMPANY_BASE_INCOME[1]);
   // 事件獎勵 = 基礎收入 × 事件係數 × 選項獎勵值。
-  const coefficient = getEventCoefficient(EVENT_COEFFICIENTS[1], 1.1, 0.9);
-  assert.ok(Math.abs(getEventReward(2.97, coefficient, 45) - 2.97 * coefficient * 45) < 1e-9);
+  const coefficient = getEventCoefficient(EVENT_COEFFICIENTS[1]);
+  assert.ok(Math.abs(getEventReward(COMPANY_BASE_INCOME[1], coefficient, 45) - COMPANY_BASE_INCOME[1] * coefficient * 45) < 1e-9);
   assert.equal(MAX_COINS, 15);
   assert.equal(COIN_AUTO_COLLECT_COUNT, 15);
   assert.equal(shouldAutoCollectCoins(14), false);
@@ -371,10 +362,6 @@ test("壓力參數與自動咖啡門檻", () => {
   assert.equal(getPressureIncomeMultiplier(80), 0.75);
   assert.equal(getPressureIncomeMultiplier(99.9), 0.75);
   assert.equal(getPressureIncomeMultiplier(100), 0.5);
-  // 助手自動處理獎勵打 5 折（向下取整）。
-  assert.equal(getAssistantReward(100), 50);
-  assert.equal(getAssistantReward(101), 50);
-  assert.equal(getAssistantReward(0), 0);
 });
 
 test("教學公文兩封：第一封金幣/公文/壓力，第二封換五家公司到退休", () => {
@@ -411,6 +398,66 @@ test("事件佇列上限 3 件，滿時回傳溢出 id 且不重複入列", () =
   assert.equal(BOSS_MIN_MS, 30000);
   assert.equal(BOSS_MAX_MS, 45000);
   assert.equal(FIRST_BOSS_MIN_MS, 30000);
+});
+
+test("待回佇列分郵件與訊息：kind 推導、計數、索引都按類別算", () => {
+  const queue = [
+    { id: "msg:inbox:a_1", kind: "mail" },
+    { id: "msg:suck:pm459:0", kind: "chat" },
+    { id: "tutorial_notice" },
+    { id: "msg:suck:pm459:1", kind: "chat" },
+    { id: "msg:random:lunch", kind: "chat" },
+  ];
+  // 沒有 kind 的舊存檔靠 id 推回
+  assert.equal(queueKindOf(queue[2]), "mail");
+  assert.equal(queueKindOf({ id: "msg:inbox:b_2" }), "mail");
+  assert.equal(queueKindOf({ id: "msg:suck:scope:1" }), "chat");
+  assert.equal(queueKindOf({ id: "msg:random:rain" }), "chat");
+  assert.equal(queueKindOf({ id: "g_finale_1" }), "mail");
+  assert.equal(queueKindOf("msg:chatting"), "mail");
+  assert.equal(queueKindOf({ payload: { _messenger: { channel: "inbox" } } }), "mail");
+  assert.equal(queueKindOf({ payload: { _messenger: { channel: "suck" } } }), "chat");
+
+  assert.equal(countQueueKind(queue, "mail"), 2);
+  assert.equal(countQueueKind(queue, "chat"), 3);
+  assert.equal(countQueueKind([], "mail"), 0);
+
+  assert.equal(firstQueueIndexOfKind(queue, "mail"), 0);
+  assert.equal(firstQueueIndexOfKind(queue, "chat"), 1);
+  assert.equal(firstQueueIndexOfKind(queue, ""), 0);
+  assert.equal(firstQueueIndexOfKind([{ id: "msg:suck:x:0" }], "mail"), -1);
+
+  assert.equal(stepQueueIndexOfKind(queue, 0, 1), 2);
+  assert.equal(stepQueueIndexOfKind(queue, 2, -1), 0);
+  assert.equal(stepQueueIndexOfKind(queue, 1, 1), 3);
+  assert.equal(stepQueueIndexOfKind(queue, 3, 1), 4);
+  assert.equal(stepQueueIndexOfKind(queue, 4, 1), -1);
+  assert.equal(stepQueueIndexOfKind(queue, 1, -1), -1);
+
+  assert.deepEqual(queueKindPosition(queue, 0), { kind: "mail", position: 1, total: 2 });
+  assert.deepEqual(queueKindPosition(queue, 2), { kind: "mail", position: 2, total: 2 });
+  assert.deepEqual(queueKindPosition(queue, 4), { kind: "chat", position: 3, total: 3 });
+  assert.deepEqual(queueKindPosition(queue, 9), { kind: "", position: 0, total: 0 });
+});
+
+test("郵件與訊息各自最多 3 件，一邊滿了不擋另一邊", () => {
+  let queue = [
+    { id: "msg:suck:a:0", kind: "chat" },
+    { id: "msg:suck:a:1", kind: "chat" },
+    { id: "msg:suck:a:2", kind: "chat" },
+  ];
+  const blocked = enqueueEventQueue(queue, "msg:suck:a:3", EVENT_QUEUE_MAX, "chat");
+  assert.equal(blocked.accepted, false);
+  assert.equal(blocked.overflowId, "msg:suck:a:3");
+
+  const mail = enqueueEventQueue(queue, "msg:inbox:a_1", EVENT_QUEUE_MAX, "mail");
+  assert.equal(mail.accepted, true);
+  queue = [...queue, { id: "msg:inbox:a_1", kind: "mail" }];
+  assert.equal(countQueueKind(queue, "mail"), 1);
+  assert.equal(countQueueKind(queue, "chat"), 3);
+
+  const duplicate = enqueueEventQueue(queue, "msg:inbox:a_1", EVENT_QUEUE_MAX, "mail");
+  assert.equal(duplicate.duplicate, true);
 });
 
 test("離開超過 10 分鐘回首頁，且不再補離線收益", () => {
@@ -714,7 +761,7 @@ test("事件係數逐公司對應，量級接近舊制", () => {
   assert.equal(EVENT_COEFFICIENTS.length, COMPANIES.length);
   // 穩健選項（獎勵值 45）約等於 25~35 秒基礎收入。
   COMPANY_BASE_INCOME.forEach((base, index) => {
-    const seconds = getEventReward(getBaseIncome(base, 1.1), getEventCoefficient(EVENT_COEFFICIENTS[index], 1.1, 0.9), 45) / getBaseIncome(base, 1.1);
+    const seconds = getEventReward(getBaseIncome(base), getEventCoefficient(EVENT_COEFFICIENTS[index]), 45) / getBaseIncome(base);
     assert.ok(seconds >= 20 && seconds <= 40, `${COMPANIES[index].short} 事件約 ${seconds.toFixed(1)} 秒基礎收入`);
   });
 });
@@ -812,35 +859,6 @@ test("工讀生第 2、3 章焦點是傳承、勞動底線與帶隊成本", () =
   assert.equal(INTERN_STORY_EVENTS[2].hard.storyValue, "automate");
 });
 
-test("延遲代價：每條故事線第 2 章各一個選項，10 分鐘單一生效", () => {
-  const chapter2 = [OLD_BOSS_STORY_EVENTS[1], INTERN_STORY_EVENTS[1], AI_STORY_EVENTS[1]];
-  const kinds = [];
-  for (const event of chapter2) {
-    const delayed = [event.soft, event.hard].filter((choice) => choice.delayedCost);
-    assert.equal(delayed.length, 1, event.id);
-    const other = delayed[0] === event.soft ? event.hard : event.soft;
-    assert.ok(delayed[0].reward > other.reward, `${event.id} 延遲選項獎勵應較高`);
-    assert.ok(DELAYED_COST_KINDS[delayed[0].delayedCost.kind], event.id);
-    kinds.push(delayed[0].delayedCost.kind);
-  }
-  assert.deepEqual(kinds.sort(), ["coffee_price", "event_reward", "pressure_gain"]);
-  const now = 1_700_000_000_000;
-  const cost = createDelayedCost("coffee_price", now);
-  assert.deepEqual(cost, { kind: "coffee_price", until: now + DELAYED_COST_DURATION_MS, label: "咖啡價 ×1.5" });
-  assert.equal(DELAYED_COST_DURATION_MS, 600000);
-  assert.equal(getDelayedCostMultiplier(cost, "coffee_price", now + 1000), 1.5);
-  assert.equal(getDelayedCostMultiplier(cost, "event_reward", now + 1000), 1);
-  assert.equal(getDelayedCostMultiplier(cost, "coffee_price", now + DELAYED_COST_DURATION_MS), 1);
-  assert.equal(formatDelayedCostRemaining(now + 572000, now), "剩 9 分 32 秒");
-  // 存檔相容：舊存檔無欄位、過期、未知 kind 都回傳 null；label 不信任存檔文字
-  assert.equal(sanitizeDelayedCost(undefined, now), null);
-  assert.equal(sanitizeDelayedCost({ kind: "coffee_price", until: now - 1 }, now), null);
-  assert.equal(sanitizeDelayedCost({ kind: "nope", until: now + 1000 }, now), null);
-  assert.equal(sanitizeDelayedCost({ kind: "event_reward", until: now + 99999999, label: "<b>x</b>" }, now).label, "事件獎勵 ×0.8");
-  assert.equal(sanitizeDelayedCost({ kind: "event_reward", until: now + 99999999 }, now).until, now + DELAYED_COST_DURATION_MS);
-  assert.equal(createDelayedCost("nope", now), null);
-});
-
 test("AI 故事線穿過 B、D、E 公司", () => {
   assert.equal(AI_STORY_EVENTS.length, 3);
   assert.deepEqual(AI_STORY_EVENTS.map((event) => event.company), [1, 3, 4]);
@@ -869,7 +887,8 @@ test("收據與統計不再顯示收入倍率、今日累計、底薪或天空�
   assert.doesNotMatch(index, /skyLayer|天空干擾|bossCountdown/);
   assert.doesNotMatch(index, /startProgress|startCollectionButton|start-howto|start-journey|collectAllButton/);
   assert.doesNotMatch(game, /autoCoffeeSpend|自動咖啡花費/);
-  assert.match(index, /id="queueButton"/);
+  assert.match(index, /id="mailQueueButton"/);
+  assert.match(index, /id="messageQueueButton"/);
   assert.match(index, /id="autoCoffeeToggle"/);
   assert.doesNotMatch(index, /id="offlineModal"/);
   assert.match(game, /累計賠償/);
@@ -885,61 +904,6 @@ test("工作室收據自評文案是老闆視角，不含員工視角詞", () =>
     assert.doesNotMatch(comment, /辭呈|離職|精神賠償|下班|薪水/);
   }
   assert.ok(RECEIPT_COMMENTS.length >= 6);
-});
-
-test("助手設定：D 工讀生 60 秒/冷卻 45 秒，E AI 30 秒/冷卻 30 秒", () => {
-  assert.equal(getAssistantConfig(0, INTERN_UNLOCK_COMPANY_INDEX, COMPANIES.length), null);
-  assert.equal(getAssistantConfig(2, INTERN_UNLOCK_COMPANY_INDEX, COMPANIES.length), null);
-  assert.deepEqual(getAssistantConfig(3, INTERN_UNLOCK_COMPANY_INDEX, COMPANIES.length),
-    { name: "工讀生", waitMs: 60000, cooldownMs: 45000 });
-  assert.deepEqual(getAssistantConfig(4, INTERN_UNLOCK_COMPANY_INDEX, COMPANIES.length),
-    { name: "AI", waitMs: 30000, cooldownMs: 30000 });
-});
-
-test("助手只挑擱置逾時且 eligible 的最舊公文", () => {
-  const now = 1000000;
-  const queue = [
-    { id: "story", queuedAt: now - 120000 },
-    { id: "fresh", queuedAt: now - 10000 },
-    { id: "old", queuedAt: now - 90000 },
-    { id: "older", queuedAt: now - 110000 },
-  ];
-  const eligible = (entry) => entry.id !== "story";
-  assert.equal(pickAssistantQueueEntry(queue, now, 60000, eligible).id, "older");
-  assert.equal(pickAssistantQueueEntry(queue, now, 200000, eligible), null);
-  assert.equal(pickAssistantQueueEntry([], now, 60000), null);
-  // 爛攤子存在不影響挑件：eligible 只看公文本身
-  assert.equal(pickAssistantQueueEntry([{ id: "general", queuedAt: now - 61000 }], now, 60000, () => true).id, "general");
-});
-
-test("助手到期時間含冷卻，佇列瀏覽索引跟著目前公文", () => {
-  const now = 1000000;
-  const queue = [{ id: "a", queuedAt: now - 10000 }, { id: "b", queuedAt: now - 50000 }];
-  assert.equal(assistantDueAt(queue, 60000, 0), now + 10000);
-  assert.equal(assistantDueAt(queue, 60000, now + 45000), now + 45000);
-  assert.equal(assistantDueAt([], 60000, 0), null);
-  assert.equal(assistantDueAt(queue, 60000, 0, () => false), null);
-  assert.equal(resolveQueueIndex(queue, "b", 0), 1);
-  assert.equal(resolveQueueIndex(queue, "gone", 5), 1);
-  assert.equal(resolveQueueIndex(queue, "", -3), 0);
-  assert.equal(resolveQueueIndex([], "a", 2), 0);
-});
-
-test("助手說明文案與開關存在，時段 chip 已移除", async () => {
-  const [game, index] = await Promise.all([
-    readFile(new URL("./apps/barely-working/game.js", import.meta.url), "utf8"),
-    readFile(new URL("./apps/barely-working/index.html", import.meta.url), "utf8"),
-  ]);
-  assert.match(index, /公司先配了一位工讀生幫忙分擔業務：擱置超過 60 秒的一般公文，他會自動用「穩健方式」處理\（獎勵 5 折，冷卻 45 秒\）。重要\（故事線\）公文還是得由你親自批示。/);
-  assert.match(index, /自動以「穩健方式」處理擱置超過 60 秒的一般公文\（獎勵 5 折，冷卻 45 秒\）。/);
-  assert.match(index, /AI 代理接手工讀生的工作，比工讀生更快：擱置超過 30 秒的一般公文\（工讀生是 60 秒\），系統會自動以「穩健方式」批示\（獎勵 5 折，冷卻 30 秒\）。故事線公文仍需由你親自決定。/);
-  assert.match(index, /id="autoChip" type="button"/);
-  assert.doesNotMatch(index, /settingsModal|settingsButton|aftermathChip/);
-  assert.match(index, /id="bossPrev"/);
-  assert.match(index, /id="bossNext"/);
-  assert.doesNotMatch(index, /todayChip|目前時段/);
-  assert.doesNotMatch(game, /todayChip|todayText/);
-  assert.doesNotMatch(index, /幫忙回收金幣/);
 });
 
 test("經營方向在成立工作室第一頁，進工作室不再跳 alert", async () => {

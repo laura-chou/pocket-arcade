@@ -76,16 +76,14 @@ export function shouldReturnHome(elapsedMs, threshold = AWAY_HOME_MS) {
   return toNumber(elapsedMs) >= toNumber(threshold);
 }
 
-// 固定收入公式：基礎收入 = 公司基底 × 立場檔位；放置產出 = 基礎收入（強制公休時 0）。
-export function getBaseIncome(companyBase, stanceTier = 1) {
-  return Math.max(0, toNumber(companyBase)) * Math.max(0, toNumber(stanceTier) || 1);
+// 收入：基礎收入 = 公司基底；放置產出 = 基礎收入（強制公休時 0）。
+export function getBaseIncome(companyBase) {
+  return Math.max(0, toNumber(companyBase));
 }
 
-// 事件係數：公司係數 × 立場事件因子 ÷ 立場檔位。
-// 硬派基礎收入較低、事件係數較高；穩健相反，保留原立場取捨。
-export function getEventCoefficient(companyCoefficient, stanceTier = 1, eventFactor = 1) {
-  const tier = Math.max(0, toNumber(stanceTier) || 1);
-  return Math.max(0, toNumber(companyCoefficient)) * Math.max(0, toNumber(eventFactor) || 1) / tier;
+// 事件係數：公司係數。
+export function getEventCoefficient(companyCoefficient) {
+  return Math.max(0, toNumber(companyCoefficient));
 }
 
 // 事件獎勵 = 基礎收入 × 事件係數 × 選項獎勵值。
@@ -103,65 +101,70 @@ export function getPressureIncomeMultiplier(pressure) {
   return 1;
 }
 
-// 工讀生/AI 自動處理公文獎勵打 5 折，壓力變化不變。
-export const ASSISTANT_REWARD_RATE = 0.5;
-export function getAssistantReward(reward) {
-  return Math.floor(Math.max(0, toNumber(reward)) * ASSISTANT_REWARD_RATE);
-}
-
-// 延遲代價：故事線第 2 章某選項當下獎勵較高，之後 10 分鐘單一生效（新代價取代舊的）。
-export const DELAYED_COST_DURATION_MS = 10 * 60 * 1000;
-export const DELAYED_COST_KINDS = {
-  coffee_price: { multiplier: 1.5, label: "咖啡價 ×1.5" },
-  event_reward: { multiplier: 0.8, label: "事件獎勵 ×0.8" },
-  pressure_gain: { multiplier: 1.5, label: "壓力上升 ×1.5" },
-};
-
-export function createDelayedCost(kind, now = Date.now()) {
-  const config = DELAYED_COST_KINDS[kind];
-  if (!config) return null;
-  return { kind, until: toNumber(now) + DELAYED_COST_DURATION_MS, label: config.label };
-}
-
-// 存檔相容：舊存檔無此欄位回傳 null；label 一律用 kind 的正規文案，不信任存檔文字。
-export function sanitizeDelayedCost(raw, now = Date.now()) {
-  if (!raw || typeof raw !== "object") return null;
-  const config = DELAYED_COST_KINDS[raw.kind];
-  const until = toNumber(raw.until);
-  if (!config || until <= toNumber(now)) return null;
-  return {
-    kind: raw.kind,
-    until: Math.min(until, toNumber(now) + DELAYED_COST_DURATION_MS),
-    label: config.label,
-  };
-}
-
-export function getActiveDelayedCost(delayedCost, now = Date.now()) {
-  return sanitizeDelayedCost(delayedCost, now);
-}
-
-export function getDelayedCostMultiplier(delayedCost, kind, now = Date.now()) {
-  const active = getActiveDelayedCost(delayedCost, now);
-  return active?.kind === kind ? DELAYED_COST_KINDS[kind].multiplier : 1;
-}
-
-export function formatDelayedCostRemaining(until, now = Date.now()) {
-  const seconds = Math.max(0, Math.ceil((toNumber(until) - toNumber(now)) / 1000));
-  const minutes = Math.floor(seconds / 60);
-  return minutes > 0 ? `剩 ${minutes} 分 ${seconds % 60} 秒` : `剩 ${seconds} 秒`;
-}
-
 export function shouldAutoCollectCoins(count, max = COIN_AUTO_COLLECT_COUNT) {
   return toNumber(count) >= max;
 }
 
+// 待回佇列分兩類：公司信箱的來信（mail）與聊天軟體裡的訊息（chat）。
+// 舊存檔的 entry 沒有 kind，靠 messenger 頻道或 id 前綴推回。
+export function queueKindOf(entry) {
+  const kind = typeof entry === "object" && entry ? entry.kind : "";
+  if (kind === "mail" || kind === "chat") return kind;
+  const channel = typeof entry === "object" && entry ? entry.payload?._messenger?.channel : "";
+  if (channel) return channel === "inbox" ? "mail" : "chat";
+  const id = typeof entry === "string" ? entry : String(entry?.id || "");
+  if (id.startsWith("msg:suck:") || id.startsWith("msg:random:")) return "chat";
+  return "mail";
+}
+
+export function countQueueKind(queue, kind) {
+  const current = Array.isArray(queue) ? queue : [];
+  return current.filter((entry) => queueKindOf(entry) === kind).length;
+}
+
+// 第一件同類 entry 的位置；沒有回傳 -1。
+export function firstQueueIndexOfKind(queue, kind = "") {
+  const current = Array.isArray(queue) ? queue : [];
+  return current.findIndex((entry) => !kind || queueKindOf(entry) === kind);
+}
+
+// 從 from 往 delta 方向找下一件同類 entry；找不回來傳 -1。
+export function stepQueueIndexOfKind(queue, from, delta) {
+  const current = Array.isArray(queue) ? queue : [];
+  const start = current[from];
+  if (!start || !delta) return -1;
+  const kind = queueKindOf(start);
+  const step = delta < 0 ? -1 : 1;
+  for (let i = from + step; i >= 0 && i < current.length; i += step) {
+    if (queueKindOf(current[i]) === kind) return i;
+  }
+  return -1;
+}
+
+// index 在自己那類裡排第幾（1 起算）與該類總數。
+export function queueKindPosition(queue, index) {
+  const current = Array.isArray(queue) ? queue : [];
+  const entry = current[index];
+  if (!entry) return { kind: "", position: 0, total: 0 };
+  const kind = queueKindOf(entry);
+  let position = 0;
+  let total = 0;
+  current.forEach((item, i) => {
+    if (queueKindOf(item) !== kind) return;
+    total += 1;
+    if (i <= index) position += 1;
+  });
+  return { kind, position: Math.max(1, position), total };
+}
+
 // 純函式佇列入列：滿了不入列，回傳 overflowId 讓呼叫端以「錯過」結算。
-export function enqueueEventQueue(queue, eventId, max = EVENT_QUEUE_MAX) {
+export function enqueueEventQueue(queue, eventId, max = EVENT_QUEUE_MAX, kind = "") {
   const current = Array.isArray(queue) ? [...queue] : [];
   if (!eventId || current.some((entry) => (entry?.id || entry) === eventId)) {
     return { queue: current, accepted: false, duplicate: true, overflowId: "" };
   }
-  if (current.length >= max) {
+  const sameKind = kind ? current.filter((entry) => queueKindOf(entry) === kind).length : current.length;
+  if (sameKind >= max) {
     return { queue: current, accepted: false, duplicate: false, overflowId: eventId };
   }
   current.push(eventId);
@@ -169,37 +172,10 @@ export function enqueueEventQueue(queue, eventId, max = EVENT_QUEUE_MAX) {
 }
 
 // 助手（D 公司工讀生 / E 公司 AI）自動處理一般公文的節奏。
-export function getAssistantConfig(companyIndex, internUnlockIndex = 3, companyCount = 5) {
-  const index = Math.floor(toNumber(companyIndex));
-  if (index >= companyCount - 1) return { name: "AI", waitMs: 30000, cooldownMs: 30000 };
-  if (index >= internUnlockIndex) return { name: "工讀生", waitMs: 60000, cooldownMs: 45000 };
-  return null;
-}
 
 // 從佇列挑最舊、已擱置超過 waitMs 且 eligible 的一件；沒有回傳 null。
-export function pickAssistantQueueEntry(queue, now, waitMs, eligible = () => true) {
-  const current = Array.isArray(queue) ? queue : [];
-  let best = null;
-  for (const entry of current) {
-    if (!entry || !eligible(entry)) continue;
-    const queuedAt = toNumber(entry.queuedAt);
-    if (now - queuedAt < waitMs) continue;
-    if (!best || queuedAt < toNumber(best.queuedAt)) best = entry;
-  }
-  return best;
-}
 
 // 下一件助手可處理公文的到期時間（含冷卻）；佇列沒有 eligible 公文回傳 null。
-export function assistantDueAt(queue, waitMs, cooldownUntil = 0, eligible = () => true) {
-  const current = Array.isArray(queue) ? queue : [];
-  let due = null;
-  for (const entry of current) {
-    if (!entry || !eligible(entry)) continue;
-    const at = Math.max(toNumber(entry.queuedAt) + waitMs, toNumber(cooldownUntil));
-    if (due == null || at < due) due = at;
-  }
-  return due;
-}
 
 // 佇列瀏覽索引：優先跟著目前開啟的那件，找不到就夾回合法範圍。
 export function resolveQueueIndex(queue, currentId = "", fallbackIndex = 0) {
