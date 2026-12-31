@@ -515,7 +515,7 @@ async function playOrganicRun(page, runIndex, errors, interactionMode) {
         }
       }
     } else {
-      // 待回分成郵件與訊息兩顆 chip；organic 迴圈兩顆都試，模擬玩家自己點。
+      // 待回分成未讀郵件與未讀訊息兩顆 chip；organic 迴圈兩顆都試，模擬玩家自己點。
       const queued = await page.evaluate(() => window.__barelyDebug.getQueue().length);
       if (queued) {
         await page.locator("#mailQueueButton").click({ force: true }).catch(() => {});

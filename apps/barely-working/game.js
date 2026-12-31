@@ -1450,9 +1450,11 @@ import { createRenderer } from "./renderer.js";
     reportStats: $("reportStats"),
     reportItems: $("reportItems"),
     reportCompany: $("reportCompany"),
+    reportDayNote: $("reportDayNote"),
     desktopSidebar: $("desktopSidebar"),
     desktopReportStats: $("desktopReportStats"),
     desktopReportItems: $("desktopReportItems"),
+    desktopReportDayNote: $("desktopReportDayNote"),
     desktopReceiptTitle: $("desktopReceiptTitle"),
     desktopReceiptPreview: $("desktopReceiptPreview"),
     desktopReceiptEmpty: $("desktopReceiptEmpty"),
@@ -1755,7 +1757,7 @@ import { createRenderer } from "./renderer.js";
     return COMPANY_BASE_INCOME[activeCompanyIndex] ?? COMPANY_BASE_INCOME[0];
   }
 
-  // 固定公式：基礎收入 = 公司基底；放置產出 = 基礎收入 × 壓力倍率
+  // 固定公式：基礎收入 = 公司基底 × 立場檔位；放置產出 = 基礎收入 × 壓力倍率
   // （強制公休時 0，由 isForcedResting 在累積/投放金幣處擋下）。
   // 事件獎勵不受壓力影響。顧客來訪只是投放已累積金幣，無額外收入。
   function getBaseIncomePerSecond() {
@@ -2557,8 +2559,8 @@ import { createRenderer } from "./renderer.js";
   }
 
   const QUEUE_CHIP_SPECS = {
-    mail: { noun: "郵件", unit: "封", hint: "公司信箱的主線來信" },
-    chat: { noun: "訊息", unit: "則", hint: "Suck 對話與通用頻道" },
+    mail: { noun: "未讀郵件", unit: "封", hint: "公司信箱的主線來信" },
+    chat: { noun: "未讀訊息", unit: "則", hint: "Suck 對話與通用頻道" },
   };
 
   function renderQueueChipButton(button, counter, kind, count) {
@@ -2696,6 +2698,21 @@ import { createRenderer } from "./renderer.js";
     const hasRule = Boolean(getCompanyRule(activeCompanyIndex));
     if (dom.reportRuleButton) dom.reportRuleButton.hidden = !hasRule;
     if (dom.desktopReportRuleButton) dom.desktopReportRuleButton.hidden = !hasRule;
+    if (dom.reportDayNote) {
+      const baseIncome = getBaseIncomePerSecond();
+      const eventCoefficient = getCurrentEventCoefficient();
+      const pressureMultiplier = isForcedResting() ? 0 : getPressureIncomeMultiplier(bossPressure);
+      const placementIncome = baseIncome * pressureMultiplier;
+      dom.reportDayNote.innerHTML = `
+        <div class="report-note-row report-note-income">
+          <span class="report-note-label">收入來源</span>
+          <span class="report-note-value">$${baseIncome.toFixed(2)} (公司) × ${pressureMultiplier.toFixed(2)} (壓力 ${Math.round(bossPressure)}%) = $${placementIncome.toFixed(2)}/s</span>
+        </div>
+        <div class="report-note-row report-note-income">
+          <span class="report-note-label">事件計算</span>
+          <span class="report-note-value">$${baseIncome.toFixed(2)}/s (基礎收入) × ${eventCoefficient.toFixed(2)} (事件係數) = $${(baseIncome * eventCoefficient).toFixed(2)}/s (事件基準)</span>
+        </div>`;
+    }
   }
 
   function openCollection() {
@@ -3872,8 +3889,8 @@ import { createRenderer } from "./renderer.js";
       renderQueueChip();
       syncBossQueueIndex();
       Sound.bossAlert({ finale: false });
-      showToast(`新郵件送達：郵件 ${countQueueKind(state.bossQueue, "mail")}/${EVENT_QUEUE_MAX}（點「郵件」處理）`, 3200, 2, { key: "boss-queue" });
-      announce(`新郵件：${scenario.title || "公司寄來一封公文"}。郵件 ${countQueueKind(state.bossQueue, "mail")} 封。`);
+      showToast(`新郵件送達：未讀郵件 ${countQueueKind(state.bossQueue, "mail")}/${EVENT_QUEUE_MAX}（點「未讀郵件」處理）`, 3200, 2, { key: "boss-queue" });
+      announce(`新郵件：${scenario.title || "公司寄來一封公文"}。未讀郵件 ${countQueueKind(state.bossQueue, "mail")} 封。`);
       queueSave();
       scheduleTutorialBoss();
     }, delay);
@@ -4088,8 +4105,8 @@ import { createRenderer } from "./renderer.js";
       renderQueueChip();
       syncBossQueueIndex();
       Sound.bossAlert({ finale: Boolean(scenario.finale) });
-      showToast(`新${queueLabel}送達：${queueLabel} ${queued}/${EVENT_QUEUE_MAX}（點「${queueLabel}」處理）`, 3200, 2, { key: "boss-queue" });
-      announce(`新${queueLabel}：${scenario.title || "有人私訊你"}。目前 ${queueLabel} ${queued} ${QUEUE_CHIP_SPECS[kind].unit}。`);
+      showToast(`新${kind === "mail" ? "郵件" : "訊息"}送達：${queueLabel} ${queued}/${EVENT_QUEUE_MAX}（點「${queueLabel}」處理）`, 3200, 2, { key: "boss-queue" });
+      announce(`新${kind === "mail" ? "郵件" : "訊息"}：${scenario.title || "有人私訊你"}。${queueLabel} ${queued} ${QUEUE_CHIP_SPECS[kind].unit}。`);
       queueSave();
       return { status: "queued", id: scenario.id, kind, queue: queued };
     }
@@ -4097,7 +4114,7 @@ import { createRenderer } from "./renderer.js";
       const settled = settleBossScenario(scenario, "caught", { overflow: true });
       renderQueueChip();
       showToast(`${queueLabel}堆滿了：「${scenario.title || "一則訊息"}」被洗掉，壓力 +5。`, 4200, 3, { key: "boss-overflow" });
-      announce(`${queueLabel}已滿，一${QUEUE_CHIP_SPECS[kind].unit}被洗掉，壓力加 5。`);
+      announce(`${queueLabel}已滿，一則被洗掉，壓力加 5。`);
       queueSave();
       return { status: "overflow", id: scenario.id, kind, queue: countOfKind, message: settled?.message || "" };
     }
@@ -4486,7 +4503,7 @@ import { createRenderer } from "./renderer.js";
     const remaining = countQueueKind(state.bossQueue, resolvedKind);
     dom.bossTime.textContent = remaining
       ? `還剩 ${remaining} ${QUEUE_CHIP_SPECS[resolvedKind].unit}待處理`
-      : `${QUEUE_CHIP_SPECS[resolvedKind].noun}已清空`;
+      : `${resolvedKind === "mail" ? "郵件" : "訊息"}已清空`;
     dom.bossActions.hidden = true;
     dom.bossHint.hidden = true;
     if (dom.bossClose) dom.bossClose.hidden = true;
@@ -5040,12 +5057,6 @@ import { createRenderer } from "./renderer.js";
       pressure: () => bossPressure,
       pressureGainPerSecond: () => getPressureGainPerSecond(),
       incomeMultiplier: (source = "customer") => getIncomeMultiplier(source),
-      rates: () => ({
-        base: getBaseIncomePerSecond(),
-        pressureMultiplier: getPressureIncomeMultiplier(bossPressure),
-        coinRate: getCoinRatePerSecond(),
-        eventCoefficient: getCurrentEventCoefficient(),
-      }),
       setPressure,
       forceRest: () => {
         startForcedRest();

@@ -1001,6 +1001,25 @@ button, a { font-family: inherit; }
   50% { box-shadow: 2px 2px 0 rgba(185, 28, 28, 0.28), 0 0 0 4px rgba(239, 68, 68, 0.16); }
 }
 
+.queue-chip-stack {
+  position: relative;
+  display: inline-block;
+  width: 15px;
+  height: 13px;
+  flex: 0 0 auto;
+}
+.queue-chip-stack span {
+  position: absolute;
+  left: 0;
+  width: 13px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  background: #fffdf4;
+}
+.queue-chip-stack span:nth-child(1) { top: 4px; transform: rotate(-4deg); }
+.queue-chip-stack span:nth-child(2) { top: 2px; left: 1px; transform: rotate(2deg); }
+.queue-chip-stack span:nth-child(3) { top: 0; left: 2px; transform: rotate(-1deg); }
 .queue-chip-icon {
   flex: 0 0 auto;
   font-size: 11px;
@@ -3077,6 +3096,20 @@ button, a { font-family: inherit; }
   font-weight: 700;
 }
 
+.report-day-note {
+  display: grid;
+  gap: 5px;
+  margin: 7px 0 0;
+  padding: 8px 10px;
+  border: 1px dashed #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
 .report-note-row {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
@@ -4429,12 +4462,14 @@ a:focus-visible {
   .stat-label,
   .stat-value small,
   .report-item small,
+  .report-day-note,
   .section-head span,
   .section-note,
   .certificate-note { font-size: 9px; }
   .stat-value { font-size: 16px; }
   .customer-card-name { font-size: 9.5px; }
   .collection-card .customer-card-name { font-size: 11px; }
+  .report-day-note { font-size: 9.5px; }
   .resign-kicker { font-size: 8px; }
   .resign-paper p { font-size: 11px; }
   .resign-paper small { font-size: 9px; }
@@ -5215,6 +5250,12 @@ a:focus-visible {
     margin-top: 6px;
   }
 
+  .desktop-report-note {
+    margin-top: 6px;
+    padding: 8px 10px;
+    font-size: 9.5px;
+  }
+
   .modal-card { width: min(820px, calc(100% - 80px)); }
 
   .modal-body { max-height: min(720px, calc(var(--app-height, 100dvh) - 160px)); }
@@ -5258,6 +5299,12 @@ a:focus-visible {
 
   .report-card .report-items {
     gap: 8px;
+  }
+
+  .report-card .report-day-note {
+    margin-top: 10px;
+    padding: 9px 11px;
+    font-size: 9.5px;
   }
 
   .report-card .receipt-section .section-head {
@@ -5673,14 +5720,12 @@ a:focus-visible {
     rgba(20, 8, 8, calc(var(--pressure) * 0.45));
 }
 
-
-
-/* 壓力 ≥80（既有 high 門檻）震整個舞台；右欄文字不受影響 */
-.phone:has(.pressure-bar[data-level="high"]) .stage {
+/* 壓力 ≥80（既有 high 門檻）只震窗景：人物、對話與文字都不跟著動 */
+.phone:has(.pressure-bar[data-level="high"]) .window-scene {
   animation: pressureStageShake 0.45s ease-in-out infinite;
 }
 
-.phone.is-boss:has(.pressure-bar[data-level="high"]) .stage {
+.phone.is-boss:has(.pressure-bar[data-level="high"]) .window-scene {
   animation: none;
 }
 
@@ -6093,6 +6138,24 @@ a:focus-visible {
     color: #7c6a4f;
   }
 
+  /* 主管批示便箋 */
+  .desktop-sidebar .desktop-report-note {
+    padding: 10px 12px;
+    border: 1.5px solid #d8c7a5;
+    border-left: 4px solid rgba(185, 28, 28, 0.55);
+    border-radius: 3px;
+    background:
+      repeating-linear-gradient(180deg, transparent 0 19px, rgba(185, 28, 28, 0.18) 19px 20px),
+      #fffbe8;
+    color: #43331f;
+    box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.16);
+    transform: rotate(-0.25deg);
+  }
+
+  .desktop-sidebar .report-note-value {
+    color: #43331f;
+  }
+
   /* 精神賠償收據：熱感應印表機出紙口 */
   .desktop-receipt-section {
     position: relative;
@@ -6456,6 +6519,23 @@ a:focus-visible {
     color: #7c6a4f;
   }
 
+  .report-card .report-day-note {
+    padding: 10px 12px;
+    border: 1.5px solid #d8c7a5;
+    border-left: 4px solid rgba(185, 28, 28, 0.55);
+    border-radius: 3px;
+    background:
+      repeating-linear-gradient(180deg, transparent 0 19px, rgba(185, 28, 28, 0.18) 19px 20px),
+      #fffbe8;
+    color: #43331f;
+    box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.16);
+    transform: rotate(-0.25deg);
+  }
+
+  .report-card .report-note-value {
+    color: #43331f;
+  }
+
   /* 精神賠償收據：熱感應印表機出紙口 */
   .report-card .receipt-section {
     position: relative;
@@ -6532,7 +6612,9 @@ a:focus-visible {
 @media (max-width: 480px) {
   .today-bar { flex-wrap: nowrap; gap: 4px; }
   .today-bar .queue-chip { padding: 3px 6px; gap: 3px; }
-  .today-bar .queue-chip-icon { display: none; }
+  .today-bar .queue-chip-stack,
+  .today-bar .queue-chip-icon,
+  .today-bar .queue-chip-prefix { display: none; }
   .today-bar .auto-coffee-settings { flex-basis: 150px; padding: 3px 6px; gap: 4px; font-size: 9px; }
   .today-bar .auto-coffee-toggle { min-width: 34px; padding: 1px 6px; }
   .today-bar .auto-coffee-threshold { gap: 2px; }
