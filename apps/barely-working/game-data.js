@@ -6,6 +6,8 @@ export const STARTING_CAPITAL_CAP = 4500;
 // 事件係數由舊 EVENT_REWARD_SCALES × 0.55 ÷ 公司基底換算，並折入舊壓力倍率平均約 ×1.15，
 // 使各公司事件收入量級接近舊制；實際套用時再乘立場事件因子 ÷ 立場檔位（見 game.js）。
 export const EVENT_COEFFICIENTS = [0.744, 0.717, 0.644, 0.665, 0.784];
+// 主線章節（公司信箱）的獎勵加碼：故事一封只能拿一次，雜事每 30–45 秒來一封。
+export const STORY_EVENT_REWARD_MULTIPLIER = 2;
 export const BOSS_FAIL_COST_PERCENT = 0.05;
 export const BOSS_FAIL_COST_CAP = 4500;
 export const WORKDAY_START_MINUTES = 8 * 60;

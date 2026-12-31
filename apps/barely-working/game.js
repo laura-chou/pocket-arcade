@@ -1,6 +1,7 @@
 import {
   STARTING_CAPITAL_CAP,
   EVENT_COEFFICIENTS,
+  STORY_EVENT_REWARD_MULTIPLIER,
   BOSS_FAIL_COST_CAP,
   WORKDAY_START_MINUTES,
   WORKDAY_END_MINUTES,
@@ -1757,7 +1758,7 @@ import { createRenderer } from "./renderer.js";
 
   // 固定公式：基礎收入 = 公司基底；放置產出 = 基礎收入 × 壓力倍率
   // （強制公休時 0，由 isForcedResting 在累積/投放金幣處擋下）。
-  // 事件獎勵不受壓力影響。顧客來訪只是投放已累積金幣，無額外收入。
+  // 事件獎勵同樣吃壓力倍率，爆表時回信也不值錢。顧客來訪只是投放已累積金幣，無額外收入。
   function getBaseIncomePerSecond() {
     return getBaseIncome(getCompanyBaseIncome());
   }
@@ -1771,9 +1772,19 @@ import { createRenderer } from "./renderer.js";
     return getEventCoefficient(companyCoefficient);
   }
 
-  // 事件獎勵 = 基礎收入 × 事件係數 × 選項獎勵值；此回傳每單位選項獎勵值的金額。
+  // 事件獎勵 = 基礎收入 × 事件係數 × 壓力倍率 × 選項獎勵值；此回傳每單位選項獎勵值的金額。
   function getEventRewardMultiplier() {
-    return getEventReward(getBaseIncomePerSecond(), getCurrentEventCoefficient(), 1);
+    return getEventReward(getBaseIncomePerSecond(), getCurrentEventCoefficient(), 1)
+      * getPressureIncomeMultiplier(bossPressure);
+  }
+
+  // 訊息卡的 m 也是「選項獎勵值」，跟公文卡走同一條公式；公司信箱主線再乘章節加碼。
+  function getMessengerReward(option, scenario) {
+    const raw = toNumber(option?.reward);
+    if (!raw) return 0;
+    const story = scenario?._messenger?.channel === "inbox";
+    const scale = getEventRewardMultiplier() * (story ? STORY_EVENT_REWARD_MULTIPLIER : 1);
+    return Math.round(raw * scale);
   }
 
   // 相容舊介面：boss 回傳事件獎勵倍率；customer 回傳單枚金幣面額（base 傳 1）。
@@ -3906,8 +3917,8 @@ import { createRenderer } from "./renderer.js";
     return getProgressRatio(state.coins, target);
   }
 
-  function messengerRewardText(option) {
-    const money = Math.round(toNumber(option.reward));
+  function messengerRewardText(option, scenario) {
+    const money = getMessengerReward(option, scenario);
     const pressure = Math.round(toNumber(option.pressure));
     const moneyText = money > 0 ? `+$${formatNumber(money)}` : money < 0 ? `-$${formatNumber(-money)}` : "$0";
     const pressureText = pressure > 0 ? `+${pressure}` : `${pressure}`;
@@ -3975,7 +3986,7 @@ import { createRenderer } from "./renderer.js";
       pressureDelta = 5;
       addBossPressure(pressureDelta);
     } else {
-      const applied = applyReply({ m: option.reward, p: option.pressure });
+      const applied = applyReply({ m: getMessengerReward(option, scenario), p: option.pressure });
       if (applied.money > 0) {
         addCoins(applied.money, "boss");
         money = applied.money;
@@ -4032,11 +4043,11 @@ import { createRenderer } from "./renderer.js";
     dom.bossStoryKicker.hidden = true;
     dom.bossSoftAction.textContent = scenario.soft.action;
     dom.bossHardAction.textContent = scenario.hard.action;
-    dom.bossSoftReward.textContent = messengerRewardText(scenario.soft);
-    dom.bossHardReward.textContent = messengerRewardText(scenario.hard);
+    dom.bossSoftReward.textContent = messengerRewardText(scenario.soft, scenario);
+    dom.bossHardReward.textContent = messengerRewardText(scenario.hard, scenario);
     dom.bossDodge.hidden = true;
-    dom.bossExcel.setAttribute("aria-label", `${scenario.soft.action}（${messengerRewardText(scenario.soft)}）`);
-    dom.bossStare.setAttribute("aria-label", `${scenario.hard.action}（${messengerRewardText(scenario.hard)}）`);
+    dom.bossExcel.setAttribute("aria-label", `${scenario.soft.action}（${messengerRewardText(scenario.soft, scenario)}）`);
+    dom.bossStare.setAttribute("aria-label", `${scenario.hard.action}（${messengerRewardText(scenario.hard, scenario)}）`);
   }
 
   function drawNextBossScenario() {

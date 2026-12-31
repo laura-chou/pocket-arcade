@@ -7,7 +7,14 @@ import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { AWAY_HOME_MS, RESIGN_THRESHOLDS, formatNumber } from "./apps/barely-working/game-state.js";
-import { COMPANY_BASE_INCOME, COMPANY_DRINKS, OFFICE_LEVELS, RETIRE_THRESHOLD } from "./apps/barely-working/game-data.js";
+import {
+  COMPANY_BASE_INCOME,
+  COMPANY_DRINKS,
+  EVENT_COEFFICIENTS,
+  OFFICE_LEVELS,
+  RETIRE_THRESHOLD,
+  STORY_EVENT_REWARD_MULTIPLIER,
+} from "./apps/barely-working/game-data.js";
 
 // 期待值一律由遊戲常數推算，避免平衡調整後測試與遊戲脫鉤。
 const money = (value) => `$${formatNumber(value)}`;
@@ -583,7 +590,7 @@ test("barely-working company drinks use fixed prices and matching SVGs", { skip:
       await page.evaluate(() => setPressure(80));
       await page.waitForTimeout(80);
       const pressuredIncome = await page.evaluate(() => window.__barelyDebug.incomeMultiplier("boss"));
-      assert.equal(pressuredIncome, calmIncome, "壓力不影響事件獎勵（固定公式）");
+      assert.ok(Math.abs(pressuredIncome - calmIncome * 0.75) < 1e-9, "壓力 80% 事件獎勵 ×0.75");
 
       await page.evaluate(() => setPressure(0));
       await page.waitForTimeout(100);
@@ -1259,7 +1266,7 @@ test("barely-working pressure meter caps and slows coin income by segment", { sk
       assert.equal(await page.locator("#pressureText").innerText(), "55%");
       const pressuredIncome = await page.evaluate(() => window.__barelyDebug.incomeMultiplier("boss"));
       const pressuredCoin = await page.evaluate(() => window.__barelyDebug.incomeMultiplier("customer"));
-      assert.equal(pressuredIncome, baseIncome, "壓力不影響事件獎勵");
+      assert.ok(Math.abs(pressuredIncome - baseIncome * 0.9) < 1e-9, "壓力 50–79% 事件獎勵 ×0.9");
       assert.equal(pressuredCoin, baseCoin, "壓力不影響金幣面額");
       const rate55 = await page.evaluate(() => window.__barelyDebug.coinInfo().ratePerSecond);
       assert.ok(Math.abs(rate55 - baseRate * 0.9) < 1e-9, "壓力 50–79% 放置產出 ×0.9");
@@ -1580,6 +1587,74 @@ test("barely-working stance choices leave income and event rates flat", { skip: 
         assert.equal(snapshots[0].coinRate, snapshots[1].coinRate, `${company} 公司：立場不再改變實際收入`);
         assert.equal(snapshots[0].eventCoefficient, snapshots[1].eventCoefficient, `${company} 公司：立場不再改變事件係數`);
       }
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working event rewards scale with company, pressure and the chapter bonus", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+      await page.evaluate(() => {
+        window.setGameCompany(1);
+        window.__barelyDebug.closeCompanyRule();
+        window.__barelyDebug.setProgress(0.2);
+        window.__barelyDebug.setPressure(0);
+      });
+      await page.waitForTimeout(200);
+
+      const openChapter = async () => {
+        await page.evaluate(() => {
+          window.__barelyDebug.setBossQueue([]);
+          window.__barelyDebug.enqueueBoss();
+          window.__barelyDebug.openQueue("mail");
+        });
+        await page.waitForTimeout(250);
+        const label = await page.locator("#bossHardReward").innerText();
+        const money = Number(/([\d,]+)/.exec(label.replace(/,/g, ""))[1]);
+        const rates = await page.evaluate(() => window.__barelyDebug.getStoryMechanics());
+        return { label, money, rates };
+      };
+
+      const base = COMPANY_BASE_INCOME[1];
+      const coefficient = EVENT_COEFFICIENTS[1];
+      const chapterValue = 60;
+      const calm = await openChapter();
+      assert.equal(calm.rates.eventRewardMultiplier, base * coefficient, "壓力 0 時事件倍率 = 基礎收入 × 事件係數");
+      assert.equal(
+        calm.money,
+        Math.round(chapterValue * base * coefficient * STORY_EVENT_REWARD_MULTIPLIER),
+        "主線章節的 m 走同一條公式並乘上章節加碼",
+      );
+
+      // 放回佇列不算處理過，同一張卡會再抽到，可以直接比壓力前後
+      await page.locator("#bossClose").click({ force: true });
+      await page.waitForTimeout(250);
+      await page.evaluate(() => window.__barelyDebug.setPressure(95));
+      const hot = await openChapter();
+      assert.equal(
+        hot.rates.eventRewardMultiplier,
+        Math.round(hot.rates.baseIncomePerSecond * hot.rates.eventCoefficient * 0.75 * 1e6) / 1e6,
+        "壓力 95% 時事件倍率打 0.75 折",
+      );
+      assert.equal(
+        hot.money,
+        Math.round(chapterValue * base * coefficient * 0.75 * STORY_EVENT_REWARD_MULTIPLIER),
+        "壓力上來後回同一封信的錢變少",
+      );
+      assert.ok(hot.money < calm.money, "壓力越高，事件獎勵越低");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

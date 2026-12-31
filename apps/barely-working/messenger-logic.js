@@ -56,7 +56,7 @@ export function pickNextMessage({ company, progress, vote = "", seen = new Set()
   return null;
 }
 
-// 回覆只做加減，不合併任何係數：所見即所得。
+// 回覆只回傳原始加減值；金額換算（基礎收入 × 事件係數 × 壓力）留在 game.js，畫面顯示的數字就是實拿。
 export function applyReply(reply) {
   return { money: Number(reply?.m || 0), pressure: Number(reply?.p || 0) };
 }

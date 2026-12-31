@@ -5,7 +5,7 @@
 //   SUCK_THREADS    Suck 訊息：每位同事 3 則系列訊息，每則兩個回覆。
 //   GENERIC_MESSAGES 通用頻道：#random-摸魚閒聊，低權重緩衝。
 //
-// 回覆格式：{ t: 文字, m: 金額加減, p: 壓力加減 }。
+// 回覆格式：{ t: 文字, m: 選項獎勵值, p: 壓力加減 }；m 由 game.js 乘上公司基底、事件係數與壓力倍率。
 // 章節選項格式：{ id, t, m, p }，id 同時是立場票值。
 
 import { COLLEAGUES } from "./game-data.js";

@@ -14,12 +14,14 @@ Career sim in `apps/barely-working/`. Branch `feat/barely-working-messenger-rewo
 - Tests: `barely-working.story.test.mjs`, `barely-working.messenger.test.mjs` (unit), `barely-working.ui.mjs` (playwright, needs root `npm install`), `scripts/barely-working-long-run.mjs` (simulation).
 - `#bossStoryKicker` is only painted on the result page, so UI tests that need the chapter read `textContent`, not `innerText`.
 - The legacy `OLD_BOSS_STORY_EVENTS` / `INTERN_STORY_EVENTS` / `AI_STORY_EVENTS` data is no longer reachable from the boss pool; their UI tests were retired with the systems.
+- Income is two pipes on one formula: coins (`base × pressure`) and event rewards (`base × EVENT_COEFFICIENTS × pressure × choice value`). Pressure therefore has to stay inside `getEventRewardMultiplier`; both labels and payouts read it, so the numbers on screen are what you get.
+- The report (生存明細) shows stats, counters and the receipt only. The 收入來源 / 事件計算 rows are gone on purpose; `__barelyDebug.rates()` and `getStoryMechanics()` still expose the numbers for tests.
 
 ### Rules
 - Commit messages in English.
 - Chapter ids carry their branch (`a_2_fix`, `a_2_refuse`); `pickInboxChapter` skips branches that do not match the vote.
-- Replies are flat `{ t, m, p }` — no multipliers.
-- Pressure ≥80% shakes `.window-scene` only; the employee, bubble and face text stay still (shaking `.stage` dragged the 社畜 text sideways).
+- Replies are `{ t, m, p }`; `m` is a choice value, not dollars. `game.js` `getMessengerReward` turns it into money with the legacy event formula (`base × EVENT_COEFFICIENTS × pressure`), and inbox chapters get `STORY_EVENT_REWARD_MULTIPLIER` (×2) on top, so a chapter still pays off in company E where idle income is 14x company A.
+- Pressure ≥80% shakes the whole `.stage` (owner asked for it back); the boss card and sidebar text are not inside the stage, so they stay readable.
 - The desk paper (`#deskReportButton`) opens the report modal below 900px only; on desktop the sidebar is the report, so the paper is decorative (`pointer-events: none`, `tabindex="-1"`, `aria-hidden`).
 - Company class names are not index-based: A=`company-0`, B=`company-2`, C=`company-4`, D=`company-5`, E=`company-6`. The laptop lid shows `.staff-mode` for A–D and `.boss-mode` for E.
 - Only `.github/workflows/deploy-pages.yml` remains; `ci.yml` was removed at the owner's request (its last main run was red on a stale `離職` assertion).
