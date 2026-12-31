@@ -981,11 +981,7 @@ test("barely-working has no real-time close and report stays available", { skip:
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#reportModal").isVisible(), true);
       assert.doesNotMatch(await page.locator("#reportStats").innerText(), /本週累計收入|本週雷包來訪|本週員工來訪/);
-      assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /放置狀態/);
-      assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /待處理公文/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s*\$[\d.]+ \(公司\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
-      assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /放置產出/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /事件計算\s*\$[\d.]+\/s \(基礎收入\) × [\d.]+ \(事件係數\) = \$[\d.]+\/s \(事件基準\)/);
+      assert.equal(await page.locator("#reportDayNote").count(), 0, "明細不再列出收入來源與事件計算");
       await page.locator("#reportClose").click();
 
       await page.evaluate(() => { setGameCompany(1); window.__barelyDebug.closeCompanyRule(); setPressure(80); });
@@ -1207,9 +1203,7 @@ test("barely-working company stance choice changes the active rule", { skip: !ha
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().companyStances[1]), "boundary");
       await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
-      assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /目前立場|立場累積/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s*\$2\.70 \(公司\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /事件計算\s*\$2\.70\/s \(基礎收入\) × [\d.]+ \(事件係數\) = \$[\d.]+\/s \(事件基準\)/);
+      assert.equal(await page.evaluate(() => window.__barelyDebug.rates().base), 2.7, "立場不影響基礎收入");
       await page.locator("#reportRuleButton").click();
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
@@ -1446,9 +1440,6 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
       assert.match(reportStats, /已處理/);
       assert.doesNotMatch(reportStats, /離職/);
       assert.equal(await page.evaluate(() => { const el = document.querySelector("#reportStats .stat-card-docs"); const grid = el?.closest(".stats-grid"); return Boolean(el && grid && el.classList.contains("stat-card-wide") && el.getBoundingClientRect().width >= grid.getBoundingClientRect().width - 1); }), true, "公文卡片跨滿整列");
-      assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /放置狀態/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /收入來源\s*\$[\d.]+ \(公司\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
-      assert.match(await page.locator("#reportDayNote").innerText(), /事件計算/);
       assert.match(await page.locator("#reportItems").innerText(), /杯/);
       await page.locator("#reportClose").click();
 
@@ -1514,8 +1505,6 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
 
         await page.locator("#reportButton").click();
         await page.waitForTimeout(200);
-        const dayNote = await page.locator("#reportDayNote").innerText();
-        assert.doesNotMatch(dayNote, /目前立場|立場累積/);
         await page.locator("#reportClose").click();
         await page.waitForTimeout(120);
 
@@ -1548,10 +1537,7 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作就是生活");
       assert.equal(await page.locator("#deskRankTitle").innerText(), "大家庭創辦人");
 
-      await page.locator("#reportButton").click();
-      await page.waitForTimeout(200);
-      assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /目前立場|立場累積/);
-      await page.locator("#reportClose").click();
+      assert.equal(await page.evaluate(() => window.__barelyDebug.rates().base), COMPANY_BASE_INCOME[4]);
 
       await page.evaluate(() => { setPressure(40); window.__barelyDebug.enqueueBoss(); window.__barelyDebug.openQueue(); });
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
@@ -1586,19 +1572,13 @@ test("barely-working stance choices leave income and event rates flat", { skip: 
         for (const stance of pair) {
           await page.evaluate((args) => window.__barelyDebug.setCompanyStances({ [args.company]: args.stance }), { company, stance });
           await page.waitForTimeout(150);
-          await page.locator("#reportButton").click();
           await page.waitForTimeout(150);
-          const note = await page.locator("#reportDayNote").innerText();
-          const income = /收入來源\s*\$([\d.]+) \(公司\)/.exec(note);
-          const coefficient = /× ([\d.]+) \(事件係數\)/.exec(note);
-          assert.ok(income && coefficient, note);
-          snapshots.push({ stance, income: income[1], coefficient: coefficient[1], note });
-          await page.locator("#reportClose").click();
-          await page.waitForTimeout(120);
+          const rates = await page.evaluate(() => window.__barelyDebug.rates());
+          snapshots.push({ stance, ...rates });
         }
-        assert.equal(snapshots[0].income, snapshots[1].income, `${company} 公司：立場不再改變收入`);
-        assert.equal(snapshots[0].coefficient, snapshots[1].coefficient, `${company} 公司：立場不再改變事件係數`);
-        assert.doesNotMatch(snapshots[0].note, /目前立場|立場累積/);
+        assert.equal(snapshots[0].base, snapshots[1].base, `${company} 公司：立場不再改變基礎收入`);
+        assert.equal(snapshots[0].coinRate, snapshots[1].coinRate, `${company} 公司：立場不再改變實際收入`);
+        assert.equal(snapshots[0].eventCoefficient, snapshots[1].eventCoefficient, `${company} 公司：立場不再改變事件係數`);
       }
       assert.deepEqual(errors, []);
     } finally {
@@ -1675,7 +1655,7 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
   }
 });
 
-test("barely-working unread mail and messages count on separate chips", { skip: !hasChromium }, async () => {
+test("barely-working mail and messages count on separate chips", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -1698,7 +1678,7 @@ test("barely-working unread mail and messages count on separate chips", { skip: 
         chat: document.querySelector("#messageQueueCount").textContent,
         chatDisabled: document.querySelector("#messageQueueButton").disabled,
       }));
-      assert.ok(Number(mailOnly.mail.split("/")[0]) >= 1, "新人須知算未讀郵件");
+      assert.ok(Number(mailOnly.mail.split("/")[0]) >= 1, "新人須知算郵件");
       assert.equal(mailOnly.chat, "0/3");
       assert.equal(mailOnly.chatDisabled, true);
 
@@ -2067,8 +2047,7 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
       await page.waitForTimeout(100);
       await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
-      assert.doesNotMatch(await page.locator("#reportDayNote").innerText(), /目前立場|立場累積/);
-      assert.match(await page.locator("#reportDayNote").innerText(), new RegExp(`收入來源\\s*\\$${COMPANY_BASE_INCOME[4].toFixed(2)} \\(公司\\) × [\\d.]+ \\(壓力 \\d+%\\) = \\$[\\d.]+/s`));
+      assert.equal(await page.evaluate(() => window.__barelyDebug.rates().base), COMPANY_BASE_INCOME[4]);
       await page.locator("#reportClose").click();
       await page.waitForTimeout(100);
       await page.locator("#resignButton").click({ force: true });
@@ -2330,9 +2309,7 @@ test("barely-working desktop operations layout", { skip: !hasChromium }, async (
       assert.equal(await page.locator("#pressureText").innerText(), "0%");
       assert.match(await page.locator("#desktopReportStats").innerText(), /累計營收/);
       assert.equal(await page.locator("#walletLabel").innerText(), "營運資金");
-      assert.doesNotMatch(await page.locator("#desktopReportDayNote").innerText(), /放置狀態/);
-      assert.match(await page.locator("#desktopReportDayNote").innerText(), /收入來源\s*\$[\d.]+ \(公司\) × [\d.]+ \(壓力 \d+%\) = \$[\d.]+\/s/);
-      assert.match(await page.locator("#desktopReportDayNote").innerText(), /事件計算\s*\$[\d.]+\/s \(基礎收入\) × [\d.]+ \(事件係數\) = \$[\d.]+\/s \(事件基準\)/);
+      assert.equal(await page.locator("#desktopReportDayNote").count(), 0, "桌面明細也不再列出收入來源與事件計算");
       assert.equal(await page.locator("#desktopMakeReceiptButton").isVisible(), true);
       assert.equal(await page.locator("#desktopReceiptImage").isVisible(), false);
       assert.equal(await page.locator("#reportButton").isVisible(), false);

@@ -182,7 +182,6 @@ export function createRenderer({
     renderReport();
     dom.desktopReportStats.innerHTML = dom.reportStats.innerHTML;
     dom.desktopReportItems.innerHTML = dom.reportItems.innerHTML;
-    dom.desktopReportDayNote.innerHTML = dom.reportDayNote.innerHTML;
   }
 
   function scheduleDesktopSidebar() {

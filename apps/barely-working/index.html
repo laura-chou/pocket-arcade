@@ -109,14 +109,14 @@
       </div>
 
       <div class="today-bar">
-        <button class="queue-chip queue-chip-mail" id="mailQueueButton" type="button" aria-label="未讀郵件 0 封，點開逐封處理" title="未讀郵件：公司信箱的主線來信，最多同時 3 封，滿了新的會被洗掉；處理期間金幣照常生成">
-          <span class="queue-chip-stack" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span class="queue-chip-label"><span class="queue-chip-prefix">未讀</span>郵件</span>
+        <button class="queue-chip queue-chip-mail" id="mailQueueButton" type="button" aria-label="郵件 0 封，點開逐封處理" title="郵件：公司信箱的主線來信，最多同時 3 封，滿了新的會被洗掉；處理期間金幣照常生成">
+          <span class="queue-chip-icon" aria-hidden="true">📧</span>
+          <span class="queue-chip-label">郵件</span>
           <strong class="queue-chip-count" id="mailQueueCount">0/3</strong>
         </button>
-        <button class="queue-chip queue-chip-chat" id="messageQueueButton" type="button" aria-label="未讀訊息 0 則，點開逐則處理" title="未讀訊息：Suck 對話與通用頻道，最多同時 3 則，滿了新的會被洗掉；處理期間金幣照常生成">
+        <button class="queue-chip queue-chip-chat" id="messageQueueButton" type="button" aria-label="訊息 0 則，點開逐則處理" title="訊息：Suck 對話與通用頻道，最多同時 3 則，滿了新的會被洗掉；處理期間金幣照常生成">
           <span class="queue-chip-icon" aria-hidden="true">💬</span>
-          <span class="queue-chip-label"><span class="queue-chip-prefix">未讀</span>訊息</span>
+          <span class="queue-chip-label">訊息</span>
           <strong class="queue-chip-count" id="messageQueueCount">0/3</strong>
         </button>
         <div class="auto-coffee-settings" role="group" aria-label="自動咖啡設定">
@@ -587,7 +587,6 @@
       <button class="desktop-report-rule" id="desktopReportRuleButton" type="button" hidden>查看公司規則</button>
       <div class="stats-grid desktop-report-stats" id="desktopReportStats"></div>
       <div class="report-items desktop-report-items" id="desktopReportItems" role="group" aria-label="道具使用次數與累計賠償"></div>
-      <div class="report-day-note desktop-report-note" id="desktopReportDayNote"></div>
 
       <section class="receipt-section desktop-receipt-section" aria-labelledby="desktopReceiptTitle">
         <div class="section-head">
@@ -715,7 +714,6 @@
             <div class="report-summary">
               <div class="stats-grid" id="reportStats"></div>
               <div class="report-items" id="reportItems" role="group" aria-label="道具使用次數與累計賠償"></div>
-              <div class="report-day-note" id="reportDayNote"></div>
             </div>
 
             <section class="receipt-section">

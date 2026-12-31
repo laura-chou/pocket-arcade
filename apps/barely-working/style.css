@@ -1001,25 +1001,6 @@ button, a { font-family: inherit; }
   50% { box-shadow: 2px 2px 0 rgba(185, 28, 28, 0.28), 0 0 0 4px rgba(239, 68, 68, 0.16); }
 }
 
-.queue-chip-stack {
-  position: relative;
-  display: inline-block;
-  width: 15px;
-  height: 13px;
-  flex: 0 0 auto;
-}
-.queue-chip-stack span {
-  position: absolute;
-  left: 0;
-  width: 13px;
-  height: 9px;
-  border: 1.5px solid currentColor;
-  border-radius: 2px;
-  background: #fffdf4;
-}
-.queue-chip-stack span:nth-child(1) { top: 4px; transform: rotate(-4deg); }
-.queue-chip-stack span:nth-child(2) { top: 2px; left: 1px; transform: rotate(2deg); }
-.queue-chip-stack span:nth-child(3) { top: 0; left: 2px; transform: rotate(-1deg); }
 .queue-chip-icon {
   flex: 0 0 auto;
   font-size: 11px;
@@ -2752,15 +2733,24 @@ button, a { font-family: inherit; }
   margin: 0 !important;
 }
 .boss-result-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
-  color: #43331f;
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1.7;
 }
-.boss-result-rows li::before { content: "• "; }
+.boss-result-rows li {
+  padding: 3px 9px;
+  border: 1px solid rgba(43, 33, 24, 0.1);
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.boss-result-rows li::before { content: none; }
 
 .boss-main {
   display: flex;
@@ -2892,11 +2882,10 @@ button, a { font-family: inherit; }
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   width: 100%;
   margin-top: 0;
-  padding-top: 14px;
-  border-top: 1px dashed #fca5a5;
+  padding: 0;
   cursor: pointer;
 }
 
@@ -2914,32 +2903,32 @@ button, a { font-family: inherit; }
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 14px 16px;
-  border: 1.5px dashed rgba(185, 28, 28, 0.65);
-  border-radius: 4px;
-  background: #fffdf4;
-  box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.22);
+  padding: 14px 15px;
+  border: 1.5px solid rgba(43, 33, 24, 0.12);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 1px 2px 0 rgba(43, 33, 24, 0.06);
 }
 
 .boss-result:focus { outline: none; }
-.boss-result:focus-visible { outline: 2px solid #ef4444; outline-offset: 3px; }
+.boss-result:focus-visible { outline: 2px solid #0ea5e9; outline-offset: 3px; }
 .boss-result[hidden] { display: none; }
 
 .boss-result-kicker {
-  margin: 10px 0 0 !important;
+  margin: 12px 0 0 !important;
   text-align: center;
-  color: #b91c1c !important;
+  color: #9ca3af !important;
   font-size: 9px !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.12em;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em;
 }
 
 .boss-result-text {
   margin: 0 !important;
-  color: #2b2118 !important;
-  font-size: 17px !important;
+  color: #1f2937 !important;
+  font-size: 15px !important;
   font-weight: 800 !important;
-  line-height: 1.7 !important;
+  line-height: 1.65 !important;
   white-space: pre-line;
 }
 
@@ -3094,20 +3083,6 @@ button, a { font-family: inherit; }
   color: #64748b;
   font-size: 8px;
   font-weight: 700;
-}
-
-.report-day-note {
-  display: grid;
-  gap: 5px;
-  margin: 7px 0 0;
-  padding: 8px 10px;
-  border: 1px dashed #bfdbfe;
-  border-radius: 8px;
-  background: #eff6ff;
-  color: #1e40af;
-  font-size: 9.5px;
-  font-weight: 700;
-  line-height: 1.5;
 }
 
 .report-note-row {
@@ -4462,14 +4437,12 @@ a:focus-visible {
   .stat-label,
   .stat-value small,
   .report-item small,
-  .report-day-note,
   .section-head span,
   .section-note,
   .certificate-note { font-size: 9px; }
   .stat-value { font-size: 16px; }
   .customer-card-name { font-size: 9.5px; }
   .collection-card .customer-card-name { font-size: 11px; }
-  .report-day-note { font-size: 9.5px; }
   .resign-kicker { font-size: 8px; }
   .resign-paper p { font-size: 11px; }
   .resign-paper small { font-size: 9px; }
@@ -5250,12 +5223,6 @@ a:focus-visible {
     margin-top: 6px;
   }
 
-  .desktop-report-note {
-    margin-top: 6px;
-    padding: 8px 10px;
-    font-size: 9.5px;
-  }
-
   .modal-card { width: min(820px, calc(100% - 80px)); }
 
   .modal-body { max-height: min(720px, calc(var(--app-height, 100dvh) - 160px)); }
@@ -5299,12 +5266,6 @@ a:focus-visible {
 
   .report-card .report-items {
     gap: 8px;
-  }
-
-  .report-card .report-day-note {
-    margin-top: 10px;
-    padding: 9px 11px;
-    font-size: 9.5px;
   }
 
   .report-card .receipt-section .section-head {
@@ -5720,12 +5681,14 @@ a:focus-visible {
     rgba(20, 8, 8, calc(var(--pressure) * 0.45));
 }
 
-/* 壓力 ≥80（既有 high 門檻）只震窗景：人物、對話與文字都不跟著動 */
-.phone:has(.pressure-bar[data-level="high"]) .window-scene {
+
+
+/* 壓力 ≥80（既有 high 門檻）震整個舞台；右欄文字不受影響 */
+.phone:has(.pressure-bar[data-level="high"]) .stage {
   animation: pressureStageShake 0.45s ease-in-out infinite;
 }
 
-.phone.is-boss:has(.pressure-bar[data-level="high"]) .window-scene {
+.phone.is-boss:has(.pressure-bar[data-level="high"]) .stage {
   animation: none;
 }
 
@@ -6138,24 +6101,6 @@ a:focus-visible {
     color: #7c6a4f;
   }
 
-  /* 主管批示便箋 */
-  .desktop-sidebar .desktop-report-note {
-    padding: 10px 12px;
-    border: 1.5px solid #d8c7a5;
-    border-left: 4px solid rgba(185, 28, 28, 0.55);
-    border-radius: 3px;
-    background:
-      repeating-linear-gradient(180deg, transparent 0 19px, rgba(185, 28, 28, 0.18) 19px 20px),
-      #fffbe8;
-    color: #43331f;
-    box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.16);
-    transform: rotate(-0.25deg);
-  }
-
-  .desktop-sidebar .report-note-value {
-    color: #43331f;
-  }
-
   /* 精神賠償收據：熱感應印表機出紙口 */
   .desktop-receipt-section {
     position: relative;
@@ -6519,23 +6464,6 @@ a:focus-visible {
     color: #7c6a4f;
   }
 
-  .report-card .report-day-note {
-    padding: 10px 12px;
-    border: 1.5px solid #d8c7a5;
-    border-left: 4px solid rgba(185, 28, 28, 0.55);
-    border-radius: 3px;
-    background:
-      repeating-linear-gradient(180deg, transparent 0 19px, rgba(185, 28, 28, 0.18) 19px 20px),
-      #fffbe8;
-    color: #43331f;
-    box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.16);
-    transform: rotate(-0.25deg);
-  }
-
-  .report-card .report-note-value {
-    color: #43331f;
-  }
-
   /* 精神賠償收據：熱感應印表機出紙口 */
   .report-card .receipt-section {
     position: relative;
@@ -6612,9 +6540,7 @@ a:focus-visible {
 @media (max-width: 480px) {
   .today-bar { flex-wrap: nowrap; gap: 4px; }
   .today-bar .queue-chip { padding: 3px 6px; gap: 3px; }
-  .today-bar .queue-chip-stack,
-  .today-bar .queue-chip-icon,
-  .today-bar .queue-chip-prefix { display: none; }
+  .today-bar .queue-chip-icon { display: none; }
   .today-bar .auto-coffee-settings { flex-basis: 150px; padding: 3px 6px; gap: 4px; font-size: 9px; }
   .today-bar .auto-coffee-toggle { min-width: 34px; padding: 1px 6px; }
   .today-bar .auto-coffee-threshold { gap: 2px; }
@@ -6747,6 +6673,11 @@ a:focus-visible {
 
 .boss-card.is-messenger .boss-actions {
   gap: 8px;
+}
+
+.boss-card.is-messenger .boss-time {
+  color: #6b7280 !important;
+  font-weight: 700 !important;
 }
 
 .boss-card.is-messenger .boss-choice {
