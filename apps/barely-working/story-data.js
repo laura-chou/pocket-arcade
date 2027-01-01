@@ -25,7 +25,7 @@ export const STORY_CHAPTERS = [
     id: "a_1",
     company: 0,
     chapter: 1,
-    minProgress: 0.15,
+    minProgress: 0,
     title: "離職前輩留下祖傳程式碼山",
     body: "老闆拍著你肩膀說：「我們是大家庭，一起撐過去！」",
     options: [
@@ -93,7 +93,7 @@ export const STORY_CHAPTERS = [
     id: "b_1",
     company: 1,
     chapter: 1,
-    minProgress: 0.15,
+    minProgress: 0,
     title: "零預算的神級舞台",
     body: "老闆接了零預算大案，說這是「給年輕人發光發熱的神級舞台」。",
     options: [
@@ -161,7 +161,7 @@ export const STORY_CHAPTERS = [
     id: "c_1",
     company: 2,
     chapter: 1,
-    minProgress: 0.15,
+    minProgress: 0,
     title: "凌晨兩點的 AI 區塊鏈元宇宙",
     body: "創辦人凌晨兩點 @所有人，明天轉型，要你立刻生出數據。",
     options: [
@@ -229,7 +229,7 @@ export const STORY_CHAPTERS = [
     id: "d_1",
     company: 3,
     chapter: 1,
-    minProgress: 0.15,
+    minProgress: 0,
     title: "老闆表弟空降當你的主管",
     body: "他下午三點才來喝茶，開口就要你的大客戶名單。老闆說：「不會虧待你！」",
     options: [
@@ -297,7 +297,7 @@ export const STORY_CHAPTERS = [
     id: "e_1",
     company: 4,
     chapter: 1,
-    minProgress: 0.15,
+    minProgress: 0,
     title: "第一批員工問：有無限量零食和帶薪午睡嗎",
     body: "你終於當老闆了，第一件事是回答員工的福利問題。",
     options: [

@@ -1821,21 +1821,12 @@ test("barely-working mail and messages count on separate chips", { skip: !hasChr
       assert.equal(mailOnly.chat, "0/5");
       assert.equal(mailOnly.chatDisabled, true);
 
-      // 進度不到第 1 章門檻時只抽得到 Suck 訊息
-      await page.evaluate(() => {
-        window.__barelyDebug.setProgress(0);
-        window.__barelyDebug.enqueueBoss();
-      });
+      // 第 1 章開場就寄：郵件 chip 再多一封，訊息仍是 0
+      await page.evaluate(() => window.__barelyDebug.enqueueBoss());
       await page.waitForTimeout(250);
-      assert.equal(await page.evaluate(() => document.querySelector("#messageQueueCount").textContent), "1/5");
-      assert.equal(await page.evaluate(() => document.querySelector("#messageQueueButton").disabled), false);
-
-      await page.locator("#messageQueueButton").tap();
-      await page.waitForTimeout(300);
-      assert.equal(await page.evaluate(() => document.querySelector("#messengerChannel").textContent.trim()), "💬 #勉強生存頻道");
-      assert.equal(await page.evaluate(() => document.querySelector("#bossTime").textContent), "待處理 1/1");
-      await page.locator("#bossClose").tap();
-      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => document.querySelector("#mailQueueCount").textContent), "2/5");
+      assert.equal(await page.evaluate(() => document.querySelector("#messageQueueCount").textContent), "0/5");
+      assert.equal(await page.evaluate(() => document.querySelector("#messageQueueButton").disabled), true);
 
       // 郵件 chip 開的是公文卡，主旨不能空白（訊息卡會把標題藏起來）
       await page.locator("#mailQueueButton").tap();
@@ -1853,6 +1844,18 @@ test("barely-working mail and messages count on separate chips", { skip: !hasChr
       await page.locator("#bossExcel").click({ force: true });
       await page.waitForTimeout(200);
       await continueBoss(page);
+
+      // 主線信還在佇列時下一封才是聊天：訊息 chip 自己算一份
+      await page.evaluate(() => window.__barelyDebug.enqueueBoss());
+      await page.waitForTimeout(250);
+      assert.equal(await page.evaluate(() => document.querySelector("#messageQueueCount").textContent), "1/5");
+      assert.equal(await page.evaluate(() => document.querySelector("#messageQueueButton").disabled), false);
+      await page.locator("#messageQueueButton").tap();
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => document.querySelector("#messengerChannel").textContent.trim()), "💬 #勉強生存頻道");
+      assert.equal(await page.evaluate(() => document.querySelector("#bossTime").textContent), "待處理 1/1");
+      await page.locator("#bossClose").tap();
+      await page.waitForTimeout(300);
       await page.evaluate(() => window.__barelyDebug.openCompanyRule(0));
       await page.waitForTimeout(150);
       assert.match(await page.locator("#companyRuleEffects").innerText(), /郵件 1 封・訊息 0 則/);
@@ -3022,13 +3025,13 @@ test("barely-working two tutorial documents arrive in order in company A only", 
       await page.locator("#startButton").click();
       await page.waitForTimeout(300);
       await page.evaluate(() => window.__barelyDebug.closeCompanyRule());
-      // 新人須知最優先：教學走完前，一般公文生成被擋下
+      // 第 1 章開場就寄，不用等存到 15%
       await page.evaluate(() => window.__barelyDebug.scheduleBossGeneration(100));
       await page.waitForTimeout(600);
-      assert.equal(
-        await page.evaluate(() => window.__barelyDebug.getQueue().length),
-        0,
-        "教學公文送達前不生成一般公文",
+      assert.deepEqual(
+        await page.evaluate(() => window.__barelyDebug.getQueue().map((entry) => entry.id)),
+        ["msg:inbox:a_1"],
+        "第 1 章一開始就送達",
       );
       // 就算佇列已有一般公文（舊存檔情境），教學也插到最前面
       await page.evaluate(() => window.__barelyDebug.enqueueBoss());
@@ -3042,6 +3045,11 @@ test("barely-working two tutorial documents arrive in order in company A only", 
         await page.evaluate(() => window.__barelyDebug.getQueue()[0].id),
         "tutorial_pressure",
         "第一封新人須知排在佇列最前面",
+      );
+      assert.equal(
+        await page.evaluate(() => window.__barelyDebug.getQueue()[1].id),
+        "msg:inbox:a_1",
+        "主線信可以同時在佇列，但排在新人須知後面",
       );
       await page.evaluate(() => window.__barelyDebug.openQueue());
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
@@ -3084,6 +3092,14 @@ test("barely-working two tutorial documents arrive in order in company A only", 
         true,
         "第二封教學公文只送一次（存檔標記）",
       );
+      // 教學走完、進度也早就過 15%：下一封就是第 1 章，不必先處理幾則訊息
+      await page.evaluate(() => window.__barelyDebug.setProgress(0.43));
+      await page.evaluate(() => window.__barelyDebug.scheduleBossGeneration(100));
+      await page.waitForFunction(
+        () => window.__barelyDebug.getQueue().some((entry) => entry.id === "msg:inbox:a_1"),
+        null,
+        { timeout: 8000 },
+      );
       // B 公司不送教學公文
       await page.evaluate(() => {
         setGameCompany(1);
@@ -3095,6 +3111,58 @@ test("barely-working two tutorial documents arrive in order in company A only", 
         await page.evaluate(() => window.__barelyDebug.getQueue().some((entry) => entry.id.startsWith("tutorial_"))),
         false,
         "B 公司進場不送教學公文",
+      );
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working unread story mail waits in the queue", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+      await page.evaluate(() => {
+        window.__barelyDebug.closeCompanyRule();
+        window.__barelyDebug.setProgress(0.2);
+        window.__barelyDebug.setPressure(0);
+        window.__barelyDebug.setBossQueue([]);
+      });
+      await page.evaluate(() => {
+        window.__barelyDebug.enqueueBoss();
+        window.__barelyDebug.openQueue();
+      });
+      await page.waitForTimeout(250);
+      assert.match(await page.locator("#bossTitle").innerText(), /離職前輩/);
+      await page.locator("#bossClose").click({ force: true });
+      await page.waitForTimeout(250);
+      const queuedStory = () => page.evaluate(
+        () => window.__barelyDebug.getQueue().filter((entry) => entry.id === "msg:inbox:a_1").length,
+      );
+      assert.equal(await queuedStory(), 1, "放回佇列後信還在");
+      for (let i = 0; i < 3; i += 1) {
+        await page.evaluate(() => window.__barelyDebug.enqueueBoss());
+        await page.waitForTimeout(180);
+      }
+      assert.equal(await queuedStory(), 1, "同一封信不會重複排進佇列");
+      assert.equal(
+        await page.evaluate(() => window.__barelyDebug.getQueue().filter((entry) => entry.id.startsWith("msg:inbox:")).length),
+        1,
+        "沒回覆就不會寄下一章",
+      );
+      assert.ok(
+        await page.evaluate(() => window.__barelyDebug.getQueue().some((entry) => entry.kind === "chat")),
+        "信沒回，聊天照樣進來",
       );
       assert.deepEqual(errors, []);
     } finally {

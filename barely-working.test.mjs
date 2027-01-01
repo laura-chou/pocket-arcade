@@ -957,8 +957,8 @@ test("經營方向只回顯第 1 章投票，工作室報到頁不再提供選�
   assert.doesNotMatch(game, /maybeOpenCompanyRuleModal/);
   assert.match(game, /公司守則：\$\{getCompanyRuleSummary\(company\)\}/);
   assert.match(game, /company !== COMPANIES\.length - 1/);
-  // 教學公文最優先：一般公文生成讓路、教學插到佇列最前面
-  assert.match(game, /hasPendingTutorialBoss\(\)\) return \{ status: "tutorial-priority"/);
+  // 教學公文不擋生成，但一定插到佇列最前面（主線信可以同時在佇列，只是排在後面）
+  assert.doesNotMatch(game, /tutorial-priority/);
   assert.match(game, /state\.bossQueue\.unshift\(\{\s*id: scenario\.id,/);
 });
 

@@ -42,7 +42,7 @@ test("主線章節：每家公司 3 章、進度遞增、id 唯一", () => {
   assert.equal(new Set(ids).size, ids.length);
   for (const chapter of STORY_CHAPTERS) {
     assert.ok([1, 2, 3].includes(chapter.chapter), chapter.id);
-    assert.ok(chapter.minProgress > 0 && chapter.minProgress < 1, chapter.id);
+    assert.ok(chapter.minProgress >= 0 && chapter.minProgress < 1, chapter.id);
   }
   for (let company = 0; company < 5; company += 1) {
     const chapters = STORY_CHAPTERS_BY_COMPANY(company);
@@ -53,7 +53,7 @@ test("主線章節：每家公司 3 章、進度遞增、id 唯一", () => {
     );
     assert.deepEqual(
       [...new Set(chapters.map((chapter) => chapter.minProgress))],
-      [0.15, 0.5, 0.85],
+      [0, 0.5, 0.85],
       `company ${company}`,
     );
   }

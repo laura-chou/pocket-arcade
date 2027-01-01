@@ -15,11 +15,13 @@ export const inboxKey = (chapter) => `inbox:${chapter.id}`;
 export const suckKey = (thread, index) => `suck:${thread.id}:${index}`;
 
 // 主線依章節順序解鎖：前一章沒處理就停在原地，不會跳章。
-export function pickInboxChapter({ company, progress, vote = "", seen = new Set() }) {
+// pending 是「已寄出、還躺在待回佇列」的章節：不重寄，也不讓後面的章節插隊。
+export function pickInboxChapter({ company, progress, vote = "", seen = new Set(), pending = new Set() }) {
   const chapters = STORY_CHAPTERS_BY_COMPANY(company).sort((left, right) => left.chapter - right.chapter);
   for (const chapter of chapters) {
     if (seen.has(inboxKey(chapter))) continue;
     if (progress < chapter.minProgress) return null;
+    if (pending.has(inboxKey(chapter))) return null;
     if (chapter.chapter === 1) return { chapter, branch: null, key: inboxKey(chapter) };
     const branch = getStoryBranch(chapter, vote);
     if (!branch) continue;
@@ -47,8 +49,17 @@ export function pickGenericMessage({ seen = new Set(), pool = GENERIC_MESSAGES }
 }
 
 // 主線只看存錢進度：progress 一到章節門檻就排最前面，不必先處理幾則同事訊息。
-export function pickNextMessage({ company, progress, vote = "", seen = new Set(), genericPool = GENERIC_MESSAGES }) {
-  const inbox = pickInboxChapter({ company, progress, vote, seen });
+// skipInbox 讓兩封信之間至少夾一則一般訊息，進度一次跳很大時才不會連寄好幾章。
+export function pickNextMessage({
+  company,
+  progress,
+  vote = "",
+  seen = new Set(),
+  pending = new Set(),
+  skipInbox = false,
+  genericPool = GENERIC_MESSAGES,
+}) {
+  const inbox = skipInbox ? null : pickInboxChapter({ company, progress, vote, seen, pending });
   if (inbox) return { channel: "inbox", ...inbox };
   const suck = pickSuckMessage({ company, progress, seen });
   if (suck) return { channel: "suck", ...suck };

@@ -1324,6 +1324,8 @@ import { createRenderer } from "./renderer.js";
   let activeBossScenario = null;
   let bossQueueIndex = 0;
   let lastBossScenarioId = "";
+  // 上一則抽到的訊息頻道：兩封主線信之間至少要夾一則一般訊息。
+  let lastMessageChannel = "";
   let lastBossOutcome = null;
   let bossEventBag = [];
   let bossEventBagKey = "";
@@ -3789,7 +3791,7 @@ import { createRenderer } from "./renderer.js";
     return state.bossQueue.some((entry) => TUTORIAL_BOSS_SCENARIOS.some((tutorial) => tutorial.id === entry.id));
   }
 
-  // 教學還沒走完（未送達或已在佇列未處理）時，一般公文生成要讓路。
+  // 教學還沒走完（未送達或已在佇列未處理）時，結算後不自動跳下一件，先讓教學插隊。
   function hasPendingTutorialBoss() {
     return activeCompanyIndex === 0 && Boolean(nextTutorialScenario() || hasQueuedTutorialBoss());
   }
@@ -3864,13 +3866,26 @@ import { createRenderer } from "./renderer.js";
 
   function drawMessengerScenario() {
     const company = activeCompanyIndex;
+    // 已寄出、還沒回覆的信留在待回佇列：不重寄，也不讓後面的章節插隊。
+    const pending = new Set();
+    for (const entry of state.bossQueue) {
+      const key = entry.payload?._messenger?.channel === "inbox" ? entry.payload._messenger.key : "";
+      if (key) pending.add(key);
+    }
     const picked = pickNextMessage({
       company,
       progress: getMessengerProgress(),
       vote: state.messenger.votes[company] || "",
       seen: new Set(state.messenger.seen),
+      pending,
+      skipInbox: lastMessageChannel === "inbox",
     });
-    if (!picked) return null;
+    if (!picked) {
+      lastMessageChannel = "";
+      return null;
+    }
+    // 只有「回完」的信才算佔掉節奏：放回佇列的信仍可再打開，不會卡住後續抽卡。
+    if (picked.channel !== "inbox") lastMessageChannel = "";
     if (picked.channel === "inbox") {
       const chapter = picked.branch || picked.chapter;
       const [soft, hard] = chapter.options;
@@ -3927,6 +3942,7 @@ import { createRenderer } from "./renderer.js";
   function settleMessengerScenario(scenario, action, { overflow = false } = {}) {
     const info = scenario._messenger;
     const soft = action !== "stare";
+    if (info.channel === "inbox") lastMessageChannel = "inbox";
     const option = soft ? scenario.soft : scenario.hard;
     let money = 0;
     let pressureDelta = 0;
@@ -4040,8 +4056,7 @@ import { createRenderer } from "./renderer.js";
 
   function enqueueBossEvent({ force = false } = {}) {
     if (!force && (!isLivePlaying() || isForcedResting() || isAutomationPaused())) return { status: "paused", queue: state.bossQueue.length };
-    // 新人須知最優先：教學公文走完前不生成一般公文（不抽籤、不消耗招牌事件）。
-    if (!force && hasPendingTutorialBoss()) return { status: "tutorial-priority", queue: state.bossQueue.length };
+    // 新人須知不擋生成，只保證排序：教學公文用 unshift 插到佇列最前面（`scheduleTutorialBoss`）。
     pruneBossQueue();
     const scenario = drawNextBossScenario();
     if (!scenario) {

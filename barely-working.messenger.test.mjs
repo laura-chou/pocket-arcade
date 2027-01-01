@@ -23,9 +23,8 @@ const chapterTwo = branchChapter(2, "fix");
 const chapterThree = branchChapter(3, "fix");
 const [firstThread] = SUCK_THREADS_BY_COMPANY(0);
 
-test("信箱：15% 前不來，15% 起出第 1 章", () => {
-  assert.equal(pickInboxChapter({ company: 0, progress: 0.14 }), null);
-  const hit = pickInboxChapter({ company: 0, progress: 0.15 });
+test("信箱：第 1 章開場就寄，不必等存到 15%", () => {
+  const hit = pickInboxChapter({ company: 0, progress: 0 });
   assert.equal(hit.chapter.id, chapterOne.id);
   assert.equal(hit.branch, null);
   assert.equal(hit.key, inboxKey(chapterOne));
@@ -79,13 +78,11 @@ test("Suck：12 則跑完就換通用頻道", () => {
   assert.equal(pickNextMessage({ company, progress: 1, vote: "fix", seen: allSeen }).channel, "random");
 });
 
-test("主線只看存錢進度：到 15% 就寄信，不必先處理同事訊息", () => {
+test("主線只看存錢進度：第 1 章開場就寄，不受一般訊息數影響", () => {
   const seen = new Set();
-  const early = pickNextMessage({ company: 0, progress: 0.14, vote: "", seen });
-  assert.equal(early.channel, "suck", "還沒 15% 先跑一般訊息");
-  const onTime = pickNextMessage({ company: 0, progress: 0.15, vote: "", seen });
-  assert.equal(onTime.channel, "inbox", "一到 15% 主線就排最前面");
-  assert.equal(onTime.chapter.id, "a_1");
+  const opening = pickNextMessage({ company: 0, progress: 0, vote: "", seen });
+  assert.equal(opening.channel, "inbox", "一開場就排最前面");
+  assert.equal(opening.chapter.id, "a_1");
 });
 
 test("主線只看進度：第 2 章跟進度與立場走，第 3 章 85% 才寄", () => {
@@ -97,6 +94,31 @@ test("主線只看進度：第 2 章跟進度與立場走，第 3 章 85% 才寄
   assert.equal(half.chapter.id, "a_2_fix", "立場決定走哪個分支");
   const noVote = pickNextMessage({ company: 0, progress: 0.6, vote: "", seen });
   assert.notEqual(noVote.channel, "inbox", "沒投票就沒有分支章節");
+});
+
+test("未回覆的主線信留在待回佇列：不重寄，也不讓下一章插隊", () => {
+  const chapterOneKey = inboxKey(STORY_CHAPTERS_BY_COMPANY(0)[0]);
+  const pending = new Set([chapterOneKey]);
+  assert.equal(
+    pickInboxChapter({ company: 0, progress: 0.9, vote: "fix", seen: new Set(), pending }),
+    null,
+    "第 1 章還沒回，第 2 章不能先寄",
+  );
+  assert.notEqual(
+    pickNextMessage({ company: 0, progress: 0.9, vote: "fix", seen: new Set(), pending }).channel,
+    "inbox",
+    "同一封信不會被重新抽出來",
+  );
+});
+
+test("兩封主線信之間至少夾一則一般訊息", () => {
+  const seen = new Set([inboxKey(STORY_CHAPTERS_BY_COMPANY(0)[0])]);
+  assert.notEqual(
+    pickNextMessage({ company: 0, progress: 0.9, vote: "fix", seen, skipInbox: true }).channel,
+    "inbox",
+    "剛寄完信不連寄下一章",
+  );
+  assert.equal(pickNextMessage({ company: 0, progress: 0.9, vote: "fix", seen }).channel, "inbox");
 });
 
 test("Suck：未看過的訊息即使跳過前面也不會插隊", () => {
