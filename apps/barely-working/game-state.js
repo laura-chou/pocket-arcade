@@ -233,6 +233,8 @@ export function getRetirementAmount(coins) {
 
 // 穩健 = conservative、硬派 = rebellious；C 公司穩健是「擁抱變化」(pivot)、硬派是「站穩腳步」(stable)。
 export const STANCE_ALIGNMENTS = {
+  fix: "conservative",
+  refuse: "rebellious",
   stage: "conservative",
   boundary: "rebellious",
   pivot: "conservative",
@@ -265,7 +267,7 @@ export const RETIREMENT_TITLE_CONDITIONS = {
   "共同經營": "退休前選擇員工合夥",
 };
 
-export function getStanceCounts(stances = {}, indices = [1, 2, 3, 4]) {
+export function getStanceCounts(stances = {}, indices = [0, 1, 2, 3, 4]) {
   const counts = { conservative: 0, rebellious: 0 };
   for (const index of indices) {
     const alignment = STANCE_ALIGNMENTS[stances[index]];

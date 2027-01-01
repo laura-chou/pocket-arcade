@@ -1,8 +1,8 @@
 import {
   STARTING_CAPITAL_CAP,
   EVENT_COEFFICIENTS,
-  COMPANY_RULE_NOTES,
-  COMPANY_RULE_SUMMARY,
+  getCompanyRuleNotes,
+  getCompanyRuleSummary,
   STORY_EVENT_GAP,
   STORY_EVENT_REWARD_MULTIPLIER,
   BOSS_FAIL_COST_CAP,
@@ -516,9 +516,7 @@ import { createRenderer } from "./renderer.js";
 
   function getCompanyWackyEvent() {
     const stance = getCompanyStance(activeCompanyIndex);
-    const events = stance
-      ? COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id] || []
-      : RANDOM_EVENTS.weekday;
+    const events = (stance && COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id]) || RANDOM_EVENTS.weekday;
     return events.find((event) => event.wacky) || null;
   }
 
@@ -3519,7 +3517,7 @@ import { createRenderer } from "./renderer.js";
   function renderCompanyRuleRows(index, selectedStance) {
     const notes = document.createElement("div");
     notes.className = "company-rule-stance-info company-rule-notes";
-    const list = COMPANY_RULE_NOTES.map((line, index) => `<div class="report-note-row">${index === 0 ? '<span class="report-note-label">公司守則</span>' : ""}<span class="report-note-value">${line}</span></div>`).join("");
+    const list = getCompanyRuleNotes(index).map((line, lineIndex) => `<div class="report-note-row">${lineIndex === 0 ? '<span class="report-note-label">公司守則</span>' : ""}<span class="report-note-value">${line}</span></div>`).join("");
     const stanceRows = COMPANY_STANCE_OPTIONS[index]
       ? `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance ? selectedStance.title : "第 1 章的信箱投票還沒投"}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${getStanceCounts(state.companyStances).conservative}｜反抗 ${getStanceCounts(state.companyStances).rebellious}</strong></span></div>`
       : "";
@@ -3867,7 +3865,7 @@ import { createRenderer } from "./renderer.js";
       return {
         id: `msg:${picked.key}`,
         title: chapter.title,
-        desc: isRuleMail ? `${chapter.body} 公司守則：${COMPANY_RULE_SUMMARY}` : chapter.body,
+        desc: isRuleMail ? `${chapter.body} 公司守則：${getCompanyRuleSummary(company)}` : chapter.body,
         soft: { action: soft.t, reward: soft.m, pressure: soft.p },
         hard: { action: hard.t, reward: hard.m, pressure: hard.p },
         _messenger: {

@@ -1713,8 +1713,8 @@ test("barely-working company rules ride in the first chapter mail", { skip: !has
       for (const index of [0, 3]) {
         const desc = await openFirstMail(index);
         assert.match(desc, /公司守則/, "A、D 的第 1 章附公司守則");
-        assert.match(desc, /壓力 50% 起掉得變慢/, desc);
-        assert.match(desc, /第 2、3 章照這一票分線/, desc);
+        assert.match(desc, /壓力 50% 起回收變慢/, desc);
+        assert.match(desc, /第 2、3 章/, desc);
       }
       const studioDesc = await openFirstMail(4);
       assert.doesNotMatch(studioDesc, /公司守則/, "E 的第 1 章不附公司守則");
@@ -1732,7 +1732,7 @@ test("barely-working company rules ride in the first chapter mail", { skip: !has
         assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
         assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
         const text = await page.locator("#companyRuleEffects").innerText();
-        assert.match(text, /壓力 50% 起掉得變慢/);
+        assert.match(text, /壓力 50% 起回收變慢/);
         assert.match(text, /這家公司的回覆/);
         assert.match(text, /郵件 \d+ 封・訊息 \d+ 則/);
         await page.locator("#companyRuleClose").click();

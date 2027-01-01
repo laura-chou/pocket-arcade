@@ -37,6 +37,8 @@ import {
   mergeFlagMaps,
   mergeCountMaps,
   shouldPauseAutomation,
+  getStanceCounts,
+  STANCE_ALIGNMENTS,
 } from "./apps/barely-working/game-state.js";
 import {
   INTERN_UNLOCK_COMPANY_INDEX,
@@ -50,6 +52,8 @@ import {
   FIRST_BOSS_MIN_MS,
   STARTING_CAPITAL_CAP,
   COMPANY_RULES,
+  getCompanyRuleNotes,
+  getCompanyRuleSummary,
   COMPANY_STANCE_OPTIONS,
   COMPANY_DRINKS,
   COMPANY_STANCE_EVENTS,
@@ -495,6 +499,29 @@ test("公司、職稱與雷包資料彼此對應", () => {
   assert.equal(formatNumber(1234567), "1,234,567");
 });
 
+test("A 公司的第 1 章投票也算一票立場", () => {
+  assert.deepEqual(COMPANY_STANCE_OPTIONS[0].options.map((option) => option.id), ["fix", "refuse"]);
+  assert.deepEqual(COMPANY_STANCE_OPTIONS[0].options.map((option) => option.title), ["撐住大家庭", "貼出風險警告"]);
+  assert.equal(STANCE_ALIGNMENTS.fix, "conservative");
+  assert.equal(STANCE_ALIGNMENTS.refuse, "rebellious");
+  assert.deepEqual(getStanceCounts({ 0: "refuse" }), { conservative: 0, rebellious: 1 });
+  assert.deepEqual(getStanceCounts({ 0: "fix", 1: "boundary" }), { conservative: 1, rebellious: 1 });
+  // A 沒有專屬立場事件，掉回一般事件池
+  assert.equal(COMPANY_STANCE_EVENTS[0], undefined);
+});
+
+test("公司守則三條，每家公司用自己的口吻講", () => {
+  const notes = [0, 1, 2, 3, 4].map((index) => getCompanyRuleNotes(index));
+  for (const [index, lines] of notes.entries()) {
+    assert.equal(lines.length, 3, `${index} 要有三條守則`);
+    assert.ok(lines.every((line) => line.length > 10));
+  }
+  assert.equal(new Set(notes.map((lines) => lines[0])).size, 5, "五家的第一條不能一樣");
+  assert.equal(new Set(notes.map((lines) => lines[1])).size, 5, "五家的第二條不能一樣");
+  assert.match(getCompanyRuleSummary(0), /家用要一起省/);
+  assert.match(getCompanyRuleSummary(3), /明年再調薪/);
+});
+
 test("中後段公司有規則與立場事件", () => {
   assert.deepEqual(Object.keys(COMPANY_RULES), ["0", "1", "2", "3", "4"]);
   assert.equal(COMPANY_RULES[0].label, "我們是大家庭");
@@ -504,8 +531,8 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(COMPANY_RULES[4].label, "工作室經營方向");
   assert.doesNotMatch(COMPANY_RULES[1].desc, /立場檔位/);
   assert.doesNotMatch(COMPANY_RULES[1].desc, /Boss/);
-  assert.deepEqual(Object.keys(COMPANY_STANCE_OPTIONS), ["1", "2", "3", "4"]);
-  for (let index = 1; index < 5; index += 1) {
+  assert.deepEqual(Object.keys(COMPANY_STANCE_OPTIONS), ["0", "1", "2", "3", "4"]);
+  for (let index = 0; index < 5; index += 1) {
     const stance = COMPANY_STANCE_OPTIONS[index];
     assert.equal(stance.options.length, 2);
     assert.equal(new Set(stance.options.map((option) => option.id)).size, 2);
@@ -517,8 +544,9 @@ test("中後段公司有規則與立場事件", () => {
   assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[1].effects, { incomeTier: 0.9, eventFactor: 1.2 });
   // 穩健在前，文案為「穩健：該公司穩健名」「硬派：該公司硬派名」
   assert.deepEqual(
-    [1, 2, 3, 4].map((index) => COMPANY_STANCE_OPTIONS[index].options.map((option) => option.desc)),
+    [0, 1, 2, 3, 4].map((index) => COMPANY_STANCE_OPTIONS[index].options.map((option) => option.desc)),
     [
+      ["穩健：撐住大家庭", "硬派：貼出風險警告"],
       ["穩健：接受舞台", "硬派：拒絕畫餅"],
       ["穩健：擁抱變化", "硬派：站穩腳步"],
       ["穩健：相信明年", "硬派：先顧自己"],
@@ -923,7 +951,7 @@ test("經營方向只回顯第 1 章投票，工作室報到頁不再提供選�
   assert.match(game, /applyStanceFromVote\(activeCompanyIndex, voteId\)/);
   // 公司規則放進第 1 章那封信，報到時不再跳 alert
   assert.doesNotMatch(game, /maybeOpenCompanyRuleModal/);
-  assert.match(game, /公司守則：\$\{COMPANY_RULE_SUMMARY\}/);
+  assert.match(game, /公司守則：\$\{getCompanyRuleSummary\(company\)\}/);
   assert.match(game, /company !== COMPANIES\.length - 1/);
   // 教學公文最優先：一般公文生成讓路、教學插到佇列最前面
   assert.match(game, /hasPendingTutorialBoss\(\)\) return \{ status: "tutorial-priority"/);
