@@ -1,9 +1,15 @@
-section {
-  height: 100%;
+/* 背景放在 body：離線橫幅出現時 body 下方不再露出白底（bootstrap 預設白底），
+   橫幅就像貼在畫面上，而不是掉出畫面外。 */
+body {
+  background-color: #150c2b;
   background-image: url("../images/bg.webp");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+}
+
+section {
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -65,7 +71,7 @@ body.has-offline-banner .offline-banner {
   position: static;
   order: 2;
   flex: 0 0 auto;
-  margin: 0 auto 14px;
+  margin: 0 auto calc(14px + env(safe-area-inset-bottom, 0px));
   transform: none;
 }
 
@@ -125,5 +131,21 @@ body.has-offline-banner .offline-banner {
 
   .action {
     gap: 8px;
+  }
+}
+
+/* 矮螢幕又出現離線橫幅：標題與按鈕再收一級，按鈕不會被橫幅蓋住 */
+@media (max-height: 560px) {
+  body.has-offline-banner section {
+    padding: 3vh 6% 2vh;
+  }
+
+  body.has-offline-banner .title img {
+    max-height: 14vh;
+  }
+
+  body.has-offline-banner .btn-custom {
+    min-height: 44px;
+    font-size: 18px;
   }
 }

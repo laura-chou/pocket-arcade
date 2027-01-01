@@ -8,13 +8,20 @@ body {
 }
 
 #start {
+  --page-pad: 14px;
+  /* 九宮格邊長：先給不支援容器單位／dvh 的瀏覽器一個可用值，再用可見高度收斂，
+     避免 LINE 等內建瀏覽器把工具列算進高度時最下面一排格子被切掉。
+     退回按鈕也用同一組數字對齊格子右緣。 */
+  --pad-w: min(100%, calc(100vh - 360px));
+  --pad-w: min(100%, calc(var(--app-height, 100dvh) - 360px));
   width: min(390px, 100%);
   height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 8px 0 12px;
+  /* 左右留白集中在這裡：狀態列與九宮格共用同一個邊距，敵我標籤不會被螢幕邊緣吃掉 */
+  padding: 8px max(var(--page-pad), env(safe-area-inset-right, 0px)) 12px max(var(--page-pad), env(safe-area-inset-left, 0px));
   box-sizing: border-box;
 }
 
@@ -54,9 +61,15 @@ body {
   display: none;
 }
 
-.info-block.level {
+/* 頂部資訊列與九宮格同寬（左右各 12px），關卡與工具鈕貼齊版面兩側 */
+.hud-bar {
+  flex: 0 0 auto;
   align-self: stretch;
+  display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
 }
 
 .level-tools {
@@ -74,10 +87,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  height: 44px;
-  padding: 0 8px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
   border: 2px solid rgba(252, 252, 252, .5);
   border-radius: 999px;
   background: transparent;
@@ -113,23 +127,76 @@ body {
   stroke-linejoin: round;
 }
 
+/* 我方狀態：血條獨佔一列，第二列放攻擊力、護盾與退回按鈕 */
 .player-info {
+  /* 九宮格置中後兩側的留白，抵掉它我方區塊才會和格子左右緣切齊 */
+  --pad-side: calc((100% - var(--pad-w)) / 2);
   position: relative;
-  width: 100%;
   flex: 0 0 auto;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  box-sizing: border-box;
 }
 
-.player-info .info-block:not(.level) {
-  justify-content: flex-start;
-  padding-left: 16px;
+.player-hp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 var(--pad-side);
+}
+
+.player-stat-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--pad-side);
+}
+
+.hp-icon {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+}
+
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  font-size: 17px;
+  font-weight: bold;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .6);
+}
+
+.stat-chip .player-attack,
+.stat-chip .monster-attack {
+  margin-left: 5px;
+}
+
+.hp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.enemy-hp {
+  width: min(100%, 260px);
 }
 
 .hp-container {
   position: relative;
-  width: 200px;
+  flex: 1 1 auto;
+  min-width: 0;
   height: 18px;
-  background: var(--hp-gray);
-  border-radius: 8px;
+  background: rgba(20, 13, 44, .9);
+  border: 2px solid rgba(6, 4, 16, .85);
+  border-radius: 999px;
+  overflow: hidden;
 }
 
 .hp-bar {
@@ -138,7 +205,7 @@ body {
   left: 0;
   height: 100%;
   background: var(--hp-red);
-  border-radius: 8px;
+  border-radius: 999px;
   transition: width .45s ease;
 }
 
@@ -224,34 +291,48 @@ body {
   font-size: 16px;
 }
 
+/* 怪獸：名稱、血量、攻擊力緊貼頭頂上方，一眼看出是敵方資訊 */
 .monster-info {
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
-  flex: 0 0 auto;
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-direction: column;
-  margin-top: 12px;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 6px;
+  overflow: hidden;
 }
 
-.monster-info > div:not(.monster-wrap) {
-  align-self: flex-start;
-  padding-left: 80px;
-}
-
-.monster-info .info-block {
-  justify-content: flex-start;
+.monster-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .monster-wrap {
   position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .monster-icon {
   display: block;
   width: 90px;
-  margin-bottom: 12px;
+  height: auto;
+  margin: 0 auto;
   transition: filter 0.3s ease, transform 0.3s ease;
+}
+
+/* 戰鬥畫面的怪獸放大一點，空間不夠時自己縮（結算頁沿用上面的 90px） */
+#start .monster-icon {
+  width: clamp(104px, 32vw, 136px);
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .monster-icon.monster-active {
@@ -259,65 +340,18 @@ body {
   transform: scale(1.05);
 }
 
-.info-block.attack {
-  align-self: stretch;
-}
-
 .phase-row {
   width: 100%;
   flex: 0 0 auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 0 12px;
+  gap: 6px;
   box-sizing: border-box;
 }
 
-.phase-row .phase-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 8px 0 2px;
-}
-
-.undo-btn {
-  flex: 0 0 auto;
-  min-width: 64px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid rgba(255, 255, 255, .35);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .12);
-  color: var(--white);
-  font: inherit;
-  font-size: 14px;
-  font-weight: bold;
-  letter-spacing: .08em;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background .15s ease, opacity .15s ease;
-}
-
-.undo-btn:active:not(:disabled) {
-  background: rgba(255, 255, 255, .22);
-}
-
-.undo-btn:disabled {
-  opacity: .4;
-  cursor: default;
-}
-
-.undo-btn[hidden] {
-  display: none;
-}
-
 .phase-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  /* 輸入階段提示是兩行，預留兩行高度避免切換階段時版面跳動 */
-  min-height: calc(2 * 1.35em);
-  margin: 8px 12px 2px;
+  margin: 6px 0 0;
   color: var(--golden);
   font-size: 17px;
   font-weight: bold;
@@ -327,34 +361,66 @@ body {
   text-shadow: 0 2px 6px rgba(0, 0, 0, .6);
 }
 
+/* 退回固定放在九宮格正下方，拇指按得到 */
+.undo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  width: 80px;
+  height: 35px;
+  padding: 0;
+  border: 2px solid rgba(255, 228, 76, .9);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 228, 76, .3), rgba(255, 228, 76, .12));
+  color: var(--golden);
+  font: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: .04em;
+  line-height: 1;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease, box-shadow .12s ease, opacity .15s ease, background .12s ease;
+}
+
+.undo-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 rgba(0, 0, 0, .45), 0 0 16px rgba(255, 228, 76, .5);
+}
+
+/* 還沒點任何格子時半透明，一看就知道現在不能按 */
+.undo-btn:disabled {
+  border-color: rgba(255, 228, 76, .35);
+  background: rgba(255, 228, 76, .06);
+  box-shadow: none;
+  opacity: .4;
+  cursor: default;
+}
+
 .playground {
   width: 100%;
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 6px 12px 0;
+  flex: 0 0 auto;
+  padding: 8px 0 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  container-type: size;
-}
-
-/* 手機直立時多餘的垂直空間會把九宮格往下推，和上方提示之間空一大塊；
-   靠上對齊讓格子緊接提示，多出的空間留在畫面底部。 */
-@media (max-width: 480px) {
-  .playground {
-    align-items: flex-start;
-    padding-top: 8px;
-  }
+  box-sizing: border-box;
 }
 
 .pads {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  /* 先給不支援容器單位／dvh 的瀏覽器一個可用的寬度，再用實際可見高度收斂，
-     避免 LINE 等內建瀏覽器把工具列算進高度時，最下面一排格子被切掉。 */
-  width: min(100%, calc(100vh - 320px));
-  width: min(100%, calc(var(--app-height, 100dvh) - 320px), 100cqh);
+  gap: 8px;
+  padding: 9px;
+  box-sizing: border-box;
+  /* 深色粗外框＋底部厚陰影，和怪獸的粗線條卡通風同一套語言 */
+  border: 3px solid #120c28;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(38, 26, 80, .95), rgba(15, 9, 34, .95));
+  box-shadow: 0 6px 0 #08040f, 0 12px 22px rgba(0, 0, 0, .45), inset 0 2px 0 rgba(255, 255, 255, .08);
+  width: var(--pad-w);
   min-width: 0;
   aspect-ratio: 1;
 }
@@ -364,28 +430,28 @@ body {
   padding: 0;
   appearance: none;
   -webkit-appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 16px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)),
-    rgba(26, 19, 62, 0.82);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.28);
+  border: 2px solid #0d0820;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #5b4c9c, #2f2464);
+  box-shadow: 0 4px 0 #150e2f, inset 0 2px 0 rgba(255, 255, 255, .22);
   overflow: hidden;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
+  transition: background .12s ease, transform .1s ease, box-shadow .1s ease;
 }
 
+/* 實體按鍵手感：按下去下沉，同時透出金色光暈 */
 .pad:active {
-  transform: scale(0.97);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 0 2px rgba(255, 255, 255, 0.35);
+  transform: translateY(4px);
+  background: linear-gradient(180deg, #7a68c9, #43348c);
+  box-shadow: 0 0 0 #150e2f, inset 0 2px 0 rgba(255, 255, 255, .25), 0 0 18px rgba(255, 228, 76, .6);
 }
 
-/* 換玩家操作時把格子提亮，當作「換你了」的訊號 */
+/* 換玩家操作時把格子壓暗，當作「換你了」的訊號 */
 .pads.watching .pad {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: none;
+  border-color: rgba(13, 8, 32, .55);
+  background: linear-gradient(180deg, #2b2350, #1a1436);
+  box-shadow: 0 4px 0 #0b0718;
 }
 
 .pad .head {
@@ -403,7 +469,13 @@ body {
   animation: appearEffect 0.9s ease both;
 }
 
-/* 玩家點的順序直接標在格子裡，不用再回頭看旁邊那行字 */
+/* 玩家點的順序直接標在格子裡，順便亮起來，不用再回頭看旁邊那行字 */
+.pad[data-order] {
+  border-color: #6b460a;
+  background: linear-gradient(180deg, #ffd76a, #e0a92b);
+  box-shadow: 0 4px 0 #96660f, inset 0 2px 0 rgba(255, 255, 255, .5), 0 0 16px rgba(255, 228, 76, .5);
+}
+
 .pad[data-order]::after {
   content: attr(data-order);
   position: absolute;
@@ -413,8 +485,8 @@ body {
   justify-content: center;
   font-size: 24px;
   font-weight: bold;
-  color: rgba(255, 255, 255, 0.95);
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  color: var(--dark-gray);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
 }
 
 .hit {
@@ -548,16 +620,12 @@ body {
   width: 30px;
 }
 
-.reward .reward-shield {
-  width: 24px;
-}
-
 .reward .reward-shield.is-max {
   opacity: .45;
 }
 
 .reward .reward-shield-max {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: .04em;
   line-height: 1;
@@ -569,8 +637,8 @@ body {
 }
 
 .reward .reward-shield-gain {
-  font-size: 12px;
-  font-weight: 900;
+  font-size: 18px;
+  font-weight: bold;
   line-height: 1;
   opacity: .85;
 }
@@ -790,37 +858,103 @@ body {
   gap: 8px;
 }
 
-/* 小螢幕：壓縮怪獸區，攻擊力那列不再被九宮格上緣壓住 */
+/* 小螢幕：壓縮怪獸區，我方狀態列與九宮格都留得下 */
 @media (max-height: 660px), (max-width: 380px) {
-  .monster-icon {
+  #start .monster-icon {
+    width: clamp(88px, 26vw, 112px);
+  }
+
+  #settle .entity .monster-icon {
     width: 62px;
-    margin-bottom: 4px;
   }
 
   .info-block {
     margin-top: 3px;
   }
 
-  .hp-container {
-    width: min(200px, 44vw);
+  .hp-icon {
+    width: 20px;
+    height: 20px;
   }
 
   .phase-label {
+    margin-top: 4px;
     font-size: 15px;
-    margin-top: 4px;
   }
 
-  .phase-row .phase-label {
-    margin-top: 4px;
+  .stat-chip {
+    font-size: 15px;
   }
 
-  .pads {
-    width: min(100%, 320px, calc(100vh - 330px));
-    width: min(100%, 320px, calc(var(--app-height, 100dvh) - 330px), 100cqh);
+  #start {
+    --pad-w: min(100%, calc(100vh - 330px));
+    --pad-w: min(100%, calc(var(--app-height, 100dvh) - 330px));
   }
 
   .default-font {
     font-size: 18px;
+  }
+}
+
+/* 手機橫放：左右分欄，怪獸在左、操作區在右，九宮格才不會被高度壓成豆干 */
+@media (orientation: landscape) and (max-height: 560px) {
+  #start {
+    width: min(760px, 100%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    padding: 4px 8px 6px;
+  }
+
+  .hud-bar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .monster-info {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    margin-top: 0;
+  }
+
+  .monster-stats {
+    padding: 0;
+  }
+
+  .phase-row {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .player-info {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 4px;
+    /* 橫放時九宮格只佔欄位一角，整列貼齊格子會擠掉 🐾／🛡，退回按鈕仍照格子右緣對齊 */
+    --pad-side: 0px;
+  }
+
+  .player-stat-row {
+    padding-right: calc((100% - var(--pad-w)) / 2);
+  }
+
+  .playground {
+    grid-column: 2;
+    grid-row: 4;
+    min-height: 0;
+  }
+
+  #start {
+    --pad-w: min(100%, calc(100vh - 240px));
+    --pad-w: min(100%, calc(var(--app-height, 100dvh) - 240px));
+  }
+
+  .undo-btn {
+    width: 76px;
+    height: 32px;
+    font-size: 14px;
   }
 }
 

@@ -192,11 +192,13 @@ img.icon {
 .offline-banner {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
   max-width: min(92vw, 460px);
   padding: 10px 14px;

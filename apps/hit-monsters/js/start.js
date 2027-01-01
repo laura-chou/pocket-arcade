@@ -178,6 +178,10 @@ export const getGameRules = () => {
             <strong>依序點擊：</strong>
             怪獸出現後，按照順序點擊九宮格。
           </li>
+          <li>
+            <strong>點錯退回：</strong>
+            按「退回」可以取消最後一格，重新選擇。
+          </li>
         </ul>
       </div>
 
@@ -190,10 +194,6 @@ export const getGameRules = () => {
           <li>
             <strong>錯誤反擊：</strong>
             只要有一步點錯就無法攻擊，怪獸會全額反擊；有護盾時改為護盾反擊。
-          </li>
-          <li>
-            <strong>退回重選：</strong>
-            按「退回」可以取消最後一格，重新選擇。
           </li>
           <li>
             <strong>護盾：</strong>
