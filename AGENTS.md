@@ -6,6 +6,9 @@ Static arcade page (`index.html`) plus apps under `apps/`. Each app is plain ES 
 
 Career sim in `apps/barely-working/`. Branch `feat/barely-working-messenger-rework` reworks it into a Messenger-style message feed.
 
+- Stance has exactly one source: the ch1 inbox vote. `applyStanceFromVote` writes `state.companyStances` (and seeds the E `finalStanceQueue`); the load path copies legacy `companyStances` back into `messenger.votes`. The `#companyRuleModal` is a read-only 公司規則 sheet (no `.company-rule-choice` anywhere), and the studio 報到 page only echoes the E vote.
+- `messengerChannelLabel` names each company's chat after its group in `Suck 對話.txt` (#勉強生存頻道 / #創意發想群 / #all-hands-全員衝刺 / #家族企業一家親 / #工作室員工群); generic chatter appends ・閒聊.
+- `STORY_EVENT_GAP = 8`: `state.messenger.normalSinceStory` counts settled non-inbox events, and `drawMessengerScenario` passes `allowInbox` only once it reaches 8, so story-to-normal lands near 1:8. `__barelyDebug.setStoryGapMet()` forces the next draw to be a chapter; tests that expect a titled card must call it.
 - `story-data.js` — content: `STORY_CHAPTERS` (3 chapters per company, ch2/ch3 branch on the ch1 vote), `SUCK_THREADS` (66 messages; E company adds 6 customer/inspector threads with a `sender` override and empty `castId`), `GENERIC_MESSAGES`.
 - Colleague names live once, in `game-data.js` `COLLEAGUES` (name/title/emoji/tone/desc/quotes); `story-data.js` derives `COLLEAGUE_PROFILES` from it, so the Messenger header and the 圖鑑 card cannot drift apart.
 - `messenger-logic.js` — pure picking: `pickInboxChapter`, `pickSuckMessage`, `pickGenericMessage`, `pickNextMessage`, `applyReply`. `seen` holds `inbox:<chapterId>`, `suck:<threadId>:<index>`, `random:<id>`.
@@ -33,7 +36,7 @@ Career sim in `apps/barely-working/`. Branch `feat/barely-working-messenger-rewo
 ### Pending removal map (six retired systems)
 | System | Where | Notes |
 | --- | --- | --- |
-| Per-company stance modal + stance tier | `game.js` `getStanceTier`, `selectedStance`, `stanceCounts`, `companyRule*` nodes in `index.html` | replaced by the ch1 inbox vote; 26 UI-test refs |
+| ~~Per-company stance modal + stance tier~~ | removed: `state.companyStances` is now a cache filled only by `applyStanceFromVote` | done; 26 UI-test refs rewritten |
 | ~~Read-but-no-reply~~ | removed in d677608 | done |
 | ~~Final week~~ | removed in aca38a1 (panel, timer, epilogue block, debug hooks) | done |
 | ~~AI / intern assistant~~ | removed in 063e9f8 (chip, modal, studio AI card, 5x settlement, helpers in `game-state.js`) | done; the 工讀生 story arc (`story_intern_*`) still ships with the old event pool |

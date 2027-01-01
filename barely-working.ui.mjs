@@ -791,7 +791,7 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
         }, company);
         await page.waitForTimeout(700);
         if (await page.locator("#companyRuleModal").isVisible()) {
-          await page.locator("#companyRuleEffects .company-rule-choice").first().click({ force: true });
+          await page.locator("#companyRuleClose").click({ force: true });
           await page.waitForTimeout(120);
         }
         await page.evaluate((amount) => setGameCoins(amount), thresholds[company]);
@@ -805,21 +805,11 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
       assert.equal(await page.locator("#studioStartupFund").innerText(), "$4,500");
       assert.equal(await page.locator("#studioOpenStep").isVisible(), false);
       assert.match(await page.locator("#studioNameStep").innerText(), /前四份工作累積的精神賠償金/);
-      // 經營方向在第一頁：預設延續多數（前三家都選穩健 → 佛系老闆），可改另一邊
+      // 經營方向只回顯第 1 章投票，工作室報到頁不再提供選項
       assert.equal(await page.locator("#studioDirectionLabel").innerText(), "工作室經營方向");
-      assert.match(await page.locator("#studioDirectionDesc").innerText(), /佛系老闆，還是慣老闆/);
-      assert.equal(
-        await page.locator('#studioDirectionChoices .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")),
-        true,
-        "經營方向預設延續多數立場",
-      );
-      assert.match(await page.locator("#studioDirectionHint").innerText(), /已預設延續多數/);
-      await page.locator('#studioDirectionChoices .company-rule-choice[data-stance="hustle"]').click();
-      await page.waitForTimeout(120);
-      assert.equal(
-        await page.locator('#studioDirectionChoices .company-rule-choice[data-stance="hustle"]').getAttribute("aria-pressed"),
-        "true",
-      );
+      assert.match(await page.locator("#studioDirectionDesc").innerText(), /佛系老闆|慣老闆/);
+      assert.equal(await page.locator("#studioDirectionChoices .company-rule-choice").count(), 0, "不再有立場按鈕");
+      assert.match(await page.locator("#studioDirectionHint").innerText(), /第 1 章的信箱投票/);
 
       await page.locator("#startStudioButton").click({ force: true });
       await page.waitForTimeout(200);
@@ -837,18 +827,18 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
       assert.equal(state.companyIndex, 4);
       assert.equal(state.coins, 4500);
       assert.equal(state.startingCapital, 4500);
-      assert.equal(state.companyStances[4], "hustle", "第一頁選的經營方向進工作室時鎖定");
+      assert.equal(state.companyStances[4], undefined, "報到頁不再寫入立場");
       // 進工作室後不再另外跳經營方向 alert（舊行為約 1.2 秒後跳）
       await page.waitForTimeout(1800);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), false, "進工作室不再跳經營方向 alert");
-      // 報表公司規則仍可唯讀查看已選經營方向
+      // 報表公司規則仍可查看；立場由投票決定，投票前顯示提示
       await page.locator("#reportButton").click();
       await page.waitForTimeout(200);
       await page.locator("#reportRuleButton").click();
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      assert.match(await page.locator("#companyRuleEffects").innerText(), /目前立場[\s\S]*慣老闆/);
-      await page.locator("#companyRuleConfirm").click();
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /第 1 章的信箱投票/);
+      await page.locator("#companyRuleClose").click();
       await page.waitForTimeout(120);
       assert.deepEqual(errors, []);
     } finally {
@@ -1185,7 +1175,7 @@ test("barely-working rehire clears stale coins", { skip: !hasChromium }, async (
   }
 });
 
-test("barely-working company stance choice changes the active rule", { skip: !hasChromium }, async () => {
+test("barely-working company rule sheet reads the stance from the first chapter vote", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -1198,17 +1188,16 @@ test("barely-working company stance choice changes the active rule", { skip: !ha
       await page.evaluate(() => setGameCompany(1));
       await page.evaluate(() => window.__barelyDebug.openCompanyRule(1));
       await page.waitForTimeout(100);
-      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 2);
-      assert.match(await page.locator("#companyRuleEffects").innerText(), /穩健：接受舞台/);
-      assert.match(await page.locator("#companyRuleEffects").innerText(), /硬派：拒絕畫餅/);
+      // 規則頁只讀：立場改由第 1 章信箱投票決定，沒有立場按鈕
+      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /第 1 章的信箱投票/);
       assert.equal(await page.locator("#companyRuleConfirm").isVisible(), false);
-      assert.equal(await page.locator("#companyRuleClose").isVisible(), false);
-      await page.keyboard.press("Escape");
+      assert.equal(await page.locator("#companyRuleClose").isVisible(), true);
+      await page.locator("#companyRuleClose").click();
       await page.waitForTimeout(100);
-      assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      await page.locator('#companyRuleEffects .company-rule-choice[data-stance="boundary"]').click();
-      await page.waitForTimeout(150);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
+      await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 1: "boundary" }));
+      await page.waitForTimeout(120);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().companyStances[1]), "boundary");
       await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
@@ -1220,9 +1209,8 @@ test("barely-working company stance choice changes the active rule", { skip: !ha
       assert.equal(await page.locator("#companyRuleEffects .company-rule-stance-info").count(), 1);
       assert.match(await page.locator("#companyRuleEffects").innerText(), /目前立場\s*拒絕畫餅/);
       assert.match(await page.locator("#companyRuleEffects").innerText(), /立場累積\s*保守 0｜反抗 1/);
-      assert.doesNotMatch(await page.locator("#companyRuleModal").innerText(), /立場已鎖定。/);
       const ruleText = await page.locator("#companyRuleModal").innerText();
-      assert.equal(ruleText.split("拒絕畫餅").length - 1, 1, "選完立場後立場句只出現一份");
+      assert.equal(ruleText.split("拒絕畫餅").length - 1, 1, "立場句只出現一份");
       assert.doesNotMatch(ruleText, /立場檔位/);
       await page.locator("#companyRuleClose").click();
 
@@ -1503,13 +1491,23 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
         assert.equal(await page.locator("#companyRuleTitle").innerText(), title);
         assert.match(await page.locator("#companyRuleLabel").innerText(), rule);
         assert.match(await page.locator("#companyRuleDesc").innerText(), /金幣|事件|跟著衝|老闆|舞台|重來|共體時艱/);
-        assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 2);
+        assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0, "規則頁只讀，不再提供立場選項");
+        assert.match(await page.locator("#companyRuleEffects").innerText(), /第 1 章的信箱投票/);
         assert.equal(await page.locator("#companyRuleConfirm").isVisible(), false);
 
-        await page.locator(`#companyRuleEffects .company-rule-choice[data-stance="${stance}"]`).click();
-        await page.waitForTimeout(200);
+        await page.locator("#companyRuleClose").click();
+        await page.waitForTimeout(150);
         assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
+
+        // 立場改由第 1 章投票決定：投票後規則頁顯示目前立場
+        await page.evaluate((args) => window.__barelyDebug.setCompanyStances({ [args.company]: args.stance }), { company, stance });
+        await page.waitForTimeout(150);
         assert.equal(await page.evaluate((index) => window.__barelyDebug.getState().companyStances[index], company), stance);
+        await page.evaluate((index) => window.__barelyDebug.openCompanyRule(index), company);
+        await page.waitForTimeout(150);
+        assert.match(await page.locator("#companyRuleEffects").innerText(), new RegExp(`${stanceLabel}`));
+        await page.locator("#companyRuleClose").click();
+        await page.waitForTimeout(120);
 
         await page.locator("#reportButton").click();
         await page.waitForTimeout(200);
@@ -1524,13 +1522,13 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
       await page.evaluate(() => window.__barelyDebug.openCompanyRule(4));
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#companyRuleTitle").innerText(), "E 公司 · 自己的工作室");
-      assert.equal(await page.locator("#companyRuleConfirm").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleConfirm").innerText(), "確認經營方向");
-      assert.equal(
-        await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")),
-        true,
-      );
-      await page.locator("#companyRuleConfirm").click();
+      assert.equal(await page.locator("#companyRuleConfirm").isVisible(), false);
+      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
+      await page.locator("#companyRuleClose").click();
+      await page.waitForTimeout(150);
+
+      // E 公司的經營方向只在第 1 章投完票後才有
+      await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 4: "calm" }));
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#whiteboardRank").innerText(), "KPI：有呼吸就好");
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作不是生活");
@@ -1618,6 +1616,7 @@ test("barely-working event rewards scale with company, pressure and the chapter 
 
       const openChapter = async () => {
         await page.evaluate(() => {
+          window.__barelyDebug.setStoryGapMet();
           window.__barelyDebug.setBossQueue([]);
           window.__barelyDebug.enqueueBoss();
           window.__barelyDebug.openQueue("mail");
@@ -1697,7 +1696,7 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "老闆不會虧待你");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
 
-      await page.locator("#companyRuleEffects .company-rule-choice").first().click();
+      await page.locator("#companyRuleClose").click();
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
 
@@ -1709,10 +1708,7 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       assert.equal(await page.locator("#reportModal").isVisible(), false);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
-      assert.equal(await page.locator("#companyRuleEffects .company-rule-stance-info").count(), 1);
-      assert.match(await page.locator("#companyRuleModal").innerText(), /目前立場/);
-      assert.match(await page.locator("#companyRuleModal").innerText(), /立場累積\s*保守 \d+｜反抗 \d+/);
-      assert.doesNotMatch(await page.locator("#companyRuleModal").innerText(), /立場已鎖定。/);
+      assert.match(await page.locator("#companyRuleModal").innerText(), /第 1 章的信箱投票/);
       await page.locator("#companyRuleClose").click();
       await page.waitForTimeout(100);
 
@@ -1769,7 +1765,7 @@ test("barely-working mail and messages count on separate chips", { skip: !hasChr
 
       await page.locator("#messageQueueButton").tap();
       await page.waitForTimeout(300);
-      assert.equal(await page.evaluate(() => document.querySelector("#messengerChannel").textContent.trim()), "💬 Suck");
+      assert.equal(await page.evaluate(() => document.querySelector("#messengerChannel").textContent.trim()), "💬 #勉強生存頻道");
       assert.equal(await page.evaluate(() => document.querySelector("#bossTime").textContent), "待處理 1/1");
       await page.locator("#bossClose").tap();
       await page.waitForTimeout(300);
@@ -1847,7 +1843,7 @@ test("barely-working stance events recur after the intro", { skip: !hasChromium 
         setGameCompany(2);
       });
       await page.evaluate(() => window.__barelyDebug.openCompanyRule(2));
-      await page.locator("#companyRuleEffects .company-rule-choice").first().click();
+      await page.locator("#companyRuleClose").click();
 
       const readCard = () => page.evaluate(() => [
         document.querySelector("#bossTitle")?.textContent || "",
@@ -1903,10 +1899,8 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
         setGameOffice(1, 0);
         setGameCoins(142500);
       });
-      await page.evaluate(() => window.__barelyDebug.openCompanyRule(4));
-      await page.waitForTimeout(100);
-      await page.locator("#companyRuleConfirm").click();
-      await page.waitForTimeout(100);
+      await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 4: "calm" }));
+      await page.waitForTimeout(150);
       const calmNotes = [
         "準時\n下班\n別加班",
         "公司\n沒倒\n就算贏",
@@ -1926,6 +1920,7 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
       assert.ok(calmPool.some((event) => event.id === "g_milestone_01"));
       assert.ok(calmPool.some((event) => event.id === "g_biz_01"));
       assert.ok(calmPool.some((event) => event.id === "g_calm_05"));
+      await page.evaluate(() => window.__barelyDebug.setStoryGapMet());
       await page.evaluate(() => window.__barelyDebug.startBoss());
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
       assert.ok((await page.locator("#bossTitle").innerText()).length > 0);
@@ -1963,6 +1958,7 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
       assert.equal(hustlePool.length, 33);
       assert.ok(hustlePool.some((event) => event.id === "resignation"));
       assert.ok(hustlePool.some((event) => event.id === "g_hustle_05"));
+      await page.evaluate(() => window.__barelyDebug.setStoryGapMet());
       await page.evaluate(() => window.__barelyDebug.startBoss());
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
       assert.ok((await page.locator("#bossTitle").innerText()).length > 0);
@@ -2011,6 +2007,7 @@ test("barely-working replay never shows second-run content", { skip: !hasChromiu
         setGameCoins(500);
       });
       await page.waitForTimeout(150);
+      await page.evaluate(() => window.__barelyDebug.setStoryGapMet());
       await page.evaluate(() => { window.__barelyDebug.enqueueBoss(); window.__barelyDebug.openQueue(); });
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
       const firstTitle = await page.locator("#bossTitle").innerText();
@@ -2071,7 +2068,7 @@ test("barely-working final retirement decision changes the ending", { skip: !has
       });
       await page.waitForTimeout(250);
       if (await page.locator("#companyRuleModal").isVisible()) {
-        await page.locator("#companyRuleConfirm").click();
+        await page.locator("#companyRuleClose").click();
         await page.waitForTimeout(100);
       }
       await page.locator("#resignButton").click({ force: true });
@@ -2115,21 +2112,9 @@ test("barely-working retirement epilogue precedes certificate", { skip: !hasChro
         setGameOffice(3, 200000);
         setGameCoins(420000);
         window.__barelyDebug.setStartingCapital(6400);
-        window.__barelyDebug.setCompanyStances({ 1: "stage", 2: "pivot", 3: "loyal" });
+        window.__barelyDebug.setCompanyStances({ 1: "stage", 2: "pivot", 3: "loyal", 4: "calm" });
       });
       await page.waitForTimeout(200);
-      await page.evaluate(() => window.__barelyDebug.openCompanyRule(4));
-      await page.waitForTimeout(100);
-      assert.equal(await page.locator("#companyRuleConfirm").innerText(), "確認經營方向");
-      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")), true);
-      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').getAttribute("aria-pressed"), "true");
-      await page.evaluate(() => window.__barelyDebug.clearToasts());
-      await page.locator("#companyRuleModal .modal-backdrop").click({ position: { x: 8, y: 8 } });
-      await page.waitForTimeout(100);
-      assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      assert.match(await page.locator("#toast").innerText(), /請先確認經營方向/);
-      await page.locator("#companyRuleConfirm").click();
-      await page.waitForTimeout(100);
       await page.locator("#reportButton").click();
       await page.waitForTimeout(150);
       assert.equal(await page.evaluate(() => window.__barelyDebug.rates().base), COMPANY_BASE_INCOME[4]);
@@ -2244,22 +2229,9 @@ test("barely-working founder choice defaults to majority and can flip the 2:2 ti
         setGameOffice(3, 200000);
         setGameCoins(420000);
         window.__barelyDebug.setStartingCapital(6400);
-        window.__barelyDebug.setCompanyStances({ 1: "stage", 2: "pivot", 3: "leave" });
+        window.__barelyDebug.setCompanyStances({ 1: "stage", 2: "pivot", 3: "leave", 4: "hustle" });
       });
       await page.waitForTimeout(200);
-      await page.evaluate(() => window.__barelyDebug.openCompanyRule(4));
-      await page.waitForTimeout(100);
-      assert.equal(await page.locator("#companyRuleConfirm").innerText(), "確認經營方向");
-      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")), true);
-      await page.locator('#companyRuleEffects .company-rule-choice[data-stance="hustle"]').click();
-      await page.waitForTimeout(100);
-      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="hustle"]').evaluate((element) => element.classList.contains("is-selected")), true);
-      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="hustle"]').getAttribute("aria-pressed"), "true");
-      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').evaluate((element) => element.classList.contains("is-selected")), false);
-      assert.equal(await page.locator('#companyRuleEffects .company-rule-choice[data-stance="calm"]').getAttribute("aria-pressed"), "false");
-      assert.equal(await page.evaluate(() => document.activeElement?.dataset.stance), "hustle");
-      await page.locator("#companyRuleConfirm").click();
-      await page.waitForTimeout(100);
       assert.equal(await page.evaluate(() => window.__barelyDebug.getState().companyStances[4]), "hustle");
       await page.locator("#resignButton").click({ force: true });
       await page.waitForTimeout(150);

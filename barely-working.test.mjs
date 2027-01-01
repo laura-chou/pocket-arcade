@@ -907,19 +907,21 @@ test("工作室收據自評文案是老闆視角，不含員工視角詞", () =>
   assert.ok(RECEIPT_COMMENTS.length >= 6);
 });
 
-test("經營方向在成立工作室第一頁，進工作室不再跳 alert", async () => {
+test("經營方向只回顯第 1 章投票，工作室報到頁不再提供選項", async () => {
   const [game, index] = await Promise.all([
     readFile(new URL("./apps/barely-working/game.js", import.meta.url), "utf8"),
     readFile(new URL("./apps/barely-working/index.html", import.meta.url), "utf8"),
   ]);
-  // 第一頁（studioNameStep）內含經營方向選擇區
+  // 第一頁（studioNameStep）仍有經營方向區，但只放唯讀結果
   const nameStep = index.slice(index.indexOf('id="studioNameStep"'), index.indexOf('id="studioOpenStep"'));
   assert.match(nameStep, /id="studioDirectionChoices"/);
-  assert.match(nameStep, /已預設延續多數；你可以改成另一邊。/);
-  assert.match(game, /pendingStudioDirection = chosenId \|\| getFounderDefaultStance\(state\.companyStances\)/);
-  assert.match(game, /applyCompanyStance\(COMPANIES\.length - 1, pendingStudioDirection/);
-  // 已選方向進工作室不跳 alert；未選（舊存檔）仍跳出來選
-  assert.match(game, /if \(!startsStudio \|\| !state\.companyStances\[activeCompanyIndex\]\) \{\s*maybeOpenCompanyRuleModal/);
+  assert.match(game, /經營方向由你在 E 公司第 1 章的投票決定/);
+  assert.doesNotMatch(game, /applyCompanyStance\(/);
+  assert.doesNotMatch(game, /renderCompanyStanceChoices\(/);
+  // 立場寫入只有一條路徑：第 1 章投票結算
+  assert.match(game, /applyStanceFromVote\(activeCompanyIndex, voteId\)/);
+  // 進工作室不跳規則 alert
+  assert.match(game, /if \(!startsStudio\) maybeOpenCompanyRuleModal/);
   // 教學公文最優先：一般公文生成讓路、教學插到佇列最前面
   assert.match(game, /hasPendingTutorialBoss\(\)\) return \{ status: "tutorial-priority"/);
   assert.match(game, /state\.bossQueue\.unshift\(\{\s*id: scenario\.id,/);

@@ -79,6 +79,14 @@ test("Suck：12 則跑完就換通用頻道", () => {
   assert.equal(pickNextMessage({ company, progress: 1, vote: "fix", seen: allSeen }).channel, "random");
 });
 
+test("主線 1:8：allowInbox=false 時先出同事訊息，故事排在後面", () => {
+  const seen = new Set();
+  const gated = pickNextMessage({ company: 0, progress: 1, vote: "", seen, allowInbox: false });
+  assert.equal(gated.channel, "suck", "未滿 8 則時先排一般訊息");
+  const open = pickNextMessage({ company: 0, progress: 1, vote: "", seen, allowInbox: true });
+  assert.equal(open.channel, "inbox", "滿 8 則後主線插回最前面");
+});
+
 test("Suck：未看過的訊息即使跳過前面也不會插隊", () => {
   const seen = new Set([suckKey(firstThread, 1)]);
   const hit = pickSuckMessage({ company: 0, progress: 0.8, seen });

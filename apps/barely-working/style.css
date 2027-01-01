@@ -3262,51 +3262,7 @@ button, a { font-family: inherit; }
   gap: 8px;
 }
 
-.company-rule-choice {
-  display: grid;
-  align-items: center;
-  min-height: 44px;
-  padding: 9px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #fff;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
-}
-
-.company-rule-choice:hover,
-.company-rule-choice:focus-visible {
-  border-color: #f59e0b;
-  background: #fffbeb;
-  outline: none;
-}
-
-.company-rule-choice:active { transform: scale(0.99); }
-
-.company-rule-choice:disabled {
-  cursor: default;
-  opacity: 1;
-}
-
-.company-rule-choice:disabled:hover {
-  border-color: #f59e0b;
-  background: #fff;
-}
-
-.company-rule-choice.is-selected {
-  border-color: #f59e0b;
-  background: #fffbeb;
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
-}
-
-.company-rule-choice.is-selected:disabled:hover {
-  background: #fffbeb;
-}
-
-/* 鎖定狀態兩列整體包成高亮選項框樣式（比照 .company-rule-choice.is-selected）。 */
+/* 目前立場／立場累積兩列包成高亮框。 */
 .company-rule-stance-info {
   display: grid;
   gap: 5px;
@@ -3325,16 +3281,6 @@ button, a { font-family: inherit; }
   font-size: inherit;
   font-weight: 700;
 }
-
-.company-rule-choice-title {
-  color: #0f172a;
-  font-size: 13px;
-  font-weight: 900;
-  line-height: 1.25;
-}
-
-
-
 
 .company-rule-effect {
   display: flex;
