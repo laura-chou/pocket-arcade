@@ -10,12 +10,16 @@ Career sim in `apps/barely-working/`. Branch `feat/barely-working-messenger-rewo
 - Colleague names live once, in `game-data.js` `COLLEAGUES` (name/title/emoji/tone/desc/quotes); `story-data.js` derives `COLLEAGUE_PROFILES` from it, so the Messenger header and the 圖鑑 card cannot drift apart.
 - `messenger-logic.js` — pure picking: `pickInboxChapter`, `pickSuckMessage`, `pickGenericMessage`, `pickNextMessage`, `applyReply`. `seen` holds `inbox:<chapterId>`, `suck:<threadId>:<index>`, `random:<id>`.
 - `game.js` — single 5.7k-line runtime. Messenger rendering lives in `drawMessengerScenario` / `renderMessengerScenario`; `renderBossScenario` intercepts `scenario._messenger`.
-- The 待回 queue is one array (`state.bossQueue`) with a `kind` per entry: `mail` (公司信箱信件 + 教學/故事公文卡) and `chat` (Suck 對話 + 通用頻道). `game-state.js` `queueKindOf` infers `kind` for old saves; `countQueueKind` / `firstQueueIndexOfKind` / `stepQueueIndexOfKind` / `queueKindPosition` drive the two chips (`#mailQueueButton`, `#messageQueueButton`). Each kind caps at `EVENT_QUEUE_MAX` (3) on its own, and prev/next browsing stays inside one kind.
+- The 待回 queue is one array (`state.bossQueue`) with a `kind` per entry: `mail` (公司信箱信件 + 教學/故事公文卡) and `chat` (Suck 對話 + 通用頻道). `game-state.js` `queueKindOf` infers `kind` for old saves; `countQueueKind` / `firstQueueIndexOfKind` / `stepQueueIndexOfKind` / `queueKindPosition` drive the two chips (`#mailQueueButton`, `#messageQueueButton`). Each kind caps at `EVENT_QUEUE_MAX` (5) on its own, and prev/next browsing stays inside one kind.
 - Tests: `barely-working.story.test.mjs`, `barely-working.messenger.test.mjs` (unit), `barely-working.ui.mjs` (playwright, needs root `npm install`), `scripts/barely-working-long-run.mjs` (simulation).
 - `#bossStoryKicker` is only painted on the result page, so UI tests that need the chapter read `textContent`, not `innerText`.
 - The legacy `OLD_BOSS_STORY_EVENTS` / `INTERN_STORY_EVENTS` / `AI_STORY_EVENTS` data is no longer reachable from the boss pool; their UI tests were retired with the systems.
 - Income is two pipes on one formula: coins (`base × pressure`) and event rewards (`base × EVENT_COEFFICIENTS × pressure × choice value`). Pressure therefore has to stay inside `getEventRewardMultiplier`; both labels and payouts read it, so the numbers on screen are what you get.
-- The report (生存明細) shows stats, counters and the receipt only. The 收入來源 / 事件計算 rows are gone on purpose; `__barelyDebug.rates()` and `getStoryMechanics()` still expose the numbers for tests.
+- The report (生存明細) shows the coin/pressure counters, a 圖鑑完成度 card and the receipt. The collection card's denominator is fixed at the whole 圖鑑 (20 雷包＋5 公司＋5 職稱＋7 結局＝37) even when the active company only lists part of it. Below it sits the per-company `已回覆 郵件 N 封・訊息 M 則` line, reset on company change.
+- 已回覆 counts events that were actually settled: `recordEventReply` runs in both settle paths and skips overflow, dodge and timeout. Queue kind decides the bucket (`queueKindOf(scenario)`), so legacy events land in the mail count.
+- The paper skin is gone. `renderBossScenario` paints every non-messenger event as the company mailbox (`is-email`: 🏢 公司信箱 chip, sender line, subject, two reply buttons); messenger scenarios keep `is-messenger`. The stamp, alarm band and 【主旨】【說明】【擬辦】 labels no longer exist in `index.html` or `style.css`.
+- The receipt (1200×2160 canvas) lists exactly three rows: 金幣掉落 (`earned - bossEarned`), 職場事件 and the daily total, so the rows add up to the payout box.
+- The 圖鑑 / 收入來源 / 事件計算 rows are gone on purpose; `__barelyDebug.rates()` and `getStoryMechanics()` still expose the numbers for tests.
 
 ### Rules
 - Commit messages in English.
