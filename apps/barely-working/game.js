@@ -1141,6 +1141,10 @@ import { createRenderer } from "./renderer.js";
         bossStared: clampInt(todaySource.bossStared, 0, 999999),
         bossCaught: clampInt(todaySource.bossCaught, 0, 999999),
         bossPlayedDead: clampInt(todaySource.bossPlayedDead ?? 0, 0, 999999),
+        replySent: clampInt(todaySource.replySent ?? 0, 0, 99999999),
+        replyCount: clampInt(todaySource.replyCount ?? 0, 0, 999999),
+        fineSent: clampInt(todaySource.fineSent ?? 0, 0, 99999999),
+        fineCount: clampInt(todaySource.fineCount ?? 0, 0, 999999),
         customers: sanitizeCustomerList(todaySource.customers),
         // unpaidLeave 已廢棄；舊存檔帶 true 會軟鎖，載入時強制清除。
         unpaidLeave: false,
@@ -1798,9 +1802,19 @@ import { createRenderer } from "./renderer.js";
       * getPressureIncomeMultiplier(bossPressure);
   }
 
+  // A～D 的穩健選項只換壓力、不給錢；但 E 是「佛系經營」，穩健回覆也該有營收，
+  // 所以 E 把 reward 0 的軟選項補成 30 單位；標了負值的仍是人情支出，照收。
+  const FINAL_SOFT_REWARD_UNITS = 30;
+
+  function choiceRewardUnits(choice, soft) {
+    const raw = toNumber(choice?.reward);
+    if (isFinalCompany() && soft && raw === 0) return FINAL_SOFT_REWARD_UNITS;
+    return raw;
+  }
+
   // 訊息卡的 m 也是「選項獎勵值」，跟公文卡走同一條公式；公司信箱主線再乘章節加碼。
-  function getMessengerReward(option, scenario) {
-    const raw = toNumber(option?.reward);
+  function getMessengerReward(option, scenario, soft = false) {
+    const raw = choiceRewardUnits(option, soft);
     if (!raw) return 0;
     const story = scenario?._messenger?.channel === "inbox";
     const scale = getEventRewardMultiplier() * (story ? STORY_EVENT_REWARD_MULTIPLIER : 1);
@@ -3840,8 +3854,8 @@ import { createRenderer } from "./renderer.js";
     return getProgressRatio(state.coins, target);
   }
 
-  function messengerRewardText(option, scenario) {
-    const money = getMessengerReward(option, scenario);
+  function messengerRewardText(option, scenario, soft = false) {
+    const money = getMessengerReward(option, scenario, soft);
     const pressure = Math.round(toNumber(option.pressure));
     const moneyText = money > 0 ? `+$${formatNumber(money)}` : money < 0 ? `-$${formatNumber(-money)}` : "$0";
     const pressureText = pressure > 0 ? `+${pressure}` : `${pressure}`;
@@ -3921,13 +3935,18 @@ import { createRenderer } from "./renderer.js";
       pressureDelta = 5;
       addBossPressure(pressureDelta);
     } else {
-      const applied = applyReply({ m: getMessengerReward(option, scenario), p: option.pressure });
+      const applied = applyReply({ m: getMessengerReward(option, scenario, soft), p: option.pressure });
       if (applied.money > 0) {
         addCoins(applied.money, "boss");
         money = applied.money;
       } else if (applied.money < 0) {
         const paid = Math.min(state.coins, -applied.money);
         state.coins = Math.max(0, state.coins - paid);
+        state.lifetime.spent += paid;
+        if (paid) {
+          state.today.replySent += paid;
+          state.today.replyCount += 1;
+        }
         money = -paid;
       }
       const relief = reliefPressure(bossPressure, applied.pressure);
@@ -3994,11 +4013,11 @@ import { createRenderer } from "./renderer.js";
     dom.bossStoryKicker.hidden = true;
     dom.bossSoftAction.textContent = scenario.soft.action;
     dom.bossHardAction.textContent = scenario.hard.action;
-    dom.bossSoftReward.textContent = messengerRewardText(scenario.soft, scenario);
-    dom.bossHardReward.textContent = messengerRewardText(scenario.hard, scenario);
+    dom.bossSoftReward.textContent = messengerRewardText(scenario.soft, scenario, true);
+    dom.bossHardReward.textContent = messengerRewardText(scenario.hard, scenario, false);
     dom.bossDodge.hidden = true;
-    dom.bossExcel.setAttribute("aria-label", `${scenario.soft.action}（${messengerRewardText(scenario.soft, scenario)}）`);
-    dom.bossStare.setAttribute("aria-label", `${scenario.hard.action}（${messengerRewardText(scenario.hard, scenario)}）`);
+    dom.bossExcel.setAttribute("aria-label", `${scenario.soft.action}（${messengerRewardText(scenario.soft, scenario, true)}）`);
+    dom.bossStare.setAttribute("aria-label", `${scenario.hard.action}（${messengerRewardText(scenario.hard, scenario, false)}）`);
   }
 
   function drawNextBossScenario() {
@@ -4180,14 +4199,16 @@ import { createRenderer } from "./renderer.js";
     const pressureLine = pressure ? ` · ${pressure}` : "";
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
-      const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+      const units = choiceRewardUnits(choice, action === "excel");
+      const reward = units > 0 ? getIncomePreview(units, "boss") : 0;
       const failCost = getBossFailCost(choice);
       const failLine = failCost
         ? `-$${formatNumber(failCost)}`
         : `$${formatNumber(choice.failReward || 0)}`;
       return `${success}% +$${formatNumber(reward)} · ${100 - success}% ${failLine}${pressureLine}${note}`;
     }
-    const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+    const units = choiceRewardUnits(choice, action === "excel");
+    const reward = units > 0 ? getIncomePreview(units, "boss") : 0;
     return `+$${formatNumber(reward)}${pressureLine}${note}`;
   }
 
@@ -4207,14 +4228,16 @@ import { createRenderer } from "./renderer.js";
     const pressureNote = pressure ? `，${pressure}` : "";
     if (choice.chance != null) {
       const success = Math.round(choice.chance * 100);
-      const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+      const units = choiceRewardUnits(choice, action === "excel");
+      const reward = units > 0 ? getIncomePreview(units, "boss") : 0;
       const failCost = getBossFailCost(choice);
       const failText = failCost
         ? `損失 $${formatNumber(failCost)}`
         : `獲得 $${formatNumber(choice.failReward || 0)}`;
       return `${choice.role}：${choice.action}，${success}% 機率獲得 $${formatNumber(reward)}，${100 - success}% 機率${failText}${pressureNote}${note}`;
     }
-    const reward = choice.reward > 0 ? getIncomePreview(choice.reward, "boss") : 0;
+    const units = choiceRewardUnits(choice, action === "excel");
+    const reward = units > 0 ? getIncomePreview(units, "boss") : 0;
     return `${choice.role}：${choice.action}，獲得 $${formatNumber(reward)}${pressureNote}${note}`;
   }
 
@@ -4349,11 +4372,14 @@ import { createRenderer } from "./renderer.js";
       lastBossOutcome = { id: activeBossScenario.id, choice: action === "excel" ? "soft" : "hard" };
       const success = choice.chance == null || Math.random() < choice.chance;
       bossSuccess = success;
-      const baseReward = success ? choice.reward : (choice.failReward || 0);
+      const baseReward = success ? choiceRewardUnits(choice, action === "excel") : (choice.failReward || 0);
       reward = baseReward ? getIncome(baseReward, "boss") : 0;
       // 助手自動處理獎勵打 5 折（壓力變化不變）；玩家親自處理全額。
       penalty = success ? 0 : getBossFailCost(choice);
-      if (penalty) spendCoins(penalty);
+      if (penalty && spendCoins(penalty)) {
+        state.today.fineSent += penalty;
+        state.today.fineCount += 1;
+      }
       if (action === "excel") {
         state.today.bossDodged += 1;
         state.lifetime.bossDodged += 1;

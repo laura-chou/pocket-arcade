@@ -2714,6 +2714,112 @@ test("barely-working desk coins auto collect at the cap", { skip: !hasChromium }
   }
 });
 
+test("barely-working reply costs are booked and the final company pays for soft replies", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    const draw = async () => {
+      const card = await page.evaluate(() => {
+        window.__barelyDebug.enqueueBoss();
+        window.__barelyDebug.openQueue();
+        return {
+          soft: (document.querySelector("#bossExcel")?.innerText || "").replace(/\s+/g, " ").trim(),
+        };
+      });
+      await page.waitForTimeout(180);
+      return card.soft;
+    };
+    const settle = async (selector) => {
+      await page.evaluate((sel) => document.querySelector(sel)?.click(), selector);
+      await page.waitForTimeout(220);
+      await page.evaluate(() => document.querySelector("#bossResult")?.click());
+      await page.waitForTimeout(140);
+    };
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+      await page.evaluate(() => {
+        setGameCompany(0);
+        setGameCoins(4000);
+        window.__barelyDebug.resetCoinAudit();
+      });
+      let paid = 0;
+      for (let attempt = 0; attempt < 45 && !paid; attempt += 1) {
+        const soft = await draw();
+        if (/-\$/.test(soft)) {
+          paid = await page.evaluate(() => {
+            const before = window.__barelyDebug.getState();
+            document.querySelector("#bossExcel")?.click();
+            const after = window.__barelyDebug.getState();
+            return {
+              sent: after.today.replySent - before.today.replySent,
+              count: after.today.replyCount - before.today.replyCount,
+              spent: after.lifetime.spent - before.lifetime.spent,
+              coins: before.coins - after.coins,
+            };
+          });
+          await page.waitForTimeout(200);
+          await page.evaluate(() => document.querySelector("#bossResult")?.click());
+          await page.waitForTimeout(140);
+          break;
+        }
+        await settle("#bossExcel");
+      }
+      assert.ok(paid && paid.sent > 0, "找得到會收錢的軟回覆");
+      assert.equal(paid.count, 1);
+      assert.equal(paid.sent, paid.coins);
+      assert.equal(paid.spent, paid.sent, "人情支出要進累計支出");
+      const audit = await page.evaluate(() => window.__barelyDebug.getCoinAudit());
+      assert.equal(audit.unexplained, 0, "扣掉的錢要有帳");
+
+      await page.evaluate(() => setGameCompany(4));
+      await page.waitForTimeout(200);
+      const softLabels = [];
+      for (let i = 0; i < 3; i += 1) {
+        const soft = await draw();
+        const gained = await page.evaluate(() => {
+          const before = window.__barelyDebug.getState();
+          document.querySelector("#bossExcel")?.click();
+          const after = window.__barelyDebug.getState();
+          return {
+            boss: after.today.bossEarned - before.today.bossEarned,
+            reply: after.today.replySent - before.today.replySent,
+          };
+        });
+        await page.waitForTimeout(200);
+        await page.evaluate(() => document.querySelector("#bossResult")?.click());
+        await page.waitForTimeout(140);
+        softLabels.push({ soft, ...gained });
+      }
+      for (const sample of softLabels) {
+        assert.doesNotMatch(sample.soft, / \$0 · /, "E 的穩健選項不該是 $0");
+        assert.ok(sample.boss > 0 || sample.reply > 0, "E 的穩健回覆要有進帳");
+      }
+      assert.ok(softLabels.some((sample) => sample.boss > 0), "E 的穩健會賺錢");
+
+      await page.locator("#reportButton").click();
+      await page.waitForTimeout(250);
+      await page.locator("#makeReceiptButton").click();
+      await page.waitForTimeout(600);
+      const receipt = await page.evaluate(() => {
+        const img = document.querySelector("#receiptImage");
+        return { width: img?.naturalWidth || 0, height: img?.naturalHeight || 0 };
+      });
+      assert.equal(receipt.width, 1200);
+      assert.equal(receipt.height, 2160);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working coin audit keeps collection and spending conserved", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

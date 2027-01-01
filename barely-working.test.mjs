@@ -321,6 +321,10 @@ test("新遊戲的今日與累計狀態是乾淨的", () => {
   assert.equal(today.earned, 0);
   assert.equal(today.idleEarned, 0);
   assert.equal("autoCoffeeSpend" in today, false);
+  assert.equal(today.replySent, 0);
+  assert.equal(today.replyCount, 0);
+  assert.equal(today.fineSent, 0);
+  assert.equal(today.fineCount, 0);
   assert.equal(today.unpaidLeave, false);
   assert.equal("publicRest" in today, false);
   assert.equal("rageQuits" in lifetime, false);

@@ -24,7 +24,9 @@ Career sim in `apps/barely-working/`. Branch `feat/barely-working-messenger-rewo
 - The report (生存明細) shows the coin/pressure counters, a 圖鑑完成度 card and the receipt. The collection card's denominator is fixed at the whole 圖鑑 (20 雷包＋5 公司＋5 職稱＋7 結局＝37) even when the active company only lists part of it. The per-company reply counter (`已回覆 郵件 N 封・訊息 M 則`) no longer appears in the report; it only shows inside the company rule sheet as 這家公司的回覆.
 - 已回覆 counts events that were actually settled: `recordEventReply` runs in both settle paths and skips overflow, dodge and timeout. Queue kind decides the bucket (`queueKindOf(scenario)`), so legacy events land in the mail count.
 - The paper skin is gone. `renderBossScenario` paints every non-messenger event as the company mailbox (`is-email`: 🏢 公司信箱 chip, sender line, subject, two reply buttons); messenger scenarios keep `is-messenger`. The stamp, alarm band and 【主旨】【說明】【擬辦】 labels no longer exist in `index.html` or `style.css`.
-- The receipt (1200×2160 canvas) lists exactly two rows: 金幣掉落 (`earned - bossEarned`) and the daily total, so the rows add up to the payout box. 職場事件 is not itemised.
+- The receipt (1200×2160 canvas) has six rows: 金幣掉落 (`earned - bossEarned`), 回信收入 (`bossEarned`), the daily total, then 減：咖啡（杯數 × 單價）, 減：人情支出, 減：賭輸罰金. 淨賠償 = total − those three spends, so the numbers close. 職場事件 counts are not itemised.
+- 人情支出 (`today.replySent` / `replyCount`) is booked when a reply option has a negative reward and you can pay it; 賭輸罰金 (`today.fineSent` / `fineCount`) is the 5% fail cost, which only E's business events carry. Both also add to `lifetime.spent`, so the coin audit stays at `unexplained: 0`.
+- A～D soft (穩健) replies pay $0 and just relieve pressure. In E they are business income: `choiceRewardUnits` lifts a soft option with reward 0 to 30 units (~$564) and leaves the negative 人情 options as real costs.
 - The 圖鑑 / 收入來源 / 事件計算 rows are gone on purpose; `__barelyDebug.rates()` and `getStoryMechanics()` still expose the numbers for tests.
 
 ### Rules

@@ -185,7 +185,9 @@ export function createCardExporter({
     const serial = `BW-${getRunCode()}-${randInt(1000, 9999)}`;
     const drink = getCompanyDrink();
     const coffeeSpend = getCoffeeSpend();
-    const net = state.today.earned - coffeeSpend;
+    const replySent = state.today.replySent || 0;
+    const fineSent = state.today.fineSent || 0;
+    const net = state.today.earned - coffeeSpend - replySent - fineSent;
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     ctx.shadowColor = "rgba(0, 0, 0, 0.26)";
@@ -245,33 +247,52 @@ export function createCardExporter({
     ctx.textAlign = "left";
     ctx.fillStyle = "#1f2937";
     setCanvasFont(ctx, 32, 900);
-    ctx.fillText("明細", margin, 480);
+    ctx.fillText("明細", margin, 442);
 
-    // 明細只有兩行：掉落金幣與合計。
+    // 收入兩行＋合計，再列三筆支出；合計減支出＝淨賠償，數字要對得起來。
     const dropEarned = Math.max(0, state.today.earned - state.today.bossEarned);
+    const money = (value, sign) => (value > 0 ? `${sign}$${formatNumber(value)}` : "$0");
     const items = [
-      ["金幣掉落", "", `+$${formatNumber(dropEarned)}`],
-      [getMoneyLabel(), "", `+$${formatNumber(state.today.earned)}`],
+      { label: "金幣掉落", qty: "", amount: money(dropEarned, "+"), kind: "in" },
+      { label: "回信收入", qty: "", amount: money(state.today.bossEarned, "+"), kind: "in" },
+      { label: getMoneyLabel(), qty: "", amount: money(state.today.earned, ""), kind: "total" },
+      { label: `減：${drink.name}`, qty: `${formatNumber(state.today.coffees)} 杯 × $${drink.cost}`, amount: money(coffeeSpend, "−"), kind: "out" },
+      { label: "減：人情支出", qty: `${formatNumber(state.today.replyCount || 0)} 筆`, amount: money(replySent, "−"), kind: "out" },
+      { label: "減：賭輸罰金", qty: `${formatNumber(state.today.fineCount || 0)} 次`, amount: money(fineSent, "−"), kind: "out" },
     ];
 
-    y = 585;
-    for (const [label, qty, amount] of items) {
+    const rowTop = 490;
+    const rowGap = 55;
+    const rule = (ruleY) => {
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(margin, ruleY);
+      ctx.lineTo(W - margin, ruleY);
+      ctx.stroke();
+    };
+    rule(rowTop - 6);
+    rule(rowTop + rowGap * 2 - 8);
+
+    y = rowTop + 22;
+    for (const item of items) {
+      const zero = item.amount === "$0";
       ctx.textAlign = "left";
-      ctx.fillStyle = "#334155";
-      setCanvasFont(ctx, 27, 700);
-      ctx.fillText(label, margin, y);
+      ctx.fillStyle = zero ? "#94a3b8" : item.kind === "out" ? "#9a3412" : "#334155";
+      setCanvasFont(ctx, item.kind === "total" ? 28 : 26, item.kind === "total" ? 900 : 700);
+      ctx.fillText(item.label, margin, y);
       ctx.textAlign = "center";
-      ctx.fillStyle = "#64748b";
-      setCanvasFont(ctx, 23, 700);
-      ctx.fillText(qty, W / 2, y);
+      ctx.fillStyle = "#94a3b8";
+      setCanvasFont(ctx, 21, 700);
+      ctx.fillText(item.qty, W / 2, y);
       ctx.textAlign = "right";
-      ctx.fillStyle = "#1f2937";
-      setCanvasFont(ctx, 27, 900);
-      ctx.fillText(amount, W - margin, y);
-      y += 95;
+      ctx.fillStyle = zero ? "#94a3b8" : item.kind === "out" ? "#b45309" : "#1f2937";
+      setCanvasFont(ctx, item.kind === "total" ? 30 : 26, 900);
+      ctx.fillText(item.amount, W - margin, y);
+      y += rowGap;
     }
 
-    drawDashedLine(ctx, margin, 800, W - margin, 800, [12, 10], "#94a3b8", 3);
+    drawDashedLine(ctx, margin, 818, W - margin, 818, [12, 10], "#94a3b8", 3);
 
     ctx.fillStyle = "#fef3c7";
     ctx.strokeStyle = "#b45309";
@@ -291,7 +312,7 @@ export function createCardExporter({
     ctx.fillStyle = "#92400e";
     setCanvasFont(ctx, 20, 700);
     const netSource = isFinalCompany() ? "營業收入" : "精神賠償";
-    ctx.fillText(`= ${netSource} − ${drink.name}`, margin + 28, 936);
+    ctx.fillText(`= ${netSource} − 咖啡 − 人情 − 罰金`, margin + 28, 936);
 
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#cbd5e1";

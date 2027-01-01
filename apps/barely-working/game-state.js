@@ -201,6 +201,10 @@ export function createFreshToday() {
     bossStared: 0,
     bossCaught: 0,
     bossPlayedDead: 0,
+    replySent: 0,
+    replyCount: 0,
+    fineSent: 0,
+    fineCount: 0,
     customers: [],
     unpaidLeave: false,
   };
