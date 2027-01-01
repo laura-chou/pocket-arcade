@@ -3,7 +3,6 @@ import {
   EVENT_COEFFICIENTS,
   getCompanyRuleNotes,
   getCompanyRuleSummary,
-  STORY_EVENT_GAP,
   STORY_EVENT_REWARD_MULTIPLIER,
   BOSS_FAIL_COST_CAP,
   BOSS_FAIL_COST_PERCENT,
@@ -965,7 +964,7 @@ import { createRenderer } from "./renderer.js";
       if (typeof value !== "string" || value.length > 24) continue;
       votes[company] = value;
     }
-    return { seen, votes, normalSinceStory: clampInt(source.normalSinceStory ?? 0, 0, 999) };
+    return { seen, votes };
   }
 
   function sanitizeBossChoiceLog(raw) {
@@ -3870,7 +3869,6 @@ import { createRenderer } from "./renderer.js";
       progress: getMessengerProgress(),
       vote: state.messenger.votes[company] || "",
       seen: new Set(state.messenger.seen),
-      allowInbox: (state.messenger.normalSinceStory || 0) >= STORY_EVENT_GAP,
     });
     if (!picked) return null;
     if (picked.channel === "inbox") {
@@ -3960,9 +3958,6 @@ import { createRenderer } from "./renderer.js";
       }
     }
     state.messenger.seen = [...new Set([...state.messenger.seen, info.key])].slice(-400);
-    state.messenger.normalSinceStory = info.channel === "inbox"
-      ? 0
-      : clampInt((state.messenger.normalSinceStory || 0) + 1, 0, 999);
     state.companyBossCounts[activeCompanyIndex] = clampInt(
       (state.companyBossCounts[activeCompanyIndex] || 0) + 1,
       0,
@@ -4997,11 +4992,6 @@ import { createRenderer } from "./renderer.js";
         for (const [index, stanceId] of Object.entries(state.companyStances)) {
           if (!state.messenger.votes[index]) state.messenger.votes[index] = stanceId;
         }
-        renderAll();
-        queueSave();
-      },
-      setStoryGapMet: (value = true) => {
-        state.messenger.normalSinceStory = value ? STORY_EVENT_GAP : 0;
         renderAll();
         queueSave();
       },

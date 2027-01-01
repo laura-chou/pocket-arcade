@@ -46,9 +46,9 @@ export function pickGenericMessage({ seen = new Set(), pool = GENERIC_MESSAGES }
   return pool.find((message) => !seen.has(`random:${message.id}`)) || null;
 }
 
-// allowInbox=false 時先放一般訊息：主線與雜事的比例約 1:8，故事不會一解鎖就插隊。
-export function pickNextMessage({ company, progress, vote = "", seen = new Set(), genericPool = GENERIC_MESSAGES, allowInbox = true }) {
-  const inbox = allowInbox ? pickInboxChapter({ company, progress, vote, seen }) : null;
+// 主線只看存錢進度：progress 一到章節門檻就排最前面，不必先處理幾則同事訊息。
+export function pickNextMessage({ company, progress, vote = "", seen = new Set(), genericPool = GENERIC_MESSAGES }) {
+  const inbox = pickInboxChapter({ company, progress, vote, seen });
   if (inbox) return { channel: "inbox", ...inbox };
   const suck = pickSuckMessage({ company, progress, seen });
   if (suck) return { channel: "suck", ...suck };

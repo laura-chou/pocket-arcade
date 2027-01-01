@@ -1613,7 +1613,6 @@ test("barely-working event rewards scale with company, pressure and the chapter 
       const openChapter = async () => {
         await page.evaluate(() => {
           window.__barelyDebug.setProgress(0.3);
-          window.__barelyDebug.setStoryGapMet();
           window.__barelyDebug.setBossQueue([]);
           window.__barelyDebug.enqueueBoss();
           window.__barelyDebug.openQueue("mail");
@@ -1740,7 +1739,6 @@ test("barely-working company rules ride in the first chapter mail", { skip: !has
         const desc = await page.evaluate((value) => {
           setGameCompany(value);
           window.__barelyDebug.setProgress(0.3);
-          window.__barelyDebug.setStoryGapMet();
           window.__barelyDebug.setBossQueue([]);
           window.__barelyDebug.enqueueBoss();
           window.__barelyDebug.openQueue("mail");
@@ -1989,7 +1987,6 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
       assert.ok(calmPool.some((event) => event.id === "g_milestone_01"));
       assert.ok(calmPool.some((event) => event.id === "g_biz_01"));
       assert.ok(calmPool.some((event) => event.id === "g_calm_05"));
-      await page.evaluate(() => window.__barelyDebug.setStoryGapMet());
       await page.evaluate(() => window.__barelyDebug.startBoss());
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
       assert.ok((await page.locator("#bossTitle").innerText()).length > 0);
@@ -2026,7 +2023,6 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
       assert.equal(hustlePool.length, 33);
       assert.ok(hustlePool.some((event) => event.id === "resignation"));
       assert.ok(hustlePool.some((event) => event.id === "g_hustle_05"));
-      await page.evaluate(() => window.__barelyDebug.setStoryGapMet());
       await page.evaluate(() => window.__barelyDebug.startBoss());
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
       assert.ok((await page.locator("#bossTitle").innerText()).length > 0);
@@ -2075,7 +2071,6 @@ test("barely-working replay never shows second-run content", { skip: !hasChromiu
         setGameCoins(500);
       });
       await page.waitForTimeout(150);
-      await page.evaluate(() => window.__barelyDebug.setStoryGapMet());
       await page.evaluate(() => { window.__barelyDebug.enqueueBoss(); window.__barelyDebug.openQueue(); });
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
       const firstTitle = await page.locator("#bossTitle").innerText();

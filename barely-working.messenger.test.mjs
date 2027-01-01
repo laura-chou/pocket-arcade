@@ -79,12 +79,24 @@ test("Suck：12 則跑完就換通用頻道", () => {
   assert.equal(pickNextMessage({ company, progress: 1, vote: "fix", seen: allSeen }).channel, "random");
 });
 
-test("主線 1:8：allowInbox=false 時先出同事訊息，故事排在後面", () => {
+test("主線只看存錢進度：到 15% 就寄信，不必先處理同事訊息", () => {
   const seen = new Set();
-  const gated = pickNextMessage({ company: 0, progress: 1, vote: "", seen, allowInbox: false });
-  assert.equal(gated.channel, "suck", "未滿 8 則時先排一般訊息");
-  const open = pickNextMessage({ company: 0, progress: 1, vote: "", seen, allowInbox: true });
-  assert.equal(open.channel, "inbox", "滿 8 則後主線插回最前面");
+  const early = pickNextMessage({ company: 0, progress: 0.14, vote: "", seen });
+  assert.equal(early.channel, "suck", "還沒 15% 先跑一般訊息");
+  const onTime = pickNextMessage({ company: 0, progress: 0.15, vote: "", seen });
+  assert.equal(onTime.channel, "inbox", "一到 15% 主線就排最前面");
+  assert.equal(onTime.chapter.id, "a_1");
+});
+
+test("主線只看進度：第 2 章跟進度與立場走，第 3 章 85% 才寄", () => {
+  const seen = new Set([inboxKey(STORY_CHAPTERS_BY_COMPANY(0)[0])]);
+  const beforeHalf = pickNextMessage({ company: 0, progress: 0.49, vote: "fix", seen });
+  assert.notEqual(beforeHalf.channel, "inbox", "50% 前不寄第 2 章");
+  const half = pickNextMessage({ company: 0, progress: 0.5, vote: "fix", seen });
+  assert.equal(half.channel, "inbox");
+  assert.equal(half.chapter.id, "a_2_fix", "立場決定走哪個分支");
+  const noVote = pickNextMessage({ company: 0, progress: 0.6, vote: "", seen });
+  assert.notEqual(noVote.channel, "inbox", "沒投票就沒有分支章節");
 });
 
 test("Suck：未看過的訊息即使跳過前面也不會插隊", () => {

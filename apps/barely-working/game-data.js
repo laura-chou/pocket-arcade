@@ -8,8 +8,6 @@ export const STARTING_CAPITAL_CAP = 4500;
 export const EVENT_COEFFICIENTS = [0.744, 0.717, 0.644, 0.665, 0.784];
 // 主線章節（公司信箱）的獎勵加碼：故事一封只能拿一次，雜事每 30–45 秒來一封。
 export const STORY_EVENT_REWARD_MULTIPLIER = 2;
-// 主線與一般訊息的節奏約 1:8：中間要先處理幾則同事訊息，信箱才輪到下一章。
-export const STORY_EVENT_GAP = 8;
 export const BOSS_FAIL_COST_PERCENT = 0.05;
 export const BOSS_FAIL_COST_CAP = 4500;
 export const WORKDAY_START_MINUTES = 8 * 60;
