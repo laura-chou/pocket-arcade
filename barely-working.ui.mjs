@@ -2820,6 +2820,62 @@ test("barely-working reply costs are booked and the final company pays for soft 
   }
 });
 
+test("barely-working risky replies charge a 5% penalty when they fail", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+      await page.evaluate(() => {
+        setGameCompany(0);
+        setGameCoins(1000);
+      });
+      let label = "";
+      let loss = null;
+      for (let attempt = 0; attempt < 30 && !loss; attempt += 1) {
+        const card = await page.evaluate(() => {
+          window.__barelyDebug.enqueueBoss();
+          window.__barelyDebug.openQueue();
+          return (document.querySelector("#bossStare")?.innerText || "").replace(/\s+/g, " ");
+        });
+        await page.waitForTimeout(170);
+        if (card.includes("%")) label = label || card;
+        loss = await page.evaluate(() => {
+          const before = window.__barelyDebug.getState();
+          document.querySelector("#bossStare")?.click();
+          const after = window.__barelyDebug.getState();
+          const fine = after.today.fineSent - before.today.fineSent;
+          if (!fine) return null;
+          return {
+            fine,
+            count: after.today.fineCount - before.today.fineCount,
+            coins: before.coins,
+            spent: after.lifetime.spent - before.lifetime.spent,
+          };
+        });
+        await page.waitForTimeout(200);
+        await page.evaluate(() => document.querySelector("#bossResult")?.click());
+        await page.waitForTimeout(140);
+      }
+      assert.match(label, /30% -\$/, "硬派選項要顯示會輸掉多少");
+      assert.ok(loss, "硬派賭輸會扣錢");
+      assert.equal(loss.count, 1);
+      assert.equal(loss.fine, Math.min(4500, Math.round(loss.coins * 0.05)));
+      assert.equal(loss.spent, loss.fine, "罰金要進累計支出");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working coin audit keeps collection and spending conserved", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

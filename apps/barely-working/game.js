@@ -6,6 +6,7 @@ import {
   STORY_EVENT_GAP,
   STORY_EVENT_REWARD_MULTIPLIER,
   BOSS_FAIL_COST_CAP,
+  BOSS_FAIL_COST_PERCENT,
   WORKDAY_START_MINUTES,
   WORKDAY_END_MINUTES,
   WORKDAY_WINDOWS,
@@ -4187,8 +4188,9 @@ import { createRenderer } from "./renderer.js";
     return rounded < 0 ? `壓力 -${Math.abs(rounded)}` : `壓力 +${rounded}`;
   }
 
+  // 有機率的硬派一律承擔 5% 罰金；資料沒標 failCostPercent 也照算，新增事件不用補欄位。
   function getBossFailCost(choice) {
-    const percent = choice?.failCostPercent ?? 0;
+    const percent = choice?.failCostPercent ?? (choice?.chance != null ? BOSS_FAIL_COST_PERCENT : 0);
     if (!percent) return 0;
     return Math.min(BOSS_FAIL_COST_CAP, Math.max(0, Math.round(state.coins * percent)));
   }
