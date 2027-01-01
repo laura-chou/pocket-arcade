@@ -1242,6 +1242,14 @@ import { createRenderer } from "./renderer.js";
     if (!options.options.some((option) => option.id === stanceId)) continue;
     if (!state.messenger.votes[index]) state.messenger.votes[index] = stanceId;
   }
+  // 反向：A 公司有立場票之前的存檔只留下投票，補回立場才不會顯示「還沒投」。
+  for (const index of Object.keys(state.messenger.votes)) {
+    const options = COMPANY_STANCE_OPTIONS[index];
+    const voteId = state.messenger.votes[index];
+    if (!options || !voteId || state.companyStances[index]) continue;
+    if (!options.options.some((option) => option.id === voteId)) continue;
+    state.companyStances[index] = voteId;
+  }
   saveMeta();
   state.companyVisits[activeCompanyIndex] = Math.max(1, state.companyVisits[activeCompanyIndex] || 0);
   for (const customer of COLLEAGUES) {

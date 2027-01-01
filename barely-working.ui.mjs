@@ -1666,6 +1666,52 @@ test("barely-working event rewards scale with company, pressure and the chapter 
   }
 });
 
+test("barely-working old save keeps the stance from a chapter-one vote", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    try {
+      // 舊存檔：第 1 章投過票，但 companyStances 是空的（A 有立場票之前存下的）
+      await context.addInitScript(() => {
+        if (!sessionStorage.getItem("barely-vote-seeded")) {
+          localStorage.setItem("barely-working.save.v2", JSON.stringify({
+            companyIndex: 1,
+            resignCount: 1,
+            coins: 100,
+            messenger: { votes: { 0: "fix", 1: "boundary" } },
+          }));
+          sessionStorage.setItem("barely-vote-seeded", "1");
+        }
+      });
+      await page.goto(`${baseUrl}/apps/barely-working/?debug=1`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(400);
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(400);
+
+      await page.evaluate(() => window.__barelyDebug.openCompanyRule(0));
+      await page.waitForTimeout(150);
+      const sheet = await page.locator("#companyRuleEffects").innerText();
+      assert.match(sheet, /目前立場\s*撐住大家庭/, sheet);
+      assert.match(sheet, /立場累積\s*保守 1｜反抗 1/, sheet);
+      assert.doesNotMatch(sheet, /還沒投/);
+      await page.locator("#companyRuleClose").click();
+      await page.waitForTimeout(100);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working company rules ride in the first chapter mail", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
