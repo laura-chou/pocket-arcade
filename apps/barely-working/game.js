@@ -3518,7 +3518,7 @@ import { createRenderer } from "./renderer.js";
 
   function renderCompanyRuleRows(index, selectedStance) {
     const notes = document.createElement("div");
-    notes.className = "company-rule-stance-info";
+    notes.className = "company-rule-stance-info company-rule-notes";
     const list = COMPANY_RULE_NOTES.map((line, index) => `<div class="report-note-row">${index === 0 ? '<span class="report-note-label">公司守則</span>' : ""}<span class="report-note-value">${line}</span></div>`).join("");
     const stanceRows = COMPANY_STANCE_OPTIONS[index]
       ? `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance ? selectedStance.title : "第 1 章的信箱投票還沒投"}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${getStanceCounts(state.companyStances).conservative}｜反抗 ${getStanceCounts(state.companyStances).rebellious}</strong></span></div>`

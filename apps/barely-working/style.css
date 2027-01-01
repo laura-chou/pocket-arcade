@@ -3277,6 +3277,22 @@ button, a { font-family: inherit; }
   grid-template-columns: max-content minmax(0, 1fr);
 }
 
+/* 守則條文是整句中文，標籤放上面、條文換行，不讓長句把卡片撐開。 */
+.company-rule-notes {
+  width: 100%;
+  min-width: 0;
+}
+
+.company-rule-notes .report-note-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.company-rule-notes .report-note-value {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .company-rule-stance-info .report-note-label {
   font-size: inherit;
   font-weight: 700;
