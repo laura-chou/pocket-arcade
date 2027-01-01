@@ -965,6 +965,10 @@ button, a { font-family: inherit; }
 }
 
 .today-bar { flex-wrap: wrap; }
+.resign-bar { flex-wrap: wrap; }
+.resign-bar .resign-button { flex: 1 1 150px; }
+.resign-bar .next-day-button { flex: 1 1 46%; }
+.resign-bar .queue-chip { align-self: center; }
 
 
 .queue-chip {
@@ -3706,6 +3710,30 @@ button, a { font-family: inherit; }
 .stat-value { display: block; margin-top: 1px; color: var(--ink); font-size: 15px; font-weight: 900; line-height: 1.15; }
 .stat-value small { margin-left: 2px; color: var(--muted); font-size: 8px; font-weight: 700; }
 .stat-card-wide { grid-column: 1 / -1; }
+.stat-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.stat-card-collection { gap: 4px; }
+.stat-progress {
+  position: relative;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+.stat-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #38bdf8, #2563eb);
+  transition: width 0.3s ease;
+}
+.stat-fraction { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 0.02em; }
+.report-replies {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  text-align: right;
+}
 .stat-rows { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; }
 .stat-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .stat-row-label { color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
@@ -6536,15 +6564,18 @@ a:focus-visible {
   .whiteboard { top: 18px; }
 }
 
-/* 合併列窄版壓縮：待處理公文＋自動咖啡＋助手 chip 同一列 */
+/* 合併列窄版壓縮：辭退老闆＋郵件／訊息 chip 同一列 */
 @media (max-width: 480px) {
   .today-bar { flex-wrap: nowrap; gap: 4px; }
-  .today-bar .queue-chip { padding: 3px 6px; gap: 3px; }
-  .today-bar .queue-chip-icon { display: none; }
   .today-bar .auto-coffee-settings { flex-basis: 150px; padding: 3px 6px; gap: 4px; font-size: 9px; }
   .today-bar .auto-coffee-toggle { min-width: 34px; padding: 1px 6px; }
   .today-bar .auto-coffee-threshold { gap: 2px; }
   .today-bar .auto-coffee-threshold select { padding: 0 2px; font-size: 9px; }
+
+  .resign-bar { flex-wrap: nowrap; gap: 4px; }
+  .resign-bar .resign-button { flex: 1 1 auto; min-width: 0; }
+  .resign-bar .queue-chip { padding: 3px 6px; gap: 3px; }
+  .resign-bar .queue-chip-icon { display: none; }
 }
 
 /* 短螢幕溫和收合（第 6 項）：高度 ≤600px 時把 HUD/footer 省下的空間還給舞台，
@@ -6558,7 +6589,7 @@ a:focus-visible {
   .pressure-track { height: 8px; padding: 1px; }
 
   /* today-bar 34px → 28px（~6px） */
-  .today-bar .queue-chip,
+  .resign-bar .queue-chip,
   .today-bar .auto-coffee-settings { padding-top: 2px; padding-bottom: 2px; }
   .today-bar .auto-coffee-toggle,
   .today-bar .auto-coffee-threshold select { min-height: 22px; }

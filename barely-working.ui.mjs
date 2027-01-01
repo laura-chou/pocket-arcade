@@ -304,25 +304,25 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
         const modal = await page.evaluate(() => {
           const card = document.querySelector("#reportModal .modal-card").getBoundingClientRect();
           const body = document.querySelector("#reportModal .modal-body");
-          const docsCard = document.querySelector("#reportStats .stat-card-docs");
-          const docsRows = [...docsCard.querySelectorAll(".stat-row")].map((row) => row.innerText.replace(/\s+/g, " ").trim());
+          const collection = document.querySelector("#reportStats .stat-card-collection");
           return {
             top: card.top,
             bottom: card.bottom,
             viewport: innerHeight,
             overflowY: getComputedStyle(body).overflowY,
-            docsLabel: docsCard.querySelector(".stat-label").innerText,
-            docsRows,
+            collectionLabel: collection?.querySelector(".stat-label").innerText ?? null,
+            collectionPercent: collection?.querySelector(".stat-value").innerText.trim() ?? null,
             leaveLabel: document.querySelector("#reportStats .stat-card-leave .stat-label")?.innerText ?? null,
+            replies: document.querySelector("#reportReplies")?.innerText.trim() ?? null,
           };
         });
         assert.ok(modal.top >= 0);
         assert.ok(modal.bottom <= modal.viewport);
         assert.equal(modal.overflowY, "auto");
-        assert.equal(modal.docsLabel, "公文");
-        assert.match(modal.docsRows[0], /^已處理 \d+$/);
-        assert.equal(modal.docsRows.length, 1);
+        assert.equal(modal.collectionLabel, "圖鑑完成度");
+        assert.match(modal.collectionPercent, /^\d+%$/);
         assert.equal(modal.leaveLabel, "辭退老闆");
+        assert.match(modal.replies, /^已回覆 郵件 \d+ 封・訊息 \d+ 則$/);
         const generate = await page.locator("#makeReceiptButton").boundingBox();
         assert.ok(generate.y >= 0);
         assert.ok(generate.y + generate.height <= modal.viewport);
@@ -939,7 +939,9 @@ test("barely-working report resets when company changes", { skip: !hasChromium }
       await page.waitForTimeout(200);
       const statsAfter = await page.locator("#reportStats").innerText();
       assert.match(statsAfter, new RegExp(`累計賠償\\s*\\$${lifetimeText}`));
-      assert.match(statsAfter, /雷包來訪\s*[01]\s*人次/); // 切公司後待訪雷包可能在讀值前抵達
+      assert.match(statsAfter, /圖鑑完成度\s*\d+%/);
+      // 已回覆是「單間公司累計」，換公司歸零
+      assert.match(await page.locator("#reportReplies").innerText(), /^已回覆 郵件 0 封・訊息 0 則$/);
       await page.locator("#reportClose").click();
       assert.deepEqual(errors, []);
     } finally {
@@ -1442,11 +1444,9 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
       assert.equal(await page.locator("#desktopSidebar").getAttribute("aria-label"), "營運明細");
       const reportStats = await page.locator("#reportStats").innerText();
       assert.match(reportStats, /累計營收/);
-      assert.match(reportStats, /員工來訪/);
-      assert.match(reportStats, /公文/);
-      assert.match(reportStats, /已處理/);
-      assert.doesNotMatch(reportStats, /離職/);
-      assert.equal(await page.evaluate(() => { const el = document.querySelector("#reportStats .stat-card-docs"); const grid = el?.closest(".stats-grid"); return Boolean(el && grid && el.classList.contains("stat-card-wide") && el.getBoundingClientRect().width >= grid.getBoundingClientRect().width - 1); }), true, "公文卡片跨滿整列");
+      assert.match(reportStats, /圖鑑完成度/);
+      assert.doesNotMatch(reportStats, /公文|已處理|來訪|離職/);
+      assert.equal(await page.evaluate(() => { const el = document.querySelector("#reportStats .stat-card-collection"); const grid = el?.closest(".stats-grid"); return Boolean(el && grid && el.classList.contains("stat-card-wide") && el.getBoundingClientRect().width >= grid.getBoundingClientRect().width - 1); }), true, "圖鑑卡片跨滿整列");
       assert.match(await page.locator("#reportItems").innerText(), /杯/);
       await page.locator("#reportClose").click();
 
@@ -1754,7 +1754,7 @@ test("barely-working mail and messages count on separate chips", { skip: !hasChr
         chatDisabled: document.querySelector("#messageQueueButton").disabled,
       }));
       assert.ok(Number(mailOnly.mail.split("/")[0]) >= 1, "新人須知算郵件");
-      assert.equal(mailOnly.chat, "0/3");
+      assert.equal(mailOnly.chat, "0/5");
       assert.equal(mailOnly.chatDisabled, true);
 
       // 進度不到第 1 章門檻時只抽得到 Suck 訊息
@@ -1763,7 +1763,7 @@ test("barely-working mail and messages count on separate chips", { skip: !hasChr
         window.__barelyDebug.enqueueBoss();
       });
       await page.waitForTimeout(250);
-      assert.equal(await page.evaluate(() => document.querySelector("#messageQueueCount").textContent), "1/3");
+      assert.equal(await page.evaluate(() => document.querySelector("#messageQueueCount").textContent), "1/5");
       assert.equal(await page.evaluate(() => document.querySelector("#messageQueueButton").disabled), false);
 
       await page.locator("#messageQueueButton").tap();
@@ -1784,6 +1784,15 @@ test("barely-working mail and messages count on separate chips", { skip: !hasChr
       assert.ok(mailCard.title.length > 0, "郵件卡有主旨");
       assert.equal(mailCard.titleHidden, false);
       assert.match(mailCard.time, /^待處理 \d+\/\d+$/);
+
+      // 回一封郵件後，明細的「已回覆」按公司累計，郵件 +1、訊息不動
+      await page.locator("#bossExcel").click({ force: true });
+      await page.waitForTimeout(200);
+      await continueBoss(page);
+      await page.locator("#reportButton").click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("#reportReplies").innerText(), "已回覆 郵件 1 封・訊息 0 則");
+      await page.locator("#reportClose").click();
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -2525,33 +2534,35 @@ test("barely-working 900px desktop breakpoint", { skip: !hasChromium }, async ()
       await page.waitForTimeout(200);
       await continueBoss(page);
 
-      await page.evaluate(() => window.__barelyDebug.setBossCounts(100, 100));
       await page.waitForFunction(
-        () => document.querySelector("#desktopReportStats .stat-card-docs .stat-row")?.innerText.includes("100"),
+        () => Boolean(document.querySelector("#desktopReportStats .stat-card-collection")),
         null,
         { timeout: 3000 },
       );
-      const docsCard = await page.evaluate(() => {
-        const card = document.querySelector("#desktopReportStats .stat-card-docs");
-        const rows = [...card.querySelectorAll(".stat-row")].map((row) => ({
-          text: row.innerText.replace(/\s+/g, " ").trim(),
-          scrollWidth: row.scrollWidth,
-          clientWidth: row.clientWidth,
-        }));
+      const statsCards = await page.evaluate(() => {
+        const card = document.querySelector("#desktopReportStats .stat-card-collection");
+        const grid = card.closest(".stats-grid");
         const leave = document.querySelector("#desktopReportStats .stat-card-leave");
         return {
           label: card.querySelector(".stat-label").innerText,
-          rows,
+          percent: card.querySelector(".stat-value").innerText.trim(),
+          fraction: card.querySelector(".stat-fraction").innerText.replace(/\s+/g, " ").trim(),
+          isWide: card.classList.contains("stat-card-wide")
+            && card.getBoundingClientRect().width >= grid.getBoundingClientRect().width - 1,
+          noOverflow: card.scrollWidth <= card.clientWidth + 1,
           leaveLabel: leave?.querySelector(".stat-label").innerText ?? null,
           leaveValue: leave ? leave.querySelector(".stat-value").innerText.replace(/\s+/g, " ").trim() : null,
+          replies: document.querySelector("#desktopReportReplies")?.innerText.replace(/\s+/g, " ").trim() ?? null,
         };
       });
-      assert.equal(docsCard.label, "公文");
-      assert.equal(docsCard.rows[0].text, "已處理 100");
-      assert.equal(docsCard.rows.length, 1);
-      assert.ok(docsCard.rows.every((row) => row.scrollWidth <= row.clientWidth + 1));
-      assert.equal(docsCard.leaveLabel, "辭退老闆");
-      assert.match(docsCard.leaveValue, /^\d+次$/);
+      assert.equal(statsCards.label, "圖鑑完成度");
+      assert.match(statsCards.percent, /^\d+%$/);
+      assert.match(statsCards.fraction, /^\d+ \/ \d+$/);
+      assert.equal(statsCards.isWide, true, "圖鑑卡片跨滿整列");
+      assert.ok(statsCards.noOverflow);
+      assert.equal(statsCards.leaveLabel, "辭退老闆");
+      assert.match(statsCards.leaveValue, /^\d+次$/);
+      assert.match(statsCards.replies, /^已回覆 郵件 \d+ 封・訊息 \d+ 則$/);
 
       // 桌機點桌上的紙不開明細，資料只在右欄那一份
       await page.locator("#deskReportButton").click({ force: true });
@@ -2652,6 +2663,7 @@ test("barely-working desk coins auto collect at the cap", { skip: !hasChromium }
       const stats = await page.locator("#reportStats").innerText();
       assert.doesNotMatch(stats, /底薪/);
       assert.match(stats, /累計賠償/);
+      assert.match(stats, /圖鑑完成度/);
       await page.locator("#reportClose").click();
       assert.deepEqual(errors, []);
     } finally {

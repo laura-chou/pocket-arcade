@@ -109,16 +109,6 @@
       </div>
 
       <div class="today-bar">
-        <button class="queue-chip queue-chip-mail" id="mailQueueButton" type="button" aria-label="郵件 0 封，點開逐封處理" title="郵件：公司信箱的主線來信，最多同時 3 封，滿了新的會被洗掉；處理期間金幣照常生成">
-          <span class="queue-chip-icon" aria-hidden="true">📧</span>
-          <span class="queue-chip-label">郵件</span>
-          <strong class="queue-chip-count" id="mailQueueCount">0/3</strong>
-        </button>
-        <button class="queue-chip queue-chip-chat" id="messageQueueButton" type="button" aria-label="訊息 0 則，點開逐則處理" title="訊息：Suck 對話與通用頻道，最多同時 3 則，滿了新的會被洗掉；處理期間金幣照常生成">
-          <span class="queue-chip-icon" aria-hidden="true">💬</span>
-          <span class="queue-chip-label">訊息</span>
-          <strong class="queue-chip-count" id="messageQueueCount">0/3</strong>
-        </button>
         <div class="auto-coffee-settings" role="group" aria-label="自動咖啡設定">
           <span class="auto-coffee-label">自動咖啡</span>
           <button class="auto-coffee-toggle" id="autoCoffeeToggle" type="button" aria-pressed="true">開</button>
@@ -141,6 +131,16 @@
           <span class="resign-sub">0% · 還差 700</span>
         </button>
         <button class="next-day-button" id="nextDayButton" type="button" hidden>隔天再來</button>
+        <button class="queue-chip queue-chip-mail" id="mailQueueButton" type="button" aria-label="郵件 0 封，點開逐封處理" title="郵件：公司信箱的主線來信，最多同時 5 封，滿了新的會被洗掉；處理期間金幣照常生成">
+          <span class="queue-chip-icon" aria-hidden="true">📧</span>
+          <span class="queue-chip-label">郵件</span>
+          <strong class="queue-chip-count" id="mailQueueCount">0/5</strong>
+        </button>
+        <button class="queue-chip queue-chip-chat" id="messageQueueButton" type="button" aria-label="訊息 0 則，點開逐則處理" title="訊息：Suck 對話與通用頻道，最多同時 5 則，滿了新的會被洗掉；處理期間金幣照常生成">
+          <span class="queue-chip-icon" aria-hidden="true">💬</span>
+          <span class="queue-chip-label">訊息</span>
+          <strong class="queue-chip-count" id="messageQueueCount">0/5</strong>
+        </button>
       </div>
     </header>
 
@@ -586,6 +586,7 @@
     <aside class="desktop-sidebar" id="desktopSidebar" aria-label="生存明細">
       <button class="desktop-report-rule" id="desktopReportRuleButton" type="button" hidden>查看公司規則</button>
       <div class="stats-grid desktop-report-stats" id="desktopReportStats"></div>
+      <p class="report-replies desktop-report-replies" id="desktopReportReplies"></p>
       <div class="report-items desktop-report-items" id="desktopReportItems" role="group" aria-label="道具使用次數與累計賠償"></div>
 
       <section class="receipt-section desktop-receipt-section" aria-labelledby="desktopReceiptTitle">
@@ -713,6 +714,7 @@
           <div class="report-layout">
             <div class="report-summary">
               <div class="stats-grid" id="reportStats"></div>
+              <p class="report-replies" id="reportReplies"></p>
               <div class="report-items" id="reportItems" role="group" aria-label="道具使用次數與累計賠償"></div>
             </div>
 

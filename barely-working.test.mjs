@@ -381,20 +381,19 @@ test("教學公文兩封：第一封金幣/公文/壓力，第二封換五家公
   assert.notEqual(first.id, second.id);
 });
 
-test("事件佇列上限 3 件，滿時回傳溢出 id 且不重複入列", () => {
-  assert.equal(EVENT_QUEUE_MAX, 3);
+test("事件佇列上限 5 件，滿時回傳溢出 id 且不重複入列", () => {
+  assert.equal(EVENT_QUEUE_MAX, 5);
   let result = enqueueEventQueue([], "a");
   assert.deepEqual(result.queue, ["a"]);
-  result = enqueueEventQueue(result.queue, "b");
-  result = enqueueEventQueue(result.queue, "c");
+  for (const id of ["b", "c", "d", "e"]) result = enqueueEventQueue(result.queue, id);
   assert.equal(result.accepted, true);
-  const overflow = enqueueEventQueue(result.queue, "d");
+  const overflow = enqueueEventQueue(result.queue, "f");
   assert.equal(overflow.accepted, false);
-  assert.equal(overflow.overflowId, "d");
-  assert.deepEqual(overflow.queue, ["a", "b", "c"]);
+  assert.equal(overflow.overflowId, "f");
+  assert.deepEqual(overflow.queue, ["a", "b", "c", "d", "e"]);
   const duplicate = enqueueEventQueue(result.queue, "b");
   assert.equal(duplicate.duplicate, true);
-  assert.deepEqual(duplicate.queue, ["a", "b", "c"]);
+  assert.deepEqual(duplicate.queue, ["a", "b", "c", "d", "e"]);
   assert.equal(BOSS_MIN_MS, 30000);
   assert.equal(BOSS_MAX_MS, 45000);
   assert.equal(FIRST_BOSS_MIN_MS, 30000);
@@ -440,21 +439,23 @@ test("待回佇列分郵件與訊息：kind 推導、計數、索引都按類別
   assert.deepEqual(queueKindPosition(queue, 9), { kind: "", position: 0, total: 0 });
 });
 
-test("郵件與訊息各自最多 3 件，一邊滿了不擋另一邊", () => {
+test("郵件與訊息各自最多 5 件，一邊滿了不擋另一邊", () => {
   let queue = [
     { id: "msg:suck:a:0", kind: "chat" },
     { id: "msg:suck:a:1", kind: "chat" },
     { id: "msg:suck:a:2", kind: "chat" },
+    { id: "msg:suck:a:3", kind: "chat" },
+    { id: "msg:suck:a:4", kind: "chat" },
   ];
-  const blocked = enqueueEventQueue(queue, "msg:suck:a:3", EVENT_QUEUE_MAX, "chat");
+  const blocked = enqueueEventQueue(queue, "msg:suck:a:5", EVENT_QUEUE_MAX, "chat");
   assert.equal(blocked.accepted, false);
-  assert.equal(blocked.overflowId, "msg:suck:a:3");
+  assert.equal(blocked.overflowId, "msg:suck:a:5");
 
   const mail = enqueueEventQueue(queue, "msg:inbox:a_1", EVENT_QUEUE_MAX, "mail");
   assert.equal(mail.accepted, true);
   queue = [...queue, { id: "msg:inbox:a_1", kind: "mail" }];
   assert.equal(countQueueKind(queue, "mail"), 1);
-  assert.equal(countQueueKind(queue, "chat"), 3);
+  assert.equal(countQueueKind(queue, "chat"), 5);
 
   const duplicate = enqueueEventQueue(queue, "msg:inbox:a_1", EVENT_QUEUE_MAX, "mail");
   assert.equal(duplicate.duplicate, true);

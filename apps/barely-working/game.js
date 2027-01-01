@@ -859,6 +859,20 @@ import { createRenderer } from "./renderer.js";
     return output;
   }
 
+  function sanitizeCompanyReplies(raw) {
+    const output = {};
+    if (!raw || typeof raw !== "object") return output;
+    for (const [key, value] of Object.entries(raw)) {
+      const index = Number(key);
+      if (!Number.isInteger(index) || index < 0 || index >= COMPANIES.length) continue;
+      output[index] = {
+        mail: clampInt(value?.mail, 0, 999999),
+        chat: clampInt(value?.chat, 0, 999999),
+      };
+    }
+    return output;
+  }
+
   function sanitizeRankSeen(raw) {
     const output = {};
     if (!raw || typeof raw !== "object") return output;
@@ -1080,6 +1094,7 @@ import { createRenderer } from "./renderer.js";
       unlocked: sanitizeUnlocked(source.unlocked),
       visits: sanitizeVisits(source.visits),
       companyVisits: sanitizeCompanyVisits(source.companyVisits),
+      companyReplies: sanitizeCompanyReplies(source.companyReplies),
       rankSeen: sanitizeRankSeen(source.rankSeen),
       signatureSeen: sanitizeSignatureSeen(source.signatureSeen),
       wackySeen: sanitizeSignatureSeen(source.wackySeen),
@@ -1449,6 +1464,8 @@ import { createRenderer } from "./renderer.js";
     reportModal: $("reportModal"),
     reportClose: $("reportClose"),
     reportStats: $("reportStats"),
+    reportReplies: $("reportReplies"),
+    desktopReportReplies: $("desktopReportReplies"),
     reportItems: $("reportItems"),
     reportCompany: $("reportCompany"),
     desktopSidebar: $("desktopSidebar"),
@@ -2652,38 +2669,66 @@ import { createRenderer } from "./renderer.js";
     return `<img class="report-item-svg" src="assets/drinks/${drink.icon}" alt="" aria-hidden="true" loading="eager" decoding="async">`;
   }
 
+  // 圖鑑完成度：雷包、公司、職稱、退休結局四類的總進度（跨局，存在 meta.collection）。
+  function getCollectionProgress() {
+    const finalCompany = isFinalCompany();
+    const studioEmployees = getStudioEmployees();
+    const formerColleagues = COLLEAGUES.filter((visitor) => !isStudioEmployee(visitor));
+    const collectionVisitors = finalCompany ? COLLEAGUES : formerColleagues;
+    const unlockedVisitors = collectionVisitors.filter((customer) => state.unlocked[customer.id]).length;
+    const seenCompanies = COMPANIES.filter((_, index) => (state.companyVisits[index] || 0) > 0).length;
+    const rankTotal = RANKS.length + 1;
+    const seenRanks = Array.from({ length: rankTotal }, (_, index) => index)
+      .filter((index) => state.rankSeen[index]).length;
+    const seenEndings = RETIREMENT_TITLE_ORDER.filter((title) => meta.endingsSeen[title]).length;
+    // 分母固定為整本圖鑑：20 雷包＋5 公司＋5 職稱＋7 結局。
+    const total = COLLEAGUES.length + COMPANIES.length + rankTotal + RETIREMENT_TITLE_ORDER.length;
+    const unlocked = COLLEAGUES.filter((customer) => state.unlocked[customer.id]).length
+      + seenCompanies
+      + seenRanks
+      + seenEndings;
+    return {
+      unlocked,
+      total,
+      percent: total ? Math.floor((unlocked / total) * 100) : 0,
+      visitors: { unlocked: unlockedVisitors, total: collectionVisitors.length },
+      companies: { unlocked: seenCompanies, total: COMPANIES.length },
+      ranks: { unlocked: seenRanks, total: rankTotal },
+      endings: { unlocked: seenEndings, total: RETIREMENT_TITLE_ORDER.length },
+      studioEmployees,
+      formerColleagues,
+      collectionVisitors,
+    };
+  }
+
   function renderReport() {
     const company = getCompany(activeCompanyIndex);
-    const bossHandled = state.today.bossDodged + state.today.bossStared;
-    const servedLabel = isFinalCompany() ? "員工來訪" : "雷包來訪";
+    const accumulationLabel = isFinalCompany() ? "累計營收" : "累計賠償";
     const cumulativeValue = isFinalCompany() ? state.officeEarned : state.lifetime.earned;
-    const cumulativeLabel = isFinalCompany() ? "累計營收" : "累計賠償";
-    // 統計只留單一累計金額；今日累計/底薪/日常干擾已移除。
-    // 順序：1 累計賠償 2 來訪 3 公文（已處理） 4 辭退老闆
-    // 最終公司沒有離職格，公文格橫跨整列。
-    const pairCard = (label, rows, className) =>
-      `<div class="stat-card ${className}"><span class="stat-label">${label}</span><div class="stat-rows">${rows
-        .map(
-          ([rowLabel, value, unit]) =>
-            `<div class="stat-row"><span class="stat-row-label">${rowLabel}</span><strong class="stat-row-value">${value}${unit ? `<small>${unit}</small>` : ""}</strong></div>`,
-        )
-        .join("")}</div></div>`;
+    const collection = getCollectionProgress();
+    // 統計只放純數字：累計金額、辭退次數、圖鑑完成度。
     const stats = [
-      `<div class="stat-card stat-card-lifetime"><span class="stat-label">${cumulativeLabel}</span><strong class="stat-value">$${formatNumber(cumulativeValue)}<small>元</small></strong></div>`,
-      `<div class="stat-card stat-card-visits"><span class="stat-label">${servedLabel}</span><strong class="stat-value">${formatNumber(state.today.served)}<small>人次</small></strong></div>`,
-      pairCard(
-        "公文",
-        [["已處理", formatNumber(bossHandled), ""]],
-        isFinalCompany() ? "stat-card-docs stat-card-wide" : "stat-card-docs",
-      ),
+      `<div class="stat-card stat-card-lifetime${isFinalCompany() ? " stat-card-wide" : ""}"><span class="stat-label">${accumulationLabel}</span><strong class="stat-value">$${formatNumber(cumulativeValue)}<small>元</small></strong></div>`,
     ];
     if (!isFinalCompany()) {
       stats.push(
         `<div class="stat-card stat-card-leave"><span class="stat-label">辭退老闆</span><strong class="stat-value">${formatNumber(state.resignCount)}<small>次</small></strong></div>`,
       );
     }
+    stats.push(
+      `<div class="stat-card stat-card-collection stat-card-wide">
+        <div class="stat-card-head"><span class="stat-label">圖鑑完成度</span><strong class="stat-value">${collection.percent}%</strong></div>
+        <div class="stat-progress" aria-hidden="true"><span style="width:${collection.percent}%"></span></div>
+        <span class="stat-fraction">${formatNumber(collection.unlocked)} / ${formatNumber(collection.total)}</span>
+      </div>`,
+    );
 
     dom.reportStats.innerHTML = stats.join("");
+
+    const replies = state.companyReplies[activeCompanyIndex] || { mail: 0, chat: 0 };
+    if (dom.reportReplies) {
+      dom.reportReplies.textContent = `已回覆 郵件 ${formatNumber(replies.mail)} 封・訊息 ${formatNumber(replies.chat)} 則`;
+    }
 
     if (dom.reportItems) {
       const drink = getCompanyDrink();
@@ -2794,9 +2839,8 @@ import { createRenderer } from "./renderer.js";
 
   function renderCollection() {
     const finalCompany = isFinalCompany();
-    const studioEmployees = getStudioEmployees();
-    const formerColleagues = COLLEAGUES.filter((visitor) => !isStudioEmployee(visitor));
-    const collectionVisitors = finalCompany ? COLLEAGUES : formerColleagues;
+    const progress = getCollectionProgress();
+    const { studioEmployees, formerColleagues, collectionVisitors } = progress;
     const groups = finalCompany
       ? [
           { label: "工作室員工", visitors: studioEmployees, noun: "員工", visitLabel: "來訪" },
@@ -2804,12 +2848,11 @@ import { createRenderer } from "./renderer.js";
         ]
       : [{ label: "", visitors: collectionVisitors, noun: "雷包", visitLabel: "受害" }];
     const countUnlocked = (visitors) => visitors.filter((customer) => state.unlocked[customer.id]).length;
-    const unlockedCustomers = countUnlocked(collectionVisitors);
-    const seenCompanies = COMPANIES.filter((_, index) => (state.companyVisits[index] || 0) > 0).length;
-    const rankTotal = RANKS.length + 1;
-    const seenRanks = Array.from({ length: rankTotal }, (_, index) => index)
-      .filter((index) => state.rankSeen[index]).length;
-    const seenEndings = RETIREMENT_TITLE_ORDER.filter((title) => meta.endingsSeen[title]).length;
+    const unlockedCustomers = progress.visitors.unlocked;
+    const seenCompanies = progress.companies.unlocked;
+    const rankTotal = progress.ranks.total;
+    const seenRanks = progress.ranks.unlocked;
+    const seenEndings = progress.endings.unlocked;
     const currentRankIndex = Math.min(state.resignCount, RANKS.length);
     const customerNoun = finalCompany ? "員工／雷包" : "雷包";
 
@@ -3976,6 +4019,14 @@ import { createRenderer } from "./renderer.js";
     };
   }
 
+  // 已回覆＝真的處理掉的郵件／訊息；被洗掉、擱置、逾時都不算。
+  function recordEventReply(scenario) {
+    const bucket = state.companyReplies[activeCompanyIndex]
+      || (state.companyReplies[activeCompanyIndex] = { mail: 0, chat: 0 });
+    if (queueKindOf(scenario) === "mail") bucket.mail += 1;
+    else bucket.chat += 1;
+  }
+
   function settleMessengerScenario(scenario, action, { overflow = false } = {}) {
     const info = scenario._messenger;
     const soft = action !== "stare";
@@ -4008,6 +4059,16 @@ import { createRenderer } from "./renderer.js";
       0,
       999,
     );
+    if (!overflow) {
+      recordEventReply(scenario);
+      if (soft) {
+        state.today.bossDodged += 1;
+        state.lifetime.bossDodged += 1;
+      } else {
+        state.today.bossStared += 1;
+        state.lifetime.bossStared += 1;
+      }
+    }
     queueSave();
     const sentence = overflow ? "訊息被洗掉了，你只來得及看到標題。" : option.action;
     const moneyText = money > 0 ? `+$${formatNumber(money)}` : money < 0 ? `-$${formatNumber(-money)}` : "$0";
@@ -4403,6 +4464,7 @@ import { createRenderer } from "./renderer.js";
         state.today.bossStared += 1;
         state.lifetime.bossStared += 1;
       }
+      if (!overflow) recordEventReply(activeBossScenario);
       const outcome = choice.chance != null
         ? success ? "場面暫時壓住" : "場面瞬間凝結"
         : "危機暫時解除";

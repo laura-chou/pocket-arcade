@@ -67,7 +67,7 @@ export function shouldPauseAutomation({ reportOpen, collectionOpen, officeOpen, 
   return Boolean(reportOpen || collectionOpen || officeOpen || internOpen || bossOpen);
 }
 
-export const EVENT_QUEUE_MAX = 3;
+export const EVENT_QUEUE_MAX = 5;
 export const COIN_AUTO_COLLECT_COUNT = 15;
 export const COIN_ACCRUAL_CAP_MS = 60 * 1000;
 export const AWAY_HOME_MS = 10 * 60 * 1000;

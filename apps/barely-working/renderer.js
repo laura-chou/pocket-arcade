@@ -181,6 +181,7 @@ export function createRenderer({
     if (!dom.desktopSidebar) return;
     renderReport();
     dom.desktopReportStats.innerHTML = dom.reportStats.innerHTML;
+    if (dom.desktopReportReplies) dom.desktopReportReplies.textContent = dom.reportReplies?.textContent || "";
     dom.desktopReportItems.innerHTML = dom.reportItems.innerHTML;
   }
 
