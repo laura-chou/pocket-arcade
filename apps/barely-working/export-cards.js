@@ -186,8 +186,6 @@ export function createCardExporter({
     const drink = getCompanyDrink();
     const coffeeSpend = getCoffeeSpend();
     const net = state.today.earned - coffeeSpend;
-    const bossHandled = state.today.bossDodged + state.today.bossStared;
-
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     ctx.shadowColor = "rgba(0, 0, 0, 0.26)";
@@ -247,17 +245,16 @@ export function createCardExporter({
     ctx.textAlign = "left";
     ctx.fillStyle = "#1f2937";
     setCanvasFont(ctx, 32, 900);
-    ctx.fillText("明細", margin, 460);
+    ctx.fillText("明細", margin, 480);
 
-    // 明細只留三行：掉落金幣、職場事件、合計。
+    // 明細只有兩行：掉落金幣與合計。
     const dropEarned = Math.max(0, state.today.earned - state.today.bossEarned);
     const items = [
       ["金幣掉落", "", `+$${formatNumber(dropEarned)}`],
-      ["職場事件", `已處理 ${bossHandled}・錯過 ${state.today.bossCaught}`, `+$${formatNumber(state.today.bossEarned)}`],
       [getMoneyLabel(), "", `+$${formatNumber(state.today.earned)}`],
     ];
 
-    y = 560;
+    y = 585;
     for (const [label, qty, amount] of items) {
       ctx.textAlign = "left";
       ctx.fillStyle = "#334155";
@@ -271,7 +268,7 @@ export function createCardExporter({
       ctx.fillStyle = "#1f2937";
       setCanvasFont(ctx, 27, 900);
       ctx.fillText(amount, W - margin, y);
-      y += 76;
+      y += 95;
     }
 
     drawDashedLine(ctx, margin, 800, W - margin, 800, [12, 10], "#94a3b8", 3);

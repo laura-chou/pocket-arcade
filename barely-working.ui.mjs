@@ -313,7 +313,6 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
             collectionLabel: collection?.querySelector(".stat-label").innerText ?? null,
             collectionPercent: collection?.querySelector(".stat-value").innerText.trim() ?? null,
             leaveLabel: document.querySelector("#reportStats .stat-card-leave .stat-label")?.innerText ?? null,
-            replies: document.querySelector("#reportReplies")?.innerText.trim() ?? null,
           };
         });
         assert.ok(modal.top >= 0);
@@ -322,7 +321,6 @@ test("barely-working short viewport layout", { skip: !hasChromium }, async () =>
         assert.equal(modal.collectionLabel, "圖鑑完成度");
         assert.match(modal.collectionPercent, /^\d+%$/);
         assert.equal(modal.leaveLabel, "辭退老闆");
-        assert.match(modal.replies, /^已回覆 郵件 \d+ 封・訊息 \d+ 則$/);
         const generate = await page.locator("#makeReceiptButton").boundingBox();
         assert.ok(generate.y >= 0);
         assert.ok(generate.y + generate.height <= modal.viewport);
@@ -930,8 +928,6 @@ test("barely-working report resets when company changes", { skip: !hasChromium }
       const statsAfter = await page.locator("#reportStats").innerText();
       assert.match(statsAfter, new RegExp(`累計賠償\\s*\\$${lifetimeText}`));
       assert.match(statsAfter, /圖鑑完成度\s*\d+%/);
-      // 已回覆是「單間公司累計」，換公司歸零
-      assert.match(await page.locator("#reportReplies").innerText(), /^已回覆 郵件 0 封・訊息 0 則$/);
       await page.locator("#reportClose").click();
       assert.deepEqual(errors, []);
     } finally {
@@ -1855,14 +1851,14 @@ test("barely-working mail and messages count on separate chips", { skip: !hasChr
       assert.equal(mailCard.titleHidden, false);
       assert.match(mailCard.time, /^待處理 \d+\/\d+$/);
 
-      // 回一封郵件後，明細的「已回覆」按公司累計，郵件 +1、訊息不動
+      // 回一封郵件後，公司規則頁的「這家公司的回覆」按公司累計，郵件 +1、訊息不動
       await page.locator("#bossExcel").click({ force: true });
       await page.waitForTimeout(200);
       await continueBoss(page);
-      await page.locator("#reportButton").click();
-      await page.waitForTimeout(200);
-      assert.equal(await page.locator("#reportReplies").innerText(), "已回覆 郵件 1 封・訊息 0 則");
-      await page.locator("#reportClose").click();
+      await page.evaluate(() => window.__barelyDebug.openCompanyRule(0));
+      await page.waitForTimeout(150);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /郵件 1 封・訊息 0 則/);
+      await page.locator("#companyRuleClose").click();
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -2597,7 +2593,6 @@ test("barely-working 900px desktop breakpoint", { skip: !hasChromium }, async ()
           noOverflow: card.scrollWidth <= card.clientWidth + 1,
           leaveLabel: leave?.querySelector(".stat-label").innerText ?? null,
           leaveValue: leave ? leave.querySelector(".stat-value").innerText.replace(/\s+/g, " ").trim() : null,
-          replies: document.querySelector("#desktopReportReplies")?.innerText.replace(/\s+/g, " ").trim() ?? null,
         };
       });
       assert.equal(statsCards.label, "圖鑑完成度");
@@ -2607,7 +2602,6 @@ test("barely-working 900px desktop breakpoint", { skip: !hasChromium }, async ()
       assert.ok(statsCards.noOverflow);
       assert.equal(statsCards.leaveLabel, "辭退老闆");
       assert.match(statsCards.leaveValue, /^\d+次$/);
-      assert.match(statsCards.replies, /^已回覆 郵件 \d+ 封・訊息 \d+ 則$/);
 
       // 桌機點桌上的紙不開明細，資料只在右欄那一份
       await page.locator("#deskReportButton").click({ force: true });

@@ -1468,7 +1468,6 @@ import { createRenderer } from "./renderer.js";
     reportModal: $("reportModal"),
     reportClose: $("reportClose"),
     reportStats: $("reportStats"),
-    reportReplies: $("reportReplies"),
     desktopReportReplies: $("desktopReportReplies"),
     reportItems: $("reportItems"),
     reportCompany: $("reportCompany"),
@@ -2728,11 +2727,6 @@ import { createRenderer } from "./renderer.js";
     );
 
     dom.reportStats.innerHTML = stats.join("");
-
-    const replies = state.companyReplies[activeCompanyIndex] || { mail: 0, chat: 0 };
-    if (dom.reportReplies) {
-      dom.reportReplies.textContent = `已回覆 郵件 ${formatNumber(replies.mail)} 封・訊息 ${formatNumber(replies.chat)} 則`;
-    }
 
     if (dom.reportItems) {
       const drink = getCompanyDrink();

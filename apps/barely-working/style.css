@@ -3632,13 +3632,6 @@ button, a { font-family: inherit; }
   transition: width 0.3s ease;
 }
 .stat-fraction { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 0.02em; }
-.report-replies {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 800;
-  text-align: right;
-}
 .stat-rows { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; }
 .stat-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .stat-row-label { color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
