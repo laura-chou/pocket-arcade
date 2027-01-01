@@ -249,15 +249,15 @@ export function createCardExporter({
     setCanvasFont(ctx, 32, 900);
     ctx.fillText("明細", margin, 460);
 
-    const servedLabel = isFinalCompany() ? "員工來訪" : "雷包來訪";
+    // 明細只留三行：掉落金幣、職場事件、合計。
+    const dropEarned = Math.max(0, state.today.earned - state.today.bossEarned);
     const items = [
-      [drink.name, `x${state.today.coffees}`, `-$${formatNumber(getCoffeeSpend())}`],
-      [servedLabel, `x${state.today.served}`, `+$${formatNumber(state.today.customerEarned)}`],
+      ["金幣掉落", "", `+$${formatNumber(dropEarned)}`],
       ["職場事件", `已處理 ${bossHandled}・錯過 ${state.today.bossCaught}`, `+$${formatNumber(state.today.bossEarned)}`],
       [getMoneyLabel(), "", `+$${formatNumber(state.today.earned)}`],
     ];
 
-    y = 545;
+    y = 560;
     for (const [label, qty, amount] of items) {
       ctx.textAlign = "left";
       ctx.fillStyle = "#334155";
@@ -271,7 +271,7 @@ export function createCardExporter({
       ctx.fillStyle = "#1f2937";
       setCanvasFont(ctx, 27, 900);
       ctx.fillText(amount, W - margin, y);
-      y += 58;
+      y += 76;
     }
 
     drawDashedLine(ctx, margin, 800, W - margin, 800, [12, 10], "#94a3b8", 3);
