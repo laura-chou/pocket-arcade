@@ -1,6 +1,8 @@
 import {
   STARTING_CAPITAL_CAP,
   EVENT_COEFFICIENTS,
+  COMPANY_RULE_NOTES,
+  COMPANY_RULE_SUMMARY,
   STORY_EVENT_GAP,
   STORY_EVENT_REWARD_MULTIPLIER,
   BOSS_FAIL_COST_CAP,
@@ -905,16 +907,6 @@ import { createRenderer } from "./renderer.js";
     return output;
   }
 
-  function sanitizeCompanyRuleSeen(raw) {
-    const output = {};
-    if (!raw || typeof raw !== "object") return output;
-    for (const [key, value] of Object.entries(raw)) {
-      const index = Number(key);
-      if (Number.isInteger(index) && index >= 0 && index < COMPANIES.length && value) output[index] = true;
-    }
-    return output;
-  }
-
   function sanitizeCompanyStances(raw) {
     const output = {};
     if (!raw || typeof raw !== "object") return output;
@@ -1101,7 +1093,6 @@ import { createRenderer } from "./renderer.js";
       wackySeen: sanitizeSignatureSeen(source.wackySeen),
       tutorialBossSeen: sanitizeTutorialBossSeen(source.tutorialBossSeen),
       companyBossCounts: sanitizeCompanyVisits(source.companyBossCounts),
-      companyRuleSeen: sanitizeCompanyRuleSeen(source.companyRuleSeen),
       companyStances: sanitizeCompanyStances(source.companyStances),
       bossMilestones: sanitizeBossMilestones(source.bossMilestones),
       bossFinaleSeen: sanitizeBossMilestones(source.bossFinaleSeen),
@@ -3055,7 +3046,6 @@ import { createRenderer } from "./renderer.js";
     }
     startLiveLoops({ primeCoins: firstSession });
     scheduleTutorialBoss();
-    maybeOpenCompanyRuleModal(activeCompanyIndex, 600);
     queueSave();
   }
 
@@ -3513,7 +3503,6 @@ import { createRenderer } from "./renderer.js";
     if (!option) return null;
     const changed = state.companyStances[index] !== stanceId;
     state.companyStances[index] = stanceId;
-    state.companyRuleSeen[index] = true;
     if (index === COMPANIES.length - 1 && changed) {
       // 依 minProgress 排下一個事件，進度跨門檻時在事件池強制出場。
       const eventIds = [...(COMPANY_STANCE_EVENTS[index]?.[stanceId] || [])]
@@ -3527,19 +3516,30 @@ import { createRenderer } from "./renderer.js";
     return option;
   }
 
+  function renderCompanyRuleRows(index, selectedStance) {
+    const notes = document.createElement("div");
+    notes.className = "company-rule-stance-info";
+    const list = COMPANY_RULE_NOTES.map((line, index) => `<div class="report-note-row">${index === 0 ? '<span class="report-note-label">公司守則</span>' : ""}<span class="report-note-value">${line}</span></div>`).join("");
+    const stanceRows = COMPANY_STANCE_OPTIONS[index]
+      ? `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance ? selectedStance.title : "第 1 章的信箱投票還沒投"}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${getStanceCounts(state.companyStances).conservative}｜反抗 ${getStanceCounts(state.companyStances).rebellious}</strong></span></div>`
+      : "";
+    const replies = state.companyReplies[index] || { mail: 0, chat: 0 };
+    const replyRow = `<div class="report-note-row"><span class="report-note-label">這家公司的回覆</span><span class="report-note-value"><strong>郵件 ${replies.mail} 封・訊息 ${replies.chat} 則</strong></span></div>`;
+    notes.innerHTML = `${list}${stanceRows}${replyRow}`;
+    return [notes];
+  }
+
   function openCompanyRuleModal(index = activeCompanyIndex, force = false) {
     const rule = getCompanyRule(index);
     const selectedStance = getCompanyStance(index);
     if (!rule && !selectedStance) return false;
     if (companyRuleOpen) return false;
-    if (!force && state.companyRuleSeen[index]) return false;
     if (!force && index !== activeCompanyIndex) return false;
     if (startScreenOpen || reportOpen || collectionOpen || officeOpen || resignOpen || studioOpen || retireConfirmOpen || bossOpen || !dom.resignScene.hidden) return false;
 
     modalReturnFocus = document.activeElement;
     companyRuleOpen = true;
     companyRuleIndex = index;
-    state.companyRuleSeen[index] = true;
     const company = getCompany(index);
     dom.companyRuleTitle.textContent = `${company.short} · ${company.name}`;
     dom.companyRuleCompany.textContent = index === COMPANIES.length - 1 ? "工作室報到" : "公司報到";
@@ -3547,18 +3547,7 @@ import { createRenderer } from "./renderer.js";
     dom.companyRuleLabel.textContent = stanceGroup ? stanceGroup.label : rule.label;
     dom.companyRuleDesc.textContent = stanceGroup ? stanceGroup.desc : rule.desc;
     dom.companyRuleDesc.hidden = false;
-    if (selectedStance) {
-      const stanceCounts = getStanceCounts(state.companyStances);
-      const info = document.createElement("div");
-      info.className = "company-rule-stance-info";
-      info.innerHTML = `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance.title}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${stanceCounts.conservative}｜反抗 ${stanceCounts.rebellious}</strong></span></div>`;
-      dom.companyRuleEffects.replaceChildren(info);
-    } else {
-      const info = document.createElement("p");
-      info.className = "company-rule-stance-info";
-      info.textContent = "第 1 章的信箱投票會決定你在這家公司的立場。";
-      dom.companyRuleEffects.replaceChildren(info);
-    }
+    dom.companyRuleEffects.replaceChildren(...renderCompanyRuleRows(index, selectedStance));
     const hint = dom.companyRuleModal.querySelector(".company-rule-report-hint");
     if (hint) {
       hint.hidden = true;
@@ -3582,12 +3571,6 @@ import { createRenderer } from "./renderer.js";
     Sound.click();
     if (modalReturnFocus && typeof modalReturnFocus.focus === "function") modalReturnFocus.focus();
     modalReturnFocus = null;
-  }
-
-  function maybeOpenCompanyRuleModal(index = activeCompanyIndex, delay = 0) {
-    if (!getCompanyRule(index) && !getCompanyStance(index)) return;
-    if (state.companyRuleSeen[index]) return;
-    safeTimeout("timer", () => openCompanyRuleModal(index), delay);
   }
 
   // 經營方向跟著 E 公司第 1 章的投票走，工作室報到頁只回顯、不再另開選擇。
@@ -3727,7 +3710,6 @@ import { createRenderer } from "./renderer.js";
     }
     showEmployeeBubble("這次應該……會不一樣吧？", 4200);
     // 立場由第 1 章投票決定，報到時只跳公司規則說明。
-    if (!startsStudio) maybeOpenCompanyRuleModal(activeCompanyIndex, 600);
     if (startsStudio) showOfficeHint();
     startLiveLoops();
     scheduleTutorialBoss();
@@ -3879,10 +3861,13 @@ import { createRenderer } from "./renderer.js";
     if (picked.channel === "inbox") {
       const chapter = picked.branch || picked.chapter;
       const [soft, hard] = chapter.options;
+      const isRuleMail = picked.channel === "inbox"
+        && picked.chapter.chapter === 1
+        && company !== COMPANIES.length - 1;
       return {
         id: `msg:${picked.key}`,
         title: chapter.title,
-        desc: chapter.body,
+        desc: isRuleMail ? `${chapter.body} 公司守則：${COMPANY_RULE_SUMMARY}` : chapter.body,
         soft: { action: soft.t, reward: soft.m, pressure: soft.p },
         hard: { action: hard.t, reward: hard.m, pressure: hard.p },
         _messenger: {

@@ -6,6 +6,7 @@ Static arcade page (`index.html`) plus apps under `apps/`. Each app is plain ES 
 
 Career sim in `apps/barely-working/`. Branch `feat/barely-working-messenger-rework` reworks it into a Messenger-style message feed.
 
+- 公司規則不再用報到 alert：A–D 的第 1 章信件尾端直接附 `COMPANY_RULE_SUMMARY`（`COMPANY_RULE_NOTES` 三行），E 公司不附（經營方向已在工作室報到頁）。`maybeOpenCompanyRuleModal`、`companyRuleSeen` 與自動開啟全部移除；`#companyRuleModal` 只剩「生存明細 → 公司規則」入口，A–E 都有，內容是守則三行＋目前立場／立場累積（無立場票的公司只列守則）＋這家公司的回覆數。
 - Stance has exactly one source: the ch1 inbox vote. `applyStanceFromVote` writes `state.companyStances` (and seeds the E `finalStanceQueue`); the load path copies legacy `companyStances` back into `messenger.votes`. The `#companyRuleModal` is a read-only 公司規則 sheet (no `.company-rule-choice` anywhere), and the studio 報到 page only echoes the E vote.
 - `messengerChannelLabel` names each company's chat after its group in `Suck 對話.txt` (#勉強生存頻道 / #創意發想群 / #all-hands-全員衝刺 / #家族企業一家親 / #工作室員工群); generic chatter appends ・閒聊.
 - `STORY_EVENT_GAP = 8`: `state.messenger.normalSinceStory` counts settled non-inbox events, and `drawMessengerScenario` passes `allowInbox` only once it reaches 8, so story-to-normal lands near 1:8. `__barelyDebug.setStoryGapMet()` forces the next draw to be a chapter; tests that expect a titled card must call it.

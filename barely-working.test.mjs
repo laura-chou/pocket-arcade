@@ -496,7 +496,8 @@ test("公司、職稱與雷包資料彼此對應", () => {
 });
 
 test("中後段公司有規則與立場事件", () => {
-  assert.deepEqual(Object.keys(COMPANY_RULES), ["1", "2", "3", "4"]);
+  assert.deepEqual(Object.keys(COMPANY_RULES), ["0", "1", "2", "3", "4"]);
+  assert.equal(COMPANY_RULES[0].label, "我們是大家庭");
   assert.equal(COMPANY_RULES[1].label, "年輕人的舞台");
   assert.equal(COMPANY_RULES[2].label, "擁抱變化");
   assert.equal(COMPANY_RULES[3].label, "明年一定調薪");
@@ -920,8 +921,10 @@ test("經營方向只回顯第 1 章投票，工作室報到頁不再提供選�
   assert.doesNotMatch(game, /renderCompanyStanceChoices\(/);
   // 立場寫入只有一條路徑：第 1 章投票結算
   assert.match(game, /applyStanceFromVote\(activeCompanyIndex, voteId\)/);
-  // 進工作室不跳規則 alert
-  assert.match(game, /if \(!startsStudio\) maybeOpenCompanyRuleModal/);
+  // 公司規則放進第 1 章那封信，報到時不再跳 alert
+  assert.doesNotMatch(game, /maybeOpenCompanyRuleModal/);
+  assert.match(game, /公司守則：\$\{COMPANY_RULE_SUMMARY\}/);
+  assert.match(game, /company !== COMPANIES\.length - 1/);
   // 教學公文最優先：一般公文生成讓路、教學插到佇列最前面
   assert.match(game, /hasPendingTutorialBoss\(\)\) return \{ status: "tutorial-priority"/);
   assert.match(game, /state\.bossQueue\.unshift\(\{\s*id: scenario\.id,/);

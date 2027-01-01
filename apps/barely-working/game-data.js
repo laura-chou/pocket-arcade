@@ -216,6 +216,10 @@ export const COMPANIES = [
 
 // 立場檔位（穩健 1.10、硬派 0.90）決定基礎收入；事件因子（穩健 0.90、硬派 1.20）折入事件係數。
 export const COMPANY_RULES = {
+  0: {
+    label: "我們是大家庭",
+    desc: "一起撐過去。",
+  },
   1: {
     label: "年輕人的舞台",
     desc: "接受舞台。",
@@ -525,6 +529,15 @@ function buildFinalBusinessEvents(stance) {
   return [...shared, ...exclusive];
 }
 
+
+// 公司守則：第 1 章那封信與「公司規則」查詢頁共用同一份文案，兩邊不會漂移。
+// E 公司不放進信箱（工作室報到頁已經講過經營方向）。
+export const COMPANY_RULE_NOTES = [
+  "金幣自動回收，存滿目標就能離職；壓力 50% 起掉得變慢、80% 更慢、100% 只剩一半。",
+  "壓力滿 100% 強制公休 25 秒；喝咖啡、處理公文都能降壓力。",
+  "第 1 章的信箱投票決定你在這家公司的立場，第 2、3 章照這一票分線。",
+];
+export const COMPANY_RULE_SUMMARY = COMPANY_RULE_NOTES.join(" ");
 
 export const COMPANY_STANCE_EVENTS = {
   1: {

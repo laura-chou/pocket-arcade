@@ -1616,6 +1616,7 @@ test("barely-working event rewards scale with company, pressure and the chapter 
 
       const openChapter = async () => {
         await page.evaluate(() => {
+          window.__barelyDebug.setProgress(0.3);
           window.__barelyDebug.setStoryGapMet();
           window.__barelyDebug.setBossQueue([]);
           window.__barelyDebug.enqueueBoss();
@@ -1665,7 +1666,7 @@ test("barely-working event rewards scale with company, pressure and the chapter 
   }
 });
 
-test("barely-working company rule modal opens once on first C-F entry", { skip: !hasChromium }, async () => {
+test("barely-working company rules ride in the first chapter mail", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -1679,7 +1680,6 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
             companyIndex: 3,
             resignCount: 3,
             coins: 100,
-            companyRuleSeen: {},
           }));
           sessionStorage.setItem("barely-rule-seeded", "1");
         }
@@ -1689,34 +1689,61 @@ test("barely-working company rule modal opens once on first C-F entry", { skip: 
       await page.locator("#startButton").click();
       await page.waitForTimeout(900);
 
-      assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleTitle").innerText(), "D 公司 · 家族實業");
-      assert.equal(await page.locator("#companyRuleCompany").innerText(), "公司報到");
-      assert.match(await page.locator("#companyRuleLabel").innerText(), /明年一定調薪/);
+      // 報到不再跳規則 alert：規則改由第 1 章那封信送達
+      assert.equal(await page.locator("#companyRuleModal").isVisible(), false, "報到不跳 alert");
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "老闆不會虧待你");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
 
-      await page.locator("#companyRuleClose").click();
-      await page.waitForTimeout(200);
-      assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
+      const openFirstMail = async (index) => {
+        const desc = await page.evaluate((value) => {
+          setGameCompany(value);
+          window.__barelyDebug.setProgress(0.3);
+          window.__barelyDebug.setStoryGapMet();
+          window.__barelyDebug.setBossQueue([]);
+          window.__barelyDebug.enqueueBoss();
+          window.__barelyDebug.openQueue("mail");
+          const text = document.querySelector("#bossDesc").textContent;
+          document.querySelector("#bossClose").click();
+          return text;
+        }, index);
+        await page.waitForTimeout(250);
+        return desc;
+      };
 
-      await page.locator("#reportButton").click();
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator("#reportRuleButton").isVisible(), true);
-      await page.locator("#reportRuleButton").click();
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator("#reportModal").isVisible(), false);
-      assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
-      assert.match(await page.locator("#companyRuleModal").innerText(), /第 1 章的信箱投票/);
-      await page.locator("#companyRuleClose").click();
-      await page.waitForTimeout(100);
+      for (const index of [0, 3]) {
+        const desc = await openFirstMail(index);
+        assert.match(desc, /公司守則/, "A、D 的第 1 章附公司守則");
+        assert.match(desc, /壓力 50% 起掉得變慢/, desc);
+        assert.match(desc, /第 2、3 章照這一票分線/, desc);
+      }
+      const studioDesc = await openFirstMail(4);
+      assert.doesNotMatch(studioDesc, /公司守則/, "E 的第 1 章不附公司守則");
+
+      // 規則頁從生存明細打開，A 也有
+      for (const index of [0, 3]) {
+        await page.evaluate((value) => setGameCompany(value), index);
+        await page.waitForTimeout(150);
+        await page.locator("#reportButton").click();
+        await page.waitForTimeout(150);
+        assert.equal(await page.locator("#reportRuleButton").isVisible(), true, "每家公司都有公司規則");
+        await page.locator("#reportRuleButton").click();
+        await page.waitForTimeout(150);
+        assert.equal(await page.locator("#reportModal").isVisible(), false);
+        assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
+        assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
+        const text = await page.locator("#companyRuleEffects").innerText();
+        assert.match(text, /壓力 50% 起掉得變慢/);
+        assert.match(text, /這家公司的回覆/);
+        assert.match(text, /郵件 \d+ 封・訊息 \d+ 則/);
+        await page.locator("#companyRuleClose").click();
+        await page.waitForTimeout(100);
+      }
 
       await page.reload({ waitUntil: "networkidle" });
       await page.waitForTimeout(300);
       await page.locator("#startButton").click();
       await page.waitForTimeout(900);
-      assert.equal(await page.locator("#companyRuleModal").isVisible(), false);
+      assert.equal(await page.locator("#companyRuleModal").isVisible(), false, "重進也不跳 alert");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -1933,7 +1960,6 @@ test("barely-working late studio events join the boss pool", { skip: !hasChromiu
           const key = "barely-working.save.v2";
           const save = JSON.parse(localStorage.getItem(key) || "{}");
           save.companyStances = { ...(save.companyStances || {}), 4: "hustle" };
-          save.companyRuleSeen = { ...(save.companyRuleSeen || {}), 4: true };
           localStorage.setItem(key, JSON.stringify(save));
           sessionStorage.setItem("barely-hustle-seeded", "1");
         }
