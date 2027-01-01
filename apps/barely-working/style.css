@@ -5975,42 +5975,6 @@ a:focus-visible {
   }
 
 
-  /* 紅色印章（壓在文字下層，不擋數值） */
-  .desktop-sidebar .stat-card:nth-child(3)::after,
-  .desktop-sidebar .stat-card:nth-child(4)::after {
-    position: absolute;
-    top: 6px;
-    right: 8px;
-    z-index: 0;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 2.5px solid rgba(185, 28, 28, 0.75);
-    border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      transparent 55%,
-      rgba(185, 28, 28, 0.08) 100%
-    );
-    color: rgba(185, 28, 28, 0.85);
-    font-size: 13px;
-    font-weight: 900;
-    letter-spacing: 0.1em;
-    opacity: 0.62;
-    pointer-events: none;
-  }
-
-  .desktop-sidebar .stat-card:nth-child(3)::after {
-    content: "已閱";
-    transform: rotate(-12deg);
-  }
-
-  .desktop-sidebar .stat-card:nth-child(4)::after {
-    content: "核准";
-    transform: rotate(10deg);
-  }
-
   /* 道具標籤改紙標籤 */
   .desktop-sidebar .report-item {
     padding: 5px 8px;
@@ -6342,37 +6306,6 @@ a:focus-visible {
     outline-offset: -6px;
   }
 
-
-  .report-card .stat-card:nth-child(3)::after,
-  .report-card .stat-card:nth-child(4)::after {
-    position: absolute;
-    top: 5px;
-    right: 6px;
-    z-index: 0;
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border: 2.5px solid rgba(185, 28, 28, 0.75);
-    border-radius: 50%;
-    background: radial-gradient(circle, transparent 55%, rgba(185, 28, 28, 0.08) 100%);
-    color: rgba(185, 28, 28, 0.85);
-    font-size: 11px;
-    font-weight: 900;
-    letter-spacing: 0.1em;
-    opacity: 0.62;
-    pointer-events: none;
-  }
-
-  .report-card .stat-card:nth-child(3)::after {
-    content: "已閱";
-    transform: rotate(-12deg);
-  }
-
-  .report-card .stat-card:nth-child(4)::after {
-    content: "核准";
-    transform: rotate(10deg);
-  }
 
   /* 道具紙標籤＋主管批示便箋 */
   .report-card .report-item {
