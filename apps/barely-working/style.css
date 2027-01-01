@@ -2621,14 +2621,13 @@ button, a { font-family: inherit; }
   max-height: calc(100% - 28px);
   overflow: auto;
   padding: 0;
-  border: 2px solid #2b2118;
-  border-radius: 6px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
   background:
-    repeating-linear-gradient(180deg, transparent 0 27px, rgba(107, 84, 58, 0.07) 27px 28px),
-    radial-gradient(ellipse at 50% 0%, rgba(185, 28, 28, 0.05), transparent 55%),
-    linear-gradient(180deg, #fffdf4, #f8f1de);
-  color: #2b2118;
-  box-shadow: 6px 6px 0 rgba(43, 33, 24, 0.35), 0 20px 50px rgba(15, 23, 42, 0.35);
+    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.1), transparent 60%),
+    linear-gradient(180deg, #fbfdff, #edf2f7);
+  color: #1f2937;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.32);
   animation: bossIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 
@@ -2664,38 +2663,11 @@ button, a { font-family: inherit; }
 }
 
 .boss-doc-subject,
-.boss-doc-desc {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
+.boss-doc-desc { display: block; }
 
-.boss-doc-subject .boss-doc-label { margin-top: 4px; }
-.boss-doc-desc { margin-top: 8px; }
+.boss-doc-desc { margin-top: 6px; }
 .boss-doc-desc:has(#bossDesc[hidden]) { display: none; }
-.boss-card.is-result .boss-doc-desc,
-.boss-card.is-result .boss-doc-plan { display: none; }
-.boss-doc-plan { margin: 0 !important; }
-.boss-doc-plan .boss-doc-label { display: inline-block; }
-
-
-.boss-doc-stamp {
-  position: absolute;
-  right: 2px;
-  bottom: -2px;
-  padding: 3px 7px 3px 10px;
-  transform: rotate(-10deg);
-  border: 2.5px solid #dc2626;
-  border-radius: 4px;
-  background: rgba(220, 38, 38, 0.05);
-  color: #dc2626;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.3em;
-  line-height: 1.3;
-  opacity: 0.88;
-  pointer-events: none;
-}
+.boss-card.is-result .boss-doc-desc { display: none; }
 
 @media (max-width: 899px) {
   .boss-card-head { flex-wrap: wrap; }
@@ -2703,26 +2675,6 @@ button, a { font-family: inherit; }
   .boss-close { order: 3; }
 }
 
-
-.boss-title-row {
-  display: grid;
-  grid-template-columns: 52px 1fr 52px;
-  align-items: center;
-  padding-bottom: 8px;
-  border-bottom: 4px double #b91c1c;
-}
-.boss-title-row .boss-alarm {
-  text-align: center;
-  color: #991b1b;
-  font-size: clamp(16px, 4.6vw, 21px);
-  letter-spacing: 0.22em;
-}
-.boss-doc-stamp-top {
-  position: static;
-  justify-self: end;
-  padding: 2px 5px 2px 8px;
-  font-size: 12px;
-}
 .boss-card-head .boss-nav { margin-left: auto; }
 .boss-card.is-result .boss-story-kicker { display: block; }
 .boss-choice::before {
@@ -2771,15 +2723,6 @@ button, a { font-family: inherit; }
   gap: 8px;
 }
 
-.boss-alarm {
-  margin: 0;
-  white-space: nowrap;
-  color: #dc2626;
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.18em;
-}
-
 .boss-story-kicker {
   margin: 0;
   white-space: nowrap;
@@ -2791,9 +2734,9 @@ button, a { font-family: inherit; }
 
 .boss-card.is-story {
   background:
-    repeating-linear-gradient(180deg, transparent 0 27px, rgba(107, 84, 58, 0.07) 27px 28px),
-    radial-gradient(ellipse at 50% 0%, rgba(185, 28, 28, 0.05), transparent 55%),
-    linear-gradient(180deg, #fffbe8, #f7ecc8);
+    radial-gradient(ellipse at 50% 0%, rgba(251, 191, 36, 0.16), transparent 60%),
+    linear-gradient(180deg, #fffdf4, #f7efd9);
+  border-color: #d6bb84;
 }
 
 
@@ -6612,13 +6555,6 @@ a:focus-visible {
     linear-gradient(180deg, #fbfdfd, #eef2f4);
 }
 
-.boss-card.is-messenger .boss-doc-stamp,
-.boss-card.is-messenger .boss-alarm,
-.boss-card.is-messenger .boss-doc-plan,
-.boss-card.is-messenger .boss-doc-label {
-  display: none !important;
-}
-
 .messenger-channel {
   margin: 0;
   padding: 3px 8px;
@@ -6746,5 +6682,55 @@ a:focus-visible {
   background: #f8fafc;
 }
 
-.boss-card.is-messenger .boss-title-row { display: none; }
 .boss-card.is-messenger .boss-card-head { padding-top: 0; }
+
+/* ── 郵件介面（公司信箱）：原本的公文卡改成信件外觀 ───────── */
+.boss-card.is-email .messenger-channel {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.boss-card.is-email .messenger-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  font-size: 15px;
+}
+
+.boss-card.is-email .boss-doc-subject h2 {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(43, 33, 24, 0.14);
+  color: #0f172a;
+  font-size: clamp(15px, 4.4vw, 19px);
+}
+
+.boss-card.is-email .boss-doc-desc p {
+  margin: 8px 0 0;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.boss-card.is-email .boss-actions { gap: 8px; }
+
+.boss-card.is-email .boss-time {
+  color: #64748b;
+  font-weight: 700;
+}
+
+.boss-card.is-email .boss-choice {
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border-color: rgba(43, 33, 24, 0.16);
+  background: #ffffff;
+  box-shadow: 1px 2px 0 rgba(43, 33, 24, 0.06);
+}
+
+.boss-card.is-email .boss-choice::before { content: none; }
+.boss-card.is-email .boss-choice strong { font-size: 13px; }
+.boss-card.is-email .boss-stare { background: #fff7e6; }
+.boss-card.is-email .boss-excel { background: #f8fafc; }

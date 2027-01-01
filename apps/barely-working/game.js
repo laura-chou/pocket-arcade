@@ -964,7 +964,7 @@ import { createRenderer } from "./renderer.js";
   function sanitizeMessenger(raw) {
     const source = raw && typeof raw === "object" ? raw : {};
     const seen = Array.isArray(source.seen)
-      ? [...new Set(source.seen.filter((key) => typeof key === "string" && key.length <= 64))].slice(-200)
+      ? [...new Set(source.seen.filter((key) => typeof key === "string" && key.length <= 64))].slice(-400)
       : [];
     const votes = {};
     for (const [key, value] of Object.entries(source.votes && typeof source.votes === "object" ? source.votes : {})) {
@@ -4053,7 +4053,7 @@ import { createRenderer } from "./renderer.js";
         state.messenger.votes[activeCompanyIndex] = soft ? info.voteIds.soft : info.voteIds.hard;
       }
     }
-    state.messenger.seen = [...new Set([...state.messenger.seen, info.key])].slice(-200);
+    state.messenger.seen = [...new Set([...state.messenger.seen, info.key])].slice(-400);
     state.companyBossCounts[activeCompanyIndex] = clampInt(
       (state.companyBossCounts[activeCompanyIndex] || 0) + 1,
       0,
@@ -4084,6 +4084,7 @@ import { createRenderer } from "./renderer.js";
 
   function renderMessengerScenario(scenario) {
     const info = scenario._messenger;
+    dom.bossCard.classList.remove("is-email");
     dom.bossCard.classList.add("is-messenger");
     dom.messengerChannel.hidden = false;
     dom.messengerChannel.textContent = MESSENGER_CHANNEL_LABELS[info.channel] || "💬 Suck";
@@ -4334,8 +4335,15 @@ import { createRenderer } from "./renderer.js";
       return;
     }
     dom.bossCard.classList.remove("is-messenger");
-    dom.messengerChannel.hidden = true;
-    dom.messengerSender.hidden = true;
+    dom.bossCard.classList.add("is-email");
+    dom.messengerChannel.hidden = false;
+    dom.messengerChannel.textContent = "🏢 公司信箱";
+    dom.messengerSender.hidden = false;
+    dom.messengerAvatar.textContent = "🏢";
+    dom.messengerAvatar.style.background = "";
+    dom.messengerAvatar.style.borderColor = "";
+    dom.messengerName.textContent = `${getCompany(activeCompanyIndex).short}・管理部`;
+    dom.messengerTitle.textContent = "寄件者：公司信箱";
     dom.messengerThread.hidden = true;
     const story = Boolean(scenario.arc && scenario.flag);
     const recap = getStoryRecap(scenario);
@@ -4346,7 +4354,7 @@ import { createRenderer } from "./renderer.js";
       ? `故事線 · ${scenario.arcLabel} ${scenario.chapter}/${scenario.chapterTotal}`
       : "";
     dom.bossTitle.textContent = scenario.title;
-    // 訊息卡會把標題藏起來，換回公文卡時要打開，否則主旨空白。
+    // 訊息卡會把標題藏起來，換回郵件卡時要打開，否則主旨空白。
     dom.bossTitle.hidden = !scenario.title;
     const desc = scenario.desc || "";
     dom.bossDesc.textContent = recap ? `${desc}${desc ? "" : ""}（${recap}）` : desc;

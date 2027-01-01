@@ -1233,7 +1233,8 @@ test("barely-working company stance choice changes the active rule", { skip: !ha
       });
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
       assert.match(await page.locator("#bossDesc").innerText(), /（前情提要：上次你不處理，問題自己找到出口了。）/);
-      assert.equal(await page.locator(".boss-doc-stamp-top").isVisible(), true);
+      assert.equal(await page.evaluate(() => document.querySelector("#bossCard").classList.contains("is-email")), true, "一般事件改用郵件外觀");
+      assert.equal(await page.locator("#messengerChannel").innerText(), "🏢 公司信箱");
       assert.equal(await page.locator("#bossStoryKicker").isVisible(), false, "決策頁不顯示故事進度");
       await page.locator("#bossClose").click();
       assert.deepEqual(errors, []);
