@@ -52,17 +52,22 @@ test("信箱：三章跑完就不再出", () => {
   assert.equal(pickInboxChapter({ company: 0, progress: 1, vote: "fix", seen }), null);
 });
 
-test("Suck：同一對話串逐則解鎖，進度未到就等", () => {
+test("Suck：四位同事輪流出聲，每人都先出一則", () => {
+  const threads = SUCK_THREADS_BY_COMPANY(0);
   const seen = new Set();
-  const first = pickSuckMessage({ company: 0, progress: 0, seen });
-  assert.equal(first.thread.id, firstThread.id);
-  assert.equal(first.index, 0);
-  assert.equal(first.key, suckKey(firstThread, 0));
-
-  const seenOne = new Set([first.key]);
-  assert.equal(pickSuckMessage({ company: 0, progress: 0.2, seen: seenOne }), null, "第 2 則要 35%");
-  const second = pickSuckMessage({ company: 0, progress: 0.35, seen: seenOne });
+  const order = [];
+  for (let draw = 0; draw < threads.length; draw += 1) {
+    const hit = pickSuckMessage({ company: 0, progress: 0.2, seen });
+    assert.equal(hit.index, 0, "四位都還沒出聲前不進第 2 句");
+    order.push(hit.thread.id);
+    seen.add(hit.key);
+  }
+  assert.deepEqual(order, threads.map((thread) => thread.id));
+  assert.equal(pickSuckMessage({ company: 0, progress: 0.2, seen }), null, "第 2 則要 35%");
+  const second = pickSuckMessage({ company: 0, progress: 0.35, seen });
   assert.equal(second.index, 1);
+  assert.equal(second.thread.id, threads[0].id);
+  assert.equal(second.key, suckKey(threads[0], 1));
 });
 
 test("Suck：12 則跑完就換通用頻道", () => {

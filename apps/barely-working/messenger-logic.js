@@ -30,10 +30,15 @@ export function pickInboxChapter({ company, progress, vote = "", seen = new Set(
   return null;
 }
 
-// Suck 依「同一則對話串內逐則解鎖」；整串跑完才換下一位同事。
+// Suck 逐「輪」解鎖：四位同事各出一則第 1 句，才一起進第 2 句。
+// 循序掃描會讓排在後面的人永遠等不到出場，一輪只看得到第一位。
 export function pickSuckMessage({ company, progress, seen = new Set() }) {
-  for (const thread of SUCK_THREADS_BY_COMPANY(company)) {
-    for (const [index, message] of thread.messages.entries()) {
+  const threads = SUCK_THREADS_BY_COMPANY(company);
+  const depth = Math.max(0, ...threads.map((thread) => thread.messages.length));
+  for (let index = 0; index < depth; index += 1) {
+    for (const thread of threads) {
+      const message = thread.messages[index];
+      if (!message) continue;
       const key = suckKey(thread, index);
       if (seen.has(key)) continue;
       if (progress < (message.minProgress || 0)) return null;
