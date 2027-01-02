@@ -6,9 +6,12 @@ Static arcade page (`index.html`) plus apps under `apps/`. Each app is plain ES 
 
 Career sim in `apps/barely-working/`. Branch `feat/barely-working-messenger-rework` reworks it into a Messenger-style message feed.
 
-- 公司規則頁（`#companyRuleModal`）是唯一放規則文字的地方，三個入口共用同一張：生存明細 → 公司規則、報到時的唯讀彈窗、圖鑑裡點公司卡片（`data-company-index` → `openCollectionCard`）。內容順序固定：職場法則（`COMMON_RULE_NOTES` 三條，五家共用）→ 核心文化（`COMPANY_CULTURES`，E 依 `calm`／`hustle`）→ 目前立場／立場累積（沒投票顯示「尚未決定」）→ 這家公司的回覆數。第 1 章信件不再夾帶守則，只在卡內用 `#bossHint` 提示「選擇你在公司的立場」（E 是「選擇你的經營方向」）。
-- A 公司也有立場票了：`COMPANY_STANCE_OPTIONS[0]` 把 `a_1` 的 `fix/refuse` 對到「撐住大家庭／貼出風險警告」，`STANCE_ALIGNMENTS` 因此有 `fix/refuse`，`getStanceCounts` 預設算 0–4 五票（`getFounderDefaultStance` 仍固定只數 1–3）。A 沒有自己的 `COMPANY_STANCE_EVENTS`，`getCompanyWackyEvent` 在事件池空時退回 `RANDOM_EVENTS.weekday`。
-- 公司文案拆兩層：五家共用的機械數字只寫在 `COMMON_RULE_NOTES`（壓力 50%／越接近 100% 越慢），個別公司的世界觀寫在 `COMPANY_CULTURES`（`getCompanyCulture(index, stanceId)`），兩者都不再複製到信件或教學文案。`COMPANIES[].kpi` 已全面移除，公告板只印公司名與紅字 motto。
+- 公司規則頁（`#companyRuleModal`）放規則文字，兩個入口共用同一張：生存明細 → 公司規則、報到時的唯讀彈窗。圖鑑的公司卡（`data-company-index` → `openCollectionCard`）走自己的 `#collectionDetailModal`，只顯示公司精神與核心文化，不借用守則頁。內容順序固定：職場法則（`COMMON_RULE_NOTES` 三條，五家共用）→ 核心文化（`COMPANY_CULTURES`，E 依 `calm`／`hustle`）→ 目前立場／立場累積（沒投票顯示「尚未決定」）→ 這家公司的回覆數。第 1 章信件不再夾帶守則，只在卡內用 `#bossHint` 提示「選擇你在公司的立場」（E 是「選擇你的經營方向」）。
+- A 公司也有立場票了：`COMPANY_STANCE_OPTIONS[0]` 把 `a_1` 的 `fix/refuse` 對到「撐住大家庭／拒絕當家人」，`STANCE_ALIGNMENTS` 因此有 `fix/refuse`，`getStanceCounts` 預設算 0–4 五票（`getFounderDefaultStance` 仍固定只數 1–3）。A 沒有自己的 `COMPANY_STANCE_EVENTS`，`getCompanyWackyEvent` 在事件池空時退回 `RANDOM_EVENTS.weekday`。
+- 公司文案拆兩層：五家共用的機械數字只寫在 `COMMON_RULE_NOTES`（壓力 50%／越接近 100% 越慢），個別公司的世界觀寫在 `COMPANIES[i].culture`（`getCompanyCulture(index, stanceId)`），兩者都不再複製到信件或教學文案。`COMPANIES[].kpi` 已全面移除，公告板只印公司名與紅字 motto。
+- 每家公司只有一份資料：`COMPANIES[i]` 放 `motto`、`culture`、`stance{label, desc, rulesDesc, options}`。`COMPANY_STANCE_OPTIONS`、`COMPANY_RULES`、`COMPANY_CULTURES` 都是從它 `Object.fromEntries` 推導出來的唯讀視圖，改文案只改 `COMPANIES`。立場選項固定兩個（第一個穩健、第二個硬派），`desc`（`穩健：X`）與 `effects`（1.1／0.9、0.9／1.2）由 `createStanceOptions` 生成，`effects` 目前沒有程式讀取。
+- 公司精神與核心文化只有一個入口：`game.js` 的 `getCompanyProfile(index)`（白板用 `getCompanyMotto(company, stance)`），辭職後 E 公司的口號依立場分岔。
+- 公告板（`.whiteboard`）手機 126px、桌機 166px，手機紅字 `clamp(14px, 3.6vw, 14px)`；`#whiteboardMotto` 必須維持單行不截斷（UI 測試會量 `scrollWidth`）。
 - Stance has exactly one source: the ch1 inbox vote. `applyStanceFromVote` writes `state.companyStances` (and seeds the E `finalStanceQueue`); the load path copies legacy `companyStances` back into `messenger.votes`. The `#companyRuleModal` is a read-only 公司規則 sheet (no `.company-rule-choice` anywhere), and the studio 報到 page shows only the name and startup fund — no 經營方向 block at all.
 - `messengerChannelLabel` names each company's chat after its group in `Suck 對話.txt` (#勉強生存頻道 / #創意發想群 / #all-hands-全員衝刺 / #家族企業一家親 / #工作室員工群); generic chatter appends ・閒聊.
 - 主線只跟著存錢進度走：`pickInboxChapter` 看 `getMessengerProgress()`（金幣 ÷ 辭職/退休目標）對上章節 `minProgress`（第 1 章 `0`、第 2 章 `0.5`、第 3 章 `0.85`），到門檻下一封信箱信就是該章，不必先處理幾則同事訊息；沒有 1:8 間隔，也沒有 `normalSinceStory` 計數。第 1 章因此一進公司就寄（當場決定立場），沒投票就沒有 ch2/ch3 的分支。
