@@ -3070,6 +3070,7 @@ import { createRenderer } from "./renderer.js";
   function openRetireConfirm() {
     if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || retireConfirmOpen || startScreenOpen || bossOpen) return;
     if (!isFinalCompany() || state.retired) return;
+    if (blockUntilFirstChapterAnswered()) return;
     const target = getRetireTarget();
     if (state.coins < target) {
       showToast(`還差 $${formatNumber(target - state.coins)}，退休金還沒存夠。`, 3000);
@@ -3239,9 +3240,24 @@ import { createRenderer } from "./renderer.js";
     runResignScene("retire");
   }
 
+  // 立場是核心文化、白板標語、第 2／3 章分支與收據評語的輸入，
+  // 所以第 1 章的信還沒回就先把辭職／退休擋住，按下去直接幫你打開那封信。
+  function blockUntilFirstChapterAnswered() {
+    if (getCompanyStance(activeCompanyIndex)) return false;
+    const letter = state.bossQueue.find((entry) => entry.id?.startsWith("msg:inbox:"));
+    if (letter) {
+      showToast("先回公司寄來的第 1 章信件，立場才定得下來。", 2800);
+      openQueuedBoss("mail", letter.id);
+    } else {
+      showToast("第 1 章的公司來信還沒寄到，回完才能辭職。", 2800);
+    }
+    return true;
+  }
+
   function startResign(type) {
     if (isFinalCompany() || isUnpaidLeaveToday()) return;
     if (resignBusy || companyRuleOpen || reportOpen || collectionOpen || officeOpen || resignOpen || retireConfirmOpen || startScreenOpen || bossOpen) return;
+    if (blockUntilFirstChapterAnswered()) return;
     if (state.coins < getResignThreshold(state.resignCount)) {
       showToast(`還差 $${formatNumber(getResignThreshold(state.resignCount) - state.coins)}，先別衝動。`, 2600);
       return;

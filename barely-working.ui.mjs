@@ -699,7 +699,13 @@ test("barely-working no rage quit, dismissing the boss advances to the next comp
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(200);
-      await page.evaluate(() => { setGameCompany(0); window.__barelyDebug.setAutoCoffee(false); setPressure(80); setGameCoins(800); });
+      await page.evaluate(() => {
+        setGameCompany(0);
+        window.__barelyDebug.setAutoCoffee(false);
+        window.__barelyDebug.setCompanyStances({ 0: "fix" });
+        setPressure(80);
+        setGameCoins(800);
+      });
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#rageButton").count(), 0, "情緒性裸辭按鈕已移除");
       assert.equal(await page.locator("#rageConfirmModal").count(), 0, "裸辭確認彈窗已移除");
@@ -785,10 +791,11 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
       await page.locator("#startButton").click();
       await page.waitForTimeout(200);
       for (let company = 0; company < 4; company += 1) {
-        await page.evaluate((index) => {
-          setGameCompany(index);
+        await page.evaluate((args) => {
+          setGameCompany(args.index);
           setGameProgress(0.9);
-        }, company);
+          window.__barelyDebug.setCompanyStances({ [args.index]: args.stance });
+        }, { index: company, stance: ["fix", "stage", "pivot", "loyal"][company] });
         await page.waitForTimeout(700);
         if (await page.locator("#companyRuleModal").isVisible()) {
           await page.locator("#companyRuleClose").click({ force: true });
@@ -1142,6 +1149,7 @@ test("barely-working rehire clears stale coins", { skip: !hasChromium }, async (
       await page.evaluate(() => {
         setGameTime("2026-12-10T04:00:00Z");
         setGameCompany(0);
+        window.__barelyDebug.setCompanyStances({ 0: "fix" });
         setGameCoins(1100);
         window.__barelyDebug.dropCoins(3);
       });
@@ -1235,6 +1243,62 @@ test("barely-working company rule sheet reads the stance from the first chapter 
   }
 });
 
+test("barely-working resign waits for the chapter-one reply", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(250);
+      if (await page.locator("#companyRuleModal").isVisible()) {
+        await page.locator("#companyRuleClose").click({ force: true });
+        await page.waitForTimeout(120);
+      }
+      await page.evaluate(() => {
+        setGameCoins(800);
+        window.__barelyDebug.scheduleBossGeneration(100);
+      });
+      await page.waitForFunction(
+        () => window.__barelyDebug.getQueue().some((entry) => entry.id === "msg:inbox:a_1"),
+        null,
+        { timeout: 20000 },
+      );
+
+      // 沒回第 1 章就按辭職：不發離職單，直接把那封信打開
+      await page.locator("#resignButton").click({ force: true });
+      await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().resignCount), 0, "辭職被擋下");
+      assert.equal(await page.locator("#resignPaper").isVisible(), false);
+      assert.equal(await page.locator("#bossTitle").innerText(), "離職前輩留下祖傳程式碼山");
+      assert.equal(await page.locator("#bossHint").innerText(), "選擇你在公司的立場", "卡內灰字提醒還沒投票");
+
+      await page.locator("#bossExcel").click({ force: true });
+      await page.waitForTimeout(250);
+      assert.ok(
+        await page.evaluate(() => Boolean(window.__barelyDebug.getState().companyStances[0])),
+        "回完第 1 章，A 公司的立場成立",
+      );
+      await page.locator("#bossResult").click();
+      await page.waitForTimeout(200);
+      await page.locator("#bossRaid").waitFor({ state: "hidden", timeout: 5000 });
+
+      // 立場有了，同一顆按鈕才會進離職流程
+      await page.locator("#resignButton").click({ force: true });
+      await page.locator("#rehireButton").waitFor({ state: "visible", timeout: 8000 });
+      assert.equal(await page.evaluate(() => window.__barelyDebug.getState().resignCount), 1);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("barely-working pressure meter caps and slows coin income by segment", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -1309,6 +1373,7 @@ test("barely-working retirement closes out the last unfinished final-company cha
         setGameCompany(4);
         setGameResignCount(4);
         setGameProgress(0.5);
+        window.__barelyDebug.setCompanyStances({ 4: "calm" });
       });
       await page.waitForTimeout(200);
 
@@ -2196,6 +2261,7 @@ test("barely-working replay never shows second-run content", { skip: !hasChromiu
         setGameResignCount(4);
         setGameOffice(3, 200000);
         setGameCoins(110000);
+        window.__barelyDebug.setCompanyStances({ 4: "calm" });
       });
       await page.waitForTimeout(150);
       await page.locator("#resignButton").click({ force: true });
@@ -2237,6 +2303,7 @@ test("barely-working final retirement decision changes the ending", { skip: !has
         setGameResignCount(4);
         setGameOffice(3, 200000);
         setGameCoins(110000);
+        window.__barelyDebug.setCompanyStances({ 4: "calm" });
       });
       await page.waitForTimeout(250);
       if (await page.locator("#companyRuleModal").isVisible()) {
