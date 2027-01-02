@@ -1,8 +1,8 @@
 import {
   STARTING_CAPITAL_CAP,
   EVENT_COEFFICIENTS,
-  getCompanyRuleNotes,
-  getCompanyRuleSummary,
+  getCommonRuleNotes,
+  getCompanyCulture,
   STORY_EVENT_REWARD_MULTIPLIER,
   BOSS_FAIL_COST_CAP,
   BOSS_FAIL_COST_PERCENT,
@@ -1434,7 +1434,6 @@ import { createRenderer } from "./renderer.js";
     autoCoffeeThreshold: $("autoCoffeeThreshold"),
     posterNote: $("posterNote"),
     whiteboardKicker: $("whiteboardKicker"),
-    whiteboardRank: $("whiteboardRank"),
     whiteboardMotto: $("whiteboardMotto"),
     muteButton: $("muteButton"),
     homeButton: $("homeButton"),
@@ -1586,10 +1585,6 @@ import { createRenderer } from "./renderer.js";
     studioOpenName: $("studioOpenName"),
     studioStartupFund: $("studioStartupFund"),
     studioNameInput: $("studioNameInput"),
-    studioDirectionLabel: $("studioDirectionLabel"),
-    studioDirectionDesc: $("studioDirectionDesc"),
-    studioDirectionChoices: $("studioDirectionChoices"),
-    studioDirectionHint: $("studioDirectionHint"),
     startStudioButton: $("startStudioButton"),
     studioBackButton: $("studioBackButton"),
     companyRuleModal: $("companyRuleModal"),
@@ -2794,6 +2789,18 @@ import { createRenderer } from "./renderer.js";
     modalReturnFocus = null;
   }
 
+  // 公司卡片直接開守則頁（與生存明細共用同一張），其他卡片維持詳情彈窗。
+  function openCollectionCard(card) {
+    const companyIndex = card?.dataset?.companyIndex;
+    if (companyIndex === undefined) {
+      openCollectionDetail(card);
+      return;
+    }
+    const index = Number(companyIndex);
+    closeCollection();
+    if (!openCompanyRuleModal(index, true)) openCollection();
+  }
+
   function openCollectionDetail(card) {
     if (!card || !collectionOpen) return;
     const parts = String(card.dataset.detail || "").split("｜").filter(Boolean);
@@ -2922,11 +2929,9 @@ import { createRenderer } from "./renderer.js";
       const display = index === COMPANIES.length - 1 ? getCompany(index) : company;
       const stance = index === COMPANIES.length - 1 ? getCompanyStance(index) : null;
       const motto = stance?.motto || display.motto;
-      const kpi = stance?.kpi || display.kpi;
       const stanceText = stance ? ` · ${stance.title}` : "";
-      const rule = getCompanyRule(index);
-      const ruleText = rule ? ` · ${rule.label}` : "";
-      return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${motto} · ${kpi}${stanceText}${ruleText}${rule ? `｜${rule.desc}` : ""}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div></article>`;
+      const culture = getCompanyCulture(index, stance?.id) || "尚未決定";
+      return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" role="button" aria-haspopup="dialog" data-company-index="${index}" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${motto}｜${culture}${stanceText}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div></article>`;
     }).join("");
 
     const finalStanceId = getCompanyStance(COMPANIES.length - 1)?.id
@@ -3533,16 +3538,24 @@ import { createRenderer } from "./renderer.js";
   }
 
   function renderCompanyRuleRows(index, selectedStance) {
+    const laws = document.createElement("div");
+    laws.className = "company-rule-stance-info company-rule-notes";
+    laws.innerHTML = getCommonRuleNotes().map((line, lineIndex) => `<div class="report-note-row">${lineIndex === 0 ? '<span class="report-note-label">職場法則</span>' : ""}<span class="report-note-value">${line}</span></div>`).join("");
+
+    const culture = document.createElement("div");
+    culture.className = "company-rule-stance-info company-rule-notes";
+    const cultureText = getCompanyCulture(index, selectedStance?.id) || "尚未決定";
+    culture.innerHTML = `<div class="report-note-row"><span class="report-note-label">核心文化</span><span class="report-note-value">${cultureText}</span></div>`;
+
     const notes = document.createElement("div");
     notes.className = "company-rule-stance-info company-rule-notes";
-    const list = getCompanyRuleNotes(index).map((line, lineIndex) => `<div class="report-note-row">${lineIndex === 0 ? '<span class="report-note-label">公司守則</span>' : ""}<span class="report-note-value">${line}</span></div>`).join("");
     const stanceRows = COMPANY_STANCE_OPTIONS[index]
-      ? `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance ? selectedStance.title : "第 1 章的信箱投票還沒投"}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${getStanceCounts(state.companyStances).conservative}｜反抗 ${getStanceCounts(state.companyStances).rebellious}</strong></span></div>`
+      ? `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance ? selectedStance.title : "尚未決定"}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${getStanceCounts(state.companyStances).conservative}｜反抗 ${getStanceCounts(state.companyStances).rebellious}</strong></span></div>`
       : "";
     const replies = state.companyReplies[index] || { mail: 0, chat: 0 };
     const replyRow = `<div class="report-note-row"><span class="report-note-label">這家公司的回覆</span><span class="report-note-value"><strong>郵件 ${replies.mail} 封・訊息 ${replies.chat} 則</strong></span></div>`;
-    notes.innerHTML = `${list}${stanceRows}${replyRow}`;
-    return [notes];
+    notes.innerHTML = `${stanceRows}${replyRow}`;
+    return [laws, culture, notes];
   }
 
   function openCompanyRuleModal(index = activeCompanyIndex, force = false) {
@@ -3589,21 +3602,6 @@ import { createRenderer } from "./renderer.js";
     modalReturnFocus = null;
   }
 
-  // 經營方向跟著 E 公司第 1 章的投票走，工作室報到頁只回顯、不再另開選擇。
-  function renderStudioDirection() {
-    const index = COMPANIES.length - 1;
-    const stance = COMPANY_STANCE_OPTIONS[index];
-    const chosen = getCompanyStance(index);
-    dom.studioDirectionLabel.textContent = stance.label;
-    dom.studioDirectionDesc.textContent = chosen ? chosen.desc : stance.desc;
-    dom.studioDirectionHint.textContent = chosen
-      ? "經營方向由你在 E 公司第 1 章的投票決定，之後可在公司規則查看。"
-      : "第 1 章的信箱投票會決定經營方向。";
-    const card = document.createElement("div");
-    card.className = "company-rule-stance-info";
-    card.innerHTML = `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${chosen ? chosen.title : "尚未投票"}</strong></span></div>`;
-    dom.studioDirectionChoices.replaceChildren(card);
-  }
 
   function openStudioModal() {
     if (!pendingResign) return;
@@ -3613,7 +3611,6 @@ import { createRenderer } from "./renderer.js";
     dom.resignModal.hidden = true;
     dom.studioNameInput.value = state.studioName || "無名工作室";
     dom.studioStartupFund.textContent = `$${formatNumber(Math.min(state.lifetime.compensation + state.coins, STARTING_CAPITAL_CAP))}`;
-    renderStudioDirection();
     renderStudioStep();
     dom.studioModal.hidden = false;
     dom.studioNameInput.focus();
@@ -3889,13 +3886,10 @@ import { createRenderer } from "./renderer.js";
     if (picked.channel === "inbox") {
       const chapter = picked.branch || picked.chapter;
       const [soft, hard] = chapter.options;
-      const isRuleMail = picked.channel === "inbox"
-        && picked.chapter.chapter === 1
-        && company !== COMPANIES.length - 1;
       return {
         id: `msg:${picked.key}`,
         title: chapter.title,
-        desc: isRuleMail ? `${chapter.body} 公司守則：${getCompanyRuleSummary(company)}` : chapter.body,
+        desc: chapter.body,
         soft: { action: soft.t, reward: soft.m, pressure: soft.p },
         hard: { action: hard.t, reward: hard.m, pressure: hard.p },
         _messenger: {
@@ -3908,6 +3902,9 @@ import { createRenderer } from "./renderer.js";
             tone: "#38bdf8",
           },
           text: "",
+          hint: picked.chapter.chapter === 1
+            ? (company === COMPANIES.length - 1 ? "選擇你的經營方向" : "選擇你在公司的立場")
+            : "",
           voteIds: picked.chapter.chapter === 1 ? { soft: soft.id, hard: hard.id } : null,
         },
       };
@@ -4141,11 +4138,12 @@ import { createRenderer } from "./renderer.js";
     renderBossScenario(scenario);
     if (dom.bossClose) dom.bossClose.hidden = false;
     dom.bossActions.hidden = false;
-    // 規則提示放在佇列 chip 的 title，不再每張卡重複；只有退休收尾保留卡內提示。
-    dom.bossHint.hidden = !retireStoryPending;
-    dom.bossHint.textContent = retireStoryPending
+    // 卡內提示只留兩種：退休收尾，以及第 1 章的立場／經營方向灰字；其餘規則放佇列 chip 的 title。
+    const cardHint = retireStoryPending
       ? "退休前最後一封公文：處理完就繼續辦退休。不作為等於放棄這條線的收尾。"
-      : "";
+      : (scenario._messenger?.hint || "");
+    dom.bossHint.hidden = !cardHint;
+    dom.bossHint.textContent = cardHint;
     dom.bossCard.classList.remove("is-result");
     dom.bossResult.hidden = true;
     dom.bossResultKicker.textContent = "點擊或按 Enter 關閉 · 5 秒後自動關閉";
@@ -4734,14 +4732,14 @@ import { createRenderer } from "./renderer.js";
     });
     bind(dom.collectionModal, "click", (event) => {
       const card = event.target instanceof Element ? event.target.closest(".collection-card") : null;
-      if (card) openCollectionDetail(card);
+      if (card) openCollectionCard(card);
     }, "collection-card");
     bind(dom.collectionModal, "keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       const card = event.target instanceof Element ? event.target.closest(".collection-card") : null;
       if (!card) return;
       event.preventDefault();
-      openCollectionDetail(card);
+      openCollectionCard(card);
     }, "collection-card-key");
     bind(dom.collectionDetailClose, "click", closeCollectionDetail, "collectionDetailClose");
     bind(dom.collectionDetailModal.querySelector(".modal-backdrop"), "click", closeCollectionDetail, "collectionDetailModal");

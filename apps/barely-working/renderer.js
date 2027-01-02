@@ -206,7 +206,6 @@ export function createRenderer({
     const stance = boss ? getCompanyStance() : null;
     COMPANIES.forEach((item) => dom.phone.classList.toggle(item.className, item.className === company.className));
     dom.whiteboardKicker.textContent = `${company.short} · ${company.name}`;
-    dom.whiteboardRank.textContent = stance?.kpi || company.kpi;
     dom.whiteboardMotto.textContent = stance?.motto || company.motto;
     dom.whiteboardMotto.title = stance?.motto || company.motto;
     dom.walletLabel.textContent = getWalletLabel();

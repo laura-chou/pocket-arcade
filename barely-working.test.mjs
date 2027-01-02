@@ -52,8 +52,8 @@ import {
   FIRST_BOSS_MIN_MS,
   STARTING_CAPITAL_CAP,
   COMPANY_RULES,
-  getCompanyRuleNotes,
-  getCompanyRuleSummary,
+  getCommonRuleNotes,
+  getCompanyCulture,
   COMPANY_STANCE_OPTIONS,
   COMPANY_DRINKS,
   COMPANY_STANCE_EVENTS,
@@ -287,12 +287,15 @@ test("工作室立場有各自的便利貼", () => {
   assert.notDeepEqual(CHILL_BOSS_WEEKDAY_NOTES, BOSS_WEEKDAY_NOTES);
 });
 
-test("E 立場有自己的 KPI 與 Motto", () => {
+test("E 立場有自己的 Motto 與核心文化", () => {
   const [calm, hustle] = COMPANY_STANCE_OPTIONS[4].options;
-  assert.equal(calm.kpi, "KPI：有呼吸就好");
   assert.equal(calm.motto, "工作不是生活");
-  assert.equal(hustle.kpi, "KPI：把公司當家");
   assert.equal(hustle.motto, "工作就是生活");
+  assert.equal(calm.kpi, undefined);
+  assert.equal(hustle.kpi, undefined);
+  assert.match(getCompanyCulture(4, "calm"), /準時下班是不可侵犯的信仰/);
+  assert.match(getCompanyCulture(4, "hustle"), /24 小時待命是向心力的自然流露/);
+  assert.equal(getCompanyCulture(4), "", "還沒投票沒有核心文化");
 });
 
 test("E 的壓力數值", () => {
@@ -372,17 +375,16 @@ test("壓力參數與自動咖啡門檻", () => {
   assert.equal(getPressureIncomeMultiplier(100), 0.5);
 });
 
-test("教學公文兩封：第一封金幣/公文/壓力，第二封換五家公司到退休", () => {
+test("教學公文兩封：第一封壓力，第二封以辭退老闆為目標", () => {
   assert.equal(TUTORIAL_BOSS_SCENARIOS.length, 2);
   const [first, second] = TUTORIAL_BOSS_SCENARIOS;
   assert.match(first.title, /壓力/);
-  assert.match(first.desc, /金幣自動回收.*處理待辦公文.*存滿目標離職/);
-  assert.match(first.desc, /50%.*80%.*100%/);
-  assert.match(first.desc, /100% 只剩一半/);
-  assert.match(first.desc, /喝咖啡或處理公文可降壓力/);
-  assert.doesNotMatch(first.desc, /五家公司/);
-  assert.equal(second.title, "新人須知：工作要換五次");
-  assert.equal(second.desc, "一路換五家公司，最後成立工作室、存滿退休。");
+  assert.equal(first.desc, "壓力越大，金幣掉得越慢。喝杯咖啡、處理郵件、訊息都能降壓。");
+  assert.doesNotMatch(first.desc, /\d+%/, "數字只留在守則頁的職場法則");
+  assert.doesNotMatch(first.desc, /五家/);
+  assert.equal(second.title, "新人須知：以辭退老闆為目標");
+  assert.equal(second.desc, "存滿錢就能走；換過四家，最後成立工作室。");
+  assert.doesNotMatch(second.desc, /\d+%/, "第二封也不帶數字");
   assert.deepEqual(second.soft, { role: "穩健派", action: "記下了", reward: 45 });
   assert.deepEqual(second.hard, { role: "硬漢派", action: "五家而已，照衝", reward: 80, chance: 0.7, failReward: 0 });
   assert.doesNotMatch(second.desc + second.soft.action, /圖鑑/);
@@ -514,16 +516,24 @@ test("A 公司的第 1 章投票也算一票立場", () => {
   assert.equal(COMPANY_STANCE_EVENTS[0], undefined);
 });
 
-test("公司守則三條，每家公司用自己的口吻講", () => {
-  const notes = [0, 1, 2, 3, 4].map((index) => getCompanyRuleNotes(index));
-  for (const [index, lines] of notes.entries()) {
-    assert.equal(lines.length, 3, `${index} 要有三條守則`);
-    assert.ok(lines.every((line) => line.length > 10));
+test("職場法則三條，五家共用同一份", () => {
+  const lines = getCommonRuleNotes();
+  assert.equal(lines.length, 3);
+  assert.match(lines[0], /存滿目標金額即可過關/);
+  assert.match(lines[1], /壓力超過 50%/);
+  assert.match(lines[1], /越接近 100% 掉得越慢/);
+  assert.match(lines[2], /立場與後續發展/);
+  assert.equal(COMPANIES.every((company) => company.kpi === undefined), true, "KPI 全面移除");
+});
+
+test("核心文化：A–D 各一段，E 依老闆立場分兩段", () => {
+  for (const index of [0, 1, 2, 3]) {
+    const text = getCompanyCulture(index);
+    assert.ok(text.length > 40, `company ${index} 要有核心文化`);
+    assert.doesNotMatch(text, /KPI/, `company ${index} 不要再提 KPI`);
   }
-  assert.equal(new Set(notes.map((lines) => lines[0])).size, 5, "五家的第一條不能一樣");
-  assert.equal(new Set(notes.map((lines) => lines[1])).size, 5, "五家的第二條不能一樣");
-  assert.match(getCompanyRuleSummary(0), /家用要一起省/);
-  assert.match(getCompanyRuleSummary(3), /明年再調薪/);
+  assert.equal(new Set([0, 1, 2, 3].map((index) => getCompanyCulture(index))).size, 4);
+  assert.notEqual(getCompanyCulture(4, "calm"), getCompanyCulture(4, "hustle"));
 });
 
 test("中後段公司有規則與立場事件", () => {
@@ -940,23 +950,25 @@ test("工作室收據自評文案是老闆視角，不含員工視角詞", () =>
   assert.ok(RECEIPT_COMMENTS.length >= 6);
 });
 
-test("經營方向只回顯第 1 章投票，工作室報到頁不再提供選項", async () => {
+test("經營方向只在第 1 章投票決定，工作室報到頁不顯示", async () => {
   const [game, index] = await Promise.all([
     readFile(new URL("./apps/barely-working/game.js", import.meta.url), "utf8"),
     readFile(new URL("./apps/barely-working/index.html", import.meta.url), "utf8"),
   ]);
-  // 第一頁（studioNameStep）仍有經營方向區，但只放唯讀結果
+  // 工作室報到頁只剩名稱與創業基金，經營方向區整塊移除
   const nameStep = index.slice(index.indexOf('id="studioNameStep"'), index.indexOf('id="studioOpenStep"'));
-  assert.match(nameStep, /id="studioDirectionChoices"/);
-  assert.match(game, /經營方向由你在 E 公司第 1 章的投票決定/);
+  assert.doesNotMatch(nameStep, /studioDirection/);
+  assert.match(index, /壓力 100% 會強制公休 25 秒/);
+  assert.doesNotMatch(game, /renderStudioDirection/);
   assert.doesNotMatch(game, /applyCompanyStance\(/);
   assert.doesNotMatch(game, /renderCompanyStanceChoices\(/);
   // 立場寫入只有一條路徑：第 1 章投票結算
   assert.match(game, /applyStanceFromVote\(activeCompanyIndex, voteId\)/);
-  // 公司規則放進第 1 章那封信，報到時不再跳 alert
+  // 第 1 章不再夾帶公司守則，改在卡內提示選立場
   assert.doesNotMatch(game, /maybeOpenCompanyRuleModal/);
-  assert.match(game, /公司守則：\$\{getCompanyRuleSummary\(company\)\}/);
-  assert.match(game, /company !== COMPANIES\.length - 1/);
+  assert.doesNotMatch(game, /公司守則：/);
+  assert.match(game, /"選擇你在公司的立場"/);
+  assert.match(game, /"選擇你的經營方向"/);
   // 教學公文不擋生成，但一定插到佇列最前面（主線信可以同時在佇列，只是排在後面）
   assert.doesNotMatch(game, /tutorial-priority/);
   assert.match(game, /state\.bossQueue\.unshift\(\{\s*id: scenario\.id,/);

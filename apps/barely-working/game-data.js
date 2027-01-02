@@ -205,12 +205,31 @@ export const FINAL_RANK_VARIANTS = {
 };
 
 export const COMPANIES = [
-    { className: "company-0", short: "A 公司", name: "勉強科技", motto: "我們是大家庭", kpi: "KPI：活下去" },
-    { className: "company-2", short: "B 公司", name: "畫餅文創", motto: "給年輕人舞台", kpi: "KPI：吃餅充飢" },
-    { className: "company-4", short: "C 公司", name: "狼性新創", motto: "擁抱變化", kpi: "KPI：凌晨回訊息" },
-    { className: "company-5", short: "D 公司", name: "家族實業", motto: "老闆不會虧待你", kpi: "KPI：明年一定調薪" },
-    { className: "company-6", short: "E 公司", name: "自己的工作室", motto: "終於當老闆", kpi: "KPI：壓榨員工" },
+    { className: "company-0", short: "A 公司", name: "勉強科技", motto: "我們是大家庭" },
+    { className: "company-2", short: "B 公司", name: "畫餅文創", motto: "給年輕人舞台" },
+    { className: "company-4", short: "C 公司", name: "狼性新創", motto: "擁抱變化" },
+    { className: "company-5", short: "D 公司", name: "家族實業", motto: "老闆不會虧待你" },
+    { className: "company-6", short: "E 公司", name: "自己的工作室", motto: "終於當老闆" },
   ];
+
+// 核心文化：每家一段話（E 依老闆立場分 calm／hustle）。守則頁與圖鑑共用同一份。
+export const COMPANY_CULTURES = {
+  0: "我們致力於消除冰冷的上下班界線，將「家人般的無私奉獻」融入日常。在這裡，計較工時與職責劃分是見外的表現；從跨部門緊急救火到茶水間衛生紙補給，我們鼓勵每位成員發揮愛屋及烏的精神，把公司的瑣事當成自家的家務事。",
+  1: "我們深信，過於優渥的預算與薪資容易限縮創作者的野性。因此，我們為新世代打造了一個純粹燃燒熱情的圓夢舞台——在這裡，一人身兼數職是「全方位賦能」，零預算執行是「極限創意激發」，我們給你的不是世俗的銅臭，而是無價的履歷光環。",
+  2: "為了在瞬息萬變的市場中存活，我們徹底捨棄了「把事情做完」這種過時的傳統觀念。在這裡，朝令夕改是「敏捷試錯」，半夜推翻重來是「快速迭代」；我們不養閒人，只尋找能將睡眠時間轉化為產值的頂尖狼性戰友。",
+  3: "我們摒棄冷酷死板的 SOP，堅持以「彈性人治」與「長遠承諾」凝聚向心力。在這裡，管理層的接班傳承需要基層夥伴的無私墊背，而每年一度的「共體時艱」則是我們不變的優良傳統；只要你肯吞下委屈、顧全大局，老闆的口頭感謝絕不缺席。",
+  4: {
+    calm: "我們深信，過度的業績追求與準時交件只會破壞團隊的身心靈平衡。在這裡，準時下班是不可侵犯的信仰，任何形式的加班都屬於對宇宙能量的褻瀆；我們拒絕用世俗的進度表綁架夥伴，只要大家每天平安出現在辦公室、維持基本呼吸，就是公司最大的核心產值。",
+    hustle: "我們致力於消除「下班」這個阻礙個人成長的過度框架，引導夥伴真正把公司當成自己的家。在這裡，24 小時待命是向心力的自然流露，不計較加班費則是對未來的長遠投資；我們不養追求安逸的過客，只尋找願意燃燒生命、與老闆共同實現夢想的夥伴。",
+  },
+};
+
+export const getCompanyCulture = (index, stanceId = "") => {
+  const entry = COMPANY_CULTURES[index];
+  if (!entry) return "";
+  if (typeof entry === "string") return entry;
+  return entry[stanceId] || "";
+};
 
 // 立場檔位（穩健 1.10、硬派 0.90）決定基礎收入；事件因子（穩健 0.90、硬派 1.20）折入事件係數。
 export const COMPANY_RULES = {
@@ -322,7 +341,6 @@ export const COMPANY_STANCE_OPTIONS = {
       {
         id: "calm",
         title: "佛系老闆",
-        kpi: "KPI：有呼吸就好",
         motto: "工作不是生活",
         desc: "穩健：佛系老闆",
         effects: { incomeTier: 1.1, eventFactor: 0.9 },
@@ -330,7 +348,6 @@ export const COMPANY_STANCE_OPTIONS = {
       {
         id: "hustle",
         title: "慣老闆",
-        kpi: "KPI：把公司當家",
         motto: "工作就是生活",
         desc: "硬派：慣老闆",
         effects: { incomeTier: 0.9, eventFactor: 1.2 },
@@ -546,38 +563,14 @@ function buildFinalBusinessEvents(stance) {
 }
 
 
-// 公司守則：第 1 章那封信與「公司規則」查詢頁共用同一份文案，兩邊不會漂移。
-// 三條講的是同一套機制，用各家公司自己的說法講。E 不入信箱（工作室報到頁已講過經營方向）。
-export const COMPANY_RULE_NOTES = {
-  0: [
-    "金幣自動回收，存滿目標才能走；壓力 50% 起回收變慢、80% 更慢、100% 只剩一半 —— 家用要一起省。",
-    "壓力滿 100% 會被強制公休 25 秒；喝杯咖啡、把公文處理掉，都算替家人降壓。",
-    "第 1 章的信箱投票決定你在這家的立場，第 2、3 章都照這票走，家人也會記仇。",
-  ],
-  1: [
-    "餅不會自己變成錢：金幣自動回收，壓力 50% 起回收變慢、80% 更慢、100% 只剩一半。",
-    "壓力滿 100% 直接送你強制公休 25 秒；咖啡是免費的，公文別一直壓著。",
-    "第 1 章的信箱投票決定立場，第 2、3 章照這票演下去 —— 畫過的餅要自己吃。",
-  ],
-  2: [
-    "狼性不能當飯吃：金幣自動回收，壓力 50% 起回收變慢、80% 更慢、100% 只剩一半。",
-    "壓力滿 100% 就地強制公休 25 秒，狼也要睡覺；咖啡與公文都能降壓。",
-    "第 1 章的信箱投票定立場，第 2、3 章照這票走 —— 別在會上改答案。",
-  ],
-  3: [
-    "今年先共體時艱，明年再調薪：金幣自動回收，壓力 50% 起回收變慢、80% 更慢、100% 只剩一半。",
-    "壓力滿 100% 放你 25 秒無薪假；喝咖啡、批公文，都算加班的一部分。",
-    "第 1 章的信箱投票決定立場，第 2、3 章照這票走 —— 親戚都會記得。",
-  ],
-  4: [
-    "你現在是老闆：金幣自動回收，壓力 50% 起回收變慢、80% 更慢、100% 只剩一半，怪不了別人。",
-    "壓力滿 100% 只能關店休息 25 秒；咖啡自己泡、公文自己批，都沒有加班費。",
-    "第 1 章決定你要當哪一種老闆，第 2、3 章照這票經營下去。",
-  ],
-};
+// 職場法則：五家共用的機械規則，只寫在守則頁；其他文案不再重複這些數字。
+export const COMMON_RULE_NOTES = [
+  "金幣自動入帳，存滿目標金額即可過關。",
+  "壓力超過 50% 將減緩金幣產出，越接近 100% 掉得越慢；喝咖啡、回信與處理訊息皆可降壓。",
+  "信件中的抉擇，將決定你在公司的立場與後續發展。",
+];
 
-export const getCompanyRuleNotes = (index) => COMPANY_RULE_NOTES[index] || [];
-export const getCompanyRuleSummary = (index) => getCompanyRuleNotes(index).join(" ");
+export const getCommonRuleNotes = () => COMMON_RULE_NOTES;
 
 export const COMPANY_STANCE_EVENTS = {
   1: {
@@ -883,19 +876,19 @@ export const OFFICE_LEVELS = [
 ];
 
 // 教學公文：只有 A 公司，兩封依序送達、各自只送一次。
-// 第一封教金幣/公文/離職目標與壓力分段，第二封講換五家公司到成立工作室、存滿退休。
+// 第一封教壓力拖慢金幣，第二封講換過四家後成立工作室；數字只放在守則頁的職場法則。
 export const TUTORIAL_BOSS_SCENARIOS = [
   {
     id: "tutorial_pressure",
     title: "新人須知：壓力會拖慢金幣",
-    desc: "金幣自動回收，處理待辦公文、存滿目標離職。壓力 50% 起金幣掉落變慢，80% 更慢，100% 只剩一半，別讓它滿。喝咖啡或處理公文可降壓力。",
+    desc: "壓力越大，金幣掉得越慢。喝杯咖啡、處理郵件、訊息都能降壓。",
     soft: { role: "穩健派", action: "記下了，先喝杯咖啡", reward: 45 },
     hard: { role: "硬漢派", action: "壓力就是動力，照衝", reward: 80, chance: 0.7, failReward: 0 },
   },
   {
     id: "tutorial_journey",
-    title: "新人須知：工作要換五次",
-    desc: "一路換五家公司，最後成立工作室、存滿退休。",
+    title: "新人須知：以辭退老闆為目標",
+    desc: "存滿錢就能走；換過四家，最後成立工作室。",
     soft: { role: "穩健派", action: "記下了", reward: 45 },
     hard: { role: "硬漢派", action: "五家而已，照衝", reward: 80, chance: 0.7, failReward: 0 },
   },

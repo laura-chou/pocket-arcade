@@ -142,13 +142,15 @@ test("barely-working UI smoke", { skip: !hasChromium }, async () => {
       await page.evaluate(() => setGameCompany(3));
       await page.waitForTimeout(200);
       const daylight = await page.evaluate(() => ({
-        kpi: document.querySelector("#whiteboardRank").textContent,
-        kpiScrollWidth: document.querySelector("#whiteboardRank").scrollWidth,
-        kpiClientWidth: document.querySelector("#whiteboardRank").clientWidth,
+        motto: document.querySelector("#whiteboardMotto").textContent,
+        mottoScrollWidth: document.querySelector("#whiteboardMotto").scrollWidth,
+        mottoClientWidth: document.querySelector("#whiteboardMotto").clientWidth,
+        rankCount: document.querySelectorAll("#whiteboardRank").length,
         overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }));
-      assert.equal(daylight.kpi, "KPI：明年一定調薪");
-      assert.ok(daylight.kpiScrollWidth <= daylight.kpiClientWidth + 1);
+      assert.equal(daylight.motto, "老闆不會虧待你");
+      assert.equal(daylight.rankCount, 0, "公告板不再顯示 KPI");
+      assert.ok(daylight.mottoScrollWidth <= daylight.mottoClientWidth + 1);
       assert.equal(daylight.overflowX, 0);
 
       await page.evaluate(() => setGameProgress(0.9));
@@ -803,18 +805,16 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
       assert.equal(await page.locator("#studioStartupFund").innerText(), "$4,500");
       assert.equal(await page.locator("#studioOpenStep").isVisible(), false);
       assert.match(await page.locator("#studioNameStep").innerText(), /前四份工作累積的精神賠償金/);
-      // 經營方向只回顯第 1 章投票，工作室報到頁不再提供選項
-      assert.equal(await page.locator("#studioDirectionLabel").innerText(), "工作室經營方向");
-      assert.match(await page.locator("#studioDirectionDesc").innerText(), /佛系老闆|慣老闆/);
-      assert.equal(await page.locator("#studioDirectionChoices .company-rule-choice").count(), 0, "不再有立場按鈕");
-      assert.match(await page.locator("#studioDirectionHint").innerText(), /第 1 章的信箱投票/);
+      // 工作室報到頁不再顯示經營方向，只留名稱與創業基金
+      assert.equal(await page.locator("#studioDirection").count(), 0, "經營方向區整塊移除");
+      assert.doesNotMatch(await page.locator("#studioNameStep").innerText(), /經營方向|佛系老闆|慣老闆/);
 
       await page.locator("#startStudioButton").click({ force: true });
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#studioOpenStep").isVisible(), true);
       assert.doesNotMatch(await page.locator("#studioOpenStep").innerText(), /創業基金|4,500/);
       assert.match(await page.locator("#studioOpenStep").innerText(), /辦公室裝潢/);
-      assert.match(await page.locator("#studioOpenStep").innerText(), /壓力 100% 會強制公休/);
+      assert.match(await page.locator("#studioOpenStep").innerText(), /壓力 100% 會強制公休 25 秒：金幣暫停、壓力歸零/);
       assert.equal(await page.locator("#studioOpenStep .studio-tip-icon-office svg").count(), 1);
       assert.equal(await page.locator("#studioOpenStep .studio-tip-icon-pressure svg").count(), 1);
       assert.doesNotMatch(await page.locator("#studioOpenStep").innerText(), /🤖|🛋|☁/);
@@ -835,7 +835,9 @@ test("barely-working studio modal shows the carried startup fund", { skip: !hasC
       await page.locator("#reportRuleButton").click();
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      assert.match(await page.locator("#companyRuleEffects").innerText(), /第 1 章的信箱投票/);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /職場法則/);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /目前立場.*尚未決定/s);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /核心文化.*尚未決定/s);
       await page.locator("#companyRuleClose").click();
       await page.waitForTimeout(120);
       assert.deepEqual(errors, []);
@@ -1186,7 +1188,9 @@ test("barely-working company rule sheet reads the stance from the first chapter 
       await page.waitForTimeout(100);
       // 規則頁只讀：立場改由第 1 章信箱投票決定，沒有立場按鈕
       assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
-      assert.match(await page.locator("#companyRuleEffects").innerText(), /第 1 章的信箱投票/);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /職場法則.*信件中的抉擇/s);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /核心文化.*燃燒熱情的圓夢舞台/s);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /目前立場\s*尚未決定/);
       assert.equal(await page.locator("#companyRuleConfirm").isVisible(), false);
       assert.equal(await page.locator("#companyRuleClose").isVisible(), true);
       await page.locator("#companyRuleClose").click();
@@ -1202,7 +1206,7 @@ test("barely-working company rule sheet reads the stance from the first chapter 
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
-      assert.equal(await page.locator("#companyRuleEffects .company-rule-stance-info").count(), 1);
+      assert.equal(await page.locator("#companyRuleEffects .company-rule-stance-info").count(), 3);
       assert.match(await page.locator("#companyRuleEffects").innerText(), /目前立場\s*拒絕畫餅/);
       assert.match(await page.locator("#companyRuleEffects").innerText(), /立場累積\s*保守 0｜反抗 1/);
       const ruleText = await page.locator("#companyRuleModal").innerText();
@@ -1446,7 +1450,13 @@ test("barely-working studio office, copy, and upgrades", { skip: !hasChromium },
       assert.match(hardReward, /\$[\d,]+/);
       assert.match(hardReward, /壓力 \+\d+/);
       assert.equal(await page.locator("#bossDodge").isVisible(), false, "一般事件無躲");
-      assert.equal(await page.locator("#bossHint").isVisible(), false, "規則提示不再每張卡顯示");
+      const bossHintText = (await page.locator("#bossHint").isVisible())
+        ? await page.locator("#bossHint").innerText()
+        : "";
+      assert.ok(
+        bossHintText === "" || bossHintText === "選擇你的經營方向",
+        `卡內提示只留第 1 章的立場灰字，實際是「${bossHintText}」`,
+      );
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#bossRaid").isVisible(), false);
@@ -1488,7 +1498,8 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
         assert.match(await page.locator("#companyRuleLabel").innerText(), rule);
         assert.match(await page.locator("#companyRuleDesc").innerText(), /金幣|事件|跟著衝|老闆|舞台|重來|共體時艱/);
         assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0, "規則頁只讀，不再提供立場選項");
-        assert.match(await page.locator("#companyRuleEffects").innerText(), /第 1 章的信箱投票/);
+        assert.match(await page.locator("#companyRuleEffects").innerText(), /職場法則.*信件中的抉擇/s);
+        assert.match(await page.locator("#companyRuleEffects").innerText(), /核心文化/);
         assert.equal(await page.locator("#companyRuleConfirm").isVisible(), false);
 
         await page.locator("#companyRuleClose").click();
@@ -1526,16 +1537,14 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
       // E 公司的經營方向只在第 1 章投完票後才有
       await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 4: "calm" }));
       await page.waitForTimeout(200);
-      assert.equal(await page.locator("#whiteboardRank").innerText(), "KPI：有呼吸就好");
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作不是生活");
       assert.equal(await page.locator("#deskRankTitle").innerText(), "隨緣系創辦人");
       assert.ok(
-        await page.locator("#whiteboardRank").evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
+        await page.locator("#whiteboardMotto").evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
       );
 
       await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 4: "hustle" }));
       await page.waitForTimeout(200);
-      assert.equal(await page.locator("#whiteboardRank").innerText(), "KPI：把公司當家");
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作就是生活");
       assert.equal(await page.locator("#deskRankTitle").innerText(), "大家庭創辦人");
 
@@ -1751,13 +1760,39 @@ test("barely-working company rules ride in the first chapter mail", { skip: !has
       };
 
       for (const index of [0, 3]) {
-        const desc = await openFirstMail(index);
-        assert.match(desc, /公司守則/, "A、D 的第 1 章附公司守則");
-        assert.match(desc, /壓力 50% 起回收變慢/, desc);
-        assert.match(desc, /第 2、3 章/, desc);
+        const hint = await page.evaluate(async (value) => {
+          setGameCompany(value);
+          window.__barelyDebug.setProgress(0.3);
+          window.__barelyDebug.setBossQueue([]);
+          window.__barelyDebug.enqueueBoss();
+          window.__barelyDebug.openQueue("mail");
+          const snapshot = {
+            desc: document.querySelector("#bossDesc").textContent,
+            hint: document.querySelector("#bossHint").hidden ? "" : document.querySelector("#bossHint").textContent,
+          };
+          document.querySelector("#bossClose").click();
+          return snapshot;
+        }, index);
+        await page.waitForTimeout(250);
+        assert.doesNotMatch(hint.desc, /公司守則/, "第 1 章不再夾帶公司守則");
+        assert.equal(hint.hint, "選擇你在公司的立場", "A–D 的灰字講立場");
       }
-      const studioDesc = await openFirstMail(4);
-      assert.doesNotMatch(studioDesc, /公司守則/, "E 的第 1 章不附公司守則");
+      const studioHint = await page.evaluate(() => {
+        setGameCompany(4);
+        window.__barelyDebug.setProgress(0.3);
+        window.__barelyDebug.setBossQueue([]);
+        window.__barelyDebug.enqueueBoss();
+        window.__barelyDebug.openQueue("mail");
+        const snapshot = {
+          desc: document.querySelector("#bossDesc").textContent,
+          hint: document.querySelector("#bossHint").hidden ? "" : document.querySelector("#bossHint").textContent,
+        };
+        document.querySelector("#bossClose").click();
+        return snapshot;
+      });
+      await page.waitForTimeout(250);
+      assert.doesNotMatch(studioHint.desc, /公司守則/, "E 的第 1 章也不附公司守則");
+      assert.equal(studioHint.hint, "選擇你的經營方向", "E 的灰字講經營方向");
 
       // 規則頁從生存明細打開，A 也有
       for (const index of [0, 3]) {
@@ -1772,7 +1807,10 @@ test("barely-working company rules ride in the first chapter mail", { skip: !has
         assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
         assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
         const text = await page.locator("#companyRuleEffects").innerText();
-        assert.match(text, /壓力 50% 起回收變慢/);
+        assert.match(text, /職場法則/);
+        assert.match(text, /存滿目標金額即可過關/);
+        assert.match(text, /越接近 100% 掉得越慢/);
+        assert.match(text, /核心文化/);
         assert.match(text, /這家公司的回覆/);
         assert.match(text, /郵件 \d+ 封・訊息 \d+ 則/);
         await page.locator("#companyRuleClose").click();
@@ -1784,6 +1822,70 @@ test("barely-working company rules ride in the first chapter mail", { skip: !has
       await page.locator("#startButton").click();
       await page.waitForTimeout(900);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), false, "重進也不跳 alert");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("barely-working collection company card opens the shared rule sheet", { skip: !hasChromium }, async () => {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
+  try {
+    const { context, page, errors } = await openPage(browser, baseUrl, { width: 390, height: 844 });
+    try {
+      await page.locator("#startButton").click();
+      await page.waitForTimeout(300);
+      await page.evaluate(() => window.__barelyDebug.closeCompanyRule());
+      await page.waitForTimeout(150);
+
+      // 白板只留公司名與紅字 motto，且不撞出口牌、不壓海報
+      const board = await page.evaluate(() => {
+        const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+        const boardRect = rect(".whiteboard");
+        return {
+          motto: document.querySelector("#whiteboardMotto")?.textContent,
+          color: getComputedStyle(document.querySelector("#whiteboardMotto")).color,
+          fontSize: getComputedStyle(document.querySelector("#whiteboardMotto")).fontSize,
+          boardRight: Math.round(boardRect.right),
+          boardBottom: Math.round(boardRect.bottom),
+          exitLeft: Math.round(rect(".exit-sign").left),
+          posterTop: Math.round(rect(".poster").top),
+        };
+      });
+      assert.equal(board.motto, "我們是大家庭");
+      assert.equal(board.color, "rgb(185, 28, 28)", "motto 用紅字");
+      assert.ok(parseFloat(board.fontSize) >= 14, `motto 要放大，實際 ${board.fontSize}`);
+      assert.ok(board.boardRight < board.exitLeft, "白板不撞出口牌");
+      assert.ok(board.boardBottom < board.posterTop, "白板不壓海報");
+
+      // 圖鑑：點公司卡片直接開守則頁（與生存明細共用同一張）
+      await page.locator("#collectionButton").click();
+      await page.waitForTimeout(250);
+      await page.locator("#collectionTabCompanies").click();
+      await page.waitForTimeout(150);
+      await page.locator('.collection-card[data-company-index="0"]').click();
+      await page.waitForTimeout(250);
+      assert.equal(await page.locator("#collectionModal").isVisible(), false, "點卡片會關掉圖鑑");
+      assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
+      assert.equal(await page.locator("#companyRuleTitle").innerText(), "A 公司 · 勉強科技");
+      const sheet = await page.locator("#companyRuleEffects").innerText();
+      assert.match(sheet, /職場法則/);
+      assert.match(sheet, /存滿目標金額即可過關/);
+      assert.match(sheet, /壓力超過 50%/);
+      assert.match(sheet, /信件中的抉擇/);
+      assert.match(sheet, /核心文化/);
+      assert.match(sheet, /家人般的無私奉獻/);
+      assert.match(sheet, /目前立場[\s\S]*尚未決定/);
+      await page.locator("#companyRuleClose").click();
+      await page.waitForTimeout(150);
+      assert.equal(await page.locator("#collectionModal").isVisible(), false);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -3054,9 +3156,11 @@ test("barely-working two tutorial documents arrive in order in company A only", 
       await page.evaluate(() => window.__barelyDebug.openQueue());
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
       assert.match(await page.locator("#bossTitle").innerText(), /壓力會拖慢金幣/);
-      assert.match(await page.locator("#bossDesc").innerText(), /金幣自動回收.*處理待辦公文.*存滿目標離職/);
-      assert.match(await page.locator("#bossDesc").innerText(), /50%.*80%.*100%.*別讓它滿/);
-      assert.doesNotMatch(await page.locator("#bossDesc").innerText(), /五家公司/);
+      assert.equal(
+        await page.locator("#bossDesc").innerText(),
+        "壓力越大，金幣掉得越慢。喝杯咖啡、處理郵件、訊息都能降壓。",
+      );
+      assert.doesNotMatch(await page.locator("#bossDesc").innerText(), /\d+%/, "數字只留在守則頁的職場法則");
       await page.locator("#bossExcel").click({ force: true });
       await page.waitForTimeout(200);
       await page.locator("#bossResult").press("Enter");
@@ -3079,8 +3183,8 @@ test("barely-working two tutorial documents arrive in order in company A only", 
       );
       await page.evaluate(() => window.__barelyDebug.openQueue());
       await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
-      assert.equal(await page.locator("#bossTitle").innerText(), "新人須知：工作要換五次");
-      assert.equal(await page.locator("#bossDesc").innerText(), "一路換五家公司，最後成立工作室、存滿退休。");
+      assert.equal(await page.locator("#bossTitle").innerText(), "新人須知：以辭退老闆為目標");
+      assert.equal(await page.locator("#bossDesc").innerText(), "存滿錢就能走；換過四家，最後成立工作室。");
       assert.equal(await page.locator("#bossSoftAction").innerText(), "記下了");
       assert.equal(await page.locator("#bossHardAction").innerText(), "五家而已，照衝");
       await page.locator("#bossExcel").click({ force: true });
