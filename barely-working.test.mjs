@@ -60,9 +60,6 @@ import {
   FINAL_BUSINESS_EVENTS,
   BOSS_FAIL_COST_PERCENT,
   BOSS_FAIL_COST_CAP,
-  OLD_BOSS_STORY_EVENTS,
-  INTERN_STORY_EVENTS,
-  AI_STORY_EVENTS,
   STORY_EVENTS,
   BOSS_WEEKDAY_NOTES,
   CHILL_BOSS_WEEKDAY_NOTES,
@@ -99,6 +96,10 @@ import {
   RECEIPT_COMMENTS,
   STUDIO_RECEIPT_COMMENTS,
 } from "./apps/barely-working/game-data.js";
+
+const OLD_BOSS_STORY = STORY_EVENTS.filter((event) => event.arc === "old_boss");
+const INTERN_STORY = STORY_EVENTS.filter((event) => event.arc === "intern");
+const AI_STORY = STORY_EVENTS.filter((event) => event.arc === "ai");
 
 test("事件 desc 不得使用「公文送達後」樣板文字，且文案不超字數上限", () => {
   const stance = Object.values(COMPANY_STANCE_EVENTS).flatMap((company) => Object.values(company).flat());
@@ -837,69 +838,69 @@ test("工作日只有開工與收工兩個時段（不影響收入）", () => {
 });
 
 test("前老闆故事線是三個公司節點，選擇會留下旗標與退休尾聲", () => {
-  assert.equal(OLD_BOSS_STORY_EVENTS.length, 3);
-  assert.deepEqual(OLD_BOSS_STORY_EVENTS.map((event) => event.company), [0, 2, 4]);
-  assert.deepEqual(OLD_BOSS_STORY_EVENTS.map((event) => event.chapter), [1, 2, 3]);
-  for (const event of OLD_BOSS_STORY_EVENTS) {
+  assert.equal(OLD_BOSS_STORY.length, 3);
+  assert.deepEqual(OLD_BOSS_STORY.map((event) => event.company), [0, 2, 4]);
+  assert.deepEqual(OLD_BOSS_STORY.map((event) => event.chapter), [1, 2, 3]);
+  for (const event of OLD_BOSS_STORY) {
     assert.equal(event.arc, "old_boss");
     assert.equal(event.flag, "old_boss");
     assert.ok(event.soft.storyValue);
     assert.ok(event.hard.storyValue);
     assert.notEqual(event.soft.reward, event.hard.reward);
   }
-  assert.deepEqual(OLD_BOSS_STORY_EVENTS[1].requiresFlag.values, ["help", "refuse", "missed"]);
-  assert.deepEqual(OLD_BOSS_STORY_EVENTS[2].requiresFlag.values, ["help", "refuse", "partner", "boundary", "missed"]);
+  assert.deepEqual(OLD_BOSS_STORY[1].requiresFlag.values, ["help", "refuse", "missed"]);
+  assert.deepEqual(OLD_BOSS_STORY[2].requiresFlag.values, ["help", "refuse", "partner", "boundary", "missed"]);
   assert.match(getOldBossEpilogue("mentor"), /付費客戶/);
   assert.match(getOldBossEpilogue("walkaway"), /已讀/);
   assert.equal(getOldBossEpilogue(""), "");
 });
 
 test("工讀生故事線接在 D 與 E 公司，並留下可讀的退休尾聲", () => {
-  assert.equal(INTERN_STORY_EVENTS.length, 3);
-  assert.deepEqual(INTERN_STORY_EVENTS.map((event) => event.company), [3, 4, 4]);
-  assert.deepEqual(INTERN_STORY_EVENTS.map((event) => event.chapter), [1, 2, 3]);
-  assert.deepEqual(INTERN_STORY_EVENTS[1].requiresFlag.values, ["teach", "exploit", "missed"]);
-  assert.deepEqual(INTERN_STORY_EVENTS[2].requiresFlag.values, ["teach", "exploit", "keep", "replace", "missed"]);
-  for (const event of INTERN_STORY_EVENTS) {
+  assert.equal(INTERN_STORY.length, 3);
+  assert.deepEqual(INTERN_STORY.map((event) => event.company), [3, 4, 4]);
+  assert.deepEqual(INTERN_STORY.map((event) => event.chapter), [1, 2, 3]);
+  assert.deepEqual(INTERN_STORY[1].requiresFlag.values, ["teach", "exploit", "missed"]);
+  assert.deepEqual(INTERN_STORY[2].requiresFlag.values, ["teach", "exploit", "keep", "replace", "missed"]);
+  for (const event of INTERN_STORY) {
     assert.equal(event.arc, "intern");
     assert.equal(event.flag, "intern");
     assert.ok(event.soft.storyValue);
     assert.ok(event.hard.storyValue);
   }
-  assert.equal(STORY_EVENTS.length, OLD_BOSS_STORY_EVENTS.length + INTERN_STORY_EVENTS.length + AI_STORY_EVENTS.length);
+  assert.equal(STORY_EVENTS.length, 9);
   assert.match(getInternEpilogue("mentor"), /帶新人的前輩/);
   assert.match(getInternEpilogue("automate"), /照表/);
   assert.equal(getInternEpilogue(""), "");
 });
 
 test("工讀生第 2、3 章焦點是傳承、勞動底線與帶隊成本", () => {
-  const chapters = [INTERN_STORY_EVENTS[1], INTERN_STORY_EVENTS[2]];
+  const chapters = [INTERN_STORY[1], INTERN_STORY[2]];
   for (const event of chapters) {
     const copy = [event.title, event.desc, event.soft.action, event.hard.action].join("");
     assert.doesNotMatch(copy, /AI/, copy);
   }
-  assert.match(INTERN_STORY_EVENTS[1].title, /排班/);
-  assert.match(INTERN_STORY_EVENTS[2].soft.action, /帶新人/);
+  assert.match(INTERN_STORY[1].title, /排班/);
+  assert.match(INTERN_STORY[2].soft.action, /帶新人/);
   // storyValue 不變（flag 相容）
-  assert.equal(INTERN_STORY_EVENTS[1].soft.storyValue, "keep");
-  assert.equal(INTERN_STORY_EVENTS[1].hard.storyValue, "replace");
-  assert.equal(INTERN_STORY_EVENTS[2].soft.storyValue, "mentor");
-  assert.equal(INTERN_STORY_EVENTS[2].hard.storyValue, "automate");
+  assert.equal(INTERN_STORY[1].soft.storyValue, "keep");
+  assert.equal(INTERN_STORY[1].hard.storyValue, "replace");
+  assert.equal(INTERN_STORY[2].soft.storyValue, "mentor");
+  assert.equal(INTERN_STORY[2].hard.storyValue, "automate");
 });
 
 test("AI 故事線穿過 B、D、E 公司", () => {
-  assert.equal(AI_STORY_EVENTS.length, 3);
-  assert.deepEqual(AI_STORY_EVENTS.map((event) => event.company), [1, 3, 4]);
-  assert.deepEqual(AI_STORY_EVENTS.map((event) => event.chapter), [1, 2, 3]);
-  assert.deepEqual(AI_STORY_EVENTS[1].requiresFlag.values, ["adopt", "restrict", "missed"]);
-  assert.deepEqual(AI_STORY_EVENTS[2].requiresFlag.values, ["adopt", "restrict", "delegate", "audit", "missed"]);
-  for (const event of AI_STORY_EVENTS) {
+  assert.equal(AI_STORY.length, 3);
+  assert.deepEqual(AI_STORY.map((event) => event.company), [1, 3, 4]);
+  assert.deepEqual(AI_STORY.map((event) => event.chapter), [1, 2, 3]);
+  assert.deepEqual(AI_STORY[1].requiresFlag.values, ["adopt", "restrict", "missed"]);
+  assert.deepEqual(AI_STORY[2].requiresFlag.values, ["adopt", "restrict", "delegate", "audit", "missed"]);
+  for (const event of AI_STORY) {
     assert.equal(event.arc, "ai");
     assert.equal(event.flag, "ai");
     assert.ok(event.soft.storyValue);
     assert.ok(event.hard.storyValue);
   }
-  assert.equal(STORY_EVENTS.length, OLD_BOSS_STORY_EVENTS.length + INTERN_STORY_EVENTS.length + AI_STORY_EVENTS.length);
+  assert.equal(STORY_EVENTS.length, 9);
   assert.match(getAiEpilogue("partner"), /合夥人/);
   assert.match(getAiEpilogue("unplug"), /拔掉/);
   assert.equal(getAiEpilogue(""), "");

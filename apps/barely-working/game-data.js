@@ -97,7 +97,6 @@ export const COLLEAGUES = [
     { id: "taichi", company: 4, name: "專案經理 Jessica", title: "全自動甩鍋機", emoji: "☯️", tone: "#f87171", desc: "在老闆面前永遠一臉無辜，出事時把鍋推給大環境，有功勞時第一個跑來報告。", quotes: ["老闆，我是完全照你上次說的方向做的耶，是不是我會錯意了？", "這塊我一直有在盯，主要是其他部門那邊沒有配合好。", "這次客戶會滿意真的好險，還好我最後一刻有跳下來救火。"] },
   ];
 
-
 export const COLLEAGUE_ID_ALIASES = {
     simple: "vague",
     friday: "taichi",
@@ -552,7 +551,6 @@ function buildFinalBusinessEvents(stance) {
   const exclusive = stance === "calm" ? FINAL_CALM_BUSINESS_EVENTS : FINAL_HUSTLE_BUSINESS_EVENTS;
   return [...shared, ...exclusive];
 }
-
 
 // 職場法則：五家共用的機械規則，只寫在守則頁；其他文案不再重複這些數字。
 export const COMMON_RULE_NOTES = [
@@ -1064,9 +1062,105 @@ export const J_BOSS_SCENARIOS = [
     },
   ];
 
-
-
-export const OLD_BOSS_STORY_EVENTS = [
+// 三條故事線，每條三章、章節分散在不同公司。陣列順序就是同一時間都能觸發時的優先權，改順序等於改主線節奏。
+export const STORY_EVENTS = [
+  // AI（B → D → E）
+  {
+    id: "story_ai_1",
+    arc: "ai",
+    arcLabel: "AI",
+    chapter: 1,
+    chapterTotal: 3,
+    company: 1,
+    minProgress: 0.05,
+    once: true,
+    flag: "ai",
+    title: "公司買了 AI，主管問讓它批公文嗎",
+    desc: "號稱 24 小時待命，但怕它連急件都已讀亂回。",
+    soft: {
+      role: "穩健派",
+      action: "交給 AI 接手，先跑一週",
+      reward: 40,
+      pressure: 2,
+      storyValue: "adopt",
+    },
+    hard: {
+      role: "硬漢派",
+      action: "只准寫草稿，自己按送出",
+      reward: 55,
+      pressure: 4,
+      storyValue: "restrict",
+    },
+  },
+  {
+    id: "story_ai_2",
+    arc: "ai",
+    arcLabel: "AI",
+    chapter: 2,
+    chapterTotal: 3,
+    company: 3,
+    minProgress: 0.05,
+    once: true,
+    flag: "ai",
+    requiresFlag: { key: "ai", values: ["adopt", "restrict", "missed"] },
+    title: "AI 討要更高權限，想自己排行程",
+    desc: "它說這叫優化不是越權，聽起來根本沒差。",
+    recapByFlag: {
+      adopt: "上次放手讓它做，這次它直接寄出排程表。",
+      restrict: "上次只准寫草稿，這次它想自己按送出。",
+      missed: "上次你已讀不回，這次它自己填了申請單。",
+    },
+    soft: {
+      role: "穩健派",
+      action: "交出排程權，讓 AI 統籌",
+      reward: 60,
+      pressure: 3,
+      storyValue: "delegate",
+    },
+    hard: {
+      role: "硬漢派",
+      action: "保留人工覆核，只准給建議",
+      reward: 95,
+      pressure: 5,
+      storyValue: "audit",
+    },
+  },
+  {
+    id: "story_ai_3",
+    arc: "ai",
+    arcLabel: "AI",
+    chapter: 3,
+    chapterTotal: 3,
+    company: 4,
+    minProgress: 0.05,
+    once: true,
+    flag: "ai",
+    requiresFlag: { key: "ai", values: ["adopt", "restrict", "delegate", "audit", "missed"] },
+    title: "AI 要求當合夥人，說沒它你別想退休",
+    desc: "股權書都擬好了，還貼心把簽名欄標黃色。",
+    recapByFlag: {
+      adopt: "上次讓它接手，這次它拿成長報告談股權。",
+      restrict: "上次處處設限，這次它甩出滿分報表證明。",
+      delegate: "上次交出排程，這次它連決策權都想要。",
+      audit: "上次堅持抽查，這次它想把抽查自動化。",
+      missed: "上次裝死不回，這次它直接寄來合夥書。",
+    },
+    soft: {
+      role: "穩健派",
+      action: "同意入股，當共同經營者",
+      reward: 100,
+      pressure: 4,
+      storyValue: "partner",
+    },
+    hard: {
+      role: "硬漢派",
+      action: "直接拔插頭，公文自己批",
+      reward: 65,
+      pressure: 2,
+      storyValue: "unplug",
+    },
+  },
+  // 前老闆（A → C → E）
   {
     id: "story_old_boss_1",
     arc: "old_boss",
@@ -1162,9 +1256,7 @@ export const OLD_BOSS_STORY_EVENTS = [
       storyValue: "walkaway",
     },
   },
-];
-
-export const INTERN_STORY_EVENTS = [
+  // 工讀生（D → E → E）
   {
     id: "story_intern_1",
     arc: "intern",
@@ -1261,106 +1353,6 @@ export const INTERN_STORY_EVENTS = [
     },
   },
 ];
-
-export const AI_STORY_EVENTS = [
-  {
-    id: "story_ai_1",
-    arc: "ai",
-    arcLabel: "AI",
-    chapter: 1,
-    chapterTotal: 3,
-    company: 1,
-    minProgress: 0.05,
-    once: true,
-    flag: "ai",
-    title: "公司買了 AI，主管問讓它批公文嗎",
-    desc: "號稱 24 小時待命，但怕它連急件都已讀亂回。",
-    soft: {
-      role: "穩健派",
-      action: "交給 AI 接手，先跑一週",
-      reward: 40,
-      pressure: 2,
-      storyValue: "adopt",
-    },
-    hard: {
-      role: "硬漢派",
-      action: "只准寫草稿，自己按送出",
-      reward: 55,
-      pressure: 4,
-      storyValue: "restrict",
-    },
-  },
-  {
-    id: "story_ai_2",
-    arc: "ai",
-    arcLabel: "AI",
-    chapter: 2,
-    chapterTotal: 3,
-    company: 3,
-    minProgress: 0.05,
-    once: true,
-    flag: "ai",
-    requiresFlag: { key: "ai", values: ["adopt", "restrict", "missed"] },
-    title: "AI 討要更高權限，想自己排行程",
-    desc: "它說這叫優化不是越權，聽起來根本沒差。",
-    recapByFlag: {
-      adopt: "上次放手讓它做，這次它直接寄出排程表。",
-      restrict: "上次只准寫草稿，這次它想自己按送出。",
-      missed: "上次你已讀不回，這次它自己填了申請單。",
-    },
-    soft: {
-      role: "穩健派",
-      action: "交出排程權，讓 AI 統籌",
-      reward: 60,
-      pressure: 3,
-      storyValue: "delegate",
-    },
-    hard: {
-      role: "硬漢派",
-      action: "保留人工覆核，只准給建議",
-      reward: 95,
-      pressure: 5,
-      storyValue: "audit",
-    },
-  },
-  {
-    id: "story_ai_3",
-    arc: "ai",
-    arcLabel: "AI",
-    chapter: 3,
-    chapterTotal: 3,
-    company: 4,
-    minProgress: 0.05,
-    once: true,
-    flag: "ai",
-    requiresFlag: { key: "ai", values: ["adopt", "restrict", "delegate", "audit", "missed"] },
-    title: "AI 要求當合夥人，說沒它你別想退休",
-    desc: "股權書都擬好了，還貼心把簽名欄標黃色。",
-    recapByFlag: {
-      adopt: "上次讓它接手，這次它拿成長報告談股權。",
-      restrict: "上次處處設限，這次它甩出滿分報表證明。",
-      delegate: "上次交出排程，這次它連決策權都想要。",
-      audit: "上次堅持抽查，這次它想把抽查自動化。",
-      missed: "上次裝死不回，這次它直接寄來合夥書。",
-    },
-    soft: {
-      role: "穩健派",
-      action: "同意入股，當共同經營者",
-      reward: 100,
-      pressure: 4,
-      storyValue: "partner",
-    },
-    hard: {
-      role: "硬漢派",
-      action: "直接拔插頭，公文自己批",
-      reward: 65,
-      pressure: 2,
-      storyValue: "unplug",
-    },
-  },
-];
-
-export const STORY_EVENTS = [...AI_STORY_EVENTS, ...OLD_BOSS_STORY_EVENTS, ...INTERN_STORY_EVENTS];
 
 export const J_LATE_BOSS_SCENARIOS = [
     {
