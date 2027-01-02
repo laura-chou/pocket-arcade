@@ -358,15 +358,24 @@ const createBusinessEvent = (event) => ({
   hard: { role: "硬漢派", reward: 0, chance: null, ...event.hard },
 });
 
-export const FINAL_SHARED_BUSINESS_EVENTS = [
+// E 公司的營業事件。stance 決定只在哪個立場出現（shared 兩邊都有）；
+// stanceText 就地覆寫該立場的按鈕文案，reward／chance 等數字不動。
+export const FINAL_BUSINESS_EVENTS = [
+  // 立場共用
   createBusinessEvent({
     id: "g_biz_01",
+    stance: "shared",
     title: "客戶凌晨三點要改稿早上交",
     soft: { role: "直接開噴", action: "這不是改稿是重生請找別家", reward: 0, pressure: -12 },
     hard: { role: "加錢就改", action: "亮報價單，急件先補加班費", reward: 120, pressure: 10 },
+    stanceText: {
+      calm: { hard: { action: "加錢改先排加班費不熬夜" } },
+      hustle: { hard: { action: "加錢改，叫員工今晚留下。" } },
+    },
   }),
   createBusinessEvent({
     id: "g_biz_02",
+    stance: "shared",
     title: "客戶臨時追加一版且不加預算",
     minProgress: 0.05,
     soft: { role: "收訂金再接", action: "先收訂金追加費再排時程", reward: 100, pressure: 10 },
@@ -374,6 +383,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_biz_03",
+    stance: "shared",
     title: "奧客殺價說工作室很閒算便宜點",
     minProgress: 0.15,
     soft: { role: "直接送客", action: "維持行情，請他去比價。", reward: 0, pressure: -8 },
@@ -381,6 +391,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_biz_04",
+    stance: "shared",
     title: "競爭對手削價競爭，還送免費保固",
     minProgress: 0.35,
     soft: { role: "小幅跟價", action: "小幅跟價，保住基本盤。", reward: 80, pressure: 8 },
@@ -388,6 +399,7 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_biz_05",
+    stance: "shared",
     title: "稅務突襲說發票寫得像小說",
     minProgress: 0.45,
     soft: { role: "乖乖補件繳稅", action: "先停下接案，把帳做乾淨。", reward: 0, pressure: -8 },
@@ -395,31 +407,41 @@ export const FINAL_SHARED_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_biz_06",
+    stance: "shared",
     title: "百萬網紅合作想用曝光抵費用",
     minProgress: 0.7,
     soft: { role: "照價收費", action: "照價收費拒絕白嫖", reward: 100, pressure: 10 },
     hard: { role: "免費接案", action: "免費接案倒貼賭曝光", reward: 300, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 12 },
+    stanceText: {
+      calm: { soft: { action: "照價收費談長期合作" } },
+      hustle: { soft: { action: "照價收費先拿現金再說" } },
+    },
   }),
   createBusinessEvent({
     id: "g_biz_07",
+    stance: "shared",
     title: "投資人帶對賭合約還順便寄養狗",
     minProgress: 0.85,
     soft: { role: "拒絕對賭", action: "拒簽請走狗守住主導權", reward: 0, pressure: -8 },
     hard: { role: "簽下去兼保姆", action: "簽對賭順便當狗保姆", reward: 500, chance: 0.5, failReward: 0, failCostPercent: BOSS_FAIL_COST_PERCENT, pressure: 20 },
+    stanceText: {
+      calm: { soft: { action: "拒絕請走狗介紹寵物旅館" } },
+      hustle: { soft: { role: "先談條件", action: "先把狗留下，再談對賭。" } },
+    },
   }),
   createBusinessEvent({
     id: "g_biz_08",
+    stance: "shared",
     title: "巨頭談入股，想買下主導權",
     desc: "進度 95%，入股不賣斷，還是自己說了算？",
     minProgress: 0.95,
     soft: { role: "接受入股", action: "接受入股不賣斷，先拿資金", reward: 180, pressure: 4 },
     hard: { role: "拒絕入股", action: "拒絕入股，慢慢賺比較自由", reward: 60, pressure: 10 },
   }),
-];
-
-export const FINAL_CALM_BUSINESS_EVENTS = [
+  // 佛系老闆專屬
   createBusinessEvent({
     id: "g_calm_01",
+    stance: "calm",
     title: "最熱那天冷氣罷工員工集體中暑邊緣",
     desc: "佛系經營：先讓人舒服，還是自己扛？",
     minProgress: 0.55,
@@ -428,6 +450,7 @@ export const FINAL_CALM_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_calm_02",
+    stance: "calm",
     title: "交件前十分鐘跳電檔案沒存到",
     desc: "佛系經營：停下來救檔案，還是自己重做？",
     minProgress: 0.65,
@@ -436,6 +459,7 @@ export const FINAL_CALM_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_calm_03",
+    stance: "calm",
     title: "員工想進修課程卡旺季三個月",
     desc: "佛系經營：投資員工，還是先撐過這季？",
     minProgress: 0.5,
@@ -444,6 +468,7 @@ export const FINAL_CALM_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_calm_04",
+    stance: "calm",
     title: "前員工發文說佛系只是口號",
     desc: "佛系經營：把話說清楚，還是公開認錯？",
     minProgress: 0.75,
@@ -452,6 +477,7 @@ export const FINAL_CALM_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_calm_05",
+    stance: "calm",
     title: "會計師提醒加班費從來沒進帳",
     desc: "佛系經營：先補加班費，還是自己先墊？",
     minProgress: 0.6,
@@ -460,17 +486,17 @@ export const FINAL_CALM_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_calm_06",
+    stance: "calm",
     title: "員工問能不能把會議室改成午睡室",
     desc: "佛系經營：讓大家午睡，還是接私案補？",
     minProgress: 0.8,
     soft: { role: "改成午睡室", action: "會議室改午睡室下午再開會", reward: 0, pressure: -8 },
     hard: { role: "接私案補貼", action: "午睡照舊，你接私案補貼", reward: 60, pressure: 6 },
   }),
-];
-
-export const FINAL_HUSTLE_BUSINESS_EVENTS = [
+  // 慣老闆專屬
   createBusinessEvent({
     id: "g_hustle_01",
+    stance: "hustle",
     title: "對手用每天準時下班挖王牌",
     desc: "慣老闆經營：花錢留人，還是收違約金放人？",
     minProgress: 0.25,
@@ -479,6 +505,7 @@ export const FINAL_HUSTLE_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_hustle_02",
+    stance: "hustle",
     title: "大客戶要明天交件團隊連加班三天",
     desc: "慣老闆經營：補休留人，還是壓榨趕案？",
     minProgress: 0.55,
@@ -487,6 +514,7 @@ export const FINAL_HUSTLE_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_hustle_03",
+    stance: "hustle",
     title: "銀行抽銀根供應商全改現金交易",
     desc: "慣老闆經營：談展延，還是砍掉低毛利案件？",
     minProgress: 0.8,
@@ -495,6 +523,7 @@ export const FINAL_HUSTLE_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_hustle_04",
+    stance: "hustle",
     title: "離職員工網路嗆共體時艱當薪水",
     desc: "慣老闆經營：找公關洗版面，還是自嘲賺流量？",
     minProgress: 0.75,
@@ -503,6 +532,7 @@ export const FINAL_HUSTLE_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_hustle_05",
+    stance: "hustle",
     title: "預算不變順便包競爭對手年度活動",
     desc: "慣老闆經營：要求加預算，還是叫團隊通宵？",
     minProgress: 0.6,
@@ -511,6 +541,7 @@ export const FINAL_HUSTLE_BUSINESS_EVENTS = [
   }),
   createBusinessEvent({
     id: "g_hustle_06",
+    stance: "hustle",
     title: "員工想轉兼職，說要去斜槓接案",
     desc: "慣老闆經營：放他兼職，還是綁競業條款？",
     minProgress: 0.85,
@@ -519,37 +550,20 @@ export const FINAL_HUSTLE_BUSINESS_EVENTS = [
   }),
 ];
 
-export const FINAL_BUSINESS_EVENTS = [
-  ...FINAL_SHARED_BUSINESS_EVENTS,
-  ...FINAL_CALM_BUSINESS_EVENTS,
-  ...FINAL_HUSTLE_BUSINESS_EVENTS,
-];
-
-const FINAL_SHARED_STANCE_TEXT = {
-  calm: {
-    g_biz_01: { hard: { action: "加錢改先排加班費不熬夜" } },
-    g_biz_06: { soft: { action: "照價收費談長期合作" } },
-    g_biz_07: { soft: { action: "拒絕請走狗介紹寵物旅館" } },
-  },
-  hustle: {
-    g_biz_01: { hard: { action: "加錢改，叫員工今晚留下。" } },
-    g_biz_06: { soft: { action: "照價收費先拿現金再說" } },
-    g_biz_07: { soft: { role: "先談條件", action: "先把狗留下，再談對賭。" } },
-  },
+const applyStanceText = (event, stance) => {
+  const override = event.stanceText?.[stance];
+  if (!override) return event;
+  return {
+    ...event,
+    soft: { ...event.soft, ...(override.soft || {}) },
+    hard: { ...event.hard, ...(override.hard || {}) },
+  };
 };
 
 function buildFinalBusinessEvents(stance) {
-  const shared = FINAL_SHARED_BUSINESS_EVENTS.map((event) => {
-    const override = FINAL_SHARED_STANCE_TEXT[stance]?.[event.id];
-    if (!override) return event;
-    return {
-      ...event,
-      soft: { ...event.soft, ...(override.soft || {}) },
-      hard: { ...event.hard, ...(override.hard || {}) },
-    };
-  });
-  const exclusive = stance === "calm" ? FINAL_CALM_BUSINESS_EVENTS : FINAL_HUSTLE_BUSINESS_EVENTS;
-  return [...shared, ...exclusive];
+  return FINAL_BUSINESS_EVENTS
+    .filter((event) => event.stance === "shared" || event.stance === stance)
+    .map((event) => applyStanceText(event, stance));
 }
 
 // 職場法則：五家共用的機械規則，只寫在守則頁；其他文案不再重複這些數字。
@@ -1025,42 +1039,161 @@ export const RANDOM_EVENTS = [
   },
 ];
 
-export const J_BOSS_SCENARIOS = [
-    {
-      id: "resignation",
-      minProgress: 0.3,
-      title: "員工拿著辭呈靠近你的辦公室！",
-      soft: { role: "穩健派", action: "畫一張超大願景餅", reward: 45 },
-      hard: { role: "硬漢派", action: "直接批准讓他走", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "inspection",
-      title: "勞動局稽查員已經到一樓大廳！",
-      soft: { role: "穩健派", action: "火速藏好AB打卡表", reward: 45 },
-      hard: { role: "硬漢派", action: "硬拗這叫責任制彈性", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "database",
-      minProgress: 0.3,
-      title: "雷包員工把正式資料庫刪了！",
-      soft: { role: "穩健派", action: "微笑說沒事重做就好", reward: 45 },
-      hard: { role: "硬漢派", action: "當場開噴扣年終", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "office_ac",
-      minProgress: 0.3,
-      title: "下午兩點冷氣壞掉，員工躁動",
-      soft: { role: "穩健派", action: "請十元麥香，心靜自然涼", reward: 45 },
-      hard: { role: "硬漢派", action: "宣布現在開始三溫暖排毒", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "black_heart_post",
-      minProgress: 0.3,
-      title: "靠北版爆紅黑特文，爆料你工作室",
-      soft: { role: "穩健派", action: "派人資扮路人留言洗地護航", reward: 45 },
-      hard: { role: "硬漢派", action: "發信警告爆料者法務見", reward: 80, chance: 0.7, failReward: 0 },
-    },
-  ];
+// E 公司（工作室）的隨機經營事件，照退休進度排；milestone 對應里程碑，
+// requiresPrev 讓後段事件接前面的硬派選擇。
+export const FINAL_RANDOM_SCENARIOS = [
+  {
+    id: "inspection",
+  minProgress: 0,
+    title: "勞動局稽查員已經到一樓大廳！",
+    soft: { role: "穩健派", action: "火速藏好AB打卡表", reward: 45 },
+    hard: { role: "硬漢派", action: "硬拗這叫責任制彈性", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_milestone_01",
+    minProgress: 0.25,
+    milestone: true,
+    title: "首位員工報到，開口先問勞健保",
+    desc: "退休進度 25%，工作室第一次有人來面試。",
+    soft: { role: "穩健派", action: "依法投保，說明試用期規則", reward: 45 },
+    hard: { role: "硬漢派", action: "勞健保全額公司出，不扣薪", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "resignation",
+    minProgress: 0.3,
+    title: "員工拿著辭呈靠近你的辦公室！",
+    soft: { role: "穩健派", action: "畫一張超大願景餅", reward: 45 },
+    hard: { role: "硬漢派", action: "直接批准讓他走", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "database",
+    minProgress: 0.3,
+    title: "雷包員工把正式資料庫刪了！",
+    soft: { role: "穩健派", action: "微笑說沒事重做就好", reward: 45 },
+    hard: { role: "硬漢派", action: "當場開噴扣年終", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "office_ac",
+    minProgress: 0.3,
+    title: "下午兩點冷氣壞掉，員工躁動",
+    soft: { role: "穩健派", action: "請十元麥香，心靜自然涼", reward: 45 },
+    hard: { role: "硬漢派", action: "宣布現在開始三溫暖排毒", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "black_heart_post",
+    minProgress: 0.3,
+    title: "靠北版爆紅黑特文，爆料你工作室",
+    soft: { role: "穩健派", action: "派人資扮路人留言洗地護航", reward: 45 },
+    hard: { role: "硬漢派", action: "發信警告爆料者法務見", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_late_01",
+    minProgress: 0.5,
+    title: "首位員工提離職，想去你前公司",
+    soft: { role: "穩健派", action: "坐下聽完，開留才條件", reward: 45 },
+    hard: { role: "硬漢派", action: "批准辭呈，收回客戶名單", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_milestone_02",
+    minProgress: 0.5,
+    milestone: true,
+    title: "投資人帶對賭約上門，要三年翻三倍",
+    desc: "退休進度 50%，工作室開始被當成標的。",
+    soft: { role: "穩健派", action: "帶約回去，請會計師逐條看", reward: 45 },
+    hard: { role: "硬漢派", action: "要投就投，不簽個人保證", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_consequence_01",
+    minProgress: 0.5,
+    variantOf: "g_milestone_02",
+    requiresPrev: { id: "g_milestone_02", choice: "hard" },
+    title: "簽約後，投資人到處說你不敢承諾",
+    desc: "退休進度 50%，沒簽個人保證的代價開始發酵。",
+    soft: { role: "穩健派", action: "發說明強調現金流長期經營", reward: 45 },
+    hard: { role: "硬漢派", action: "公布對賭條款，讓市場評理", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_late_04",
+    minProgress: 0.55,
+    title: "房東見賺錢，要漲租50%簽五年",
+    soft: { role: "穩健派", action: "談一年短約，爭搬遷緩衝", reward: 45 },
+    hard: { role: "硬漢派", action: "拒漲租，五年約先降原價", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_late_02",
+    minProgress: 0.65,
+    title: "投資人想派財務長，進駐盯帳",
+    soft: { role: "穩健派", action: "先給月報，財務長免進駐", reward: 45 },
+    hard: { role: "硬漢派", action: "帳我自己管，不接受盯場", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_late_05",
+    minProgress: 0.7,
+    title: "核心員工被前東家挖走三個大客戶",
+    soft: { role: "穩健派", action: "約談留人，開分紅彈性工時", reward: 45 },
+    hard: { role: "硬漢派", action: "依競業客戶約，寄存證信", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_late_09",
+    minProgress: 0.7,
+    variantOf: "g_late_05",
+    requiresPrev: { id: "g_late_05", choice: "hard" },
+    title: "前員工告競業，還找媒體爆料",
+    desc: "退休進度 70%，上一場挖角戰開始反噬。",
+    soft: { role: "穩健派", action: "談和解，換撤告保密條款", reward: 45 },
+    hard: { role: "硬漢派", action: "公開合約付款紀錄反訴誣告", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_milestone_03",
+    minProgress: 0.75,
+    milestone: true,
+    title: "同業要收購，要你留任三年員工",
+    desc: "退休進度 75%，自由與現金第一次正面對決。",
+    soft: { role: "穩健派", action: "談顧問約，留品牌與客戶", reward: 45 },
+    hard: { role: "硬漢派", action: "可以賣，但我不再當員工", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_late_03",
+    minProgress: 0.8,
+    title: "前老闆來電，要你免費幫看一下",
+    soft: { role: "穩健派", action: "說目前排滿，介紹付費顧問", reward: 45 },
+    hard: { role: "硬漢派", action: "可以，先簽顧問約報價單", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_late_06",
+    minProgress: 0.85,
+    title: "供應商要求先付款，才肯出貨",
+    soft: { role: "穩健派", action: "先付一半，尾款貨到再結", reward: 45 },
+    hard: { role: "硬漢派", action: "換供應商，舊帳慢慢談", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_late_07",
+    minProgress: 0.9,
+    variantOf: "g_late_04",
+    title: "房東帶仲介看房，不續約下月搬",
+    desc: "退休進度 90%，房東開始逼你表態。",
+    soft: { role: "穩健派", action: "簽短約，同時找備援辦公室", reward: 45 },
+    hard: { role: "硬漢派", action: "合約未到，請尊重租約", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_late_08",
+    minProgress: 0.9,
+    variantOf: "g_late_05",
+    title: "前員工對面開店，掛出你客戶名單",
+    desc: "退休進度 90%，挖角變成正面競爭。",
+    soft: { role: "穩健派", action: "發存證信，要撤客戶名單", reward: 45 },
+    hard: { role: "硬漢派", action: "提告競業秘密求損害賠償", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "g_milestone_04",
+    minProgress: 0.9,
+    milestone: true,
+    title: "退休前最後一關，銀行要清償週轉金",
+    desc: "退休進度 90%，終點前還有最後一筆帳。",
+    soft: { role: "穩健派", action: "談分期，用現金流證明還款", reward: 45 },
+    hard: { role: "硬漢派", action: "還清，要銀行開清償證明", reward: 80, chance: 0.7, failReward: 0 },
+  },
+];
 
 // 三條故事線，每條三章、章節分散在不同公司。陣列順序就是同一時間都能觸發時的優先權，改順序等於改主線節奏。
 export const STORY_EVENTS = [
@@ -1354,126 +1487,7 @@ export const STORY_EVENTS = [
   },
 ];
 
-export const J_LATE_BOSS_SCENARIOS = [
-    {
-      id: "g_late_01",
-      minProgress: 0.5,
-      title: "首位員工提離職，想去你前公司",
-      soft: { role: "穩健派", action: "坐下聽完，開留才條件", reward: 45 },
-      hard: { role: "硬漢派", action: "批准辭呈，收回客戶名單", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_late_02",
-      minProgress: 0.65,
-      title: "投資人想派財務長，進駐盯帳",
-      soft: { role: "穩健派", action: "先給月報，財務長免進駐", reward: 45 },
-      hard: { role: "硬漢派", action: "帳我自己管，不接受盯場", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_late_03",
-      minProgress: 0.8,
-      title: "前老闆來電，要你免費幫看一下",
-      soft: { role: "穩健派", action: "說目前排滿，介紹付費顧問", reward: 45 },
-      hard: { role: "硬漢派", action: "可以，先簽顧問約報價單", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_late_04",
-      minProgress: 0.55,
-      title: "房東見賺錢，要漲租50%簽五年",
-      soft: { role: "穩健派", action: "談一年短約，爭搬遷緩衝", reward: 45 },
-      hard: { role: "硬漢派", action: "拒漲租，五年約先降原價", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_late_05",
-      minProgress: 0.7,
-      title: "核心員工被前東家挖走三個大客戶",
-      soft: { role: "穩健派", action: "約談留人，開分紅彈性工時", reward: 45 },
-      hard: { role: "硬漢派", action: "依競業客戶約，寄存證信", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_late_06",
-      minProgress: 0.85,
-      title: "供應商要求先付款，才肯出貨",
-      soft: { role: "穩健派", action: "先付一半，尾款貨到再結", reward: 45 },
-      hard: { role: "硬漢派", action: "換供應商，舊帳慢慢談", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_milestone_01",
-      minProgress: 0.25,
-      milestone: true,
-      title: "首位員工報到，開口先問勞健保",
-      desc: "退休進度 25%，工作室第一次有人來面試。",
-      soft: { role: "穩健派", action: "依法投保，說明試用期規則", reward: 45 },
-      hard: { role: "硬漢派", action: "勞健保全額公司出，不扣薪", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_milestone_02",
-      minProgress: 0.5,
-      milestone: true,
-      title: "投資人帶對賭約上門，要三年翻三倍",
-      desc: "退休進度 50%，工作室開始被當成標的。",
-      soft: { role: "穩健派", action: "帶約回去，請會計師逐條看", reward: 45 },
-      hard: { role: "硬漢派", action: "要投就投，不簽個人保證", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_milestone_03",
-      minProgress: 0.75,
-      milestone: true,
-      title: "同業要收購，要你留任三年員工",
-      desc: "退休進度 75%，自由與現金第一次正面對決。",
-      soft: { role: "穩健派", action: "談顧問約，留品牌與客戶", reward: 45 },
-      hard: { role: "硬漢派", action: "可以賣，但我不再當員工", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_late_07",
-      minProgress: 0.9,
-      variantOf: "g_late_04",
-      title: "房東帶仲介看房，不續約下月搬",
-      desc: "退休進度 90%，房東開始逼你表態。",
-      soft: { role: "穩健派", action: "簽短約，同時找備援辦公室", reward: 45 },
-      hard: { role: "硬漢派", action: "合約未到，請尊重租約", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_late_08",
-      minProgress: 0.9,
-      variantOf: "g_late_05",
-      title: "前員工對面開店，掛出你客戶名單",
-      desc: "退休進度 90%，挖角變成正面競爭。",
-      soft: { role: "穩健派", action: "發存證信，要撤客戶名單", reward: 45 },
-      hard: { role: "硬漢派", action: "提告競業秘密求損害賠償", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_late_09",
-      minProgress: 0.7,
-      variantOf: "g_late_05",
-      requiresPrev: { id: "g_late_05", choice: "hard" },
-      title: "前員工告競業，還找媒體爆料",
-      desc: "退休進度 70%，上一場挖角戰開始反噬。",
-      soft: { role: "穩健派", action: "談和解，換撤告保密條款", reward: 45 },
-      hard: { role: "硬漢派", action: "公開合約付款紀錄反訴誣告", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_consequence_01",
-      minProgress: 0.5,
-      variantOf: "g_milestone_02",
-      requiresPrev: { id: "g_milestone_02", choice: "hard" },
-      title: "簽約後，投資人到處說你不敢承諾",
-      desc: "退休進度 50%，沒簽個人保證的代價開始發酵。",
-      soft: { role: "穩健派", action: "發說明強調現金流長期經營", reward: 45 },
-      hard: { role: "硬漢派", action: "公布對賭條款，讓市場評理", reward: 80, chance: 0.7, failReward: 0 },
-    },
-    {
-      id: "g_milestone_04",
-      minProgress: 0.9,
-      milestone: true,
-      title: "退休前最後一關，銀行要清償週轉金",
-      desc: "退休進度 90%，終點前還有最後一筆帳。",
-      soft: { role: "穩健派", action: "談分期，用現金流證明還款", reward: 45 },
-      hard: { role: "硬漢派", action: "還清，要銀行開清償證明", reward: 80, chance: 0.7, failReward: 0 },
-    },
-  ];
-
-export const J_FINALE_BOSS_SCENARIOS = [
+export const FINAL_FINALE_SCENARIOS = [
     {
       id: "g_finale_01",
       minProgress: FINAL_STRETCH_PROGRESS,

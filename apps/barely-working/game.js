@@ -56,9 +56,8 @@ import {
   COMPANY_STANCE_EVENTS,
   RANDOM_EVENTS,
   TUTORIAL_BOSS_SCENARIOS,
-  J_BOSS_SCENARIOS,
-  J_LATE_BOSS_SCENARIOS,
-  J_FINALE_BOSS_SCENARIOS,
+  FINAL_RANDOM_SCENARIOS,
+  FINAL_FINALE_SCENARIOS,
   STORY_EVENTS,
   WEEKDAY_NOTES,
   BOSS_WEEKDAY_NOTES,
@@ -446,7 +445,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function getFinalBossEvents() {
-    return [...getFinalStanceEvents(), ...J_BOSS_SCENARIOS, ...J_LATE_BOSS_SCENARIOS];
+    return [...getFinalStanceEvents(), ...FINAL_RANDOM_SCENARIOS];
   }
 
   function getFinalExtraBossEvent() {
@@ -458,7 +457,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function getFinalFinaleBossScenario(progress = getProgressRatio(state.coins, getRetireTarget())) {
-    let eligible = J_FINALE_BOSS_SCENARIOS.filter(
+    let eligible = FINAL_FINALE_SCENARIOS.filter(
       (scenario) => !state.bossFinaleSeen?.[scenario.id] && progress >= (scenario.minProgress || 0),
     );
     // 兩件「推薦接班人」不要連續觸發。
@@ -471,7 +470,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function hasUnseenFinaleScenario() {
-    return J_FINALE_BOSS_SCENARIOS.some((scenario) => !state.bossFinaleSeen?.[scenario.id]);
+    return FINAL_FINALE_SCENARIOS.some((scenario) => !state.bossFinaleSeen?.[scenario.id]);
   }
 
   function maybeScheduleFinalExtraBoss() {
@@ -3794,9 +3793,8 @@ import { createRenderer } from "./renderer.js";
       ...currentStanceEvents,
       ...RANDOM_EVENTS,
       ...allStanceEvents,
-      ...J_BOSS_SCENARIOS,
-      ...J_LATE_BOSS_SCENARIOS,
-      ...J_FINALE_BOSS_SCENARIOS,
+      ...FINAL_RANDOM_SCENARIOS,
+      ...FINAL_FINALE_SCENARIOS,
     ].find((event) => event.id === id) || null;
   }
 

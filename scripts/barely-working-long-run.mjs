@@ -7,9 +7,8 @@ import { chromium } from "playwright-core";
 import {
   COMPANY_STANCE_EVENTS,
   FINAL_BUSINESS_EVENTS,
-  J_BOSS_SCENARIOS,
-  J_FINALE_BOSS_SCENARIOS,
-  J_LATE_BOSS_SCENARIOS,
+  FINAL_FINALE_SCENARIOS,
+  FINAL_RANDOM_SCENARIOS,
   RANDOM_EVENTS,
   RETIRE_THRESHOLD,
   STORY_EVENTS,
@@ -74,9 +73,8 @@ function addBossTitles(entries) {
     if (entry?.title) BOSS_TITLES.add(entry.title);
   }
 }
-addBossTitles(J_BOSS_SCENARIOS);
-addBossTitles(J_LATE_BOSS_SCENARIOS);
-addBossTitles(J_FINALE_BOSS_SCENARIOS);
+addBossTitles(FINAL_RANDOM_SCENARIOS);
+addBossTitles(FINAL_FINALE_SCENARIOS);
 addBossTitles(FINAL_BUSINESS_EVENTS);
 addBossTitles(STORY_EVENTS);
 addBossTitles(RANDOM_EVENTS);

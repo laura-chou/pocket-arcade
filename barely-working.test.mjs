@@ -72,9 +72,8 @@ import {
   RANKS,
   RANDOM_EVENTS,
   TUTORIAL_BOSS_SCENARIOS,
-  J_BOSS_SCENARIOS,
-  J_LATE_BOSS_SCENARIOS,
-  J_FINALE_BOSS_SCENARIOS,
+  FINAL_RANDOM_SCENARIOS,
+  FINAL_FINALE_SCENARIOS,
   FINAL_STRETCH_PROGRESS,
   FINAL_STRETCH_BOSS_DELAY_MULTIPLIER,
   WORKDAY_START_MINUTES,
@@ -106,9 +105,8 @@ test("事件 desc 不得使用「公文送達後」樣板文字，且文案不�
   const general = [
     ...stance,
     ...FINAL_BUSINESS_EVENTS,
-    ...J_BOSS_SCENARIOS,
-    ...J_LATE_BOSS_SCENARIOS,
-    ...J_FINALE_BOSS_SCENARIOS,
+    ...FINAL_RANDOM_SCENARIOS,
+    ...FINAL_FINALE_SCENARIOS,
     ...RANDOM_EVENTS,
   ];
   const story = [...STORY_EVENTS];
@@ -633,49 +631,50 @@ test("中後段公司有規則與立場事件", () => {
   }
   assert.equal(COMPANY_STANCE_EVENTS[4].calm.filter((event) => event.wacky).length, 0);
   assert.equal(COMPANY_STANCE_EVENTS[4].hustle.filter((event) => event.wacky).length, 0);
-  assert.equal(J_BOSS_SCENARIOS.length, 5);
-  assert.equal(J_LATE_BOSS_SCENARIOS.length, 14);
+  assert.equal(FINAL_RANDOM_SCENARIOS.length, 19);
   const finalStanceIds = new Set(COMPANY_STANCE_EVENTS[4].calm.map((event) => event.id));
-  const finalLegacyIds = [...J_BOSS_SCENARIOS, ...J_LATE_BOSS_SCENARIOS].map((event) => event.id);
-  assert.ok(finalLegacyIds.every((id) => !finalStanceIds.has(id)));
-  assert.equal(new Set([...finalStanceIds, ...finalLegacyIds]).size, 33);
-  assert.ok(J_LATE_BOSS_SCENARIOS.every((event) => Number.isFinite(event.minProgress)));
+  const finalRandomIds = FINAL_RANDOM_SCENARIOS.map((event) => event.id);
+  assert.ok(finalRandomIds.every((id) => !finalStanceIds.has(id)));
+  assert.equal(new Set([...finalStanceIds, ...finalRandomIds]).size, 33);
+  assert.ok(FINAL_RANDOM_SCENARIOS.every((event) => Number.isFinite(event.minProgress)), "每則都要有進度門檻");
   assert.deepEqual(
-    J_LATE_BOSS_SCENARIOS.map((scenario) => scenario.minProgress),
-    [0.5, 0.65, 0.8, 0.55, 0.7, 0.85, 0.25, 0.5, 0.75, 0.9, 0.9, 0.7, 0.5, 0.9],
+    FINAL_RANDOM_SCENARIOS.map((scenario) => scenario.minProgress),
+    [0, 0.25, 0.3, 0.3, 0.3, 0.3, 0.5, 0.5, 0.5, 0.55, 0.65, 0.7, 0.7, 0.75, 0.8, 0.85, 0.9, 0.9, 0.9],
+    "池子照退休進度排",
   );
   assert.deepEqual(
-    J_LATE_BOSS_SCENARIOS.filter((scenario) => scenario.milestone).map((scenario) => scenario.id),
+    FINAL_RANDOM_SCENARIOS.filter((scenario) => scenario.milestone).map((scenario) => scenario.id),
     ["g_milestone_01", "g_milestone_02", "g_milestone_03", "g_milestone_04"],
   );
-  const lawsuit = J_LATE_BOSS_SCENARIOS.find((scenario) => scenario.id === "g_late_09");
+  const lawsuit = FINAL_RANDOM_SCENARIOS.find((scenario) => scenario.id === "g_late_09");
   assert.deepEqual(lawsuit.requiresPrev, { id: "g_late_05", choice: "hard" });
-  const investorBacklash = J_LATE_BOSS_SCENARIOS.find((scenario) => scenario.id === "g_consequence_01");
+  const investorBacklash = FINAL_RANDOM_SCENARIOS.find((scenario) => scenario.id === "g_consequence_01");
   assert.deepEqual(investorBacklash.requiresPrev, { id: "g_milestone_02", choice: "hard" });
-  for (const scenario of J_LATE_BOSS_SCENARIOS) {
+  for (const scenario of FINAL_RANDOM_SCENARIOS) {
     assert.equal(scenario.soft.reward, 45);
     assert.equal(scenario.hard.reward, 80);
     assert.equal(scenario.hard.chance, 0.7);
   }
   assert.equal(FINAL_STRETCH_PROGRESS, 0.95);
   assert.equal(FINAL_STRETCH_BOSS_DELAY_MULTIPLIER, 0.85);
-  assert.equal(J_FINALE_BOSS_SCENARIOS.length, 8);
+  assert.equal(FINAL_FINALE_SCENARIOS.length, 8);
   assert.deepEqual(
-    J_FINALE_BOSS_SCENARIOS.map((scenario) => scenario.minProgress),
+    FINAL_FINALE_SCENARIOS.map((scenario) => scenario.minProgress),
     [0.95, 0.95, 0.95, 0.95, 0.95, 0.98, 0.97, 0.99],
   );
-  assert.ok(J_FINALE_BOSS_SCENARIOS.every((scenario) => scenario.finale));
-  for (const scenario of J_FINALE_BOSS_SCENARIOS) {
+  assert.ok(FINAL_FINALE_SCENARIOS.every((scenario) => scenario.finale));
+  assert.ok(FINAL_RANDOM_SCENARIOS.every((scenario) => !scenario.finale), "結局關卡不能混進一般池");
+  for (const scenario of FINAL_FINALE_SCENARIOS) {
     assert.equal(scenario.soft.reward, 45);
     assert.equal(scenario.hard.reward, 80);
     assert.equal(scenario.hard.chance, 0.7);
   }
-  const inspection = J_BOSS_SCENARIOS.find((scenario) => scenario.id === "inspection");
+  const inspection = FINAL_RANDOM_SCENARIOS.find((scenario) => scenario.id === "inspection");
   assert.equal(inspection.soft.role, "穩健派");
   assert.equal(inspection.soft.action, "火速藏好AB打卡表");
   assert.equal(inspection.hard.role, "硬漢派");
   assert.equal(inspection.hard.action, "硬拗這叫責任制彈性");
-  const resignation = J_BOSS_SCENARIOS.find((scenario) => scenario.id === "resignation");
+  const resignation = FINAL_RANDOM_SCENARIOS.find((scenario) => scenario.id === "resignation");
   assert.equal(resignation.hard.note, undefined);
 });
 
@@ -811,7 +810,7 @@ test("Lv3 的退休規劃是 3600 換 9000 減免", () => {
 test("硬漢派事件是 70% 成功、30% 失敗", () => {
   const scenarios = [
     ...RANDOM_EVENTS,
-    ...J_BOSS_SCENARIOS,
+    ...FINAL_RANDOM_SCENARIOS,
     ...Object.values(COMPANY_STANCE_EVENTS).flatMap((stances) => Object.values(stances)).flat(),
   ];
   for (const scenario of scenarios.filter((item) => !/^g_(biz|calm|hustle)_/.test(item.id))) {
