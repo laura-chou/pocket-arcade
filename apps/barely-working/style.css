@@ -1388,7 +1388,7 @@ button, a { font-family: inherit; }
   position: absolute;
   top: 38px;
   left: 150px;
-  width: 148px;
+  width: 126px;
   height: 64px;
   transform: rotate(-1deg);
   padding: 0 10px;
@@ -3890,7 +3890,7 @@ a:focus-visible {
   .employee-bubble { bottom: 190px; }
   .whiteboard { top: 30px; width: 168px; height: 80px; padding: 0 12px; text-align: center; line-height: 20px; }
   .whiteboard span { font-size: 8.5px; }
-  .whiteboard strong { font-size: 18px; }
+  .whiteboard strong { font-size: 17px; }
   .customer { right: 10px; bottom: 26px; width: 176px; }
   .customer-bubble { width: 176px; font-size: 10px; }
   .customer-name { max-width: 164px; }
@@ -3947,7 +3947,7 @@ a:focus-visible {
 @media (min-width: 900px) {
   .phone { --baseboard-bottom: 140px; }
   .whiteboard {
-    width: 190px;
+    width: 166px;
     height: auto;
     min-height: 80px;
     padding: 4px 12px;
