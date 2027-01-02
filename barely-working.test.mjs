@@ -508,7 +508,7 @@ test("公司、職稱與雷包資料彼此對應", () => {
 
 test("A 公司的第 1 章投票也算一票立場", () => {
   assert.deepEqual(COMPANY_STANCE_OPTIONS[0].options.map((option) => option.id), ["fix", "refuse"]);
-  assert.deepEqual(COMPANY_STANCE_OPTIONS[0].options.map((option) => option.title), ["撐住大家庭", "貼出風險警告"]);
+  assert.deepEqual(COMPANY_STANCE_OPTIONS[0].options.map((option) => option.title), ["撐住大家庭", "拒絕當家人"]);
   assert.equal(STANCE_ALIGNMENTS.fix, "conservative");
   assert.equal(STANCE_ALIGNMENTS.refuse, "rebellious");
   assert.deepEqual(getStanceCounts({ 0: "refuse" }), { conservative: 0, rebellious: 1 });
@@ -561,7 +561,7 @@ test("中後段公司有規則與立場事件", () => {
   assert.deepEqual(
     [0, 1, 2, 3, 4].map((index) => COMPANY_STANCE_OPTIONS[index].options.map((option) => option.desc)),
     [
-      ["穩健：撐住大家庭", "硬派：貼出風險警告"],
+      ["穩健：撐住大家庭", "硬派：拒絕當家人"],
       ["穩健：接受舞台", "硬派：拒絕畫餅"],
       ["穩健：擁抱變化", "硬派：站穩腳步"],
       ["穩健：相信明年", "硬派：先顧自己"],

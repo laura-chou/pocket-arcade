@@ -303,8 +303,8 @@ export const COMPANY_STANCE_OPTIONS = {
       },
       {
         id: "refuse",
-        title: "貼出風險警告",
-        desc: "硬派：貼出風險警告",
+        title: "拒絕當家人",
+        desc: "硬派：拒絕當家人",
         effects: { incomeTier: 0.9, eventFactor: 1.2 },
       },
     ],
