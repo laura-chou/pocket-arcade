@@ -3001,42 +3001,43 @@ test("barely-working risky replies charge a 5% penalty when they fail", { skip: 
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(250);
+      // 指定事件進佇列，測試不靠隨機抽卡；機率 0.7 的硬派一定顯示 30% 的賭輸金額。
       await page.evaluate(() => {
         setGameCompany(0);
+        window.__barelyDebug.closeCompanyRule();
         setGameCoins(1000);
+        window.__barelyDebug.setBossQueue([
+          { id: "emp_wd_slacking", companyIndex: 0, queuedAt: Date.now(), variantIndex: -1 },
+        ]);
+        window.__barelyDebug.openQueue();
       });
-      let label = "";
-      let loss = null;
-      for (let attempt = 0; attempt < 30 && !loss; attempt += 1) {
-        const card = await page.evaluate(() => {
-          window.__barelyDebug.enqueueBoss();
-          window.__barelyDebug.openQueue();
-          return (document.querySelector("#bossStare")?.innerText || "").replace(/\s+/g, " ");
-        });
-        await page.waitForTimeout(170);
-        if (card.includes("%")) label = label || card;
-        loss = await page.evaluate(() => {
-          const before = window.__barelyDebug.getState();
-          document.querySelector("#bossStare")?.click();
-          const after = window.__barelyDebug.getState();
-          const fine = after.today.fineSent - before.today.fineSent;
-          if (!fine) return null;
-          return {
-            fine,
-            count: after.today.fineCount - before.today.fineCount,
-            coins: before.coins,
-            spent: after.lifetime.spent - before.lifetime.spent,
-          };
-        });
-        await page.waitForTimeout(200);
-        await page.evaluate(() => document.querySelector("#bossResult")?.click());
-        await page.waitForTimeout(140);
-      }
+      await page.locator("#bossRaid").waitFor({ state: "visible", timeout: 3000 });
+      const label = (await page.locator("#bossStare").innerText()).replace(/\s+/g, " ");
       assert.match(label, /30% -\$/, "硬派選項要顯示會輸掉多少");
-      assert.ok(loss, "硬派賭輸會扣錢");
-      assert.equal(loss.count, 1);
+      assert.match(
+        await page.locator("#bossStare").getAttribute("aria-label"),
+        /30% 機率損失 \$50/,
+        "報讀也要講清楚賭輸多少",
+      );
+
+      const loss = await page.evaluate(() => {
+        const before = window.__barelyDebug.getState();
+        const originalRandom = Math.random;
+        Math.random = () => 0.99;
+        document.querySelector("#bossStare").click();
+        Math.random = originalRandom;
+        const after = window.__barelyDebug.getState();
+        return {
+          fine: after.today.fineSent - before.today.fineSent,
+          count: after.today.fineCount - before.today.fineCount,
+          coins: before.coins,
+          spent: after.lifetime.spent - before.lifetime.spent,
+        };
+      });
+      assert.equal(loss.count, 1, "賭輸記一次罰金");
       assert.equal(loss.fine, Math.min(4500, Math.round(loss.coins * 0.05)));
       assert.equal(loss.spent, loss.fine, "罰金要進累計支出");
+      assert.match(await page.locator("#bossResult").innerText(), /賭輸 -\$50/);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
