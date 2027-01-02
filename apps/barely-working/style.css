@@ -3975,7 +3975,7 @@ a:focus-visible {
   }
 
   .whiteboard strong {
-    font-size: clamp(14px, 3.6vw, 16px);
+    font-size: clamp(14px, 3.6vw, 14px);
     line-height: 1.1;
     overflow-wrap: anywhere;
     text-wrap: balance;
