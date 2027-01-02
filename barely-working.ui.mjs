@@ -1901,7 +1901,7 @@ test("barely-working company rules ride in the first chapter mail", { skip: !has
   }
 });
 
-test("barely-working collection company card opens the shared rule sheet", { skip: !hasChromium }, async () => {
+test("barely-working collection company card opens the company detail", { skip: !hasChromium }, async () => {
   const server = createStaticServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -1934,27 +1934,25 @@ test("barely-working collection company card opens the shared rule sheet", { ski
       assert.ok(board.boardRight < board.exitLeft, "白板不撞出口牌");
       assert.ok(board.boardBottom < board.posterTop, "白板不壓海報");
 
-      // 圖鑑：點公司卡片直接開守則頁（與生存明細共用同一張）
+      // 圖鑑：點公司卡片開公司詳情，只講公司精神與核心文化，不再借用守則頁
       await page.locator("#collectionButton").click();
       await page.waitForTimeout(250);
       await page.locator("#collectionTabCompanies").click();
       await page.waitForTimeout(150);
       await page.locator('.collection-card[data-company-index="0"]').click();
       await page.waitForTimeout(250);
-      assert.equal(await page.locator("#collectionModal").isVisible(), false, "點卡片會關掉圖鑑");
-      assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
-      assert.equal(await page.locator("#companyRuleTitle").innerText(), "A 公司 · 勉強科技");
-      const sheet = await page.locator("#companyRuleEffects").innerText();
-      assert.match(sheet, /職場法則/);
-      assert.match(sheet, /存滿目標金額即可過關/);
-      assert.match(sheet, /壓力超過 50%/);
-      assert.match(sheet, /信件中的抉擇/);
-      assert.match(sheet, /核心文化/);
-      assert.match(sheet, /家人般的無私奉獻/);
-      assert.match(sheet, /目前立場[\s\S]*尚未決定/);
-      await page.locator("#companyRuleClose").click();
+      assert.equal(await page.locator("#collectionDetailModal").isVisible(), true, "公司卡開詳情彈窗");
+      assert.equal(await page.locator("#companyRuleModal").isVisible(), false, "不再共用守則頁");
+      assert.equal(await page.locator("#collectionModal").isVisible(), true, "圖鑑留在後面");
+      assert.equal(await page.locator("#collectionDetailTitle").innerText(), "A 公司 · 勉強科技");
+      const detail = await page.locator("#collectionDetailBody").innerText();
+      assert.match(detail, /公司精神[\s\S]*我們是大家庭/);
+      assert.match(detail, /核心文化[\s\S]*家人般的無私奉獻/);
+      assert.doesNotMatch(detail, /職場法則|目前立場/, "職場法則與立場留在守則頁");
+      await page.locator("#collectionDetailClose").click();
       await page.waitForTimeout(150);
-      assert.equal(await page.locator("#collectionModal").isVisible(), false);
+      assert.equal(await page.locator("#collectionDetailModal").isVisible(), false);
+      assert.equal(await page.locator("#collectionModal").isVisible(), true, "關掉詳情回到圖鑑");
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

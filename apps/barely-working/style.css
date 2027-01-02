@@ -2976,6 +2976,23 @@ button, a { font-family: inherit; }
 .collection-detail-line:first-child { color: #1d4ed8; font-size: 14px; font-weight: 900; }
 .collection-detail-line:last-child { margin-bottom: 0; color: var(--muted); font-size: 14px; font-weight: 800; }
 
+.company-detail-block + .company-detail-block { margin-top: 14px; }
+.company-detail-label {
+  display: block;
+  margin-bottom: 4px;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+.company-detail-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
 .ending-card-icon {
   display: inline-flex;
   flex: none;

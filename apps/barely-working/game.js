@@ -2788,16 +2788,43 @@ import { createRenderer } from "./renderer.js";
     modalReturnFocus = null;
   }
 
-  // 公司卡片直接開守則頁（與生存明細共用同一張），其他卡片維持詳情彈窗。
   function openCollectionCard(card) {
     const companyIndex = card?.dataset?.companyIndex;
     if (companyIndex === undefined) {
       openCollectionDetail(card);
       return;
     }
-    const index = Number(companyIndex);
-    closeCollection();
-    if (!openCompanyRuleModal(index, true)) openCollection();
+    openCompanyDetail(Number(companyIndex), card);
+  }
+
+  // 圖鑑的公司卡只看公司精神與核心文化；職場法則與立場留在生存明細的守則頁。
+  function openCompanyDetail(index, card) {
+    const company = getCompany(index);
+    if (!company || !collectionOpen) return;
+    const stance = getCompanyStance(index);
+    const rows = [
+      { label: "公司精神", text: stance?.motto || company.motto },
+      { label: "核心文化", text: getCompanyCulture(index, stance?.id) || "尚未決定" },
+    ];
+    collectionDetailReturnFocus = card;
+    collectionDetailOpen = true;
+    hideDetail();
+    dom.collectionDetailTitle.textContent = `${company.short} · ${company.name}`;
+    dom.collectionDetailBody.replaceChildren(...rows.map(({ label, text }) => {
+      const block = document.createElement("div");
+      block.className = "company-detail-block";
+      const key = document.createElement("span");
+      key.className = "company-detail-label";
+      key.textContent = label;
+      const value = document.createElement("p");
+      value.className = "company-detail-text";
+      value.textContent = text;
+      block.append(key, value);
+      return block;
+    }));
+    dom.collectionDetailModal.hidden = false;
+    Sound.click();
+    dom.collectionDetailClose.focus();
   }
 
   function openCollectionDetail(card) {
