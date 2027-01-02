@@ -10,6 +10,7 @@ export function createRenderer({
   setPressureWarned,
   getCompany,
   getCompanyStance,
+  getCompanyMotto,
   getCompanyDrink,
   getPosterNoteIndex,
   getWalletLabel,
@@ -206,8 +207,9 @@ export function createRenderer({
     const stance = boss ? getCompanyStance() : null;
     COMPANIES.forEach((item) => dom.phone.classList.toggle(item.className, item.className === company.className));
     dom.whiteboardKicker.textContent = `${company.short} · ${company.name}`;
-    dom.whiteboardMotto.textContent = stance?.motto || company.motto;
-    dom.whiteboardMotto.title = stance?.motto || company.motto;
+    const motto = getCompanyMotto(company, stance);
+    dom.whiteboardMotto.textContent = motto;
+    dom.whiteboardMotto.title = motto;
     dom.walletLabel.textContent = getWalletLabel();
     dom.wallet.title = isFinalCompany() ? "營運資金：創業基金＋營業收入－支出" : "精神賠償金";
     const reportLabel = boss ? "營運明細" : "生存明細";

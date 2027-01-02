@@ -3,6 +3,7 @@ import {
   EVENT_COEFFICIENTS,
   getCommonRuleNotes,
   getCompanyCulture,
+  getCompanyMotto,
   STORY_EVENT_REWARD_MULTIPLIER,
   BOSS_FAIL_COST_CAP,
   BOSS_FAIL_COST_PERCENT,
@@ -525,6 +526,15 @@ import { createRenderer } from "./renderer.js";
     const stance = getCompanyStance(index);
     if (stance) return { ...stance.effects, label: stance.title, desc: stance.desc };
     return COMPANY_RULES[index] || null;
+  }
+
+  // 圖鑑與守則頁共用同一份公司精神／核心文化；E 公司依立場分岔。
+  function getCompanyProfile(index) {
+    const stance = getCompanyStance(index);
+    return {
+      motto: getCompanyMotto(getCompany(index), stance),
+      culture: getCompanyCulture(index, stance?.id) || "尚未決定",
+    };
   }
 
   let retireStoryPending = false;
@@ -2006,6 +2016,7 @@ import { createRenderer } from "./renderer.js";
     setPressureWarned: (value) => { pressureWarned = value; },
     getCompany,
     getCompanyStance,
+    getCompanyMotto,
     getCompanyDrink,
     getPosterNoteIndex,
     getWalletLabel,
@@ -2801,10 +2812,10 @@ import { createRenderer } from "./renderer.js";
   function openCompanyDetail(index, card) {
     const company = getCompany(index);
     if (!company || !collectionOpen) return;
-    const stance = getCompanyStance(index);
+    const profile = getCompanyProfile(index);
     const rows = [
-      { label: "公司精神", text: stance?.motto || company.motto },
-      { label: "核心文化", text: getCompanyCulture(index, stance?.id) || "尚未決定" },
+      { label: "公司精神", text: profile.motto },
+      { label: "核心文化", text: profile.culture },
     ];
     collectionDetailReturnFocus = card;
     collectionDetailOpen = true;
@@ -2929,13 +2940,15 @@ import { createRenderer } from "./renderer.js";
     dom.collectionRankCount.textContent = `${seenRanks} / ${rankTotal}`;
     dom.collectionEndingCount.textContent = `${seenEndings} / ${RETIREMENT_TITLE_ORDER.length}`;
 
+    const lockedCollectionCard = (detail) => `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜${detail}"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
+
     dom.collectionCustomerGrid.innerHTML = groups.map((group) => {
       const heading = finalCompany
         ? `<div class="collection-group-head"><strong>${group.label}</strong><span>${countUnlocked(group.visitors)} / ${group.visitors.length}</span></div>`
         : "";
       return heading + group.visitors.map((customer) => {
         if (!state.unlocked[customer.id]) {
-          return `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜還沒遇見的職場${group.noun}。繼續上班，總會遇到。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
+          return lockedCollectionCard(`還沒遇見的職場${group.noun}。繼續上班，總會遇到。`);
         }
         const visits = state.visits[customer.id] || 0;
         const quotes = Array.isArray(customer.quotes) ? customer.quotes.filter(Boolean) : [];
@@ -2949,21 +2962,20 @@ import { createRenderer } from "./renderer.js";
     dom.collectionCompanyGrid.innerHTML = COMPANIES.map((company, index) => {
       const visits = state.companyVisits[index] || 0;
       if (!visits) {
-        return `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜還沒入職的公司。換幾次工作，總會輪到。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
+        return lockedCollectionCard(`還沒入職的公司。換幾次工作，總會輪到。`);
       }
       const current = index === activeCompanyIndex;
       const display = index === COMPANIES.length - 1 ? getCompany(index) : company;
       const stance = index === COMPANIES.length - 1 ? getCompanyStance(index) : null;
-      const motto = stance?.motto || display.motto;
       const stanceText = stance ? ` · ${stance.title}` : "";
-      const culture = getCompanyCulture(index, stance?.id) || "尚未決定";
+      const { motto, culture } = getCompanyProfile(index);
       return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" role="button" aria-haspopup="dialog" data-company-index="${index}" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${motto}｜${culture}${stanceText}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div></article>`;
     }).join("");
 
     const collectionRanks = [...RANKS, FINAL_RANK];
     dom.collectionRankGrid.innerHTML = collectionRanks.map((rank, index) => {
       if (!state.rankSeen[index]) {
-        return `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜還沒解鎖的職稱。再離職幾次，就會看見。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
+        return lockedCollectionCard(`還沒解鎖的職稱。再離職幾次，就會看見。`);
       }
       const displayRank = rank;
       return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${displayRank.title}｜${displayRank.desc}｜${index === currentRankIndex ? "目前職稱" : "已解鎖"}`)}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${displayRank.title}</span></div></article>`;
@@ -2971,7 +2983,7 @@ import { createRenderer } from "./renderer.js";
 
     dom.collectionEndingGrid.innerHTML = RETIREMENT_TITLE_ORDER.map((title) => {
       if (!meta.endingsSeen[title]) {
-        return `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜還沒解鎖的退休稱號。走完一輪，才知道自己變成誰。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
+        return lockedCollectionCard(`還沒解鎖的退休稱號。走完一輪，才知道自己變成誰。`);
       }
       const quote = RETIREMENT_TITLE_QUOTES[title] || "";
       const condition = RETIREMENT_TITLE_CONDITIONS[title] || "";
@@ -3577,24 +3589,29 @@ import { createRenderer } from "./renderer.js";
     return option;
   }
 
+  function createRuleNotes(rows) {
+    const block = document.createElement("div");
+    block.className = "company-rule-stance-info company-rule-notes";
+    block.innerHTML = rows
+      .map(([label, value]) => `<div class="report-note-row">${label ? `<span class="report-note-label">${label}</span>` : ""}<span class="report-note-value">${value}</span></div>`)
+      .join("");
+    return block;
+  }
+
   function renderCompanyRuleRows(index, selectedStance) {
-    const laws = document.createElement("div");
-    laws.className = "company-rule-stance-info company-rule-notes";
-    laws.innerHTML = getCommonRuleNotes().map((line, lineIndex) => `<div class="report-note-row">${lineIndex === 0 ? '<span class="report-note-label">職場法則</span>' : ""}<span class="report-note-value">${line}</span></div>`).join("");
-
-    const culture = document.createElement("div");
-    culture.className = "company-rule-stance-info company-rule-notes";
-    const cultureText = getCompanyCulture(index, selectedStance?.id) || "尚未決定";
-    culture.innerHTML = `<div class="report-note-row"><span class="report-note-label">核心文化</span><span class="report-note-value">${cultureText}</span></div>`;
-
-    const notes = document.createElement("div");
-    notes.className = "company-rule-stance-info company-rule-notes";
-    const stanceRows = COMPANY_STANCE_OPTIONS[index]
-      ? `<div class="report-note-row"><span class="report-note-label">目前立場</span><span class="report-note-value"><strong>${selectedStance ? selectedStance.title : "尚未決定"}</strong></span></div><div class="report-note-row"><span class="report-note-label">立場累積</span><span class="report-note-value"><strong>保守 ${getStanceCounts(state.companyStances).conservative}｜反抗 ${getStanceCounts(state.companyStances).rebellious}</strong></span></div>`
-      : "";
+    const laws = createRuleNotes(getCommonRuleNotes().map((line, lineIndex) => [lineIndex === 0 ? "職場法則" : "", line]));
+    const culture = createRuleNotes([["核心文化", getCompanyProfile(index).culture]]);
+    const counts = getStanceCounts(state.companyStances);
     const replies = state.companyReplies[index] || { mail: 0, chat: 0 };
-    const replyRow = `<div class="report-note-row"><span class="report-note-label">這家公司的回覆</span><span class="report-note-value"><strong>郵件 ${replies.mail} 封・訊息 ${replies.chat} 則</strong></span></div>`;
-    notes.innerHTML = `${stanceRows}${replyRow}`;
+    const notes = createRuleNotes([
+      ...(COMPANY_STANCE_OPTIONS[index]
+        ? [
+            ["目前立場", `<strong>${selectedStance ? selectedStance.title : "尚未決定"}</strong>`],
+            ["立場累積", `<strong>保守 ${counts.conservative}｜反抗 ${counts.rebellious}</strong>`],
+          ]
+        : []),
+      ["這家公司的回覆", `<strong>郵件 ${replies.mail} 封・訊息 ${replies.chat} 則</strong>`],
+    ]);
     return [laws, culture, notes];
   }
 
