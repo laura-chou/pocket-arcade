@@ -155,29 +155,6 @@ button, a { font-family: inherit; }
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
 }
 
-.phone.company-1 {
-  --office-wall-hi: #edf1e8;
-  --office-wall-mid: #dbe4d5;
-  --office-wall-low: #b9c9b2;
-  --office-glow: rgba(246, 250, 240, 0.9);
-  --office-grid-1: rgba(101, 120, 95, 0.11);
-  --office-grid-2: rgba(101, 120, 95, 0.08);
-  --office-desk-hi: #eef1e8;
-  --office-desk-low: #c3cfba;
-  --office-desk-front-hi: #c3cfba;
-  --office-desk-front-mid: #8fa184;
-  --office-desk-front-low: #64765d;
-  --office-frame: #8a9b80;
-  --office-paper: #f7f8ef;
-  --office-paper-ink: #35402f;
-  --office-paper-muted: #6b7a5f;
-  --office-line: #c9d3c1;
-  --office-window-hi: #d9e8cf;
-  --office-window-low: #f7faf2;
-  --office-city-1: #6b7a5f;
-  --office-city-2: #4b5d3f;
-  --office-accent: #65a30d;
-}
 
 .phone.company-2 {
   --office-wall-hi: #f4efe3;
@@ -203,30 +180,6 @@ button, a { font-family: inherit; }
   --office-accent: #d97706;
 }
 
-.phone.company-3 {
-  --office-wall-hi: #2b3648;
-  --office-wall-mid: #1f2a3a;
-  --office-wall-low: #111827;
-  --office-glow: rgba(56, 189, 248, 0.16);
-  --office-grid-1: rgba(56, 189, 248, 0.1);
-  --office-grid-2: rgba(56, 189, 248, 0.06);
-  --office-desk-hi: #334155;
-  --office-desk-low: #1f2937;
-  --office-desk-front-hi: #334155;
-  --office-desk-front-mid: #1f2937;
-  --office-desk-front-low: #0f172a;
-  --office-frame: #38bdf8;
-  --office-paper: #1e293b;
-  --office-paper-ink: #e2e8f0;
-  --office-paper-muted: #94a3b8;
-  --office-line: #475569;
-  --office-window-hi: #bfdbfe;
-  --office-window-low: #e0f2fe;
-  --office-window-bottom: #f8fafc;
-  --office-city-1: #334155;
-  --office-city-2: #1e293b;
-  --office-accent: #22d3ee;
-}
 
 .phone.company-4 {
   --office-wall-hi: #f8efe4;
@@ -300,77 +253,6 @@ button, a { font-family: inherit; }
   --office-accent: #22c55e;
 }
 
-.phone.company-7 {
-  --office-wall-hi: #f8eeee;
-  --office-wall-mid: #f0dcdc;
-  --office-wall-low: #ddc2c2;
-  --office-glow: rgba(255, 248, 248, 0.9);
-  --office-grid-1: rgba(140, 80, 80, 0.1);
-  --office-grid-2: rgba(140, 80, 80, 0.07);
-  --office-desk-hi: #f5e4e4;
-  --office-desk-low: #d3aaaa;
-  --office-desk-front-hi: #d3aaaa;
-  --office-desk-front-mid: #b27f7f;
-  --office-desk-front-low: #8c5b5b;
-  --office-frame: #b98a8a;
-  --office-paper: #fff8f8;
-  --office-paper-ink: #412a2a;
-  --office-paper-muted: #8a6464;
-  --office-line: #e2caca;
-  --office-window-hi: #f0caca;
-  --office-window-low: #fff8f8;
-  --office-city-1: #a87979;
-  --office-city-2: #835858;
-  --office-accent: #f97316;
-}
-
-.phone.company-8 {
-  --office-wall-hi: #f8f1df;
-  --office-wall-mid: #eee0c5;
-  --office-wall-low: #dcc9a3;
-  --office-glow: rgba(255, 251, 240, 0.9);
-  --office-grid-1: rgba(150, 120, 70, 0.1);
-  --office-grid-2: rgba(150, 120, 70, 0.07);
-  --office-desk-hi: #f5ebd3;
-  --office-desk-low: #cfb98d;
-  --office-desk-front-hi: #cfb98d;
-  --office-desk-front-mid: #b29a6c;
-  --office-desk-front-low: #8d7449;
-  --office-frame: #b49b6b;
-  --office-paper: #fffaf0;
-  --office-paper-ink: #3f3521;
-  --office-paper-muted: #85704f;
-  --office-line: #e1d0b4;
-  --office-window-hi: #f2dfb9;
-  --office-window-low: #fffaf0;
-  --office-city-1: #a58a5e;
-  --office-city-2: #806947;
-  --office-accent: #d97706;
-}
-
-.phone.company-9 {
-  --office-wall-hi: #eaf2f3;
-  --office-wall-mid: #d9e6e8;
-  --office-wall-low: #bed2d6;
-  --office-glow: rgba(246, 253, 253, 0.9);
-  --office-grid-1: rgba(70, 110, 115, 0.1);
-  --office-grid-2: rgba(70, 110, 115, 0.07);
-  --office-desk-hi: #e4eef0;
-  --office-desk-low: #b2c8cc;
-  --office-desk-front-hi: #b2c8cc;
-  --office-desk-front-mid: #8fa9ad;
-  --office-desk-front-low: #688287;
-  --office-frame: #7f9aa3;
-  --office-paper: #f7fcfd;
-  --office-paper-ink: #26383e;
-  --office-paper-muted: #647b80;
-  --office-line: #c8dde0;
-  --office-window-hi: #c7e3e7;
-  --office-window-low: #f8fdfe;
-  --office-city-1: #66858a;
-  --office-city-2: #4d696e;
-  --office-accent: #14b8a6;
-}
 
 /* ---------- office level themes ---------- */
 .phone.office-level-1 {
@@ -934,7 +816,6 @@ button, a { font-family: inherit; }
 }
 
 
-
 .pressure-bar[data-level="mid"] .pressure-fill { background: #f59e0b; }
 .pressure-bar[data-level="warn"] .pressure-fill { background: #f97316; }
 .pressure-bar[data-level="warn"] { border-color: #fdba74; }
@@ -1123,8 +1004,6 @@ button, a { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .queue-chip.has-queue:not(:disabled) { animation: none; }
 }
-
-
 
 
 .resign-button {
@@ -1372,15 +1251,10 @@ button, a { font-family: inherit; }
 }
 
 .phone.company-0 .window-scene .scene-0,
-.phone.company-1 .window-scene .scene-1,
 .phone.company-2 .window-scene .scene-2,
-.phone.company-3 .window-scene .scene-3,
 .phone.company-4 .window-scene .scene-4,
 .phone.company-5 .window-scene .scene-5,
-.phone.company-6 .window-scene .scene-6,
-.phone.company-7 .window-scene .scene-7,
-.phone.company-8 .window-scene .scene-8,
-.phone.company-9 .window-scene .scene-9 {
+.phone.company-6 .window-scene .scene-6 {
   display: block;
 }
 
@@ -1412,14 +1286,9 @@ button, a { font-family: inherit; }
 .wall-plant .plant-variant { display: none; }
 .phone.company-0 .plant-variant-0,
 .phone.company-4 .plant-variant-0,
-.phone.company-8 .plant-variant-0,
-.phone.company-1 .plant-variant-1,
 .phone.company-5 .plant-variant-1,
-.phone.company-9 .plant-variant-1,
 .phone.company-2 .plant-variant-2,
-.phone.company-6 .plant-variant-2,
-.phone.company-3 .plant-variant-3,
-.phone.company-7 .plant-variant-3 { display: block; }
+.phone.company-6 .plant-variant-2 { display: block; }
 
 .baseboard {
   position: absolute;
@@ -1620,13 +1489,6 @@ button, a { font-family: inherit; }
 .is-night .poster {
   filter: brightness(0.72) saturate(0.8);
 }
-
-.phone.company-3.is-night .whiteboard,
-.phone.company-3.is-night .poster {
-  filter: none;
-}
-
-.phone.company-3.is-night .night-overlay { opacity: 0.5; }
 
 .is-night .desk-file-stack {
   filter: brightness(0.72) saturate(0.8) drop-shadow(0 4px 4px rgba(15, 23, 42, 0.12));
@@ -3253,25 +3115,6 @@ button, a { font-family: inherit; }
   font-weight: 700;
 }
 
-.company-rule-effect {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 10px;
-  border: 1px solid #dbe4ee;
-  border-radius: 9px;
-  background: #f8fafc;
-  color: #334155;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.company-rule-effect strong {
-  color: #0f172a;
-  font-size: 12px;
-}
-
 .company-rule-report-hint {
   margin: 0;
   color: #64748b;
@@ -3581,11 +3424,6 @@ button, a { font-family: inherit; }
   transition: width 0.3s ease;
 }
 .stat-fraction { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 0.02em; }
-.stat-rows { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; }
-.stat-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.stat-row-label { color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
-.stat-row-value { color: var(--ink); font-size: 15px; font-weight: 900; line-height: 1.15; white-space: nowrap; }
-.stat-row-value small { margin-left: 2px; color: var(--muted); font-size: 8px; font-weight: 700; }
 
 .section-head {
   display: flex;
@@ -3862,7 +3700,6 @@ button, a { font-family: inherit; }
 }
 
 
-
 @keyframes criticalSign {
   0%, 100% {
     box-shadow:
@@ -4000,8 +3837,6 @@ button, a { font-family: inherit; }
   10% { opacity: 1; }
   100% { transform: translate3d(var(--dx, 0px), 780px, 0) rotate(var(--rot, 420deg)); opacity: 0; }
 }
-
-
 
 
 button:focus-visible,
@@ -4606,9 +4441,6 @@ a:focus-visible {
 /* ---------- 工作室裝潢與下班打卡 ---------- */
 
 
-
-
-
 .phone.office-level-1 .wall-plant .plant-variant,
 .phone.office-level-2 .wall-plant .plant-variant,
 .phone.office-level-3 .wall-plant .plant-variant,
@@ -4941,7 +4773,6 @@ a:focus-visible {
 }
 
 
-
 .rotate-device { display: none; }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -5081,9 +4912,6 @@ a:focus-visible {
   .desktop-report-stats .stat-value {
     font-size: 21px;
   }
-
-  .desktop-report-stats .stat-row-label { font-size: 11px; }
-  .desktop-report-stats .stat-row-value { font-size: 17px; }
 
   .desktop-report-items {
     gap: 8px;
@@ -5514,7 +5342,6 @@ a:focus-visible {
 .boss-dodge small { color: #a16207; }
 
 
-
 /* ==========================================================================
    Office-document theme (append to apps/barely-working/style.css)
    台灣壓抑辦公室 × 粗線條社畜漫畫：識別證吊掛、環境光、實體辦公文件、壓力暗角。
@@ -5545,7 +5372,6 @@ a:focus-visible {
   box-shadow: inset 0 0 calc(40px + var(--pressure) * 90px)
     rgba(20, 8, 8, calc(var(--pressure) * 0.45));
 }
-
 
 
 /* 壓力 ≥80（既有 high 門檻）震整個舞台；右欄文字不受影響 */
@@ -5860,10 +5686,6 @@ a:focus-visible {
   .desktop-sidebar .stat-value small {
     color: #7c6a4f;
   }
-
-  .desktop-sidebar .stat-row-label { color: #6b543a; }
-  .desktop-sidebar .stat-row-value { color: #21180f; }
-  .desktop-sidebar .stat-row-value small { color: #7c6a4f; }
 
   /* 1：牛皮紙薪資袋 */
   .desktop-sidebar .stat-card:nth-child(1) {
@@ -6192,10 +6014,6 @@ a:focus-visible {
   .report-card .stat-value small {
     color: #7c6a4f;
   }
-
-  .report-card .stat-row-label { color: #6b543a; }
-  .report-card .stat-row-value { color: #21180f; font-size: 16px; }
-  .report-card .stat-row-value small { color: #7c6a4f; }
 
   /* 1：牛皮紙薪資袋 */
   .report-card .stat-card:nth-child(1) {

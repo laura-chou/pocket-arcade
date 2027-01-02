@@ -19,11 +19,8 @@ export function getRank(count) {
 
 // 職稱評語吃該公司的立場票：保守走 steady、反抗走 rebel；沒票（舊存檔）沿用 steady。
 export function getRankComment(rank, stanceId = "") {
-  const comment = rank?.comment;
-  if (!comment) return "";
-  if (typeof comment === "string") return comment;
   const key = STANCE_ALIGNMENTS[stanceId] === "rebellious" ? "rebel" : "steady";
-  return comment[key] || "";
+  return rank?.comment?.[key] || "";
 }
 
 export const RESIGN_THRESHOLDS = [700, 1150, 2500, 4550];
