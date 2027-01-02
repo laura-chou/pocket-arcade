@@ -108,8 +108,7 @@ test("事件 desc 不得使用「公文送達後」樣板文字，且文案不�
     ...J_BOSS_SCENARIOS,
     ...J_LATE_BOSS_SCENARIOS,
     ...J_FINALE_BOSS_SCENARIOS,
-    ...RANDOM_EVENTS.weekday,
-    ...RANDOM_EVENTS.weekend,
+    ...RANDOM_EVENTS,
   ];
   const story = [...STORY_EVENTS];
   for (const event of [...general, ...story]) {
@@ -619,10 +618,9 @@ test("中後段公司有規則與立場事件", () => {
   assert.equal(BOSS_FAIL_COST_CAP, 4500);
   assert.ok(FINAL_BUSINESS_EVENTS.every((event) => !event.soft.cost && !event.hard.cost));
   assert.ok(FINAL_BUSINESS_EVENTS.every((event) => !event.finale));
-  assert.equal(RANDOM_EVENTS.weekday.filter((event) => event.wacky).length, 1);
-  assert.equal(RANDOM_EVENTS.weekday.length, 14);
-  assert.equal(RANDOM_EVENTS.weekend.length, 9);
-  const randomEventIds = [...RANDOM_EVENTS.weekday, ...RANDOM_EVENTS.weekend].map((event) => event.id);
+  assert.equal(RANDOM_EVENTS.filter((event) => event.wacky).length, 1);
+  assert.equal(RANDOM_EVENTS.length, 23);
+  const randomEventIds = RANDOM_EVENTS.map((event) => event.id);
   assert.equal(new Set(randomEventIds).size, randomEventIds.length);
   for (const index of [1, 2, 3]) {
     for (const stanceId of expectedStances[index]) {
@@ -811,8 +809,7 @@ test("Lv3 的退休規劃是 3600 換 9000 減免", () => {
 
 test("硬漢派事件是 70% 成功、30% 失敗", () => {
   const scenarios = [
-    ...RANDOM_EVENTS.weekday,
-    ...RANDOM_EVENTS.weekend,
+    ...RANDOM_EVENTS,
     ...J_BOSS_SCENARIOS,
     ...Object.values(COMPANY_STANCE_EVENTS).flatMap((stances) => Object.values(stances)).flat(),
   ];

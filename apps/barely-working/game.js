@@ -517,7 +517,7 @@ import { createRenderer } from "./renderer.js";
 
   function getCompanyWackyEvent() {
     const stance = getCompanyStance(activeCompanyIndex);
-    const events = (stance && COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id]) || RANDOM_EVENTS.weekday;
+    const events = (stance && COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id]) || RANDOM_EVENTS;
     return events.find((event) => event.wacky) || null;
   }
 
@@ -714,12 +714,12 @@ import { createRenderer } from "./renderer.js";
 
     const stance = getCompanyStance(activeCompanyIndex);
     const stanceEvents = stance ? COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id] || [] : [];
-    const generalEvents = [...RANDOM_EVENTS.weekday, ...RANDOM_EVENTS.weekend].filter((scenario) => meetsRequiresPrev(scenario) && !isBossQueued(scenario.id));
+    const generalEvents = RANDOM_EVENTS.filter((scenario) => meetsRequiresPrev(scenario) && !isBossQueued(scenario.id));
     if (stanceEvents.length) {
       const progress = getProgressRatio(state.coins, getResignThreshold(state.resignCount));
       const eligibleEvents = [...stanceEvents]
         .filter((scenario) => (!scenario.minProgress || progress >= scenario.minProgress) && meetsRequiresPrev(scenario) && !isBossQueued(scenario.id));
-      // 一般事件（含 weekend 池）以低權重混入，不再被 stance 完全遮蔽。
+      // 一般事件以低權重混入，不再被 stance 完全遮蔽。
       const weights = Object.fromEntries(generalEvents.map((scenario) => [scenario.id, 0.35]));
       // signatureSeen also gates the first event after a stance is chosen.
       return {
@@ -3792,8 +3792,7 @@ import { createRenderer } from "./renderer.js";
     return [
       ...TUTORIAL_BOSS_SCENARIOS,
       ...currentStanceEvents,
-      ...RANDOM_EVENTS.weekday,
-      ...RANDOM_EVENTS.weekend,
+      ...RANDOM_EVENTS,
       ...allStanceEvents,
       ...J_BOSS_SCENARIOS,
       ...J_LATE_BOSS_SCENARIOS,

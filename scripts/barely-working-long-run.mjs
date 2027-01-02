@@ -79,7 +79,7 @@ addBossTitles(J_LATE_BOSS_SCENARIOS);
 addBossTitles(J_FINALE_BOSS_SCENARIOS);
 addBossTitles(FINAL_BUSINESS_EVENTS);
 addBossTitles(STORY_EVENTS);
-for (const entries of Object.values(RANDOM_EVENTS)) addBossTitles(entries);
+addBossTitles(RANDOM_EVENTS);
 for (const company of Object.values(COMPANY_STANCE_EVENTS)) {
   for (const entries of Object.values(company)) addBossTitles(entries);
 }

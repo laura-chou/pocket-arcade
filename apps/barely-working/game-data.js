@@ -884,151 +884,148 @@ export const TUTORIAL_BOSS_SCENARIOS = [
     hard: { role: "硬漢派", action: "五家而已，照衝", reward: 80, chance: 0.7, failReward: 0 },
   },
 ];
-export const RANDOM_EVENTS = {
-    weekday: [
-      {
-        id: "emp_wd_slacking",
-        title: "摸魚時，主管突然出現在背後",
-        soft: { role: "穩健派", action: "切Excel假裝核對報表", reward: 45 },
-        hard: { role: "硬漢派", action: "淡定說是在做競品調查", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_wd_potluck",
-        title: "福委會要每人掏500幫主管慶生",
-        soft: { role: "穩健派", action: "轉五百消災，自尊先放著", reward: 45 },
-        hard: { role: "硬漢派", action: "回「吃土中，精神祝福」", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "urgent_meeting",
-        title: "PM突然發起簡單對齊一下會議",
-        soft: { role: "穩健派", action: "帶筆記本進去瘋狂點頭", reward: 45 },
-        hard: { role: "硬漢派", action: "問「這件事不能打字嗎？」", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "groupchat",
-        title: "雷包同事在群組 @你 幫忙收尾！",
-        soft: { role: "穩健派", action: "禮貌回覆晚點再看", reward: 45 },
-        hard: { role: "硬漢派", action: "截圖證據直接甩回去", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_wd_credit_steal",
-        title: "開會隔壁主管把你提案講成他功勞",
-        soft: { role: "穩健派", action: "會後私寄原始檔給大老闆", reward: 45 },
-        hard: { role: "硬漢派", action: "問這不是我上週版本嗎", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_wd_wacky_cup",
-        wacky: true,
-        title: "尾牙頭獎董事長舊保溫杯，要感言",
-        soft: { role: "穩健派", action: "上台感謝稱讚保溫效果好", reward: 45 },
-        hard: { role: "硬漢派", action: "問：「這杯能折現嗎？」", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_wd_printer_resume",
-        title: "影印機卡紙，吐出隔壁同事履歷",
-        soft: { role: "穩健派", action: "默默把紙抽掉假裝沒看到", reward: 45 },
-        hard: { role: "硬漢派", action: "拿去問他你要走了嗎", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_wd_lunch_meeting",
-        title: "主管喊便當會結果只有會",
-        soft: { role: "穩健派", action: "餓肚子開完會，胃先記帳", reward: 45 },
-        hard: { role: "硬漢派", action: "當眾問午休開會能報加班嗎", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_wd_timesheet",
-        title: "人資催工時一半在等系統",
-        soft: { role: "穩健派", action: "等待載入寫成跨部門協作", reward: 45 },
-        hard: { role: "硬漢派", action: "照實填附47張當機截圖", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_wd_standup",
-        title: "每日站會開一小時，站到小腿抽筋",
-        soft: { role: "穩健派", action: "靠牆偷偷拉筋繼續點頭", reward: 45 },
-        hard: { role: "硬漢派", action: "提議以後文字同步就好", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_wd_aircon_remote",
-        title: "冷氣正對你，遙控器鎖主管辦公室",
-        soft: { role: "穩健派", action: "穿外套圍巾假裝北歐風", reward: 45 },
-        hard: { role: "硬漢派", action: "用紙箱做風道並通報職安", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_wd_bday_coupon",
-        title: "公司發生日禮券，只能折自家商品",
-        soft: { role: "穩健派", action: "微笑道謝，轉手送給親友", reward: 45 },
-        hard: { role: "硬漢派", action: "直接問能換成現金嗎？", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_wd_ot_dinner",
-        title: "加班晚餐公司出只付運費",
-        soft: { role: "穩健派", action: "摸摸鼻子吃完，把發票收好", reward: 45 },
-        hard: { role: "硬漢派", action: "貼明細問：只付運費嗎", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_wd_tool_switch",
-        title: "群組公告換新協作工具，本月第三個",
-        soft: { role: "穩健派", action: "先註冊，繼續用原本檔案", reward: 45 },
-        hard: { role: "硬漢派", action: "回要不要先用同一個窗口", reward: 80, chance: 0.7, failReward: 0 },
-      },
-    ],
-    weekend: [
-      {
-        id: "weekend_msg",
-        title: "群組收到在嗎奪命連環敲",
-        soft: { role: "穩健派", action: "裝作沒看到等週一再回", reward: 45 },
-        hard: { role: "硬漢派", action: "貼出勞基法加班費公式", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_we_teambuilding",
-        title: "部門群組投票下週六自願淨灘團建",
-        soft: { role: "穩健派", action: "立刻投票說那天剛好有事", reward: 45 },
-        hard: { role: "硬漢派", action: "問「算加班費還是補休？」", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_we_ot_blame",
-        title: "被拉進緊急群組，行銷把鍋甩給你們",
-        soft: { role: "穩健派", action: "禮貌回週一上班再核流程", reward: 45 },
-        hard: { role: "硬漢派", action: "截圖置頂，請他自己看", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_we_boss_idea",
-        title: "老闆群組丟長文標記全員很有啟發",
-        soft: { role: "穩健派", action: "先回謝謝老闆好受用", reward: 45 },
-        hard: { role: "硬漢派", action: "反問「這跟調薪有關嗎？」", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_we_survey",
-        title: "福委會催今天填完員工旅遊意願表",
-        soft: { role: "穩健派", action: "勾不參加，心裡默默扣分", reward: 45 },
-        hard: { role: "硬漢派", action: "備註「旅遊補助折現」", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_we_online_family_day",
-        title: "主管週五下班前宣布週末線上家庭日",
-        soft: { role: "穩健派", action: "開鏡頭露臉五分鐘後關掉", reward: 45 },
-        hard: { role: "硬漢派", action: "回家庭日算公假還加班", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_we_fold_dm",
-        title: "公司寄一箱文宣，要週末在家摺DM",
-        soft: { role: "穩健派", action: "邊看劇邊摺，摺完拍照交差", reward: 45 },
-        hard: { role: "硬漢派", action: "原封寄回備註非工作範圍", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_we_sunday_visit",
-        title: "客戶臨約週日場勘，說不占太多時間",
-        soft: { role: "穩健派", action: "還是去了，順便當散步", reward: 45 },
-        hard: { role: "硬漢派", action: "回週日場勘先報加班車馬費", reward: 80, chance: 0.7, failReward: 0 },
-      },
-      {
-        id: "emp_we_only_you",
-        title: "前同事私訊只有你會，遠端幫看嗎",
-        soft: { role: "穩健派", action: "開電腦看一下，順便懷舊", reward: 45 },
-        hard: { role: "硬漢派", action: "貼顧問報價單這次要收費", reward: 80, chance: 0.7, failReward: 0 },
-      },
-    ],
-  };
+// 一般職場事件：平日與週末兩批合併成同一個池（遊戲沒有星期判斷，一律照池子順序抽）。
+export const RANDOM_EVENTS = [
+  {
+    id: "emp_wd_slacking",
+    title: "摸魚時，主管突然出現在背後",
+    soft: { role: "穩健派", action: "切Excel假裝核對報表", reward: 45 },
+    hard: { role: "硬漢派", action: "淡定說是在做競品調查", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_wd_potluck",
+    title: "福委會要每人掏500幫主管慶生",
+    soft: { role: "穩健派", action: "轉五百消災，自尊先放著", reward: 45 },
+    hard: { role: "硬漢派", action: "回「吃土中，精神祝福」", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "urgent_meeting",
+    title: "PM突然發起簡單對齊一下會議",
+    soft: { role: "穩健派", action: "帶筆記本進去瘋狂點頭", reward: 45 },
+    hard: { role: "硬漢派", action: "問「這件事不能打字嗎？」", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "groupchat",
+    title: "雷包同事在群組 @你 幫忙收尾！",
+    soft: { role: "穩健派", action: "禮貌回覆晚點再看", reward: 45 },
+    hard: { role: "硬漢派", action: "截圖證據直接甩回去", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_wd_credit_steal",
+    title: "開會隔壁主管把你提案講成他功勞",
+    soft: { role: "穩健派", action: "會後私寄原始檔給大老闆", reward: 45 },
+    hard: { role: "硬漢派", action: "問這不是我上週版本嗎", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_wd_wacky_cup",
+    wacky: true,
+    title: "尾牙頭獎董事長舊保溫杯，要感言",
+    soft: { role: "穩健派", action: "上台感謝稱讚保溫效果好", reward: 45 },
+    hard: { role: "硬漢派", action: "問：「這杯能折現嗎？」", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_wd_printer_resume",
+    title: "影印機卡紙，吐出隔壁同事履歷",
+    soft: { role: "穩健派", action: "默默把紙抽掉假裝沒看到", reward: 45 },
+    hard: { role: "硬漢派", action: "拿去問他你要走了嗎", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_wd_lunch_meeting",
+    title: "主管喊便當會結果只有會",
+    soft: { role: "穩健派", action: "餓肚子開完會，胃先記帳", reward: 45 },
+    hard: { role: "硬漢派", action: "當眾問午休開會能報加班嗎", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_wd_timesheet",
+    title: "人資催工時一半在等系統",
+    soft: { role: "穩健派", action: "等待載入寫成跨部門協作", reward: 45 },
+    hard: { role: "硬漢派", action: "照實填附47張當機截圖", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_wd_standup",
+    title: "每日站會開一小時，站到小腿抽筋",
+    soft: { role: "穩健派", action: "靠牆偷偷拉筋繼續點頭", reward: 45 },
+    hard: { role: "硬漢派", action: "提議以後文字同步就好", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_wd_aircon_remote",
+    title: "冷氣正對你，遙控器鎖主管辦公室",
+    soft: { role: "穩健派", action: "穿外套圍巾假裝北歐風", reward: 45 },
+    hard: { role: "硬漢派", action: "用紙箱做風道並通報職安", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_wd_bday_coupon",
+    title: "公司發生日禮券，只能折自家商品",
+    soft: { role: "穩健派", action: "微笑道謝，轉手送給親友", reward: 45 },
+    hard: { role: "硬漢派", action: "直接問能換成現金嗎？", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_wd_ot_dinner",
+    title: "加班晚餐公司出只付運費",
+    soft: { role: "穩健派", action: "摸摸鼻子吃完，把發票收好", reward: 45 },
+    hard: { role: "硬漢派", action: "貼明細問：只付運費嗎", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_wd_tool_switch",
+    title: "群組公告換新協作工具，本月第三個",
+    soft: { role: "穩健派", action: "先註冊，繼續用原本檔案", reward: 45 },
+    hard: { role: "硬漢派", action: "回要不要先用同一個窗口", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "weekend_msg",
+    title: "群組收到在嗎奪命連環敲",
+    soft: { role: "穩健派", action: "裝作沒看到等週一再回", reward: 45 },
+    hard: { role: "硬漢派", action: "貼出勞基法加班費公式", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_we_teambuilding",
+    title: "部門群組投票下週六自願淨灘團建",
+    soft: { role: "穩健派", action: "立刻投票說那天剛好有事", reward: 45 },
+    hard: { role: "硬漢派", action: "問「算加班費還是補休？」", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_we_ot_blame",
+    title: "被拉進緊急群組，行銷把鍋甩給你們",
+    soft: { role: "穩健派", action: "禮貌回週一上班再核流程", reward: 45 },
+    hard: { role: "硬漢派", action: "截圖置頂，請他自己看", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_we_boss_idea",
+    title: "老闆群組丟長文標記全員很有啟發",
+    soft: { role: "穩健派", action: "先回謝謝老闆好受用", reward: 45 },
+    hard: { role: "硬漢派", action: "反問「這跟調薪有關嗎？」", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_we_survey",
+    title: "福委會催今天填完員工旅遊意願表",
+    soft: { role: "穩健派", action: "勾不參加，心裡默默扣分", reward: 45 },
+    hard: { role: "硬漢派", action: "備註「旅遊補助折現」", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_we_online_family_day",
+    title: "主管週五下班前宣布週末線上家庭日",
+    soft: { role: "穩健派", action: "開鏡頭露臉五分鐘後關掉", reward: 45 },
+    hard: { role: "硬漢派", action: "回家庭日算公假還加班", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_we_fold_dm",
+    title: "公司寄一箱文宣，要週末在家摺DM",
+    soft: { role: "穩健派", action: "邊看劇邊摺，摺完拍照交差", reward: 45 },
+    hard: { role: "硬漢派", action: "原封寄回備註非工作範圍", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_we_sunday_visit",
+    title: "客戶臨約週日場勘，說不占太多時間",
+    soft: { role: "穩健派", action: "還是去了，順便當散步", reward: 45 },
+    hard: { role: "硬漢派", action: "回週日場勘先報加班車馬費", reward: 80, chance: 0.7, failReward: 0 },
+  },
+  {
+    id: "emp_we_only_you",
+    title: "前同事私訊只有你會，遠端幫看嗎",
+    soft: { role: "穩健派", action: "開電腦看一下，順便懷舊", reward: 45 },
+    hard: { role: "硬漢派", action: "貼顧問報價單這次要收費", reward: 80, chance: 0.7, failReward: 0 },
+  },
+];
 
 export const J_BOSS_SCENARIOS = [
     {
