@@ -1305,7 +1305,11 @@ test("barely-working retirement closes out the last unfinished final-company cha
     try {
       await page.locator("#startButton").click();
       await page.waitForTimeout(300);
-      await page.evaluate(() => { setGameCompany(4); setGameResignCount(4); setGameProgress(0.5); });
+      await page.evaluate(() => {
+        setGameCompany(4);
+        setGameResignCount(4);
+        setGameProgress(0.5);
+      });
       await page.waitForTimeout(200);
 
       // 最後一家公司有四章，先處理三章，留最後一章沒收尾（enqueueBoss 是隨機抽，改直接排章節）
@@ -1538,7 +1542,7 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
       await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 4: "calm" }));
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作不是生活");
-      assert.equal(await page.locator("#deskRankTitle").innerText(), "隨緣系創辦人");
+      assert.equal(await page.locator("#deskRankTitle").innerText(), "創辦人", "稱號不隨立場分岔");
       assert.ok(
         await page.locator("#whiteboardMotto").evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
       );
@@ -1546,7 +1550,7 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
       await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 4: "hustle" }));
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作就是生活");
-      assert.equal(await page.locator("#deskRankTitle").innerText(), "大家庭創辦人");
+      assert.equal(await page.locator("#deskRankTitle").innerText(), "創辦人", "稱號不隨立場分岔");
 
       assert.equal(await page.evaluate(() => window.__barelyDebug.rates().base), COMPANY_BASE_INCOME[4]);
 

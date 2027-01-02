@@ -1,4 +1,4 @@
-import { FINAL_RANK_VARIANTS, RANKS } from "./game-data.js";
+import { FINAL_RANK, RANKS } from "./game-data.js";
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const toNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -8,17 +8,22 @@ export const rand = (min, max) => Math.random() * (max - min) + min;
 export const randInt = (min, max) => Math.floor(rand(min, max + 1));
 export const pick = (items) => items[Math.floor(Math.random() * items.length)];
 
-// RANKS 四階對應 A～D（辭退 0–3 次）；辭退滿 4 次進工作室後，
-// 職稱改依經營方向顯示創辦人變體。未選方向（舊存檔）預設佛系，
-// 呼叫端有立場資料時應先以 getFounderDefaultStance 推導再傳入。
+// RANKS 四階對應 A～D（辭退 0–3 次）；辭退滿 4 次進工作室後統一掛「創辦人」。
 export const FINAL_RANK_MIN_RESIGNS = 4;
 
-export function getRank(count, finalStance = "") {
+export function getRank(count) {
   const safeCount = Math.max(0, Math.floor(toNumber(count)));
-  if (safeCount >= FINAL_RANK_MIN_RESIGNS) {
-    return FINAL_RANK_VARIANTS[finalStance] || FINAL_RANK_VARIANTS.calm;
-  }
+  if (safeCount >= FINAL_RANK_MIN_RESIGNS) return FINAL_RANK;
   return RANKS[Math.min(safeCount, RANKS.length - 1)];
+}
+
+// 職稱評語吃該公司的立場票：保守走 steady、反抗走 rebel；沒票（舊存檔）沿用 steady。
+export function getRankComment(rank, stanceId = "") {
+  const comment = rank?.comment;
+  if (!comment) return "";
+  if (typeof comment === "string") return comment;
+  const key = STANCE_ALIGNMENTS[stanceId] === "rebellious" ? "rebel" : "steady";
+  return comment[key] || "";
 }
 
 export const RESIGN_THRESHOLDS = [700, 1150, 2500, 4550];

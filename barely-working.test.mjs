@@ -7,6 +7,7 @@ import {
   formatNumber,
   getProgressRatio,
   getRank,
+  getRankComment,
   getResignThreshold,
   getRetirementAmount,
   getFounderDefaultStance,
@@ -138,10 +139,10 @@ test("離職門檻依次數遞增", () => {
 });
 
 test("職稱依離職次數提升，辭退滿 4 次改創辦人職稱", () => {
-  assert.equal(getRank(0).title, "試用期免洗筷");
+  assert.equal(getRank(0).title, "試用期觀察員");
   assert.equal(getRank(1).multiplier, 1.2);
   assert.equal(getRank(3), RANKS[RANKS.length - 1]);
-  assert.equal(getRank(999).title, "隨緣系創辦人");
+  assert.equal(getRank(999).title, "創辦人");
 });
 
 test("辭退老闆進度會限制在 0 到 1", () => {
@@ -491,9 +492,9 @@ test("公司、職稱與雷包資料彼此對應", () => {
     "自己的工作室",
   ]);
   assert.equal(COMPANIES[COMPANIES.length - 1].name, "自己的工作室");
-  assert.equal(getRank(1).title, "甩鍋反殺專家");
-  assert.equal(getRank(3).title, "準時下班刺客");
-  assert.equal(getRank(4).title, "隨緣系創辦人");
+  assert.equal(getRank(1).title, "內部稽核專員");
+  assert.equal(getRank(3).title, "首席老闆資遣官");
+  assert.equal(getRank(4).title, "創辦人");
   assert.deepEqual(COMPANIES.map((_, index) => COLLEAGUES.filter((visitor) => visitor.company === index).length), [4, 4, 4, 4, 4]);
   assert.ok(COLLEAGUES.every((visitor) => visitor.company >= 0 && visitor.company < COMPANIES.length));
   assert.equal(COLLEAGUES.filter((visitor) => visitor.company !== COMPANIES.length - 1).length, 16);
@@ -767,22 +768,16 @@ test("各公司咖啡成本維持在 8 枚金幣以內", () => {
   });
 });
 
-test("最終職稱依佛系或慣老闆切換", () => {
-  assert.equal(getRank(4).title, "隨緣系創辦人");
-  assert.deepEqual(getRank(4, "calm"), {
-    min: 4,
-    title: "隨緣系創辦人",
-    multiplier: 3.0,
-    comment: "緣分到了案子自然會結，準時下班才是無量功德。",
-  });
-  assert.deepEqual(getRank(4, "hustle"), {
-    min: 4,
-    title: "大家庭創辦人",
-    multiplier: 3.0,
-    comment: "終於自己當老闆，現在換你說「我們是大家庭」了。",
-  });
-  assert.equal(getRank(3, "calm").title, "準時下班刺客");
-  assert.equal(getRank(3, "hustle").title, "準時下班刺客");
+test("職稱評語吃立場：保守走 steady、反抗走 rebel", () => {
+  assert.equal(getRank(4).title, "創辦人");
+  assert.equal(getRank(4).multiplier, 3.0);
+  assert.equal(getRankComment(getRank(0), "fix"), "老闆以為他在考核我，其實我每天都在微笑評估這家公司還能不能救。");
+  assert.equal(getRankComment(getRank(0), "refuse"), "第一天報到我就看穿了，這哪裡是試用期，根本是我對老闆的觀察期。");
+  assert.equal(getRankComment(getRank(4), "calm"), "緣分到了案子自然會結，準時下班才是無量功德。");
+  assert.equal(getRankComment(getRank(4), "hustle"), "終於自己當老闆，現在換你說「我們是大家庭」了。");
+  assert.equal(getRankComment(getRank(2), ""), getRank(2).comment.steady, "沒票沿用 steady");
+  assert.equal(getRankComment(getRank(1), "unknown-id"), getRank(1).comment.steady);
+  assert.match(getRank(3).desc, /^打破勞資雙方的傳統權力結構/, "desc 不帶多餘的括號");
 });
 
 test("工作室佈置為 3 級，只留退休減免與風格", () => {
@@ -1009,7 +1004,7 @@ test("辭退老闆文案與證明副標三區間", async () => {
   assert.match(cards, /給老闆的考績評語/);
   assert.match(cards, /祝貴司下一位社畜，至少準時下班。/);
   assert.match(cards, /本證明僅供心靈資遣使用，實際勞健保請洽 HR。/);
-  assert.deepEqual(RANKS.map((rank) => rank.title), ["試用期免洗筷", "甩鍋反殺專家", "帶薪摸魚督察", "準時下班刺客"]);
+  assert.deepEqual(RANKS.map((rank) => rank.title), ["試用期觀察員", "內部稽核專員", "資深組織優化師", "首席老闆資遣官"]);
   assert.deepEqual(RANKS.map((rank) => rank.multiplier), [1.0, 1.2, 1.4, 1.8]);
 });
 

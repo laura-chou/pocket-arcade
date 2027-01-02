@@ -48,7 +48,7 @@ import {
   QUOTES,
   BOSS_QUOTES,
   RANKS,
-  FINAL_RANK_VARIANTS,
+  FINAL_RANK,
   COMPANIES,
   COMPANY_RULES,
   COMPANY_STANCE_OPTIONS,
@@ -73,6 +73,7 @@ import {
   randInt,
   pick,
   getRank,
+  getRankComment,
   getResignThreshold,
   createFreshToday,
   createFreshLifetime,
@@ -1764,9 +1765,7 @@ import { createRenderer } from "./renderer.js";
   }
 
   function getActiveRank(count = state.resignCount) {
-    const stance = isFinalCompany() ? getCompanyStance(COMPANIES.length - 1) : null;
-    const finalStance = stance?.id || (isFinalCompany() ? getFounderDefaultStance(state.companyStances) : "");
-    return getRank(count, finalStance);
+    return getRank(count);
   }
 
   function getOfficeLevelInfo(level = state.officeLevel) {
@@ -2934,15 +2933,13 @@ import { createRenderer } from "./renderer.js";
       return `<article class="customer-card collection-card company-card${current ? " is-current" : ""}" tabindex="0" role="button" aria-haspopup="dialog" data-company-index="${index}" data-detail="${escapeAttr(`${display.short} · ${display.name}｜${motto}｜${culture}${stanceText}｜${current ? "目前任職 · " : ""}報到 ${formatNumber(visits)} 次`)}"><div class="customer-card-top">${emojiMarkup("🏢", "customer-card-emoji")}<span class="customer-card-name">${display.short} · ${display.name}</span></div></article>`;
     }).join("");
 
-    const finalStanceId = getCompanyStance(COMPANIES.length - 1)?.id
-      || getFounderDefaultStance(state.companyStances);
-    const collectionRanks = [...RANKS, FINAL_RANK_VARIANTS[finalStanceId]];
+    const collectionRanks = [...RANKS, FINAL_RANK];
     dom.collectionRankGrid.innerHTML = collectionRanks.map((rank, index) => {
       if (!state.rankSeen[index]) {
         return `<article class="customer-card collection-card locked" tabindex="0" role="button" aria-haspopup="dialog" data-detail="？？？｜還沒解鎖的職稱。再離職幾次，就會看見。"><div class="customer-card-top"><span class="customer-card-emoji">？</span><span class="customer-card-name">？？？</span></div></article>`;
       }
       const displayRank = rank;
-      return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${displayRank.title}｜${displayRank.comment}｜${index === currentRankIndex ? "目前職稱" : "已解鎖"}`)}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${displayRank.title}</span></div></article>`;
+      return `<article class="customer-card collection-card rank-card${index === currentRankIndex ? " is-current" : ""}" tabindex="0" data-detail="${escapeAttr(`${displayRank.title}｜${displayRank.desc}｜${index === currentRankIndex ? "目前職稱" : "已解鎖"}`)}"><div class="customer-card-top">${emojiMarkup("🏷️", "customer-card-emoji")}<span class="customer-card-name">${displayRank.title}</span></div></article>`;
     }).join("");
 
     dom.collectionEndingGrid.innerHTML = RETIREMENT_TITLE_ORDER.map((title) => {
@@ -3271,7 +3268,7 @@ import { createRenderer } from "./renderer.js";
       bossDodged: state.lifetime.bossDodged,
       bossStared: state.lifetime.bossStared,
       bossCaught: state.lifetime.bossCaught,
-      comment: rankBefore.comment,
+      comment: getRankComment(rankBefore, getCompanyStance(activeCompanyIndex)?.id || ""),
       serial: `BW-${getRunCode()}-${randInt(1000, 9999)}`,
     };
     state.pendingResign = {
