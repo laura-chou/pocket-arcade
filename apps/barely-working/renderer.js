@@ -19,7 +19,7 @@ export function createRenderer({
   getCoffeeReliefSeconds,
   getWorkdayProgress,
   getWorkdayClockMinutes,
-  getDayModifier,
+  getTimeWindow,
   getRank,
   getRetireTarget,
   getResignThreshold,
@@ -49,21 +49,20 @@ export function createRenderer({
   let renderedPressureValue = -1;
 
   function renderDayTheme() {
-    const day = getDayModifier();
+    const timeWindow = getTimeWindow();
     const overtime = isOvertime();
     const posterSlot = getPosterNoteIndex();
     const finalStanceId = isFinalCompany() ? state.companyStances[COMPANIES.length - 1] || "" : "";
-    const key = `${getActiveCompanyIndex()}:${day.id}:${overtime ? "overtime" : "regular"}:${posterSlot}:${finalStanceId}`;
+    const key = `${getActiveCompanyIndex()}:${timeWindow.id}:${overtime ? "overtime" : "regular"}:${posterSlot}:${finalStanceId}`;
     if (key === renderedWindowKey) return;
     renderedWindowKey = key;
-    dom.signSubtitle.textContent = day.signText;
+    dom.signSubtitle.textContent = timeWindow.signText;
     const notes = isFinalCompany()
       ? finalStanceId === "calm"
         ? CHILL_BOSS_WEEKDAY_NOTES
         : BOSS_WEEKDAY_NOTES
       : WEEKDAY_NOTES;
     dom.posterNote.textContent = notes[posterSlot] || notes[0];
-    dom.phone.classList.remove("is-friday", "is-monday");
     renderRank();
   }
 
@@ -150,7 +149,7 @@ export function createRenderer({
     dom.sign.dataset.mood = mood;
     dom.signZh.textContent = copy[0];
     dom.signEn.textContent = copy[1];
-    dom.signSubtitle.textContent = getDayModifier().signText;
+    dom.signSubtitle.textContent = getTimeWindow().signText;
     dom.sign.setAttribute("aria-label", copy[2]);
   }
 

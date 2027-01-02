@@ -354,19 +354,6 @@ import { createRenderer } from "./renderer.js";
     return cachedTimeWindow;
   }
 
-  function getDayModifier() {
-    const window = getTimeWindow();
-    return {
-      ...window,
-      friday: false,
-      monday: false,
-      weekend: false,
-      label: window.label,
-      signText: window.signText,
-      tone: window.tone,
-    };
-  }
-
   function getCompanyPoolSize() {
     return state.resignCount >= COMPANY_UNLOCK_RESIGNS ? COMPANIES.length : COMPANY_UNLOCK_RESIGNS;
   }
@@ -2015,7 +2002,7 @@ import { createRenderer } from "./renderer.js";
     getCoffeeReliefSeconds,
     getWorkdayProgress,
     getWorkdayClockMinutes,
-    getDayModifier,
+    getTimeWindow,
     getRank: getActiveRank,
     getRetireTarget,
     getResignThreshold,
