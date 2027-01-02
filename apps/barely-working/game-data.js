@@ -325,7 +325,6 @@ const createStanceOptions = (options) => options.map((option, index) => {
     id: option.id,
     title: option.title,
     ...(option.motto ? { motto: option.motto } : {}),
-    desc: `${role}：${option.title}`,
     effects: STANCE_EFFECTS[role],
   };
 });

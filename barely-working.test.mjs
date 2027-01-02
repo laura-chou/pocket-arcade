@@ -549,15 +549,15 @@ test("中後段公司有規則與立場事件", () => {
   assert.deepEqual(COMPANY_STANCE_OPTIONS[1].options[1].effects, { incomeTier: 0.9, eventFactor: 1.2 });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[0].effects, { incomeTier: 1.1, eventFactor: 0.9 });
   assert.deepEqual(COMPANY_STANCE_OPTIONS[2].options[1].effects, { incomeTier: 0.9, eventFactor: 1.2 });
-  // 穩健在前，文案為「穩健：該公司穩健名」「硬派：該公司硬派名」
+  // 穩健在前：選項只剩 id／title／effects（E 多一個 motto），不再帶「穩健：X」這種顯示用字串
   assert.deepEqual(
-    [0, 1, 2, 3, 4].map((index) => COMPANY_STANCE_OPTIONS[index].options.map((option) => option.desc)),
+    [0, 1, 2, 3, 4].map((index) => COMPANY_STANCE_OPTIONS[index].options.map((option) => Object.keys(option))),
     [
-      ["穩健：撐住大家庭", "硬派：拒絕當家人"],
-      ["穩健：接受舞台", "硬派：拒絕畫餅"],
-      ["穩健：擁抱變化", "硬派：站穩腳步"],
-      ["穩健：相信明年", "硬派：先顧自己"],
-      ["穩健：佛系老闆", "硬派：慣老闆"],
+      [["id", "title", "effects"], ["id", "title", "effects"]],
+      [["id", "title", "effects"], ["id", "title", "effects"]],
+      [["id", "title", "effects"], ["id", "title", "effects"]],
+      [["id", "title", "effects"], ["id", "title", "effects"]],
+      [["id", "title", "motto", "effects"], ["id", "title", "motto", "effects"]],
     ],
   );
   assert.deepEqual(COMPANY_STANCE_OPTIONS[4].options[0].effects, { incomeTier: 1.1, eventFactor: 0.9 });

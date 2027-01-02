@@ -3590,8 +3590,10 @@ import { createRenderer } from "./renderer.js";
   }
 
   function renderCompanyRuleRows(index, selectedStance) {
+    const profile = getCompanyProfile(index);
     const laws = createRuleNotes(getCommonRuleNotes().map((line, lineIndex) => [lineIndex === 0 ? "職場法則" : "", line]));
-    const culture = createRuleNotes([["核心文化", getCompanyProfile(index).culture]]);
+    const motto = createRuleNotes([["公司精神", profile.motto]]);
+    const culture = createRuleNotes([["核心文化", profile.culture]]);
     const counts = getStanceCounts(state.companyStances);
     const replies = state.companyReplies[index] || { mail: 0, chat: 0 };
     const notes = createRuleNotes([
@@ -3603,7 +3605,7 @@ import { createRenderer } from "./renderer.js";
         : []),
       ["這家公司的回覆", `<strong>郵件 ${replies.mail} 封・訊息 ${replies.chat} 則</strong>`],
     ]);
-    return [laws, culture, notes];
+    return [laws, motto, culture, notes];
   }
 
   function openCompanyRuleModal(index = activeCompanyIndex, force = false) {

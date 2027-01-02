@@ -1214,7 +1214,8 @@ test("barely-working company rule sheet reads the stance from the first chapter 
       await page.waitForTimeout(150);
       assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
       assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0);
-      assert.equal(await page.locator("#companyRuleEffects .company-rule-stance-info").count(), 3);
+      assert.equal(await page.locator("#companyRuleEffects .company-rule-stance-info").count(), 4);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /公司精神\s*給年輕人舞台/);
       assert.match(await page.locator("#companyRuleEffects").innerText(), /目前立場\s*拒絕畫餅/);
       assert.match(await page.locator("#companyRuleEffects").innerText(), /立場累積\s*保守 0｜反抗 1/);
       const ruleText = await page.locator("#companyRuleModal").innerText();
@@ -1565,8 +1566,11 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
         assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
         assert.equal(await page.locator("#companyRuleTitle").innerText(), title);
         assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0, "規則頁只讀，不再提供立場選項");
-        assert.match(await page.locator("#companyRuleEffects").innerText(), /職場法則.*信件中的抉擇/s);
-        assert.match(await page.locator("#companyRuleEffects").innerText(), /核心文化/);
+        const sheetText = await page.locator("#companyRuleEffects").innerText();
+        assert.match(sheetText, /職場法則.*信件中的抉擇/s);
+        assert.ok(sheetText.indexOf("公司精神") > sheetText.indexOf("職場法則"), "公司精神排在職場法則之後");
+        assert.ok(sheetText.indexOf("公司精神") < sheetText.indexOf("核心文化"), "公司精神在核心文化上方");
+        assert.ok(sheetText.includes(motto), `公司精神要印白板上的 motto：${motto}`);
         assert.equal(await page.locator("#companyRuleConfirm").isVisible(), false);
 
         await page.locator("#companyRuleClose").click();
@@ -1605,6 +1609,13 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
       await page.evaluate(() => window.__barelyDebug.setCompanyStances({ 4: "calm" }));
       await page.waitForTimeout(200);
       assert.equal(await page.locator("#whiteboardMotto").innerText(), "工作不是生活");
+
+      // 守則頁的公司精神跟著老闆立場換（和圖鑑、白板同一份）
+      await page.evaluate(() => window.__barelyDebug.openCompanyRule(4));
+      await page.waitForTimeout(150);
+      assert.match(await page.locator("#companyRuleEffects").innerText(), /公司精神[\s\S]*工作不是生活/);
+      await page.locator("#companyRuleClose").click();
+      await page.waitForTimeout(150);
       assert.equal(await page.locator("#deskRankTitle").innerText(), "創辦人", "稱號不隨立場分岔");
       assert.ok(
         await page.locator("#whiteboardMotto").evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
