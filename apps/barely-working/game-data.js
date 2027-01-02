@@ -233,25 +233,135 @@ export const FINAL_RANK = {
   },
 };
 
+// 每家公司一份：白板口號、核心文化、立場（守則頁標題與兩個投票選項）。
+// 守則頁、圖鑑與白板都從這裡推導，同一段文案不再分散在多張 index 對照表。
 export const COMPANIES = [
-    { className: "company-0", short: "A 公司", name: "勉強科技", motto: "我們是大家庭" },
-    { className: "company-2", short: "B 公司", name: "畫餅文創", motto: "給年輕人舞台" },
-    { className: "company-4", short: "C 公司", name: "狼性新創", motto: "擁抱變化" },
-    { className: "company-5", short: "D 公司", name: "家族實業", motto: "老闆不會虧待你" },
-    { className: "company-6", short: "E 公司", name: "自己的工作室", motto: "終於當老闆" },
-  ];
-
-// 核心文化：每家一段話（E 依老闆立場分 calm／hustle）。守則頁與圖鑑共用同一份。
-export const COMPANY_CULTURES = {
-  0: "我們致力於消除冰冷的上下班界線，將「家人般的無私奉獻」融入日常。在這裡，計較工時與職責劃分是見外的表現；從跨部門緊急救火到茶水間衛生紙補給，我們鼓勵每位成員發揮愛屋及烏的精神，把公司的瑣事當成自家的家務事。",
-  1: "我們深信，過於優渥的預算與薪資容易限縮創作者的野性。因此，我們為新世代打造了一個純粹燃燒熱情的圓夢舞台——在這裡，一人身兼數職是「全方位賦能」，零預算執行是「極限創意激發」，我們給你的不是世俗的銅臭，而是無價的履歷光環。",
-  2: "為了在瞬息萬變的市場中存活，我們徹底捨棄了「把事情做完」這種過時的傳統觀念。在這裡，朝令夕改是「敏捷試錯」，半夜推翻重來是「快速迭代」；我們不養閒人，只尋找能將睡眠時間轉化為產值的頂尖狼性戰友。",
-  3: "我們摒棄冷酷死板的 SOP，堅持以「彈性人治」與「長遠承諾」凝聚向心力。在這裡，管理層的接班傳承需要基層夥伴的無私墊背，而每年一度的「共體時艱」則是我們不變的優良傳統；只要你肯吞下委屈、顧全大局，老闆的口頭感謝絕不缺席。",
-  4: {
-    calm: "我們深信，過度的業績追求與準時交件只會破壞團隊的身心靈平衡。在這裡，準時下班是不可侵犯的信仰，任何形式的加班都屬於對宇宙能量的褻瀆；我們拒絕用世俗的進度表綁架夥伴，只要大家每天平安出現在辦公室、維持基本呼吸，就是公司最大的核心產值。",
-    hustle: "我們致力於消除「下班」這個阻礙個人成長的過度框架，引導夥伴真正把公司當成自己的家。在這裡，24 小時待命是向心力的自然流露，不計較加班費則是對未來的長遠投資；我們不養追求安逸的過客，只尋找願意燃燒生命、與老闆共同實現夢想的夥伴。",
+  {
+    className: "company-0",
+    short: "A 公司",
+    name: "勉強科技",
+    motto: "我們是大家庭",
+    culture:
+      "我們致力於消除冰冷的上下班界線，將「家人般的無私奉獻」融入日常。在這裡，計較工時與職責劃分是見外的表現；從跨部門緊急救火到茶水間衛生紙補給，我們鼓勵每位成員發揮愛屋及烏的精神，把公司的瑣事當成自家的家務事。",
+    stance: {
+      label: "我們是大家庭",
+      desc: "一起撐過去。",
+      rulesDesc: "一起撐過去。",
+      options: [
+        { id: "fix", title: "撐住大家庭" },
+        { id: "refuse", title: "拒絕當家人" },
+      ],
+    },
   },
+  {
+    className: "company-2",
+    short: "B 公司",
+    name: "畫餅文創",
+    motto: "給年輕人舞台",
+    culture:
+      "我們深信，過於優渥的預算與薪資容易限縮創作者的野性。因此，我們為新世代打造了一個純粹燃燒熱情的圓夢舞台——在這裡，一人身兼數職是「全方位賦能」，零預算執行是「極限創意激發」，我們給你的不是世俗的銅臭，而是無價的履歷光環。",
+    stance: {
+      label: "年輕人的舞台",
+      desc: "有舞台、沒預算。",
+      rulesDesc: "接受舞台。",
+      options: [
+        { id: "stage", title: "接受舞台" },
+        { id: "boundary", title: "拒絕畫餅" },
+      ],
+    },
+  },
+  {
+    className: "company-4",
+    short: "C 公司",
+    name: "狼性新創",
+    motto: "擁抱變化",
+    culture:
+      "為了在瞬息萬變的市場中存活，我們徹底捨棄了「把事情做完」這種過時的傳統觀念。在這裡，朝令夕改是「敏捷試錯」，半夜推翻重來是「快速迭代」；我們不養閒人，只尋找能將睡眠時間轉化為產值的頂尖狼性戰友。",
+    stance: {
+      label: "擁抱變化",
+      desc: "唯一不變的就是明天全部重來。",
+      rulesDesc: "擁抱變化。",
+      options: [
+        { id: "pivot", title: "擁抱變化" },
+        { id: "stable", title: "站穩腳步" },
+      ],
+    },
+  },
+  {
+    className: "company-5",
+    short: "D 公司",
+    name: "家族實業",
+    motto: "老闆不會虧待你",
+    culture:
+      "我們摒棄冷酷死板的 SOP，堅持以「彈性人治」與「長遠承諾」凝聚向心力。在這裡，管理層的接班傳承需要基層夥伴的無私墊背，而每年一度的「共體時艱」則是我們不變的優良傳統；只要你肯吞下委屈、顧全大局，老闆的口頭感謝絕不缺席。",
+    stance: {
+      label: "明年一定調薪",
+      desc: "今年先共體時艱。",
+      rulesDesc: "相信明年。",
+      options: [
+        { id: "loyal", title: "相信明年" },
+        { id: "leave", title: "先顧自己" },
+      ],
+    },
+  },
+  {
+    className: "company-6",
+    short: "E 公司",
+    name: "自己的工作室",
+    motto: "終於當老闆",
+    culture: {
+      calm: "我們深信，過度的業績追求與準時交件只會破壞團隊的身心靈平衡。在這裡，準時下班是不可侵犯的信仰，任何形式的加班都屬於對宇宙能量的褻瀆；我們拒絕用世俗的進度表綁架夥伴，只要大家每天平安出現在辦公室、維持基本呼吸，就是公司最大的核心產值。",
+      hustle: "我們致力於消除「下班」這個阻礙個人成長的過度框架，引導夥伴真正把公司當成自己的家。在這裡，24 小時待命是向心力的自然流露，不計較加班費則是對未來的長遠投資；我們不養追求安逸的過客，只尋找願意燃燒生命、與老闆共同實現夢想的夥伴。",
+    },
+    stance: {
+      label: "工作室經營方向",
+      desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？",
+      rulesDesc: "你要當哪種老闆？",
+      options: [
+        { id: "calm", title: "佛系老闆", motto: "工作不是生活" },
+        { id: "hustle", title: "慣老闆", motto: "工作就是生活" },
+      ],
+    },
+  },
+];
+
+// 立場選項固定兩個：第一個穩健、第二個硬派。
+const STANCE_ROLES = ["穩健", "硬派"];
+
+// 檔位（穩健 1.10、硬派 0.90）與事件因子（穩健 0.90、硬派 1.20）目前只標記在選項上，未參與計算。
+const STANCE_EFFECTS = {
+  穩健: { incomeTier: 1.1, eventFactor: 0.9 },
+  硬派: { incomeTier: 0.9, eventFactor: 1.2 },
 };
+
+const createStanceOptions = (options) => options.map((option, index) => {
+  const role = STANCE_ROLES[index] || STANCE_ROLES[STANCE_ROLES.length - 1];
+  return {
+    id: option.id,
+    title: option.title,
+    ...(option.motto ? { motto: option.motto } : {}),
+    desc: `${role}：${option.title}`,
+    effects: STANCE_EFFECTS[role],
+  };
+});
+
+export const COMPANY_STANCE_OPTIONS = Object.fromEntries(
+  COMPANIES.map((company, index) => [index, {
+    label: company.stance.label,
+    desc: company.stance.desc,
+    options: createStanceOptions(company.stance.options),
+  }]),
+);
+
+// 還沒投票前守則頁的短句；投票後改用立場自己的 title／desc。
+export const COMPANY_RULES = Object.fromEntries(
+  COMPANIES.map((company, index) => [index, { label: company.stance.label, desc: company.stance.rulesDesc }]),
+);
+
+// 核心文化：E 依老闆立場分 calm／hustle，其餘固定一段。
+export const COMPANY_CULTURES = Object.fromEntries(
+  COMPANIES.map((company, index) => [index, company.culture]),
+);
 
 export const getCompanyCulture = (index, stanceId = "") => {
   const entry = COMPANY_CULTURES[index];
@@ -260,130 +370,7 @@ export const getCompanyCulture = (index, stanceId = "") => {
   return entry[stanceId] || "";
 };
 
-// 立場檔位（穩健 1.10、硬派 0.90）決定基礎收入；事件因子（穩健 0.90、硬派 1.20）折入事件係數。
-export const COMPANY_RULES = {
-  0: {
-    label: "我們是大家庭",
-    desc: "一起撐過去。",
-  },
-  1: {
-    label: "年輕人的舞台",
-    desc: "接受舞台。",
-    incomeTier: 1.1,
-    eventFactor: 0.9,
-  },
-  2: {
-    label: "擁抱變化",
-    desc: "擁抱變化。",
-    incomeTier: 1.1,
-    eventFactor: 0.9,
-  },
-  3: {
-    label: "明年一定調薪",
-    desc: "相信明年。",
-    incomeTier: 1.1,
-    eventFactor: 0.9,
-  },
-  4: {
-    label: "工作室經營方向",
-    desc: "你要當哪種老闆？",
-  },
-};
-
-export const COMPANY_STANCE_OPTIONS = {
-  0: {
-    label: "我們是大家庭",
-    desc: "一起撐過去。",
-    options: [
-      {
-        id: "fix",
-        title: "撐住大家庭",
-        desc: "穩健：撐住大家庭",
-        effects: { incomeTier: 1.1, eventFactor: 0.9 },
-      },
-      {
-        id: "refuse",
-        title: "拒絕當家人",
-        desc: "硬派：拒絕當家人",
-        effects: { incomeTier: 0.9, eventFactor: 1.2 },
-      },
-    ],
-  },
-  1: {
-    label: "年輕人的舞台",
-    desc: "有舞台、沒預算。",
-    options: [
-      {
-        id: "stage",
-        title: "接受舞台",
-        desc: "穩健：接受舞台",
-        effects: { incomeTier: 1.1, eventFactor: 0.9 },
-      },
-      {
-        id: "boundary",
-        title: "拒絕畫餅",
-        desc: "硬派：拒絕畫餅",
-        effects: { incomeTier: 0.9, eventFactor: 1.2 },
-      },
-    ],
-  },
-  2: {
-    label: "擁抱變化",
-    desc: "唯一不變的就是明天全部重來。",
-    options: [
-      {
-        id: "pivot",
-        title: "擁抱變化",
-        desc: "穩健：擁抱變化",
-        effects: { incomeTier: 1.1, eventFactor: 0.9 },
-      },
-      {
-        id: "stable",
-        title: "站穩腳步",
-        desc: "硬派：站穩腳步",
-        effects: { incomeTier: 0.9, eventFactor: 1.2 },
-      },
-    ],
-  },
-  3: {
-    label: "明年一定調薪",
-    desc: "今年先共體時艱。",
-    options: [
-      {
-        id: "loyal",
-        title: "相信明年",
-        desc: "穩健：相信明年",
-        effects: { incomeTier: 1.1, eventFactor: 0.9 },
-      },
-      {
-        id: "leave",
-        title: "先顧自己",
-        desc: "硬派：先顧自己",
-        effects: { incomeTier: 0.9, eventFactor: 1.2 },
-      },
-    ],
-  },
-  4: {
-    label: "工作室經營方向",
-    desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？",
-    options: [
-      {
-        id: "calm",
-        title: "佛系老闆",
-        motto: "工作不是生活",
-        desc: "穩健：佛系老闆",
-        effects: { incomeTier: 1.1, eventFactor: 0.9 },
-      },
-      {
-        id: "hustle",
-        title: "慣老闆",
-        motto: "工作就是生活",
-        desc: "硬派：慣老闆",
-        effects: { incomeTier: 0.9, eventFactor: 1.2 },
-      },
-    ],
-  },
-};
+export const getCompanyMotto = (company, stance = null) => stance?.motto || company?.motto || "";
 
 const createStanceEvent = (event) => ({
   ...event,
