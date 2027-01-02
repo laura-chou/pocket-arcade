@@ -244,9 +244,6 @@ export const COMPANIES = [
     culture:
       "我們致力於消除冰冷的上下班界線，將「家人般的無私奉獻」融入日常。在這裡，計較工時與職責劃分是見外的表現；從跨部門緊急救火到茶水間衛生紙補給，我們鼓勵每位成員發揮愛屋及烏的精神，把公司的瑣事當成自家的家務事。",
     stance: {
-      label: "我們是大家庭",
-      desc: "一起撐過去。",
-      rulesDesc: "一起撐過去。",
       options: [
         { id: "fix", title: "撐住大家庭" },
         { id: "refuse", title: "拒絕當家人" },
@@ -261,9 +258,6 @@ export const COMPANIES = [
     culture:
       "我們深信，過於優渥的預算與薪資容易限縮創作者的野性。因此，我們為新世代打造了一個純粹燃燒熱情的圓夢舞台——在這裡，一人身兼數職是「全方位賦能」，零預算執行是「極限創意激發」，我們給你的不是世俗的銅臭，而是無價的履歷光環。",
     stance: {
-      label: "年輕人的舞台",
-      desc: "有舞台、沒預算。",
-      rulesDesc: "接受舞台。",
       options: [
         { id: "stage", title: "接受舞台" },
         { id: "boundary", title: "拒絕畫餅" },
@@ -278,9 +272,6 @@ export const COMPANIES = [
     culture:
       "為了在瞬息萬變的市場中存活，我們徹底捨棄了「把事情做完」這種過時的傳統觀念。在這裡，朝令夕改是「敏捷試錯」，半夜推翻重來是「快速迭代」；我們不養閒人，只尋找能將睡眠時間轉化為產值的頂尖狼性戰友。",
     stance: {
-      label: "擁抱變化",
-      desc: "唯一不變的就是明天全部重來。",
-      rulesDesc: "擁抱變化。",
       options: [
         { id: "pivot", title: "擁抱變化" },
         { id: "stable", title: "站穩腳步" },
@@ -295,9 +286,6 @@ export const COMPANIES = [
     culture:
       "我們摒棄冷酷死板的 SOP，堅持以「彈性人治」與「長遠承諾」凝聚向心力。在這裡，管理層的接班傳承需要基層夥伴的無私墊背，而每年一度的「共體時艱」則是我們不變的優良傳統；只要你肯吞下委屈、顧全大局，老闆的口頭感謝絕不缺席。",
     stance: {
-      label: "明年一定調薪",
-      desc: "今年先共體時艱。",
-      rulesDesc: "相信明年。",
       options: [
         { id: "loyal", title: "相信明年" },
         { id: "leave", title: "先顧自己" },
@@ -314,9 +302,6 @@ export const COMPANIES = [
       hustle: "我們致力於消除「下班」這個阻礙個人成長的過度框架，引導夥伴真正把公司當成自己的家。在這裡，24 小時待命是向心力的自然流露，不計較加班費則是對未來的長遠投資；我們不養追求安逸的過客，只尋找願意燃燒生命、與老闆共同實現夢想的夥伴。",
     },
     stance: {
-      label: "工作室經營方向",
-      desc: "你終於當上老闆。要當佛系老闆，還是慣老闆？",
-      rulesDesc: "你要當哪種老闆？",
       options: [
         { id: "calm", title: "佛系老闆", motto: "工作不是生活" },
         { id: "hustle", title: "慣老闆", motto: "工作就是生活" },
@@ -346,16 +331,7 @@ const createStanceOptions = (options) => options.map((option, index) => {
 });
 
 export const COMPANY_STANCE_OPTIONS = Object.fromEntries(
-  COMPANIES.map((company, index) => [index, {
-    label: company.stance.label,
-    desc: company.stance.desc,
-    options: createStanceOptions(company.stance.options),
-  }]),
-);
-
-// 還沒投票前守則頁的短句；投票後改用立場自己的 title／desc。
-export const COMPANY_RULES = Object.fromEntries(
-  COMPANIES.map((company, index) => [index, { label: company.stance.label, desc: company.stance.rulesDesc }]),
+  COMPANIES.map((company, index) => [index, { options: createStanceOptions(company.stance.options) }]),
 );
 
 // 核心文化：E 依老闆立場分 calm／hustle，其餘固定一段。

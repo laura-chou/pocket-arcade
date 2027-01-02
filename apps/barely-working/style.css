@@ -3075,22 +3075,6 @@ button, a { font-family: inherit; }
   padding: 16px;
 }
 
-.company-rule-label {
-  margin: 0;
-  color: var(--ink);
-  font-size: 18px;
-  font-weight: 900;
-  line-height: 1.25;
-}
-
-.company-rule-desc {
-  margin: 0;
-  color: #475569;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.65;
-}
-
 .company-rule-effects {
   display: grid;
   gap: 8px;

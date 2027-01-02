@@ -51,7 +51,6 @@ import {
   RANKS,
   FINAL_RANK,
   COMPANIES,
-  COMPANY_RULES,
   COMPANY_STANCE_OPTIONS,
   COMPANY_DRINKS,
   COMPANY_STANCE_EVENTS,
@@ -520,12 +519,6 @@ import { createRenderer } from "./renderer.js";
     const stance = getCompanyStance(activeCompanyIndex);
     const events = (stance && COMPANY_STANCE_EVENTS[activeCompanyIndex]?.[stance.id]) || RANDOM_EVENTS.weekday;
     return events.find((event) => event.wacky) || null;
-  }
-
-  function getCompanyRule(index = activeCompanyIndex) {
-    const stance = getCompanyStance(index);
-    if (stance) return { ...stance.effects, label: stance.title, desc: stance.desc };
-    return COMPANY_RULES[index] || null;
   }
 
   // 圖鑑與守則頁共用同一份公司精神／核心文化；E 公司依立場分岔。
@@ -1601,8 +1594,6 @@ import { createRenderer } from "./renderer.js";
     companyRuleModal: $("companyRuleModal"),
     companyRuleTitle: $("companyRuleTitle"),
     companyRuleCompany: $("companyRuleCompany"),
-    companyRuleLabel: $("companyRuleLabel"),
-    companyRuleDesc: $("companyRuleDesc"),
     companyRuleEffects: $("companyRuleEffects"),
     companyRuleClose: $("companyRuleClose"),
     companyRuleConfirm: $("companyRuleConfirm"),
@@ -2768,7 +2759,7 @@ import { createRenderer } from "./renderer.js";
     if (dom.makeReceiptButton) dom.makeReceiptButton.textContent = getReceiptButtonLabel();
     if (dom.desktopMakeReceiptButton) dom.desktopMakeReceiptButton.textContent = getReceiptButtonLabel();
     if (dom.reportCompany) dom.reportCompany.textContent = `${company.short} · ${company.name}`;
-    const hasRule = Boolean(getCompanyRule(activeCompanyIndex));
+    const hasRule = Boolean(COMPANY_STANCE_OPTIONS[activeCompanyIndex]);
     if (dom.reportRuleButton) dom.reportRuleButton.hidden = !hasRule;
     if (dom.desktopReportRuleButton) dom.desktopReportRuleButton.hidden = !hasRule;
   }
@@ -3616,9 +3607,8 @@ import { createRenderer } from "./renderer.js";
   }
 
   function openCompanyRuleModal(index = activeCompanyIndex, force = false) {
-    const rule = getCompanyRule(index);
     const selectedStance = getCompanyStance(index);
-    if (!rule && !selectedStance) return false;
+    if (!COMPANY_STANCE_OPTIONS[index] && !selectedStance) return false;
     if (companyRuleOpen) return false;
     if (!force && index !== activeCompanyIndex) return false;
     if (startScreenOpen || reportOpen || collectionOpen || officeOpen || resignOpen || studioOpen || retireConfirmOpen || bossOpen || !dom.resignScene.hidden) return false;
@@ -3629,10 +3619,6 @@ import { createRenderer } from "./renderer.js";
     const company = getCompany(index);
     dom.companyRuleTitle.textContent = `${company.short} · ${company.name}`;
     dom.companyRuleCompany.textContent = index === COMPANIES.length - 1 ? "工作室報到" : "公司報到";
-    const stanceGroup = COMPANY_STANCE_OPTIONS[index] || null;
-    dom.companyRuleLabel.textContent = stanceGroup ? stanceGroup.label : rule.label;
-    dom.companyRuleDesc.textContent = stanceGroup ? stanceGroup.desc : rule.desc;
-    dom.companyRuleDesc.hidden = false;
     dom.companyRuleEffects.replaceChildren(...renderCompanyRuleRows(index, selectedStance));
     const hint = dom.companyRuleModal.querySelector(".company-rule-report-hint");
     if (hint) {

@@ -52,7 +52,6 @@ import {
   EVENT_COEFFICIENTS,
   FIRST_BOSS_MIN_MS,
   STARTING_CAPITAL_CAP,
-  COMPANY_RULES,
   getCommonRuleNotes,
   getCompanyCulture,
   COMPANY_STANCE_OPTIONS,
@@ -538,15 +537,8 @@ test("核心文化：A–D 各一段，E 依老闆立場分兩段", () => {
 });
 
 test("中後段公司有規則與立場事件", () => {
-  assert.deepEqual(Object.keys(COMPANY_RULES), ["0", "1", "2", "3", "4"]);
-  assert.equal(COMPANY_RULES[0].label, "我們是大家庭");
-  assert.equal(COMPANY_RULES[1].label, "年輕人的舞台");
-  assert.equal(COMPANY_RULES[2].label, "擁抱變化");
-  assert.equal(COMPANY_RULES[3].label, "明年一定調薪");
-  assert.equal(COMPANY_RULES[4].label, "工作室經營方向");
-  assert.doesNotMatch(COMPANY_RULES[1].desc, /立場檔位/);
-  assert.doesNotMatch(COMPANY_RULES[1].desc, /Boss/);
   assert.deepEqual(Object.keys(COMPANY_STANCE_OPTIONS), ["0", "1", "2", "3", "4"]);
+  assert.deepEqual(Object.keys(COMPANY_STANCE_OPTIONS[0]), ["options"], "守則頁標題與說明已移除，只留下立場選項");
   for (let index = 0; index < 5; index += 1) {
     const stance = COMPANY_STANCE_OPTIONS[index];
     assert.equal(stance.options.length, 2);

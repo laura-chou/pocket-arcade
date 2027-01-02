@@ -1551,11 +1551,11 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
       await page.waitForTimeout(250);
 
       const expectations = [
-        [1, "B 公司 · 畫餅文創", "給年輕人舞台", /年輕人的舞台/, "stage", "接受舞台"],
-        [2, "C 公司 · 狼性新創", "擁抱變化", /擁抱變化/, "pivot", "擁抱變化"],
-        [3, "D 公司 · 家族實業", "老闆不會虧待你", /明年一定調薪/, "loyal", "相信明年"],
+        [1, "B 公司 · 畫餅文創", "給年輕人舞台", "stage", "接受舞台"],
+        [2, "C 公司 · 狼性新創", "擁抱變化", "pivot", "擁抱變化"],
+        [3, "D 公司 · 家族實業", "老闆不會虧待你", "loyal", "相信明年"],
       ];
-      for (const [company, title, motto, rule, stance, stanceLabel] of expectations) {
+      for (const [company, title, motto, stance, stanceLabel] of expectations) {
         await page.evaluate((index) => setGameCompany(index), company);
         await page.waitForTimeout(150);
         assert.equal(await page.locator("#whiteboardMotto").innerText(), motto);
@@ -1564,8 +1564,6 @@ test("barely-working company rules and stance events", { skip: !hasChromium }, a
         await page.waitForTimeout(150);
         assert.equal(await page.locator("#companyRuleModal").isVisible(), true);
         assert.equal(await page.locator("#companyRuleTitle").innerText(), title);
-        assert.match(await page.locator("#companyRuleLabel").innerText(), rule);
-        assert.match(await page.locator("#companyRuleDesc").innerText(), /金幣|事件|跟著衝|老闆|舞台|重來|共體時艱/);
         assert.equal(await page.locator("#companyRuleEffects .company-rule-choice").count(), 0, "規則頁只讀，不再提供立場選項");
         assert.match(await page.locator("#companyRuleEffects").innerText(), /職場法則.*信件中的抉擇/s);
         assert.match(await page.locator("#companyRuleEffects").innerText(), /核心文化/);
